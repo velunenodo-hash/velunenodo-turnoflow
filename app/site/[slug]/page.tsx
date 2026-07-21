@@ -1,3 +1,8 @@
+"use client";
+
+import Link from "next/link";
+import Image from "next/image";
+
 const business = {
   name: "Glow Esthetic",
   city: "Villa Lugano",
@@ -63,12 +68,12 @@ export default function PublicBusinessPage() {
         <header className="flex items-center justify-between">
           <p className="text-sm font-semibold tracking-tight">Velune Nodo</p>
 
-          <a
-            href="#services"
-            className="rounded-full bg-[#1f1f1f] px-5 py-3 text-sm font-semibold text-white"
-          >
-            Reservar
-          </a>
+          <Link
+  href="/site/glowesthetic/services"
+  className="rounded-full bg-[#1f1f1f] px-5 py-3 text-sm font-semibold text-white"
+>
+  Reservar
+</Link>
         </header>
 
         <section className="grid gap-6 py-8 md:grid-cols-2 md:items-center md:py-12">
@@ -107,12 +112,12 @@ export default function PublicBusinessPage() {
             </div>
 
             <div className="mt-7 grid gap-3">
-              <a
-                href="#services"
+              <Link
+                href="/site/glowesthetic/services"
                 className="rounded-2xl bg-[#1f1f1f] px-6 py-4 text-center font-semibold text-white"
               >
-                Reservar turno
-              </a>
+                Ver servicios
+              </Link>
 
               <div className="grid grid-cols-2 gap-3">
                 <a
@@ -134,7 +139,7 @@ export default function PublicBusinessPage() {
 
           <div className="order-1 md:order-2">
             <div className="relative aspect-[4/4] overflow-hidden rounded-[2rem] shadow-sm md:aspect-[4/5]">
-              <img
+              <Image
                 src="/demo/hero.jpg"
                 alt="Glow Esthetic"
                 className="h-full w-full object-cover"
@@ -216,7 +221,7 @@ export default function PublicBusinessPage() {
               key={item.title}
               className="relative aspect-square overflow-hidden rounded-3xl"
             >
-              <img
+              <Image
                 src={item.image}
                 alt={item.title}
                 className="h-full w-full object-cover"
@@ -249,11 +254,15 @@ export default function PublicBusinessPage() {
               key={member.name}
               className="overflow-hidden rounded-[2rem] bg-white shadow-sm"
             >
-              <img
-                src={member.image}
-                alt={member.name}
-                className="h-44 w-full object-cover"
-              />
+              <div className="relative h-44 w-full">
+                <Image
+                  src={member.image}
+                  alt={member.name}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 33vw"
+                  className="object-cover"
+                />
+              </div>
 
               <div className="p-4">
                 <h3 className="text-2xl font-bold">{member.name}</h3>
@@ -279,12 +288,12 @@ export default function PublicBusinessPage() {
             Elegí servicio, profesional y horario disponible desde un solo lugar.
           </p>
 
-          <a
-            href="#services"
+          <Link
+            href="/site/glowesthetic/services"
             className="mt-6 block rounded-2xl bg-white px-6 py-4 text-center font-semibold text-[#1f1f1f]"
           >
             Ver servicios
-          </a>
+          </Link>
         </div>
       </section>
     </main>
