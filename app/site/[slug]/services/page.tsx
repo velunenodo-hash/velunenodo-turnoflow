@@ -259,7 +259,7 @@ export default function ServicesPage() {
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
             placeholder="Buscar servicio..."
-            className="w-full rounded-xl border border-black/5 bg-white px-4 py-4 text-base outline-none shadow-sm placeholder:text-[#9b9b9b]"
+            className="w-full rounded-xl border border-black/5 bg-white px-4 py-3 text-sm outline-none shadow-sm placeholder:text-[#9b9b9b]"
           />
         </div>
 
@@ -302,8 +302,14 @@ export default function ServicesPage() {
                         >
                           <div className="flex items-start justify-between gap-3">
 
-                            <div className="min-w-0">
-                                ...
+                            <div className="min-w-0 flex-1">
+                              <h2 className="text-base font-bold leading-tight">
+                                {service.name}
+                              </h2>
+
+                              <p className="mt-1 text-sm text-[#7a7a7a]">
+                                Presencial • {service.duration} • Seña ${service.deposit.toLocaleString("es-AR")}
+                              </p>
                             </div>
 
                             <div className="flex items-center gap-3 shrink-0">
