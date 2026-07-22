@@ -297,30 +297,29 @@ export default function ServicesPage() {
                       {category.services.map((service) => (
                         <article
                           key={service.id}
-                          className="rounded-xl bg-white p-3 shadow-sm"
+                          onClick={() => console.log(service.name)}
+                          className="cursor-pointer rounded-xl bg-white p-3 shadow-sm transition hover:shadow-md active:scale-[0.99]"
                         >
                           <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <h2 className="text-base font-bold leading-tight">
-                                {service.name}
-                              </h2>
 
-                              <p className="mt-1 text-sm text-[#7a7a7a]">
-                                Presencial • {service.duration} • Seña ${service.deposit.toLocaleString("es-AR")}
-                              </p>
+                            <div className="min-w-0">
+                                ...
                             </div>
 
-                            <p className="shrink-0 text-base font-bold">
-                              ${service.price.toLocaleString("es-AR")}
-                            </p>
-                          </div>
+                            <div className="flex items-center gap-3 shrink-0">
 
-                          <a
-                            href="#"
-                            className="mt-3 block rounded-lg bg-[#1f1f1f] px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-black"
-                          >
-                            Elegir servicio
-                          </a>
+                                <p className="text-base font-bold">
+                                    ${service.price.toLocaleString("es-AR")}
+                                </p>
+
+                                <span className="text-xl text-[#9a9a9a]">
+                                    ›
+                                </span>
+
+                            </div>
+
+                        </div>
+                        
                         </article>
                       ))}
                     </div>
