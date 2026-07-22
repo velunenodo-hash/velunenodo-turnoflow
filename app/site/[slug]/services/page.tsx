@@ -259,11 +259,11 @@ export default function ServicesPage() {
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
             placeholder="Buscar servicio..."
-            className="w-full rounded-2xl border border-black/5 bg-white px-4 py-4 text-base outline-none shadow-sm placeholder:text-[#9b9b9b]"
+            className="w-full rounded-xl border border-black/5 bg-white px-4 py-4 text-base outline-none shadow-sm placeholder:text-[#9b9b9b]"
           />
         </div>
 
-        <div className="mt-6 space-y-3">
+        <div className="mt-4 space-y-2">
           {filteredCategories.length === 0 ? (
             <div className="rounded-3xl bg-white p-6 text-center shadow-sm">
               <p className="font-semibold">No encontramos servicios</p>
@@ -280,49 +280,44 @@ export default function ServicesPage() {
               return (
                 <section
                   key={category.id}
-                  className="overflow-hidden rounded-3xl bg-[#efe5d5]"
+                  className="overflow-hidden rounded-2xl bg-[#efe5d5]"
                 >
                   <button
                     type="button"
                     onClick={() => toggleCategory(category.id)}
-                    className="flex w-full items-center justify-between gap-4 px-5 py-5 text-left"
+                    className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left"
                   >
-                    <span className="text-xl font-bold">{category.name}</span>
+                    <span className="text-base font-bold">{category.name}</span>
 
-                    <span className="text-2xl">{isOpen ? "−" : "+"}</span>
+                    <span className="text-xl">{isOpen ? "−" : "+"}</span>
                   </button>
 
                   {isOpen && (
-                    <div className="space-y-3 px-3 pb-3">
+                    <div className="space-y-2 px-2 pb-2">
                       {category.services.map((service) => (
                         <article
                           key={service.id}
-                          className="rounded-2xl bg-white p-4 shadow-sm"
+                          className="rounded-xl bg-white p-3 shadow-sm"
                         >
-                          <div className="flex items-start justify-between gap-4">
+                          <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
-                              <h2 className="text-lg font-bold">
+                              <h2 className="text-base font-bold leading-tight">
                                 {service.name}
                               </h2>
 
-                              <p className="mt-2 text-sm text-[#7a7a7a]">
-                                Presencial · {service.duration}
-                              </p>
-
-                              <p className="mt-1 text-xs text-[#9a9a9a]">
-                                Seña: $
-                                {service.deposit.toLocaleString("es-AR")}
+                              <p className="mt-1 text-sm text-[#7a7a7a]">
+                                Presencial • {service.duration} • Seña ${service.deposit.toLocaleString("es-AR")}
                               </p>
                             </div>
 
-                            <p className="shrink-0 text-lg font-bold">
+                            <p className="shrink-0 text-base font-bold">
                               ${service.price.toLocaleString("es-AR")}
                             </p>
                           </div>
 
                           <a
                             href="#"
-                            className="mt-4 block rounded-xl bg-[#1f1f1f] px-4 py-3 text-center text-sm font-semibold text-white"
+                            className="mt-3 block rounded-lg bg-[#1f1f1f] px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-black"
                           >
                             Elegir servicio
                           </a>
