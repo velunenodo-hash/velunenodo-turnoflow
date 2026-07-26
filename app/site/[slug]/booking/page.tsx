@@ -2,9 +2,39 @@ import Link from "next/link";
 import { categories } from "../../../../data/catalog";
 import { business } from "../../../../data/business";
 
+function timeToMinutes(time: string) {
+  const [hours, minutes] = time.split(":").map(Number);
+  return hours * 60 + minutes;
+}
+
+function minutesToTime(totalMinutes: number) {
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(
+    2,
+    "0",
+  )}`;
+}
+
+function durationToMinutes(duration: string) {
+  const hoursMatch = duration.match(/(\d+)\s*h/);
+  const minutesMatch = duration.match(/(\d+)\s*min/);
+
+  const hours = Number(hoursMatch?.[1] ?? 0);
+  const minutes = Number(minutesMatch?.[1] ?? 0);
+
+  return hours * 60 + minutes;
+}
+
 type BookingPageProps = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ serviceId?: string }>;
+  searchParams: Promise<{
+  serviceId?: string;
+  staffId?: string;
+  date?: string;
+  time?: string;
+}>;
 };
 
 export default async function BookingPage({
@@ -12,7 +42,7 @@ export default async function BookingPage({
   searchParams,
 }: BookingPageProps) {
   const { slug } = await params;
-  const { serviceId } = await searchParams;
+  const { serviceId, staffId, date, time } = await searchParams;
 
   const selectedService = categories
     .flatMap((category) => category.services)
@@ -21,6 +51,28 @@ export default async function BookingPage({
   const availableStaff = business.staff.filter((employee) =>
     selectedService?.staffIds?.includes(employee.id),
   );
+  const selectedStaff = availableStaff.find(
+    (employee) => employee.id === Number(staffId),
+  );
+
+  const availableTimes =
+  selectedService && selectedStaff && date
+    ? Array.from(
+        {
+          length:
+            Math.floor(
+              (timeToMinutes(selectedStaff.workingHours.end) -
+                timeToMinutes(selectedStaff.workingHours.start) -
+                durationToMinutes(selectedService.duration)) /
+                30,
+            ) + 1,
+        },
+        (_, index) =>
+          minutesToTime(
+            timeToMinutes(selectedStaff.workingHours.start) + index * 30,
+          ),
+      )
+    : [];
 
   return (
     <main className="min-h-screen bg-[#faf8f4] px-5 py-6 text-[#1f1f1f]">
@@ -74,11 +126,11 @@ export default async function BookingPage({
                 <div className="mt-4 space-y-3">
                 {availableStaff.length > 0 ? (
                     availableStaff.map((employee) => (
-                    <button
+                    <Link
                         key={employee.id}
-                        type="button"
-                        className="flex w-full items-center justify-between rounded-2xl bg-white p-5 text-left shadow-sm transition active:scale-[0.99]"
-                    >
+                        href={`/site/${slug}/booking?serviceId=${serviceId}&staffId=${employee.id}`}
+                        className="flex w-full items-center justify-between rounded-2xl bg-white p-5 text-left shadow-sm transition hover:shadow-md active:scale-[0.99]"
+                        >
                         <div>
                         <p className="font-bold">
                             {employee.name}
@@ -92,7 +144,7 @@ export default async function BookingPage({
                         <span className="text-xl text-[#9a9a9a]">
                         ›
                         </span>
-                    </button>
+                    </Link>
                     ))
                 ) : (
                     <p className="rounded-xl bg-white p-4 text-[#6d6d6d] shadow-sm">
@@ -102,6 +154,100 @@ export default async function BookingPage({
                 </div>
             </div>
             )}
+            {selectedService && selectedStaff && (
+                <div className="mt-8 rounded-2xl bg-white p-5 shadow-sm">
+                    <p className="text-sm uppercase tracking-[0.2em] text-[#867b6d]">
+                    Siguiente paso
+                    </p>
+
+                    <h2 className="mt-2 text-2xl font-bold">
+                    Elegí una fecha
+                    </h2>
+
+                    <p className="mt-2 text-sm text-[#6d6d6d]">
+                    Profesional seleccionada: {selectedStaff.name}
+                    </p>
+
+                    <form method="get" className="mt-5">
+                    <input
+                        type="hidden"
+                        name="serviceId"
+                        value={selectedService.id}
+                    />
+
+                    <input
+                        type="hidden"
+                        name="staffId"
+                        value={selectedStaff.id}
+                    />
+
+                    <input
+                        type="date"
+                        name="date"
+                        required
+                        className="w-full rounded-xl border border-black/10 bg-[#faf8f4] px-4 py-3"
+                    />
+
+                    <button
+                        type="submit"
+                        className="mt-4 w-full rounded-xl bg-[#1f1f1f] px-4 py-3 font-semibold text-white"
+                    >
+                        Continuar
+                    </button>
+                    </form>
+                    {date && (
+                        <div className="mt-6">
+                            <p className="text-sm uppercase tracking-[0.2em] text-[#867b6d]">
+                            Fecha seleccionada: {date}
+                            </p>
+
+                            <h2 className="mt-2 text-2xl font-bold">
+                            Elegí un horario
+                            </h2>
+
+                            <div className="mt-4 grid grid-cols-3 gap-3">
+                            {availableTimes.map((availableTime) => (
+                                <Link
+                                    key={availableTime}
+                                    href={`/site/${slug}/booking?serviceId=${selectedService.id}&staffId=${selectedStaff.id}&date=${date}&time=${availableTime}`}
+                                    className={`rounded-xl border px-3 py-3 text-center font-semibold transition active:scale-[0.98] ${
+                                    time === availableTime
+                                        ? "border-[#1f1f1f] bg-[#1f1f1f] text-white"
+                                        : "border-black/10 bg-[#faf8f4] hover:bg-[#efe5d5]"
+                                    }`}
+                                >
+                                    {availableTime}
+                                </Link>
+                                ))}
+                            </div>
+                        </div>
+)}
+                    {time && selectedService && selectedStaff && (
+                    <div className="mt-6 rounded-2xl bg-[#1f1f1f] p-5 text-white">
+                        <p className="text-sm uppercase tracking-[0.2em] text-[#cfc5b7]">
+                        Resumen
+                        </p>
+
+                        <h2 className="mt-2 text-2xl font-bold">
+                        Confirmá tu turno
+                        </h2>
+
+                        <div className="mt-4 space-y-2 text-sm">
+                        <p>Servicio: {selectedService.name}</p>
+                        <p>Profesional: {selectedStaff.name}</p>
+                        <p>Fecha: {date}</p>
+                        <p>Horario: {time}</p>
+                        </div>
+                        <Link
+                            href={`/site/${slug}/booking/confirmation?serviceId=${selectedService.id}&staffId=${selectedStaff.id}&date=${date}&time=${time}`}
+                            className="mt-5 block w-full rounded-xl bg-white px-4 py-3 text-center font-semibold text-[#1f1f1f] transition active:scale-[0.98]"
+                            >
+                            Confirmar reserva
+                            </Link>
+                    </div>
+                    )}
+                </div>
+                )}
         </div>
       </section>
     </main>
