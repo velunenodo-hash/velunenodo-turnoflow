@@ -40,6 +40,7 @@ export const categories: ServiceCategory[] = [
         price: 24000,
         duration: "2 h",
         deposit: 3000,
+        staffIds: [1],
       },
       {
         id: 104,
@@ -47,6 +48,7 @@ export const categories: ServiceCategory[] = [
         price: 23000,
         duration: "2 h",
         deposit: 3000,
+        staffIds: [1],
       },
       {
         id: 105,
@@ -54,6 +56,7 @@ export const categories: ServiceCategory[] = [
         price: 26000,
         duration: "2 h",
         deposit: 3000,
+        staffIds: [1],
       },
     ],
   },
@@ -67,6 +70,7 @@ export const categories: ServiceCategory[] = [
         price: 27000,
         duration: "1 h 30 min",
         deposit: 3000,
+        staffIds: [2],
       },
       {
         id: 202,
@@ -74,6 +78,7 @@ export const categories: ServiceCategory[] = [
         price: 28000,
         duration: "1 h 30 min",
         deposit: 3000,
+        staffIds: [2],
       },
       {
         id: 203,
@@ -81,6 +86,7 @@ export const categories: ServiceCategory[] = [
         price: 25000,
         duration: "1 h 30 min",
         deposit: 3000,
+        staffIds: [2],
       },
       {
         id: 204,
@@ -88,6 +94,7 @@ export const categories: ServiceCategory[] = [
         price: 22000,
         duration: "2 h",
         deposit: 3000,
+        staffIds: [2],
       },
       {
         id: 205,
@@ -95,6 +102,7 @@ export const categories: ServiceCategory[] = [
         price: 23000,
         duration: "2 h",
         deposit: 3000,
+        staffIds: [2],
       },
     ],
   },
@@ -108,6 +116,7 @@ export const categories: ServiceCategory[] = [
         price: 33000,
         duration: "1 h 50 min",
         deposit: 3000,
+        staffIds: [2],
       },
       {
         id: 302,
@@ -115,6 +124,7 @@ export const categories: ServiceCategory[] = [
         price: 22000,
         duration: "1 h",
         deposit: 3000,
+        staffIds: [2],
       },
       {
         id: 303,
@@ -122,6 +132,7 @@ export const categories: ServiceCategory[] = [
         price: 20000,
         duration: "1 h 5 min",
         deposit: 3000,
+        staffIds: [2],
       },
       {
         id: 304,
@@ -129,6 +140,7 @@ export const categories: ServiceCategory[] = [
         price: 14000,
         duration: "50 min",
         deposit: 3000,
+        staffIds: [2],
       },
     ],
   },
@@ -142,6 +154,7 @@ export const categories: ServiceCategory[] = [
         price: 25000,
         duration: "50 min",
         deposit: 3000,
+        staffIds: [2],
       },
       {
         id: 402,
@@ -149,6 +162,7 @@ export const categories: ServiceCategory[] = [
         price: 28000,
         duration: "1 h",
         deposit: 3000,
+        staffIds: [2],
       },
       {
         id: 403,
@@ -156,6 +170,7 @@ export const categories: ServiceCategory[] = [
         price: 22000,
         duration: "45 min",
         deposit: 3000,
+        staffIds: [2],
       },
     ],
   },
@@ -169,6 +184,7 @@ export const categories: ServiceCategory[] = [
         price: 18000,
         duration: "1 h",
         deposit: 3000,
+        staffIds: [1],
       },
       {
         id: 502,
@@ -176,6 +192,7 @@ export const categories: ServiceCategory[] = [
         price: 21000,
         duration: "1 h 15 min",
         deposit: 3000,
+        staffIds: [1],
       },
     ],
   },
