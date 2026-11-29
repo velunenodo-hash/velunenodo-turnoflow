@@ -1,6 +1,16 @@
 import Link from "next/link";
+import { businesses } from "../../data/businesses";
+import SignInForm from "./SignInForm";
 
-export default function SignInPage() {
+type SignInPageProps = {
+  searchParams: Promise<{ negocio?: string }>;
+};
+
+export default async function SignInPage({ searchParams }: SignInPageProps) {
+  const { negocio } = await searchParams;
+  const options = businesses.map(({ slug, name, rubro }) => ({ slug, name, rubro }));
+  const initialSlug = options.some((option) => option.slug === negocio) ? (negocio as string) : options[0].slug;
+
   return (
     <main className="min-h-screen bg-[#faf8f4] px-5 py-6 text-[#1f1f1f]">
       <section className="mx-auto max-w-xl">
@@ -9,28 +19,15 @@ export default function SignInPage() {
         </Link>
 
         <div className="mt-10 rounded-[2rem] bg-white p-6 shadow-sm md:p-8">
-          <p className="rounded-full bg-[#f0e7da] px-3 py-1 text-xs font-semibold inline-block">
-            Modo demo
-          </p>
+          <p className="inline-block rounded-full bg-[#f0e7da] px-3 py-1 text-xs font-semibold">Modo demo</p>
 
           <h1 className="mt-4 text-3xl font-bold">Ingreso para negocios</h1>
 
           <p className="mt-3 text-[#6d6d6d]">
-            Acá cada negocio va a entrar a su panel para ver y editar sus
-            turnos, servicios y estadísticas. El ingreso con usuario y clave
-            todavía no está listo.
+            Elegí tu negocio e ingresá a su panel para ver turnos, servicios y equipo.
           </p>
 
-          <Link
-            href="/dashboard"
-            className="mt-6 block rounded-2xl bg-[#1f1f1f] px-6 py-4 text-center font-semibold text-white"
-          >
-            Ver el panel de ejemplo (Glow Esthetic)
-          </Link>
-
-          <p className="mt-4 text-sm text-[#6d6d6d]">
-            Los paneles de los demás negocios de ejemplo llegan pronto.
-          </p>
+          <SignInForm options={options} initialSlug={initialSlug} />
         </div>
       </section>
     </main>

@@ -59,7 +59,7 @@ async function startApp(env) {
   for (const route of ["/", "/negocios", "/ingresar", "/site/glowesthetic", "/site/glowesthetic/services",
     "/site/glowesthetic/booking", "/site/glowesthetic/booking/confirmation", "/dashboard",
     "/dashboard/settings", "/dashboard/settings/services", "/dashboard/settings/staff",
-    "/dashboard/new-appointment", "/dashboard/edit-appointment/1"]) {
+    "/dashboard/new-appointment", "/dashboard/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes"]) {
     try { await fetch(BASE + route); } catch {}
   }
   return () => { try { process.kill(-child.pid, "SIGTERM"); } catch {} };
@@ -160,14 +160,52 @@ async function scenarioA(browser) {
     await page.getByText("TurnoFlow").first().waitFor();
   });
 
-  await check(browser, "Ingreso → panel de ejemplo muestra los turnos", async (page) => {
+  async function ingresar(page, slug, password) {
     await go(page, "/ingresar");
-    await page.getByRole("link", { name: /panel de ejemplo/i }).click();
+    await page.locator("select").selectOption(slug);
+    await page.locator('input[type="password"]').fill(password);
+    await page.getByRole("button", { name: "Ingresar al panel" }).click();
+  }
+
+  await check(browser, "Ingreso con clave incorrecta muestra error y no entra", async (page) => {
+    await ingresar(page, "manos-de-seda", "mal");
+    await page.getByText(/Clave incorrecta/).waitFor();
+    if (!page.url().includes("/ingresar")) throw new Error("Entró al panel con clave incorrecta");
+  });
+
+  await check(browser, "Ingreso Glow → panel real con turnos de Supabase", async (page) => {
+    await ingresar(page, "glowesthetic", "demo");
     await page.waitForURL("**/dashboard");
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
     await page.getByText("María López").first().waitFor();
     await page.getByText("Datos reales de Supabase").waitFor();
     if ((await page.getByText(/MODO EJEMPLO/).count()) > 0) throw new Error("Muestra 'MODO EJEMPLO' aunque hay base de datos");
+  });
+
+  await check(browser, "Ingreso Manos de Seda → su panel con datos propios de ejemplo", async (page) => {
+    await ingresar(page, "manos-de-seda", "demo");
+    await page.waitForURL("**/dashboard/manos-de-seda");
+    await page.getByText("DATOS DE EJEMPLO").waitFor();
+    await page.getByText("Valentina Ríos").first().waitFor();
+    if ((await page.getByText("María López").count()) > 0) throw new Error("Se mezclaron datos de Glow en otro negocio");
+  });
+
+  await check(browser, "Calma Masajes muestra datos distintos a Manos de Seda", async (page) => {
+    await go(page, "/dashboard/calma-masajes");
+    await page.getByText("Martín Duarte").first().waitFor();
+    if ((await page.getByText("Valentina Ríos").count()) > 0) throw new Error("Se mezclaron datos entre negocios");
+  });
+
+  await check(browser, "Acceso discreto desde el sitio público preselecciona el negocio", async (page) => {
+    await go(page, "/site/piel-suave");
+    await page.getByRole("link", { name: /Soy el dueño/ }).click();
+    await page.waitForURL("**/ingresar?negocio=piel-suave");
+    if ((await page.locator("select").inputValue()) !== "piel-suave") throw new Error("No preseleccionó el negocio");
+  });
+
+  await check(browser, "Panel de un negocio que no existe da 404", async (page) => {
+    const res = await go(page, "/dashboard/no-existe");
+    if (res.status() !== 404) throw new Error(`Devolvió ${res.status()} en vez de 404`);
   });
 
   const panelPages = [

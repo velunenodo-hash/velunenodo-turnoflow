@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   Appointment,
@@ -315,19 +316,19 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <a
+          <Link
             href="/dashboard/settings"
             className="rounded-xl border border-white/10 px-5 py-3 text-center font-semibold text-white transition hover:bg-white/10"
           >
             Configuración
-          </a>
+          </Link>
 
-          <a
+          <Link
             href="/dashboard/new-appointment"
             className="rounded-xl bg-emerald-400 px-5 py-3 text-center font-semibold text-slate-950"
           >
             + Nuevo turno
-          </a>
+          </Link>
         </div>
 
         {message && (
@@ -508,12 +509,12 @@ export default function Dashboard() {
                         {statusText}
                       </span>
 
-                      <a
+                      <Link
                         href={`/dashboard/edit-appointment/${appointment.id}`}
                         className="rounded-full bg-sky-400/10 px-3 py-1 text-sm text-sky-300 transition hover:bg-sky-400/20"
                       >
                         Editar
-                      </a>
+                      </Link>
 
                       {appointment.status === "confirmed" && (
                         <button

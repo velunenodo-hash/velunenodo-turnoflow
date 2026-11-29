@@ -275,6 +275,12 @@ export default async function PublicBusinessPage({
           </Link>
         </div>
       </section>
+
+      <footer className="px-5 pb-10 text-center">
+        <Link href={`/ingresar?negocio=${slug}`} className="text-sm text-[#867b6d] underline">
+          Soy el dueño: ingresar al panel
+        </Link>
+      </footer>
     </main>
   );
 }

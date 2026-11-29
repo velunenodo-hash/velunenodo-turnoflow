@@ -42,12 +42,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ## Tareas (en orden)
 
-### [ ] 6. Ingreso del dueño (demo) y dashboard por negocio
-- **Qué:** en `/ingresar` el dueño elige su negocio e ingresa con una clave de ejemplo (login de demostración, SIN Supabase Auth; cartel visible "modo demo"). Después entra a `/dashboard/<slug>`. Glow sigue usando Supabase como hoy; los otros 4 negocios muestran sus servicios y personal de `data/businesses.ts` y turnos de ejemplo, de solo lectura, con un cartel "datos de ejemplo". Desde el sitio público de cada negocio hay un acceso discreto al panel.
-- **Archivos:** `app/ingresar/**`, `app/dashboard/**` y lo mínimo en `data/`.
-- **Si es demasiado grande** para un paquete: dividir en dos tareas, anotarlo en `BACKLOG.md` y hacer solo la primera.
-- **Listo cuando:** dos negocios distintos muestran datos distintos en su dashboard y no se mezclan.
-
 ### [ ] 7. Estadísticas en el dashboard
 - **Qué:** en el dashboard, un resumen simple: turnos de la semana, servicio más pedido, ingresos estimados, turnos cancelados. Gráficos simples con CSS o SVG, sin instalar librerías.
 - **Archivos:** `app/dashboard/**` y componentes nuevos.
@@ -71,6 +65,14 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 6. Ingreso del dueño (demo) y dashboard por negocio
+- **Qué:** en `/ingresar` el dueño elige su negocio e ingresa con una clave de ejemplo (login de demostración, SIN Supabase Auth; cartel visible "modo demo"). Después entra a `/dashboard/<slug>`. Glow sigue usando Supabase como hoy; los otros 4 negocios muestran sus servicios y personal de `data/businesses.ts` y turnos de ejemplo, de solo lectura, con un cartel "datos de ejemplo". Desde el sitio público de cada negocio hay un acceso discreto al panel.
+- **Archivos:** `app/ingresar/**`, `app/dashboard/**` y lo mínimo en `data/`.
+- **Si es demasiado grande** para un paquete: dividir en dos tareas, anotarlo en `BACKLOG.md` y hacer solo la primera.
+- **Listo cuando:** dos negocios distintos muestran datos distintos en su dashboard y no se mezclan.
+- **Hecho (PR #8):** `/ingresar` con selector de negocio y clave demo (`demo`); `/dashboard/<slug>` (Glow redirige al panel real con Supabase; los otros 4 usan `DemoDashboard` con turnos de ejemplo propios de `data/demoAppointments.ts`); link discreto "Soy el dueño" en cada sitio público; 5 pruebas nuevas en `npm run qa`.
+
 _(el agente mueve acá las tareas que completó, con el número de PR)_
 
 ### [x] 1. Agregar `.env.example` (PR #2)
