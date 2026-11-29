@@ -6,7 +6,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 # Roles del equipo
 
-- **Matias (supervisor):** decide el rumbo, prueba el link de Vercel y da el okey final. Es el único que aprueba merges.
+- **Matias (supervisor):** decide el rumbo y prueba lo que queda en producción. Los cambios se pueden revertir con Git, así que no hace falta que apruebe cada merge, salvo en las tareas marcadas "Requiere okey de Matias" (datos reales, Supabase, login).
 - **Planificador (Claude, en conversación con Matias):** mantiene `BACKLOG.md` ordenado, escribe las tareas, hace las de día que necesitan feedback mergea solo cuando Matias lo pide y, con el conector de Supabase, revisa y aplica el SQL de los documentos de esquema (el agente nunca toca Supabase).
 - **Desarrollador (agente programado, el único agente automático):** corre 4 veces por día (una por ventana de uso de 5 horas) y hace un paquete de tareas por corrida, con las reglas de abajo. No hay agentes revisores ni evaluadores aparte: el desarrollador se autocontrola antes de abrir el PR.
 
@@ -18,7 +18,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 Estas reglas aplican cuando corrés sin supervisión (por ejemplo, de noche). El dueño del proyecto es Matias y revisa todo a la mañana.
 
 ## Qué hacer
-0. **Si hay un PR abierto de una rama `claude/`, no hagas nada** y terminá con una línea avisando cuál es. No se acumula trabajo sin revisar.
+0. **Si hay un PR abierto de una rama `claude/` (borrador, con pruebas fallando o esperando el okey de Matias), no hagas nada** y terminá con una línea avisando cuál es.
 1. Leé `BACKLOG.md` y tomá las tareas con `[ ]` **en orden, de arriba hacia abajo**, saltando las BLOQUEADAS. Una corrida es un **paquete**: hasta **3 tareas o ~40 pasos en total (lo que ocurra primero)**, todas en una sola rama y un solo PR, un commit por tarea. Si una tarea es grande (cambia mucho código), hacé solo esa. Frená el paquete si una tarea falla o necesita una decisión de Matias.
 1b. **Verificación previa:** mirá `git log -20` y el código que la tarea toca. Si la tarea ya está hecha (por ejemplo, la hizo Matias o Claude y no marcaron el backlog), marcala `[x]`, anotalo en la descripción del PR y pasá a la siguiente tarea en la misma corrida.
 2. Trabajá en una rama nueva con prefijo `claude/` (ejemplo: `claude/tarea-1-env-example`). Nunca en `main`.
@@ -29,9 +29,10 @@ Estas reglas aplican cuando corrés sin supervisión (por ejemplo, de noche). El
    - Qué cambiaste y por qué (en español, simple).
    - Cómo probarlo: el link de la vista previa de Vercel y qué mirar.
    - Dudas o decisiones que dejaste para Matias.
+6. **Merge propio (solo si TODO se cumple):** el PR no es borrador; `npx tsc --noEmit`, `npm run lint` y `npm run qa` pasaron; el estado de Vercel del último commit es `success`; y ninguna tarea del paquete está marcada "Requiere okey de Matias". Entonces mergeá con `gh api -X PUT repos/velunenodo-hash/velunenodo-turnoflow/pulls/<N>/merge -f merge_method=squash` y verificá que `main` quedó bien. Si algo no se cumple, dejá el PR abierto y explicá por qué. Si después Matias pide deshacer algo, se revierte con `git revert`.
 
 ## Qué NO hacer
-- **No mergear** ningún PR, ni el tuyo ni otros. El merge lo decide Matias.
+- **No mergear** PRs ajenos ni borradores. Tu propio PR solo con las condiciones del punto 6; si una tarea "Requiere okey de Matias", no lo mergees.
 - **No hacer push a `main`**, ni force-push.
 - **No** agregar claves, tokens ni contraseñas al código ni a archivos del repo. Las variables van en `.env.local` y en Vercel, que no se suben.
 - **No** conectarte a Supabase ni ejecutar SQL. Si una tarea requiere cambios en la base, escribí el SQL en un documento y Matias lo aplica a mano.
