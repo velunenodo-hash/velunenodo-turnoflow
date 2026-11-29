@@ -21,6 +21,8 @@ Desde la portada hay un botón "Soy un negocio" para que el dueño ingrese a su 
 - **El dashboard ya usa Supabase** para turnos, servicios y personal (`lib/storage.ts`), pero asume **un solo negocio** (Glow). La tabla `services` de Supabase usa ids 1 a 3, distintos de los del sitio público.
 - **Las reservas del sitio público no se guardan.** La pantalla de confirmación solo arma una dirección con los datos; nunca llega a Supabase ni al dashboard. No se pide ni el nombre del cliente.
 - **El sitio público ya lee los datos desde `data/businesses.ts`** (5 negocios de ejemplo, uno por dirección). `data/catalog.ts` se eliminó.
+- **La portada `/` ya es el directorio** (tarjetas con filtro que llevan a cada negocio). La página de venta de TurnoFlow pasó a `/negocios`.
+- **Imágenes:** Glow usa fotos; los otros 4 negocios usan ilustraciones propias en `public/demo/<slug>/`. Los agentes no pueden bajar fotos de internet (red bloqueada): si hacen falta imágenes nuevas, usar ilustraciones SVG o dejar un aviso para Matias.
 - El dashboard todavía usa `data/business.ts` (solo Glow) como valor inicial. Se resuelve junto con Supabase multi-negocio.
 - El nombre de la plataforma en el código es **"Velune Nodo"** (con espacio), en el encabezado del sitio.
 - En el entorno de los agentes no hay claves de Supabase ni acceso a Google Fonts: sin variables, `/dashboard` da error 500 y `npm run build` falla. No es un error del código.
@@ -30,12 +32,6 @@ Desde la portada hay un botón "Soy un negocio" para que el dueño ingrese a su 
 ---
 
 ## Tareas (en orden)
-
-### [ ] 5. Portada directorio
-- **Qué:** convertir `/` en un directorio: título, filtro simple por rubro (campo `rubro` de cada negocio) y tarjetas de los negocios de `data/businesses.ts` (foto `heroImage`, nombre, rubro, ciudad, descripción). Tocar una tarjeta lleva a `/site/<slug>`. Incluir un botón visible "Soy un negocio" (por ahora lleva a `/ingresar`, pantalla provisoria).
-- **Decisión por defecto:** la portada actual (página de venta de TurnoFlow para negocios) se mueve a `/negocios`, sin perder su contenido. Si el agente ve una razón para otra cosa, lo anota en el PR.
-- **Archivos:** `app/page.tsx`, `app/negocios/page.tsx` (nuevo), `app/ingresar/page.tsx` (nuevo).
-- **Listo cuando:** se puede navegar portada → negocio → servicios → reserva, y portada → "Soy un negocio".
 
 ### [ ] 6. Ingreso del dueño (demo) y dashboard por negocio
 - **Qué:** en `/ingresar` el dueño elige su negocio e ingresa con una clave de ejemplo (login de demostración, SIN Supabase Auth; cartel visible "modo demo"). Después entra a `/dashboard/<slug>`. Glow sigue usando Supabase como hoy; los otros 4 negocios muestran sus servicios y personal de `data/businesses.ts` y turnos de ejemplo, de solo lectura, con un cartel "datos de ejemplo". Desde el sitio público de cada negocio hay un acceso discreto al panel.
@@ -86,3 +82,7 @@ _(el agente mueve acá las tareas que completó, con el número de PR)_
 - **Resultado:** 5 negocios ficticios (`glowesthetic`, `manos-de-seda`, `calma-masajes`, `piel-suave`, `brisa-spa`), cada uno en `/site/<slug>` con sus servicios, profesionales y reserva. Una dirección que no existe muestra "Negocio no encontrado".
 
 ### [x] 2. Reemplazar el README de plantilla (PR #6)
+
+### [x] 5. Portada directorio (PR #6)
+- **Resultado:** `/` muestra los negocios con buscador y filtro por rubro; cada tarjeta lleva a `/site/<slug>`. Botón "Soy un negocio" a `/ingresar` (provisorio, modo demo, enlaza al panel de ejemplo de Glow). La página de venta de TurnoFlow se movió a `/negocios`. También se corrigió el título de la pestaña y el idioma de la página (`es`).
+- **Imágenes:** los 4 negocios nuevos usan ilustraciones propias (SVG) para no repetir las fotos de Glow.

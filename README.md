@@ -16,11 +16,12 @@ El orden de trabajo está en [`BACKLOG.md`](./BACKLOG.md).
 
 ## Qué hay hoy
 
-- Sitio de un negocio de ejemplo (`/site/glowesthetic`): inicio, servicios, elección de profesional, fecha y hora, y pantalla de confirmación.
+- **Portada** (`/`): directorio con los negocios de ejemplo, buscador y filtro por rubro. Cada tarjeta lleva al sitio del negocio. El botón "Soy un negocio" lleva a `/ingresar` (pantalla provisoria en modo demo).
+- **5 negocios de ejemplo** (ficticios), cada uno en `/site/<slug>`: `glowesthetic`, `manos-de-seda`, `calma-masajes`, `piel-suave` y `brisa-spa`. Cada sitio tiene inicio, servicios, elección de profesional, fecha y hora, y pantalla de confirmación.
 - Dashboard: lista de turnos, nuevo turno, editar turno, y configuración de servicios y personal. Lee y escribe en Supabase.
-- La portada (`/`) es una página de venta de TurnoFlow para negocios.
+- La página de venta de TurnoFlow para negocios está en `/negocios`.
 
-Pendiente (ver `BACKLOG.md`): directorio con varios negocios, que las reservas del sitio público se guarden, ingreso del dueño, estadísticas.
+Pendiente (ver `BACKLOG.md`): ingreso del dueño y dashboard por negocio, estadísticas, y que las reservas del sitio público se guarden (hoy no se guardan).
 
 ## Tecnologías
 
@@ -56,12 +57,15 @@ La clave `anon` es pública: la seguridad real depende de las políticas RLS de 
 
 | Carpeta | Qué hay |
 |---|---|
-| `app/page.tsx` | Portada |
+| `app/page.tsx` | Portada: directorio de negocios |
+| `app/negocios/` | Página de venta de TurnoFlow para negocios |
+| `app/ingresar/` | Ingreso de negocios (provisorio, modo demo) |
+| `app/components/` | Componentes compartidos (directorio con filtro) |
 | `app/site/[slug]/` | Sitio público de un negocio: inicio, servicios, reserva y confirmación |
 | `app/dashboard/` | Panel del dueño: turnos, nuevo y editar turno, configuración |
-| `data/` | Datos de ejemplo: negocio, catálogo de servicios y turnos |
+| `data/` | Datos de ejemplo: `businesses.ts` (los 5 negocios del sitio público), `business.ts` (negocio del dashboard) y turnos |
 | `lib/` | Conexión a Supabase (`supabase.ts`) y funciones de lectura/escritura (`storage.ts`) |
-| `public/demo/` | Fotos de ejemplo |
+| `public/demo/` | Fotos de Glow Esthetic y, en `public/demo/<slug>/`, ilustraciones de ejemplo de los otros negocios. Se reemplazan por fotos reales con el mismo nombre de archivo (o cambiando la ruta en `data/businesses.ts`) |
 
 ## Cómo se trabaja
 

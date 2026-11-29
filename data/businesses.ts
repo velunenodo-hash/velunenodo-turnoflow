@@ -1,6 +1,8 @@
 // Negocios de ejemplo (ficticios) para el directorio y los sitios públicos.
 // Cada negocio tiene su propia dirección: /site/<slug>
-// Las fotos son las de public/demo. Los nombres y datos son inventados.
+// Glow Esthetic usa fotos (public/demo/*.jpg). Los demás usan ilustraciones de ejemplo
+// en public/demo/<slug>/ que se pueden reemplazar por fotos reales con el mismo nombre
+// (o cambiando la ruta de acá). Los nombres y datos son inventados.
 
 export type Service = {
   id: number;
@@ -349,18 +351,18 @@ export const businesses: Business[] = [
     description:
       "Un lugar tranquilo para cuidar tus manos y tus pies. Elegí tu turno online en un minuto.",
     whatsapp: "+5491111111111",
-    heroImage: "/demo/nails1.jpg",
+    heroImage: "/demo/manos-de-seda/hero.svg",
     badge: { title: "Turnos todos los días", text: "Manicura y pedicura en Palermo" },
     featuredServiceIds: [102, 103, 202],
     gallery: [
-      { title: "Semipermanente", image: "/demo/nails1.jpg" },
-      { title: "Nail art", image: "/demo/nails1.jpg" },
-      { title: "Spa de manos", image: "/demo/hero.jpg" },
-      { title: "Pedicura spa", image: "/demo/facial1.jpg" },
+      { title: "Semipermanente", image: "/demo/manos-de-seda/gallery-1.svg" },
+      { title: "Nail art", image: "/demo/manos-de-seda/gallery-2.svg" },
+      { title: "Spa de manos", image: "/demo/manos-de-seda/gallery-3.svg" },
+      { title: "Pedicura spa", image: "/demo/manos-de-seda/gallery-4.svg" },
     ],
     staff: [
-      { id: 1, name: "Lucía", role: "Manicura y nail art", image: "/demo/team2.jpg", workingHours: { start: "09:00", end: "18:00" } },
-      { id: 2, name: "Marina", role: "Pedicura y belleza de pies", image: "/demo/team3.jpg", workingHours: { start: "11:00", end: "20:00" } },
+      { id: 1, name: "Lucía", role: "Manicura y nail art", image: "/demo/manos-de-seda/staff-1.svg", workingHours: { start: "09:00", end: "18:00" } },
+      { id: 2, name: "Marina", role: "Pedicura y belleza de pies", image: "/demo/manos-de-seda/staff-2.svg", workingHours: { start: "11:00", end: "20:00" } },
     ],
     categories: manosCategories,
   },
@@ -373,18 +375,18 @@ export const businesses: Business[] = [
     description:
       "Masajes para soltar la tensión del día. Reservá el horario que mejor te quede.",
     whatsapp: "+5491122222222",
-    heroImage: "/demo/facial1.jpg",
+    heroImage: "/demo/calma-masajes/hero.svg",
     badge: { title: "Sala privada", text: "Masajes en Caballito" },
     featuredServiceIds: [101, 102, 201],
     gallery: [
-      { title: "Descontracturante", image: "/demo/hero.jpg" },
-      { title: "Relajante", image: "/demo/facial1.jpg" },
-      { title: "Piedras calientes", image: "/demo/team1.jpg" },
-      { title: "Reflexología", image: "/demo/lashes1.jpg" },
+      { title: "Descontracturante", image: "/demo/calma-masajes/gallery-1.svg" },
+      { title: "Relajante", image: "/demo/calma-masajes/gallery-2.svg" },
+      { title: "Piedras calientes", image: "/demo/calma-masajes/gallery-3.svg" },
+      { title: "Reflexología", image: "/demo/calma-masajes/gallery-4.svg" },
     ],
     staff: [
-      { id: 1, name: "Diego", role: "Masaje descontracturante", image: "/demo/team1.jpg", workingHours: { start: "10:00", end: "19:00" } },
-      { id: 2, name: "Ana", role: "Relajantes y reflexología", image: "/demo/team3.jpg", workingHours: { start: "12:00", end: "21:00" } },
+      { id: 1, name: "Diego", role: "Masaje descontracturante", image: "/demo/calma-masajes/staff-1.svg", workingHours: { start: "10:00", end: "19:00" } },
+      { id: 2, name: "Ana", role: "Relajantes y reflexología", image: "/demo/calma-masajes/staff-2.svg", workingHours: { start: "12:00", end: "21:00" } },
     ],
     categories: calmaCategories,
   },
@@ -397,18 +399,18 @@ export const businesses: Business[] = [
     description:
       "Depilación y cuidado de la piel con turnos online. Sin esperas ni mensajes de ida y vuelta.",
     whatsapp: "+5491133333333",
-    heroImage: "/demo/lashes1.jpg",
+    heroImage: "/demo/piel-suave/hero.svg",
     badge: { title: "Equipo profesional", text: "Depilación en Belgrano" },
     featuredServiceIds: [101, 103, 201],
     gallery: [
-      { title: "Depilación láser", image: "/demo/hero.jpg" },
-      { title: "Cera", image: "/demo/facial1.jpg" },
-      { title: "Cuidado de la piel", image: "/demo/lashes1.jpg" },
-      { title: "Nuestro espacio", image: "/demo/team2.jpg" },
+      { title: "Depilación láser", image: "/demo/piel-suave/gallery-1.svg" },
+      { title: "Cera", image: "/demo/piel-suave/gallery-2.svg" },
+      { title: "Cuidado de la piel", image: "/demo/piel-suave/gallery-3.svg" },
+      { title: "Nuestro espacio", image: "/demo/piel-suave/gallery-4.svg" },
     ],
     staff: [
-      { id: 1, name: "Julieta", role: "Depilación láser", image: "/demo/team3.jpg", workingHours: { start: "09:00", end: "17:00" } },
-      { id: 2, name: "Romina", role: "Cera y cuidado de la piel", image: "/demo/team2.jpg", workingHours: { start: "10:00", end: "19:00" } },
+      { id: 1, name: "Julieta", role: "Depilación láser", image: "/demo/piel-suave/staff-1.svg", workingHours: { start: "09:00", end: "17:00" } },
+      { id: 2, name: "Romina", role: "Cera y cuidado de la piel", image: "/demo/piel-suave/staff-2.svg", workingHours: { start: "10:00", end: "19:00" } },
     ],
     categories: pielCategories,
   },
@@ -421,18 +423,18 @@ export const businesses: Business[] = [
     description:
       "Tratamientos faciales y rituales de relax para desconectar. Reservá tu momento online.",
     whatsapp: "+5491144444444",
-    heroImage: "/demo/facial1.jpg",
+    heroImage: "/demo/brisa-spa/hero.svg",
     badge: { title: "Rituales de relax", text: "Spa en Núñez" },
     featuredServiceIds: [101, 102, 201],
     gallery: [
-      { title: "Limpieza facial", image: "/demo/facial1.jpg" },
-      { title: "Mascarilla", image: "/demo/lashes1.jpg" },
-      { title: "Ritual relax", image: "/demo/hero.jpg" },
-      { title: "Exfoliación", image: "/demo/team1.jpg" },
+      { title: "Limpieza facial", image: "/demo/brisa-spa/gallery-1.svg" },
+      { title: "Mascarilla", image: "/demo/brisa-spa/gallery-2.svg" },
+      { title: "Ritual relax", image: "/demo/brisa-spa/gallery-3.svg" },
+      { title: "Exfoliación", image: "/demo/brisa-spa/gallery-4.svg" },
     ],
     staff: [
-      { id: 1, name: "Valeria", role: "Faciales", image: "/demo/team2.jpg", workingHours: { start: "10:00", end: "19:00" } },
-      { id: 2, name: "Paula", role: "Rituales y corporales", image: "/demo/team1.jpg", workingHours: { start: "11:00", end: "20:00" } },
+      { id: 1, name: "Valeria", role: "Faciales", image: "/demo/brisa-spa/staff-1.svg", workingHours: { start: "10:00", end: "19:00" } },
+      { id: 2, name: "Paula", role: "Rituales y corporales", image: "/demo/brisa-spa/staff-2.svg", workingHours: { start: "11:00", end: "20:00" } },
     ],
     categories: brisaCategories,
   },

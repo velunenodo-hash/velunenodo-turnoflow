@@ -161,7 +161,7 @@ export default async function PublicBusinessPage({
                   </p>
                 </div>
 
-                <span className="rounded-full bg-[#f0e7da] px-3 py-2 text-xs font-semibold">
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-[#f0e7da] px-3 py-2 text-xs font-semibold">
                   {service.duration}
                 </span>
               </div>
