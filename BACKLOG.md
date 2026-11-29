@@ -32,6 +32,8 @@ Desde la portada hay un botón "Soy un negocio" para que el dueño ingrese a su 
 ---
 
 ## Camino hasta la tarea 11 (acordado el 29/11/2026)
+**Merge automático (acordado el 29/11/2026):** el agente mergea su propio PR si pasan tipos, lint, `npm run qa` y Vercel; las tareas marcadas "Requiere okey de Matias" (9, 10, 11) esperan su aprobación. Todo se puede revertir con `git revert`.
+
 Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase con el conector) → 9 → 10 → 11.
 - Las tareas 6, 7 y 8 las hace el agente de forma normal (6 y 7 son solo código; 8 es solo un documento).
 - **Claude (planificador)** revisa `docs/supabase-schema.md`, lo aplica en Supabase con el conector y recién ahí quita el cartel BLOQUEADA de la tarea 9. El agente sigue sin tocar Supabase.
@@ -48,13 +50,16 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Listo cuando:** el documento explica cada tabla, sus columnas y quién puede leer y escribir.
 
 ### [ ] 9. Guardar las reservas del sitio público (BLOQUEADA)
+- **Requiere okey de Matias:** no mergear sin su aprobación (toca datos reales).
 - **Depende de:** tarea 8 revisada y aplicada en Supabase por Claude (planificador). No empezar hasta que se quite este aviso.
 - **Qué (resumen):** pedir nombre y teléfono del cliente al reservar, guardar el turno en Supabase y mostrarlo en el dashboard del negocio.
 
 ### [ ] 10. Dashboard multi-negocio sobre Supabase (BLOQUEADA)
+- **Requiere okey de Matias:** no mergear sin su aprobación (toca datos reales).
 - **Depende de:** tarea 9 terminada.
 
 ### [ ] 11. Login real con Supabase Auth (BLOQUEADA)
+- **Requiere okey de Matias:** no mergear sin su aprobación (seguridad).
 - **Depende de:** tarea 10 terminada. No empezar hasta que Claude o Matias quiten este aviso. Con esta tarea se activan las políticas RLS por dueño y se cierra la escritura pública.
 
 ---
