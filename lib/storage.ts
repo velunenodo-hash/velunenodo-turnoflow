@@ -2,6 +2,19 @@ import { Appointment, appointments } from "../data/appointments";
 import { business } from "../data/business";
 import { isSupabaseConfigured, supabase } from "./supabase";
 
+export const SUPABASE_TIMEOUT_MS = 6000;
+
+// Si Supabase no responde (por ejemplo, proyecto pausado), no esperamos para siempre.
+export function withTimeout<T>(promise: Promise<T>, ms = SUPABASE_TIMEOUT_MS): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Supabase tardó demasiado en responder")), ms);
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      (error) => { clearTimeout(timer); reject(error); }
+    );
+  });
+}
+
 const NOT_CONFIGURED = new Error("Supabase no está configurado");
 
 const APPOINTMENTS_KEY = "turnoflow-appointments";

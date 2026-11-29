@@ -13,6 +13,7 @@ import {
   getAppointmentsFromSupabase,
   getServicesFromSupabase,
   getStaffFromSupabase,
+  withTimeout,
   updateAppointmentInSupabase,
 } from "../../lib/storage";
 
@@ -63,15 +64,20 @@ export default function Dashboard() {
   useEffect(() => {
     queueMicrotask(async () => {
       try {
-        const appointmentsFromSupabase = await getAppointmentsFromSupabase();
-        const servicesFromSupabase = await getServicesFromSupabase();
-        const staffFromSupabase = await getStaffFromSupabase();
+        const [appointmentsFromSupabase, servicesFromSupabase, staffFromSupabase] =
+          await withTimeout(
+            Promise.all([
+              getAppointmentsFromSupabase(),
+              getServicesFromSupabase(),
+              getStaffFromSupabase(),
+            ])
+          );
 
         setDashboardAppointments(appointmentsFromSupabase);
         setDashboardServices(servicesFromSupabase);
         setDashboardStaff(staffFromSupabase);
       } catch (error) {
-        console.error("No se pudieron cargar los datos del panel:", error);
+        console.warn("No se pudieron cargar los datos del panel:", error);
         setLoadFailed(true);
       } finally {
         setIsLoaded(true);

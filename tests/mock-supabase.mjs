@@ -8,7 +8,7 @@ function isoDay(offset = 0) {
   return d.toISOString().split("T")[0];
 }
 
-export function startMockSupabase(port) {
+export function startMockSupabase(port, { hang = false } = {}) {
   const db = {
     appointments: [
       { id: 1, customer: "María López", date: isoDay(0), time: "10:00", status: "confirmed", service_id: 1, staff_id: 1 },
@@ -37,6 +37,9 @@ export function startMockSupabase(port) {
       res.writeHead(204);
       return res.end();
     }
+
+    // Simula un proyecto pausado: acepta la conexión y nunca responde.
+    if (hang) return;
 
     const match = url.pathname.match(/^\/rest\/v1\/(\w+)$/);
     const table = match && db[match[1]];

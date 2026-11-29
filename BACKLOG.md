@@ -91,3 +91,4 @@ _(el agente mueve acá las tareas que completó, con el número de PR)_
 - El panel quedaba en blanco si faltaban las variables de Supabase (por ejemplo en vistas previas de Vercel). Ahora muestra "Cargando..." y, si no hay base, un aviso "Modo ejemplo" con datos de muestra.
 - Nueva `npm run qa` (`tests/qa.mjs`): recorre portada, filtros, los 5 negocios hasta "Reserva confirmada", 404, panel y sus pantallas, con y sin Supabase. 18 pruebas pasan.
 - Regla nueva: todo cambio pasa por `npm run qa` y el ciclo investigar → arreglar → repetir antes del PR (ver AGENTS.md).
+- Si Supabase no responde (por ejemplo, proyecto gratis pausado), el panel espera máximo 6 segundos y pasa a "Modo ejemplo" en vez de quedar en "Cargando". Se agregó el escenario C a `npm run qa` (ahora 20 pruebas).

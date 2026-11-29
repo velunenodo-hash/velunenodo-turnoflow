@@ -198,6 +198,19 @@ async function scenarioB(browser) {
   });
 }
 
+async function scenarioC(browser) {
+  console.log("\nEscenario C: Supabase que no responde (proyecto pausado)");
+  await check(browser, "Panel con Supabase colgado: sale de 'Cargando' y avisa", async (page) => {
+    await go(page, "/dashboard");
+    await page.getByRole("heading", { name: "Panel del negocio" }).waitFor({ timeout: 20000 });
+    await page.getByText("Modo ejemplo").waitFor();
+  });
+  await check(browser, "Editar turno con Supabase colgado: no queda cargando", async (page) => {
+    await go(page, "/dashboard/edit-appointment/1");
+    await page.getByText("Cargando turno...").waitFor({ state: "detached", timeout: 20000 });
+  });
+}
+
 async function main() {
   const executablePath = findChromium();
   const browser = await chromium.launch({ executablePath, args: ["--no-sandbox"] });
@@ -213,8 +226,16 @@ async function main() {
   stop = await startApp({ NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_ANON_KEY: "" });
   try { await scenarioB(browser); } finally { stop(); }
 
+  const hung = await startMockSupabase(MOCK_PORT + 1, { hang: true });
+  stop = await startApp({
+    NEXT_PUBLIC_SUPABASE_URL: `http://localhost:${MOCK_PORT + 1}`,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: "qa",
+  });
+  try { await scenarioC(browser); } finally { stop(); }
+
   await browser.close();
   server.close();
+  hung.server.close();
 
   const failed = results.filter((r) => !r.ok);
   console.log(`\nResultado: ${results.length - failed.length} de ${results.length} pruebas pasaron.`);
