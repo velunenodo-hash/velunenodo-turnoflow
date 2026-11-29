@@ -31,6 +31,15 @@ Desde la portada hay un botón "Soy un negocio" para que el dueño ingrese a su 
 
 ---
 
+## Camino hasta la tarea 11 (acordado el 29/11/2026)
+Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase con el conector) → 9 → 10 → 11.
+- Las tareas 6, 7 y 8 las hace el agente de forma normal (6 y 7 son solo código; 8 es solo un documento).
+- **Claude (planificador)** revisa `docs/supabase-schema.md`, lo aplica en Supabase con el conector y recién ahí quita el cartel BLOQUEADA de la tarea 9. El agente sigue sin tocar Supabase.
+- La seguridad (RLS) hoy está desactivada en las 3 tablas (avisos de Supabase). Las tablas están vacías, así que el riesgo es bajo. Se resuelve de verdad con la tarea 8 (políticas) y la 11 (login). No cargar datos reales antes de eso.
+- Proyecto Supabase gratis: se pausa tras 7 días sin actividad. Si el panel muestra "MODO EJEMPLO / tardó demasiado", reanudarlo desde supabase.com/dashboard.
+
+---
+
 ## Tareas (en orden)
 
 ### [ ] 6. Ingreso del dueño (demo) y dashboard por negocio
@@ -46,18 +55,18 @@ Desde la portada hay un botón "Soy un negocio" para que el dueño ingrese a su 
 
 ### [ ] 8. Diseñar el esquema de Supabase multi-negocio (solo documento)
 - **Qué:** escribir `docs/supabase-schema.md` con el SQL propuesto para pasar de un negocio a varios: tabla de negocios, y `business_id` en servicios, personal y turnos; teléfono del cliente en los turnos; cómo migrar los datos actuales de Glow; y las políticas RLS (cada dueño solo ve y edita lo de su negocio; el público solo crea turnos y ve servicios).
-- **Importante:** NO ejecutar SQL ni conectarse a Supabase. Es una propuesta para que Matias la revise y la aplique a mano.
+- **Importante:** NO ejecutar SQL ni conectarse a Supabase. Es una propuesta: Claude la revisa y la aplica en Supabase con el conector, con el visto bueno de Matias.
 - **Listo cuando:** el documento explica cada tabla, sus columnas y quién puede leer y escribir.
 
 ### [ ] 9. Guardar las reservas del sitio público (BLOQUEADA)
-- **Depende de:** tarea 8 aprobada y aplicada por Matias. No empezar hasta que quite este aviso.
+- **Depende de:** tarea 8 revisada y aplicada en Supabase por Claude (planificador). No empezar hasta que se quite este aviso.
 - **Qué (resumen):** pedir nombre y teléfono del cliente al reservar, guardar el turno en Supabase y mostrarlo en el dashboard del negocio.
 
 ### [ ] 10. Dashboard multi-negocio sobre Supabase (BLOQUEADA)
 - **Depende de:** tarea 9 terminada.
 
 ### [ ] 11. Login real con Supabase Auth (BLOQUEADA)
-- **Depende de:** tarea 10 terminada. No empezar hasta que Matias quite este aviso.
+- **Depende de:** tarea 10 terminada. No empezar hasta que Claude o Matias quiten este aviso. Con esta tarea se activan las políticas RLS por dueño y se cierra la escritura pública.
 
 ---
 

@@ -7,7 +7,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 # Roles del equipo
 
 - **Matias (supervisor):** decide el rumbo, prueba el link de Vercel y da el okey final. Es el único que aprueba merges.
-- **Planificador (Claude, en conversación con Matias):** mantiene `BACKLOG.md` ordenado, escribe las tareas, hace las de día que necesitan feedback y mergea solo cuando Matias lo pide.
+- **Planificador (Claude, en conversación con Matias):** mantiene `BACKLOG.md` ordenado, escribe las tareas, hace las de día que necesitan feedback mergea solo cuando Matias lo pide y, con el conector de Supabase, revisa y aplica el SQL de los documentos de esquema (el agente nunca toca Supabase).
 - **Desarrollador (agente programado, el único agente automático):** corre 4 veces por día (una por ventana de uso de 5 horas) y hace un paquete de tareas por corrida, con las reglas de abajo. No hay agentes revisores ni evaluadores aparte: el desarrollador se autocontrola antes de abrir el PR.
 
 ## Regla de coordinación (vale para todos)
