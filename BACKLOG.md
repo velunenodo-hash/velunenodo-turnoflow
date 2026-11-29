@@ -44,15 +44,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ## Tareas (en orden)
 
-### [ ] 9. Guardar las reservas del sitio público
-- **Requiere okey de Matias:** no mergear sin su aprobación (toca datos reales).
-- **Desbloqueada:** el paso A del esquema ya está aplicado (ver tarea 8). Columnas disponibles: `business_id` en `services`, `staff` y `appointments`; `customer_phone` y `created_at` en `appointments`; tabla `businesses` (`id`, `slug`, `name`, `rubro`, `city`, `owner_id`). Glow es `business_id = 1`; los slugs coinciden con `data/businesses.ts`.
-- **Si la tarea necesita SQL nuevo** (por ejemplo cargar servicios y personal de cada negocio): escribirlo en `docs/` y avisar en el PR; Claude lo aplica. No mergear sin okey de Matias.
-- **Qué (resumen):** pedir nombre y teléfono del cliente al reservar, guardar el turno en Supabase y mostrarlo en el dashboard del negocio.
-
 ### [ ] 10. Dashboard multi-negocio sobre Supabase (BLOQUEADA)
 - **Requiere okey de Matias:** no mergear sin su aprobación (toca datos reales).
-- **Depende de:** tarea 9 terminada.
+- **Depende de:** tarea 9 mergeada. Incluye: paneles de los otros 4 negocios leyendo de Supabase (hoy usan datos de ejemplo de `data/demoAppointments.ts`), ocultar horarios ocupados en la reserva y sacar el valor por defecto `business_id = 1` de las tablas.
 
 ### [ ] 11. Login real con Supabase Auth (BLOQUEADA)
 - **Requiere okey de Matias:** no mergear sin su aprobación (seguridad).
@@ -61,6 +55,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 9. Guardar las reservas del sitio público (PR #13, espera el okey de Matias)
+- **Hecho:** al reservar en el sitio se piden nombre y teléfono y el turno se guarda en Supabase como `pending` con su `business_id` (`lib/bookings.ts`, `app/site/[slug]/booking/confirmation/ConfirmBooking.tsx`). Si no se pudo guardar, se avisa y NO se confirma en falso. Un horario ya tomado se rechaza (índice único en la base). El panel de Glow filtra por `business_id = 1` y muestra el teléfono.
+- **Traducción de ids** sitio → base en `lib/dbIds.ts` (Glow conserva los suyos; los demás usan negocio×1000+id para servicios y negocio×100+id para profesionales).
+- **SQL aplicado por Claude el 29/11/2026** (migración `datos_negocios_y_turnos_unicos`, generado con `node --experimental-strip-types scripts/generate-seed-sql.mjs` → `docs/supabase-datos-negocios.sql`): Sofía y Camila reemplazan a Noelia y Belén (ids 1 y 2), servicios y profesionales de los 5 negocios cargados, índice anti-doble-reserva. Los 3 servicios viejos y los 8 turnos de junio se conservan.
+- **Limitación conocida:** la pantalla de horarios todavía no oculta los horarios ya ocupados (se rechazan al confirmar). Mejora para la tarea 10, junto con que los paneles de los otros 4 negocios lean de Supabase.
+- **Requiere okey de Matias:** no mergear sin su aprobación (toca datos reales).
 
 ### [x] 8. Diseñar el esquema de Supabase multi-negocio (solo documento)
 - **Qué:** escribir `docs/supabase-schema.md` con el SQL propuesto para pasar de un negocio a varios: tabla de negocios, y `business_id` en servicios, personal y turnos; teléfono del cliente en los turnos; cómo migrar los datos actuales de Glow; y las políticas RLS (cada dueño solo ve y edita lo de su negocio; el público solo crea turnos y ve servicios).

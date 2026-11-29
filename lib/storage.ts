@@ -17,6 +17,9 @@ export function withTimeout<T>(promise: Promise<T>, ms = SUPABASE_TIMEOUT_MS): P
 
 const NOT_CONFIGURED = new Error("Supabase no está configurado");
 
+// El panel real todavía es solo de Glow Esthetic (negocio 1 en Supabase). La tarea 10 lo hace multi-negocio.
+const GLOW_BUSINESS_ID = 1;
+
 const APPOINTMENTS_KEY = "turnoflow-appointments";
 const SERVICES_KEY = "turnoflow-services";
 const STAFF_KEY = "turnoflow-staff";
@@ -124,7 +127,8 @@ export async function getAppointmentsFromSupabase(): Promise<Appointment[]> {
 
   const { data, error } = await supabase
     .from("appointments")
-    .select("*");
+    .select("*")
+    .eq("business_id", GLOW_BUSINESS_ID);
 
   if (error) {
     console.log("SUPABASE SELECT ERROR:", error);
@@ -134,6 +138,7 @@ export async function getAppointmentsFromSupabase(): Promise<Appointment[]> {
   return data.map((appointment) => ({
     id: appointment.id,
     customer: appointment.customer,
+    customerPhone: appointment.customer_phone ?? undefined,
     date: appointment.date,
     time: appointment.time,
     status: appointment.status,
@@ -149,7 +154,8 @@ export async function getServicesFromSupabase() {
 
   const { data, error } = await supabase
     .from("services")
-    .select("*");
+    .select("*")
+    .eq("business_id", GLOW_BUSINESS_ID);
 
   if (error) {
     console.log("SUPABASE SERVICES SELECT ERROR:", error);
@@ -194,7 +200,8 @@ export async function getStaffFromSupabase() {
 
   const { data, error } = await supabase
     .from("staff")
-    .select("*");
+    .select("*")
+    .eq("business_id", GLOW_BUSINESS_ID);
 
   if (error) {
     console.log("SUPABASE STAFF SELECT ERROR:", error);
@@ -261,9 +268,9 @@ export async function loadDashboardDataFromSupabase() {
   }
 
   const [appointments, services, staff] = await Promise.all([
-    supabase.from("appointments").select("*"),
-    supabase.from("services").select("*"),
-    supabase.from("staff").select("*"),
+    supabase.from("appointments").select("*").eq("business_id", GLOW_BUSINESS_ID),
+    supabase.from("services").select("*").eq("business_id", GLOW_BUSINESS_ID),
+    supabase.from("staff").select("*").eq("business_id", GLOW_BUSINESS_ID),
   ]);
 
   const failed = [
@@ -280,6 +287,7 @@ export async function loadDashboardDataFromSupabase() {
     appointments: (appointments.data ?? []).map((appointment) => ({
       id: appointment.id,
       customer: appointment.customer,
+      customerPhone: appointment.customer_phone ?? undefined,
       date: appointment.date,
       time: appointment.time,
       status: appointment.status,
