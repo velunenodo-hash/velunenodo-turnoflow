@@ -1,12 +1,13 @@
+import Link from "next/link";
 import { business } from "../../../data/business";
 
 export default function SettingsPage() {
   return (
     <main className="min-h-screen bg-slate-950 px-6 py-8 text-white">
       <section className="mx-auto max-w-5xl">
-        <a href="/dashboard" className="text-sm text-emerald-300">
+        <Link href="/dashboard" className="text-sm text-emerald-300">
           ← Volver al dashboard
-        </a>
+        </Link>
 
         <div className="mt-6">
           <p className="text-sm text-emerald-300">{business.name}</p>
@@ -21,7 +22,7 @@ export default function SettingsPage() {
         </div>
 
         <div className="mt-8 grid gap-6 md:grid-cols-2">
-          <a
+          <Link
             href="/dashboard/settings/services"
             className="rounded-2xl bg-slate-900 p-6 transition hover:bg-slate-800"
           >
@@ -30,9 +31,9 @@ export default function SettingsPage() {
             <p className="mt-2 text-slate-400">
               Editar precios, duración y servicios disponibles.
             </p>
-          </a>
+          </Link>
 
-          <a
+          <Link
             href="/dashboard/settings/staff"
             className="rounded-2xl bg-slate-900 p-6 transition hover:bg-slate-800"
           >
@@ -41,7 +42,7 @@ export default function SettingsPage() {
             <p className="mt-2 text-slate-400">
               Administrar empleados, horarios y servicios que realizan.
             </p>
-          </a>
+          </Link>
 
           <div className="rounded-2xl bg-slate-900 p-6 opacity-60">
             <h2 className="text-xl font-semibold">WhatsApp</h2>

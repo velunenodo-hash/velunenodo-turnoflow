@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -199,9 +200,9 @@ router.push("/dashboard");
   return (
     <main className="min-h-screen bg-slate-950 px-6 py-8 text-white">
       <section className="mx-auto max-w-3xl">
-        <a href="/dashboard" className="text-sm text-emerald-300">
+        <Link href="/dashboard" className="text-sm text-emerald-300">
           ← Volver al dashboard
-        </a>
+        </Link>
 
         <div className="mt-6 rounded-2xl bg-slate-900 p-6">
           <h1 className="text-3xl font-bold">Editar turno</h1>

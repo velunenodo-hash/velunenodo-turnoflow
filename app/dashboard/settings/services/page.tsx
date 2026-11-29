@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { business } from "../../../../data/business";
 
@@ -21,12 +22,12 @@ export default function ServicesPage() {
   return (
     <main className="min-h-screen bg-slate-950 px-6 py-8 text-white">
       <section className="mx-auto max-w-5xl">
-        <a
+        <Link
           href="/dashboard/settings"
           className="text-sm text-emerald-300"
         >
           ← Volver a configuración
-        </a>
+        </Link>
 
         <div className="mt-6">
           <h1 className="text-3xl font-bold">
