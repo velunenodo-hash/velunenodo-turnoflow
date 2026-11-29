@@ -44,9 +44,10 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ## Tareas (en orden)
 
-### [ ] 9. Guardar las reservas del sitio público (BLOQUEADA)
+### [ ] 9. Guardar las reservas del sitio público
 - **Requiere okey de Matias:** no mergear sin su aprobación (toca datos reales).
-- **Depende de:** tarea 8 revisada y aplicada en Supabase por Claude (planificador). No empezar hasta que se quite este aviso.
+- **Desbloqueada:** el paso A del esquema ya está aplicado (ver tarea 8). Columnas disponibles: `business_id` en `services`, `staff` y `appointments`; `customer_phone` y `created_at` en `appointments`; tabla `businesses` (`id`, `slug`, `name`, `rubro`, `city`, `owner_id`). Glow es `business_id = 1`; los slugs coinciden con `data/businesses.ts`.
+- **Si la tarea necesita SQL nuevo** (por ejemplo cargar servicios y personal de cada negocio): escribirlo en `docs/` y avisar en el PR; Claude lo aplica. No mergear sin okey de Matias.
 - **Qué (resumen):** pedir nombre y teléfono del cliente al reservar, guardar el turno en Supabase y mostrarlo en el dashboard del negocio.
 
 ### [ ] 10. Dashboard multi-negocio sobre Supabase (BLOQUEADA)
@@ -66,8 +67,8 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Importante:** NO ejecutar SQL ni conectarse a Supabase. Es una propuesta: Claude la revisa y la aplica en Supabase con el conector, con el visto bueno de Matias.
 - **Listo cuando:** el documento explica cada tabla, sus columnas y quién puede leer y escribir.
 - **Hecho (PR #11, lo escribió Claude directo contra el estado real de Supabase):** `docs/supabase-schema.md`. SQL del paso A y del paso B validado dentro de una transacción que se deshizo (sin cambios en la base). Se corrigió el diseño porque la base ya tenía datos: no se pisa nada y los ids automáticos arrancan después del id más alto.
-- **Pendiente:** aplicar el paso A en Supabase (lo aplica Claude con el okey de Matias). Recién ahí se quita BLOQUEADA de la tarea 9. El paso B se aplica con la tarea 11.
-- **Para decidir (Matias):** la base tiene a Noelia y Belén y precios distintos a los del sitio público (Sofía, Camila). Hay que elegir cuál es el correcto antes de las tareas 9 y 10.
+- **Paso A aplicado en Supabase el 29/11/2026** (migración `multi_negocio_paso_a_estructura`, con okey de Matias): tabla `businesses` con los 5 negocios, `business_id` en las 3 tablas (todo lo existente quedó en Glow), ids automáticos. Los datos de Glow no se tocaron. El paso B (RLS) se aplica con la tarea 11.
+- **Decisión de Matias:** los nombres y valores son de ejemplo y le da lo mismo. La base tiene a Noelia y Belén con precios distintos a los del sitio (Sofía, Camila). Criterio acordado para 9 y 10: **la fuente de verdad pasa a ser `data/businesses.ts`**; el agente puede cargar esos datos en Supabase mediante un documento SQL que Claude aplica (el agente no toca la base).
 
 ### [x] 7. Estadísticas en el dashboard
 - **Qué:** en el dashboard, un resumen simple: turnos de la semana, servicio más pedido, ingresos estimados, turnos cancelados. Gráficos simples con CSS o SVG, sin instalar librerías.
