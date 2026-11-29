@@ -16,57 +16,48 @@ Tres piezas:
 
 Desde la portada hay un botón "Soy un negocio" para que el dueño ingrese a su dashboard.
 
+## Cómo está el código realmente (revisado el 29/11/2026)
+
+- **El dashboard ya usa Supabase** para turnos, servicios y personal (`lib/storage.ts`), pero asume **un solo negocio** (Glow). La tabla `services` de Supabase usa ids 1 a 3, distintos de los del sitio público.
+- **Las reservas del sitio público no se guardan.** La pantalla de confirmación solo arma una dirección con los datos; nunca llega a Supabase ni al dashboard. No se pide ni el nombre del cliente.
+- **El sitio público ya lee los datos desde `data/businesses.ts`** (5 negocios de ejemplo, uno por dirección). `data/catalog.ts` se eliminó.
+- **La portada `/` ya es el directorio** (tarjetas con filtro que llevan a cada negocio). La página de venta de TurnoFlow pasó a `/negocios`.
+- **Imágenes:** Glow usa fotos; los otros 4 negocios usan ilustraciones propias en `public/demo/<slug>/`. Los agentes no pueden bajar fotos de internet (red bloqueada): si hacen falta imágenes nuevas, usar ilustraciones SVG o dejar un aviso para Matias.
+- El dashboard todavía usa `data/business.ts` (solo Glow) como valor inicial. Se resuelve junto con Supabase multi-negocio.
+- El nombre de la plataforma en el código es **"Velune Nodo"** (con espacio), en el encabezado del sitio.
+- En el entorno de los agentes no hay claves de Supabase ni acceso a Google Fonts: sin variables, `/dashboard` da error 500 y `npm run build` falla. No es un error del código.
+
 **Cada PR debe traer, al principio de su descripción:** (1) un resumen de 2 o 3 líneas de qué puede hacer ahora la página que antes no podía, en lenguaje simple y sin hablar de código; (2) cómo probarlo en el link de Vercel. Si la tarea no cambia nada visible, decirlo en una línea.
 
 ---
 
 ## Tareas (en orden)
 
-### [ ] 2. Reemplazar el README de plantilla
-- **Qué:** reemplazar el README genérico de Next.js por uno real del proyecto.
-- **Archivos:** solo `README.md`.
-- **Debe incluir:** qué es TurnoFlow (2 líneas), la visión de las tres piezas de arriba, stack, cómo correrlo local, variables de entorno (ver `.env.example`), mapa de carpetas y cómo se trabaja con ramas y PRs.
-- **Listo cuando:** no queda texto de plantilla de `create-next-app`.
-
-### [ ] 3. Unificar las dos listas de servicios
-- **Problema:** hay dos fuentes de servicios: `data/business.ts` (`business.services`) y `data/catalog.ts` (`categories`).
-- **Qué:** dejar una sola fuente de verdad y adaptar el código que usa la otra. Antes de tocar código, escribir en la descripción del PR qué fuente se eligió y por qué.
-- **Archivos:** `data/business.ts`, `data/catalog.ts` y las páginas que los importen.
-- **Listo cuando:** `npm run lint` pasa y el flujo de reserva en `/site/glowesthetic` sigue funcionando igual.
-
-### [ ] 4. Varios negocios de ejemplo, cada uno con su dirección
-- **Qué:** crear 5 negocios ficticios de cuidado del cuerpo, cada uno con `slug`, nombre, rubro, descripción corta, foto, servicios, personal y horarios. GlowStetic (`glowesthetic`) es uno de ellos. Sugeridos: estética, masajes, manicure y pedicura, depilación, spa/relax. Nombres inventados, sin marcas reales.
-- **Importante:** `/site/[slug]` hoy ignora el slug. Hacer que lea el negocio que corresponde. Un slug que no existe muestra una página "negocio no encontrado".
-- **Archivos:** `data/` (archivo nuevo para los negocios), `app/site/[slug]/**`.
-- **Listo cuando:** cada dirección (`/site/<slug>`) muestra su negocio, con sus propios servicios, y el flujo de reserva funciona en cada una.
-- **Fotos:** reutilizar las de `public/demo`; no descargar imágenes de internet.
-
-### [ ] 5. Portada directorio
-- **Qué:** convertir `/` en un directorio: título, buscador/filtro simple por rubro, y tarjetas de los negocios (foto, nombre, rubro, descripción). Tocar una tarjeta lleva a `/site/<slug>`. Incluir un botón visible "Soy un negocio" (por ahora lleva a `/ingresar`, que puede ser una pantalla provisoria).
-- **Decisión por defecto:** la portada actual (página de venta de TurnoFlow para negocios) se mueve a `/negocios`, sin perder su contenido. Si el agente ve una razón para otra cosa, lo anota en el PR.
-- **Archivos:** `app/page.tsx`, `app/negocios/page.tsx` (nuevo), `app/ingresar/page.tsx` (nuevo).
-- **Listo cuando:** se puede navegar portada → negocio → pedir turno, y portada → "Soy un negocio".
-
-### [ ] 6. Ingreso del dueño y dashboard por negocio
-- **Qué:** en `/ingresar` el dueño elige su negocio e ingresa con una clave de ejemplo (login de demostración, SIN Supabase Auth todavía; dejar un cartel visible que diga "modo demo"). Después entra a `/dashboard/<slug>`, que muestra solo los turnos, servicios y personal de ese negocio. Desde el sitio público de cada negocio hay un acceso discreto al panel.
-- **Archivos:** `app/ingresar/**`, `app/dashboard/**`, `lib/storage.ts` (guardar los datos separados por negocio).
-- **Listo cuando:** dos negocios distintos muestran turnos distintos en su dashboard y no se mezclan.
+### [ ] 6. Ingreso del dueño (demo) y dashboard por negocio
+- **Qué:** en `/ingresar` el dueño elige su negocio e ingresa con una clave de ejemplo (login de demostración, SIN Supabase Auth; cartel visible "modo demo"). Después entra a `/dashboard/<slug>`. Glow sigue usando Supabase como hoy; los otros 4 negocios muestran sus servicios y personal de `data/businesses.ts` y turnos de ejemplo, de solo lectura, con un cartel "datos de ejemplo". Desde el sitio público de cada negocio hay un acceso discreto al panel.
+- **Archivos:** `app/ingresar/**`, `app/dashboard/**` y lo mínimo en `data/`.
+- **Si es demasiado grande** para un paquete: dividir en dos tareas, anotarlo en `BACKLOG.md` y hacer solo la primera.
+- **Listo cuando:** dos negocios distintos muestran datos distintos en su dashboard y no se mezclan.
 
 ### [ ] 7. Estadísticas en el dashboard
-- **Qué:** en `/dashboard/<slug>`, un resumen simple: turnos de la semana, servicio más pedido, ingresos estimados, turnos cancelados. Gráficos simples con CSS o SVG, sin instalar librerías.
+- **Qué:** en el dashboard, un resumen simple: turnos de la semana, servicio más pedido, ingresos estimados, turnos cancelados. Gráficos simples con CSS o SVG, sin instalar librerías.
 - **Archivos:** `app/dashboard/**` y componentes nuevos.
 - **Listo cuando:** los números cambian al agregar o cancelar un turno.
 
-### [ ] 8. Diseñar el esquema de Supabase (solo documento)
-- **Qué:** escribir `docs/supabase-schema.md` con el SQL propuesto para: negocios, servicios, personal, turnos y dueños, incluyendo las políticas RLS (cada dueño solo ve y edita lo de su negocio; el público solo puede crear turnos y ver servicios).
+### [ ] 8. Diseñar el esquema de Supabase multi-negocio (solo documento)
+- **Qué:** escribir `docs/supabase-schema.md` con el SQL propuesto para pasar de un negocio a varios: tabla de negocios, y `business_id` en servicios, personal y turnos; teléfono del cliente en los turnos; cómo migrar los datos actuales de Glow; y las políticas RLS (cada dueño solo ve y edita lo de su negocio; el público solo crea turnos y ve servicios).
 - **Importante:** NO ejecutar SQL ni conectarse a Supabase. Es una propuesta para que Matias la revise y la aplique a mano.
 - **Listo cuando:** el documento explica cada tabla, sus columnas y quién puede leer y escribir.
 
-### [ ] 9. Migrar datos a Supabase (BLOQUEADA)
+### [ ] 9. Guardar las reservas del sitio público (BLOQUEADA)
 - **Depende de:** tarea 8 aprobada y aplicada por Matias. No empezar hasta que quite este aviso.
+- **Qué (resumen):** pedir nombre y teléfono del cliente al reservar, guardar el turno en Supabase y mostrarlo en el dashboard del negocio.
 
-### [ ] 10. Login real con Supabase Auth (BLOQUEADA)
-- **Depende de:** tarea 9 terminada. No empezar hasta que Matias quite este aviso.
+### [ ] 10. Dashboard multi-negocio sobre Supabase (BLOQUEADA)
+- **Depende de:** tarea 9 terminada.
+
+### [ ] 11. Login real con Supabase Auth (BLOQUEADA)
+- **Depende de:** tarea 10 terminada. No empezar hasta que Matias quite este aviso.
 
 ---
 
@@ -82,3 +73,23 @@ _(el agente mueve acá las tareas que completó, con el número de PR)_
   NEXT_PUBLIC_SUPABASE_ANON_KEY=
   ```
 - **Listo cuando:** el archivo existe y `.gitignore` no lo excluye (hay que verificar que `.env*` no lo tape; si lo tapa, agregar la excepción `!.env.example`).
+
+### [x] 3. Unificar las dos listas de servicios (PR #6, parcial)
+- **Resultado:** el sitio público tiene una sola fuente, `data/businesses.ts`, y `data/catalog.ts` se eliminó.
+- **Pendiente:** el dashboard sigue con `data/business.ts` + Supabase (ids 1 a 3). No se tocó a propósito, porque cambiar ids sin acceso a la base podía romperlo. Se resuelve en las tareas 8 a 10.
+
+### [x] 4. Varios negocios de ejemplo, cada uno con su dirección (PR #6)
+- **Resultado:** 5 negocios ficticios (`glowesthetic`, `manos-de-seda`, `calma-masajes`, `piel-suave`, `brisa-spa`), cada uno en `/site/<slug>` con sus servicios, profesionales y reserva. Una dirección que no existe muestra "Negocio no encontrado".
+
+### [x] 2. Reemplazar el README de plantilla (PR #6)
+
+### [x] 5. Portada directorio (PR #6)
+- **Resultado:** `/` muestra los negocios con buscador y filtro por rubro; cada tarjeta lleva a `/site/<slug>`. Botón "Soy un negocio" a `/ingresar` (provisorio, modo demo, enlaza al panel de ejemplo de Glow). La página de venta de TurnoFlow se movió a `/negocios`. También se corrigió el título de la pestaña y el idioma de la página (`es`).
+- **Imágenes:** los 4 negocios nuevos usan ilustraciones propias (SVG) para no repetir las fotos de Glow.
+
+### [x] 12. Panel que no carga + prueba automática (PR #6)
+- El panel quedaba en blanco si faltaban las variables de Supabase (por ejemplo en vistas previas de Vercel). Ahora muestra "Cargando..." y, si no hay base, un aviso "Modo ejemplo" con datos de muestra.
+- Nueva `npm run qa` (`tests/qa.mjs`): recorre portada, filtros, los 5 negocios hasta "Reserva confirmada", 404, panel y sus pantallas, con y sin Supabase. 18 pruebas pasan.
+- Regla nueva: todo cambio pasa por `npm run qa` y el ciclo investigar → arreglar → repetir antes del PR (ver AGENTS.md).
+- Si Supabase no responde (por ejemplo, proyecto gratis pausado), el panel espera máximo 6 segundos y pasa a "Modo ejemplo" en vez de quedar en "Cargando". Se agregó el escenario C a `npm run qa` (ahora 20 pruebas).
+- El panel ahora dice siempre de dónde salen los datos: cartel verde "Datos reales de Supabase" o cartel "MODO EJEMPLO" con el motivo (faltan claves, no respondió, error de permisos). Escenario D agregado a `npm run qa` (21 pruebas).

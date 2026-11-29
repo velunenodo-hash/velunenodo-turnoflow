@@ -1,6 +1,21 @@
 import { Appointment, appointments } from "../data/appointments";
 import { business } from "../data/business";
-import { supabase } from "./supabase";
+import { isSupabaseConfigured, supabase } from "./supabase";
+
+export const SUPABASE_TIMEOUT_MS = 6000;
+
+// Si Supabase no responde (por ejemplo, proyecto pausado), no esperamos para siempre.
+export function withTimeout<T>(promise: Promise<T>, ms = SUPABASE_TIMEOUT_MS): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Supabase tardó demasiado en responder")), ms);
+    promise.then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      (error) => { clearTimeout(timer); reject(error); }
+    );
+  });
+}
+
+const NOT_CONFIGURED = new Error("Supabase no está configurado");
 
 const APPOINTMENTS_KEY = "turnoflow-appointments";
 const SERVICES_KEY = "turnoflow-services";
@@ -59,6 +74,10 @@ export async function testSupabaseConnection() {
 }
 
 export async function createAppointmentInSupabase(appointment: Appointment) {
+  if (!isSupabaseConfigured) {
+    return { data: null, error: NOT_CONFIGURED };
+  }
+
   const { data, error } = await supabase.from("appointments").insert({
     id: appointment.id,
     customer: appointment.customer,
@@ -76,6 +95,10 @@ export async function createAppointmentInSupabase(appointment: Appointment) {
 }
 
 export async function updateAppointmentInSupabase(appointment: Appointment) {
+  if (!isSupabaseConfigured) {
+    return { data: null, error: NOT_CONFIGURED };
+  }
+
   const { data, error } = await supabase
     .from("appointments")
     .update({
@@ -95,6 +118,10 @@ export async function updateAppointmentInSupabase(appointment: Appointment) {
 }
 
 export async function getAppointmentsFromSupabase(): Promise<Appointment[]> {
+  if (!isSupabaseConfigured) {
+    return getAppointments();
+  }
+
   const { data, error } = await supabase
     .from("appointments")
     .select("*");
@@ -116,6 +143,10 @@ export async function getAppointmentsFromSupabase(): Promise<Appointment[]> {
 }
 
 export async function getServicesFromSupabase() {
+  if (!isSupabaseConfigured) {
+    return getServices();
+  }
+
   const { data, error } = await supabase
     .from("services")
     .select("*");
@@ -138,6 +169,10 @@ export async function updateServiceInSupabase(
   duration: number,
   price: number
 ) {
+  if (!isSupabaseConfigured) {
+    return { data: null, error: NOT_CONFIGURED };
+  }
+
   const { data, error } = await supabase
     .from("services")
     .update({
@@ -153,6 +188,10 @@ export async function updateServiceInSupabase(
 }
 
 export async function getStaffFromSupabase() {
+  if (!isSupabaseConfigured) {
+    return getStaff();
+  }
+
   const { data, error } = await supabase
     .from("staff")
     .select("*");
@@ -179,6 +218,10 @@ export async function updateStaffInSupabase(
   startHour: string,
   endHour: string
 ) {
+  if (!isSupabaseConfigured) {
+    return { data: null, error: NOT_CONFIGURED };
+  }
+
   const { data, error } = await supabase
     .from("staff")
     .update({
@@ -195,6 +238,10 @@ export async function updateStaffInSupabase(
 }
 
 export async function deleteAppointmentInSupabase(appointmentId: number) {
+  if (!isSupabaseConfigured) {
+    return { data: null, error: NOT_CONFIGURED };
+  }
+
   const { data, error } = await supabase
     .from("appointments")
     .delete()
@@ -204,4 +251,52 @@ export async function deleteAppointmentInSupabase(appointmentId: number) {
   console.log("SUPABASE APPOINTMENT DELETE ERROR:", error);
 
   return { data, error };
+}
+
+// Carga para el panel: a diferencia de los getters de arriba, NO cae en datos de ejemplo
+// en silencio. Si algo falla, lanza un error con el motivo para que el panel lo muestre.
+export async function loadDashboardDataFromSupabase() {
+  if (!isSupabaseConfigured) {
+    throw new Error("Faltan las claves de Supabase en este entorno");
+  }
+
+  const [appointments, services, staff] = await Promise.all([
+    supabase.from("appointments").select("*"),
+    supabase.from("services").select("*"),
+    supabase.from("staff").select("*"),
+  ]);
+
+  const failed = [
+    ["appointments", appointments.error],
+    ["services", services.error],
+    ["staff", staff.error],
+  ].find(([, error]) => error) as [string, { message: string }] | undefined;
+
+  if (failed) {
+    throw new Error(`Supabase respondió con error en "${failed[0]}": ${failed[1].message}`);
+  }
+
+  return {
+    appointments: (appointments.data ?? []).map((appointment) => ({
+      id: appointment.id,
+      customer: appointment.customer,
+      date: appointment.date,
+      time: appointment.time,
+      status: appointment.status,
+      serviceId: appointment.service_id,
+      staffId: appointment.staff_id,
+    })) as Appointment[],
+    services: (services.data ?? []).map((service) => ({
+      id: service.id,
+      name: service.name,
+      duration: service.duration,
+      price: service.price,
+    })),
+    staff: (staff.data ?? []).map((employee) => ({
+      id: employee.id,
+      name: employee.name,
+      workingHours: { start: employee.start_hour, end: employee.end_hour },
+      services: [1, 2, 3],
+    })),
+  };
 }

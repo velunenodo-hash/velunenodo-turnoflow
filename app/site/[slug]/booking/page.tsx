@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { categories } from "../../../../data/catalog";
-import { business } from "../../../../data/business";
+import { notFound } from "next/navigation";
+import { getAllServices, getBusinessBySlug } from "../../../../data/businesses";
 
 function timeToMinutes(time: string) {
   const [hours, minutes] = time.split(":").map(Number);
@@ -44,9 +44,15 @@ export default async function BookingPage({
   const { slug } = await params;
   const { serviceId, staffId, date, time } = await searchParams;
 
-  const selectedService = categories
-    .flatMap((category) => category.services)
-    .find((service) => service.id === Number(serviceId));
+  const business = getBusinessBySlug(slug);
+
+  if (!business) {
+    notFound();
+  }
+
+  const selectedService = getAllServices(business).find(
+    (service) => service.id === Number(serviceId),
+  );
 
   const availableStaff = business.staff.filter((employee) =>
     selectedService?.staffIds?.includes(employee.id),

@@ -1,75 +1,47 @@
-"use client";
-
 import Link from "next/link";
 import Image from "next/image";
-
-const business = {
-  name: "Glow Esthetic",
-  city: "Villa Lugano",
-  category: "Uñas • Pestañas • Cejas • Facial",
-  description:
-    "Reservá tratamientos de belleza y bienestar de forma simple, sin esperar respuesta por WhatsApp.",
-  services: [
-    {
-      id: 1,
-      name: "Kapping Gel",
-      duration: 90,
-      price: 18000,
-      detail: "Incluye esmaltado semipermanente",
-    },
-    {
-      id: 2,
-      name: "Semipermanente",
-      duration: 60,
-      price: 14000,
-      detail: "Color liso o diseño simple",
-    },
-    {
-      id: 3,
-      name: "Lifting de pestañas",
-      duration: 75,
-      price: 22000,
-      detail: "Incluye nutrición y perfilado",
-    },
-  ],
-};
-
-const galleryImages = [
-  { title: "Uñas Soft Gel", image: "/demo/nails1.jpg" },
-  { title: "Lifting Pestañas", image: "/demo/lashes1.jpg" },
-  { title: "Facial Premium", image: "/demo/facial1.jpg" },
-  { title: "Nail Art", image: "/demo/nails1.jpg" },
-];
-
-const team = [
-  {
-    name: "Belén",
-    role: "Uñas y Nail Art",
-    image: "/demo/team1.jpg",
-  },
-  {
-    name: "Camila",
-    role: "Pestañas y cejas",
-    image: "/demo/team2.jpg",
-  },
-  {
-    name: "Julieta",
-    role: "Tratamientos faciales",
-    image: "/demo/team3.jpg",
-  },
-];
+import { notFound } from "next/navigation";
+import { getAllServices, getBusinessBySlug } from "../../../data/businesses";
 
 const availableSlots = ["Hoy 16:30", "Mañana 10:00", "Mañana 14:30"];
 
-export default function PublicBusinessPage() {
+type PublicBusinessPageProps = {
+  params: Promise<{ slug: string }>;
+};
+
+export default async function PublicBusinessPage({
+  params,
+}: PublicBusinessPageProps) {
+  const { slug } = await params;
+  const business = getBusinessBySlug(slug);
+
+  if (!business) {
+    notFound();
+  }
+
+  const allServices = getAllServices(business);
+
+  const featuredServices = business.featuredServiceIds.flatMap((id) => {
+    const service = allServices.find((item) => item.id === id);
+    const category = business.categories.find((item) =>
+      item.services.some((categoryService) => categoryService.id === id),
+    );
+
+    return service && category ? [{ ...service, detail: category.name }] : [];
+  });
+
+  const whatsappLink = `https://wa.me/${business.whatsapp.replace(/\D/g, "")}`;
+
   return (
     <main className="min-h-screen bg-[#faf8f4] text-[#1f1f1f]">
       <section className="mx-auto max-w-6xl px-5 py-6 md:px-10">
         <header className="flex items-center justify-between">
-          <p className="text-sm font-semibold tracking-tight">Velune Nodo</p>
+          <Link href="/" className="text-sm font-semibold tracking-tight">
+            Velune Nodo
+          </Link>
 
           <Link
-  href="/site/glowesthetic/services"
+  href={`/site/${slug}/services`}
   className="rounded-full bg-[#1f1f1f] px-5 py-3 text-sm font-semibold text-white"
 >
   Reservar
@@ -113,7 +85,7 @@ export default function PublicBusinessPage() {
 
             <div className="mt-7 grid gap-3">
               <Link
-                href="/site/glowesthetic/services"
+                href={`/site/${slug}/services`}
                 className="rounded-2xl bg-[#1f1f1f] px-6 py-4 text-center font-semibold text-white"
               >
                 Ver servicios
@@ -121,7 +93,9 @@ export default function PublicBusinessPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <a
-                  href="#"
+                  href={whatsappLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="rounded-2xl bg-white px-6 py-4 text-center font-semibold shadow-sm"
                 >
                   WhatsApp
@@ -140,17 +114,20 @@ export default function PublicBusinessPage() {
           <div className="order-1 md:order-2">
             <div className="relative aspect-[4/4] overflow-hidden rounded-[2rem] shadow-sm md:aspect-[4/5]">
               <Image
-                src="/demo/hero.jpg"
-                alt="Glow Esthetic"
-                className="h-full w-full object-cover"
+                src={business.heroImage}
+                alt={business.name}
+                fill
+                priority
+                sizes="(max-width: 768px) 100vw, 50vw"
+                className="object-cover"
               />
 
               <div className="absolute inset-0 bg-black/10" />
 
               <div className="absolute bottom-4 left-4 rounded-2xl bg-white/90 px-4 py-3 backdrop-blur">
-                <p className="text-sm font-semibold">+500 clientas</p>
+                <p className="text-sm font-semibold">{business.badge.title}</p>
                 <p className="text-xs text-[#6d6d6d]">
-                  Belleza y bienestar en Villa Lugano
+                  {business.badge.text}
                 </p>
               </div>
             </div>
@@ -170,7 +147,7 @@ export default function PublicBusinessPage() {
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">
-          {business.services.map((service) => (
+          {featuredServices.map((service) => (
             <article
               key={service.id}
               className="rounded-[1.5rem] bg-white p-4 shadow-sm"
@@ -184,8 +161,8 @@ export default function PublicBusinessPage() {
                   </p>
                 </div>
 
-                <span className="rounded-full bg-[#f0e7da] px-3 py-2 text-xs font-semibold">
-                  {service.duration} min
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-[#f0e7da] px-3 py-2 text-xs font-semibold">
+                  {service.duration}
                 </span>
               </div>
 
@@ -193,12 +170,12 @@ export default function PublicBusinessPage() {
                 ${service.price.toLocaleString("es-AR")}
               </p>
 
-              <a
-                href="#"
+              <Link
+                href={`/site/${slug}/booking?serviceId=${service.id}`}
                 className="mt-5 block rounded-2xl bg-[#1f1f1f] px-5 py-3 text-center font-semibold text-white"
               >
                 Reservar
-              </a>
+              </Link>
             </article>
           ))}
         </div>
@@ -216,7 +193,7 @@ export default function PublicBusinessPage() {
         </div>
 
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-          {galleryImages.map((item) => (
+          {business.gallery.map((item) => (
             <div
               key={item.title}
               className="relative aspect-square overflow-hidden rounded-3xl"
@@ -224,7 +201,9 @@ export default function PublicBusinessPage() {
               <Image
                 src={item.image}
                 alt={item.title}
-                className="h-full w-full object-cover"
+                fill
+                sizes="(max-width: 768px) 50vw, 25vw"
+                className="object-cover"
               />
 
               <div className="absolute inset-0 bg-black/20" />
@@ -249,9 +228,9 @@ export default function PublicBusinessPage() {
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">
-          {team.map((member) => (
+          {business.staff.map((member) => (
             <article
-              key={member.name}
+              key={member.id}
               className="overflow-hidden rounded-[2rem] bg-white shadow-sm"
             >
               <div className="relative h-44 w-full">
@@ -289,7 +268,7 @@ export default function PublicBusinessPage() {
           </p>
 
           <Link
-            href="/site/glowesthetic/services"
+            href={`/site/${slug}/services`}
             className="mt-6 block rounded-2xl bg-white px-6 py-4 text-center font-semibold text-[#1f1f1f]"
           >
             Ver servicios

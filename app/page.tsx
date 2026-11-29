@@ -1,120 +1,58 @@
+import Link from "next/link";
+import BusinessDirectory from "./components/BusinessDirectory";
+import { businesses } from "../data/businesses";
+
 export default function Home() {
   return (
-    <main className="min-h-screen bg-slate-950 text-white">
-      <section className="mx-auto flex min-h-[75vh] max-w-6xl flex-col items-center justify-center px-6 text-center">
-        <p className="mb-4 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm text-emerald-300">
-          Para salones, barberías y estéticas
-        </p>
+    <main className="min-h-screen bg-[#faf8f4] text-[#1f1f1f]">
+      <section className="mx-auto max-w-6xl px-5 py-6 md:px-10">
+        <header className="flex items-center justify-between">
+          <p className="text-sm font-semibold tracking-tight">Velune Nodo</p>
 
-        <h1 className="max-w-4xl text-4xl font-bold tracking-tight sm:text-6xl">
-          Organizá los turnos que ya te llegan por WhatsApp
-        </h1>
-
-        <p className="mt-6 max-w-2xl text-lg text-slate-300">
-          Menos tiempo respondiendo mensajes. Más tiempo atendiendo clientes.
-          TurnoFlow te ayuda a ordenar reservas, horarios y confirmaciones desde
-          un sistema simple pensado para negocios chicos.
-        </p>
-
-        <div className="mt-10 flex flex-col gap-4 sm:flex-row">
-          <a
-            href="https://wa.me/5491112345678?text=Hola%2C%20quiero%20probar%20TurnoFlow"
-            className="rounded-xl bg-emerald-400 px-6 py-3 font-semibold text-slate-950 transition hover:bg-emerald-300"
+          <Link
+            href="/ingresar"
+            className="rounded-full bg-[#1f1f1f] px-5 py-3 text-sm font-semibold text-white"
           >
-            Solicitar acceso beta
-          </a>
+            Soy un negocio
+          </Link>
+        </header>
 
-          <a
-            href="#como-funciona"
-            className="rounded-xl border border-white/20 px-6 py-3 font-semibold text-white transition hover:bg-white/10"
+        <div className="py-10 md:py-14">
+          <p className="text-sm uppercase tracking-[0.25em] text-[#867b6d]">
+            Cuidado personal
+          </p>
+
+          <h1 className="mt-3 max-w-3xl text-4xl font-bold tracking-tight md:text-6xl">
+            Encontrá tu lugar y reservá tu turno online
+          </h1>
+
+          <p className="mt-4 max-w-2xl text-base leading-7 text-[#6d6d6d] md:text-lg">
+            Estética, masajes, manicura, depilación y más. Elegí un negocio,
+            mirá sus servicios y reservá sin esperar respuesta por WhatsApp.
+          </p>
+        </div>
+      </section>
+
+      <BusinessDirectory businesses={businesses} />
+
+      <footer className="mx-auto max-w-6xl px-5 py-12 md:px-10">
+        <div className="rounded-[2rem] bg-[#1f1f1f] p-6 text-white md:p-8">
+          <p className="text-sm uppercase tracking-[0.25em] text-[#d9cfc1]">
+            Para negocios
+          </p>
+
+          <h2 className="mt-3 text-3xl font-bold">
+            ¿Tenés un negocio? Organizá tus turnos con TurnoFlow
+          </h2>
+
+          <Link
+            href="/negocios"
+            className="mt-6 inline-block rounded-2xl bg-white px-6 py-3 font-semibold text-[#1f1f1f]"
           >
-            Ver cómo funciona
-          </a>
+            Conocer TurnoFlow
+          </Link>
         </div>
-      </section>
-
-      <section id="como-funciona" className="mx-auto max-w-6xl px-6 py-24">
-        <h2 className="text-center text-3xl font-bold">Cómo funciona</h2>
-
-        <div className="mt-12 grid gap-6 md:grid-cols-3">
-          <div className="rounded-2xl border border-white/10 p-6">
-            <h3 className="text-xl font-semibold">1. El cliente escribe</h3>
-            <p className="mt-3 text-slate-300">
-              El cliente solicita un turno desde WhatsApp.
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-white/10 p-6">
-            <h3 className="text-xl font-semibold">2. TurnoFlow organiza</h3>
-            <p className="mt-3 text-slate-300">
-              El sistema consulta horarios disponibles y propone opciones.
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-white/10 p-6">
-            <h3 className="text-xl font-semibold">3. El negocio confirma</h3>
-            <p className="mt-3 text-slate-300">
-              El dueño recibe la solicitud y confirma el turno rápidamente.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-6 py-24">
-        <h2 className="text-center text-3xl font-bold">
-          ¿Por qué usar TurnoFlow?
-        </h2>
-
-        <div className="mt-12 grid gap-6 md:grid-cols-3">
-          <div className="rounded-2xl border border-white/10 p-6">
-            <h3 className="text-xl font-semibold">Menos mensajes repetidos</h3>
-            <p className="mt-3 text-slate-300">
-              Evitá responder las mismas preguntas todos los días.
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-white/10 p-6">
-            <h3 className="text-xl font-semibold">Menos errores</h3>
-            <p className="mt-3 text-slate-300">
-              Organizá horarios y disponibilidad desde un único lugar.
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-white/10 p-6">
-            <h3 className="text-xl font-semibold">Más tiempo para atender</h3>
-            <p className="mt-3 text-slate-300">
-              Concentrate en tus clientes y no en la administración.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-6 py-24">
-        <h2 className="text-center text-3xl font-bold">
-          Así se ve TurnoFlow
-        </h2>
-
-        <div className="mt-12 rounded-3xl border border-white/10 bg-slate-900 p-8">
-          <div className="grid gap-6 md:grid-cols-3">
-            <div className="rounded-2xl bg-slate-800 p-6">
-              <p className="text-sm text-slate-400">Facturación hoy</p>
-              <h3 className="mt-2 text-3xl font-bold text-emerald-400">
-                $45.000
-              </h3>
-            </div>
-
-            <div className="rounded-2xl bg-slate-800 p-6">
-              <p className="text-sm text-slate-400">Turnos de hoy</p>
-              <h3 className="mt-2 text-3xl font-bold">8</h3>
-            </div>
-
-            <div className="rounded-2xl bg-slate-800 p-6">
-              <p className="text-sm text-slate-400">Clientes</p>
-              <h3 className="mt-2 text-3xl font-bold">5</h3>
-            </div>
-          </div>
-        </div>
-      </section>
+      </footer>
     </main>
   );
 }

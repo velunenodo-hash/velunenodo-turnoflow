@@ -12,6 +12,7 @@ import {
   getAppointmentsFromSupabase,
   getServicesFromSupabase,
   getStaffFromSupabase,
+  withTimeout,
   updateAppointmentInSupabase,
 } from "../../../../lib/storage";
 
@@ -62,11 +63,22 @@ export default function EditAppointment() {
 
   useEffect(() => {
   queueMicrotask(async () => {
-    setAppointments(await getAppointmentsFromSupabase());
-    setServices(await getServicesFromSupabase());
-    setStaff(await getStaffFromSupabase());
-
-    setIsLoaded(true);
+    try {
+      const [loadedAppointments, loadedServices, loadedStaff] = await withTimeout(
+        Promise.all([
+          getAppointmentsFromSupabase(),
+          getServicesFromSupabase(),
+          getStaffFromSupabase(),
+        ])
+      );
+      setAppointments(loadedAppointments);
+      setServices(loadedServices);
+      setStaff(loadedStaff);
+    } catch (error) {
+      console.warn("No se pudieron cargar los datos del turno:", error);
+    } finally {
+      setIsLoaded(true);
+    }
   });
 }, []);
 
@@ -177,7 +189,11 @@ router.push("/dashboard");
     : staff;
 
   if (!isLoaded) {
-    return null;
+    return (
+      <main className="min-h-screen bg-slate-950 px-6 py-8 text-white">
+        <p className="text-slate-400">Cargando turno...</p>
+      </main>
+    );
   }
 
   return (

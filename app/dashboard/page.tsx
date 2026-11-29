@@ -9,9 +9,8 @@ import { business } from "../../data/business";
 
 import {
   deleteAppointmentInSupabase,
-  getAppointmentsFromSupabase,
-  getServicesFromSupabase,
-  getStaffFromSupabase,
+  loadDashboardDataFromSupabase,
+  withTimeout,
   updateAppointmentInSupabase,
 } from "../../lib/storage";
 
@@ -43,6 +42,7 @@ function addDays(date: string, days: number) {
 
 export default function Dashboard() {
   const [isLoaded, setIsLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState<string | false>(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [appointmentToDelete, setAppointmentToDelete] =
     useState<Appointment | null>(null);
@@ -60,14 +60,20 @@ export default function Dashboard() {
 
   useEffect(() => {
     queueMicrotask(async () => {
-      const appointmentsFromSupabase = await getAppointmentsFromSupabase();
-      const servicesFromSupabase = await getServicesFromSupabase();
-      const staffFromSupabase = await getStaffFromSupabase();
+      try {
+        const data = await withTimeout(loadDashboardDataFromSupabase());
 
-      setDashboardAppointments(appointmentsFromSupabase);
-      setDashboardServices(servicesFromSupabase);
-      setDashboardStaff(staffFromSupabase);
-      setIsLoaded(true);
+        setDashboardAppointments(data.appointments);
+        setDashboardServices(data.services);
+        setDashboardStaff(data.staff);
+      } catch (error) {
+        console.warn("No se pudieron cargar los datos del panel:", error);
+        setLoadFailed(
+          error instanceof Error ? error.message : "Error desconocido"
+        );
+      } finally {
+        setIsLoaded(true);
+      }
     });
   }, []);
 
@@ -205,7 +211,11 @@ export default function Dashboard() {
   );
 
   if (!isLoaded) {
-    return null;
+    return (
+      <main className="min-h-screen bg-slate-950 px-6 py-8 text-white">
+        <p className="text-slate-400">Cargando panel...</p>
+      </main>
+    );
   }
 
   return (
@@ -246,6 +256,24 @@ export default function Dashboard() {
         </div>
       )}
       <section className="mx-auto max-w-6xl">
+        {loadFailed ? (
+          <div className="mb-6 rounded-xl border border-amber-300/40 bg-amber-300/10 px-4 py-3 text-sm text-amber-200">
+            <p className="font-semibold">
+              ⚠ MODO EJEMPLO: no se está usando Supabase
+            </p>
+            <p className="mt-1">
+              Se muestran datos de ejemplo y los cambios no se guardan.
+            </p>
+            <p className="mt-1 text-xs text-amber-200/80">
+              Motivo: {loadFailed}
+            </p>
+          </div>
+        ) : (
+          <div className="mb-6 rounded-xl border border-emerald-300/30 bg-emerald-300/10 px-4 py-2 text-sm text-emerald-200">
+            ✔ Datos reales de Supabase
+          </div>
+        )}
+
         <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
             <p className="text-sm text-emerald-300">{business.name}</p>

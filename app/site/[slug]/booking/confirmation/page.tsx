@@ -1,6 +1,9 @@
 import Link from "next/link";
-import { categories } from "../../../../../data/catalog";
-import { business } from "../../../../../data/business";
+import { notFound } from "next/navigation";
+import {
+  getAllServices,
+  getBusinessBySlug,
+} from "../../../../../data/businesses";
 
 type ConfirmationPageProps = {
   params: Promise<{ slug: string }>;
@@ -19,9 +22,15 @@ export default async function ConfirmationPage({
   const { slug } = await params;
   const { serviceId, staffId, date, time } = await searchParams;
 
-  const selectedService = categories
-    .flatMap((category) => category.services)
-    .find((service) => service.id === Number(serviceId));
+  const business = getBusinessBySlug(slug);
+
+  if (!business) {
+    notFound();
+  }
+
+  const selectedService = getAllServices(business).find(
+    (service) => service.id === Number(serviceId),
+  );
 
   const selectedStaff = business.staff.find(
     (employee) => employee.id === Number(staffId),
