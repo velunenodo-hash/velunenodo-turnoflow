@@ -14,8 +14,9 @@ Estas reglas aplican cuando corrés sin supervisión (por ejemplo, de noche). El
 3. Tocá **solo los archivos que la tarea permite**. Si necesitás tocar otro, frená y dejalo escrito en la descripción del PR.
 4. Antes de abrir el PR corré `npm run lint` y `npm run build`. Si fallan y no lográs arreglarlo, abrí el PR igual como borrador (draft) y explicá el error.
 5. Marcá la tarea como `[x]` en `BACKLOG.md` y abrí un Pull Request con:
+   - **Al principio:** un resumen de 2 o 3 líneas de qué puede hacer ahora la página que antes no podía, en lenguaje simple y sin hablar de código (si no cambia nada visible, decirlo en una línea).
    - Qué cambiaste y por qué (en español, simple).
-   - Cómo probarlo (qué página abrir y qué mirar).
+   - Cómo probarlo: el link de la vista previa de Vercel y qué mirar.
    - Dudas o decisiones que dejaste para Matias.
 
 ## Qué NO hacer
@@ -25,6 +26,7 @@ Estas reglas aplican cuando corrés sin supervisión (por ejemplo, de noche). El
 - **No** conectarte a Supabase ni ejecutar SQL. Si una tarea requiere cambios en la base, escribí el SQL en un documento y Matias lo aplica a mano.
 - **No** instalar ni actualizar dependencias salvo que la tarea lo pida.
 - **No** empezar tareas extra aunque te sobre tiempo. Una tarea por corrida.
+- **No** crear tareas programadas, recordatorios ni chequeos futuros propios. Hacé la tarea, abrí el PR y terminá.
 
 ## Control de gasto
 - Si después de ~15 pasos la tarea no avanza, parate: dejá lo que tengas en el PR (borrador) con notas de dónde quedaste.
