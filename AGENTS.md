@@ -8,7 +8,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 - **Matias (supervisor):** decide el rumbo, prueba el link de Vercel y da el okey final. Es el único que aprueba merges.
 - **Planificador (Claude, en conversación con Matias):** mantiene `BACKLOG.md` ordenado, escribe las tareas, hace las de día que necesitan feedback y mergea solo cuando Matias lo pide.
-- **Desarrollador (agente nocturno, el único agente automático):** una tarea por corrida, con las reglas de abajo. No hay agentes revisores ni evaluadores aparte: el desarrollador se autocontrola antes de abrir el PR.
+- **Desarrollador (agente programado, el único agente automático):** corre 4 veces por día (una por ventana de uso de 5 horas) y hace un paquete de tareas por corrida, con las reglas de abajo. No hay agentes revisores ni evaluadores aparte: el desarrollador se autocontrola antes de abrir el PR.
 
 ## Regla de coordinación (vale para todos)
 **Todo cambio, lo haga quien lo haga (Matias, Claude o el agente), actualiza `BACKLOG.md` en el mismo PR.** `BACKLOG.md` en `main` es la memoria compartida: cada corrida arranca de cero y solo se entera de lo hecho leyendo ahí y en el historial de git.
@@ -19,7 +19,7 @@ Estas reglas aplican cuando corrés sin supervisión (por ejemplo, de noche). El
 
 ## Qué hacer
 0. **Si hay un PR abierto de una rama `claude/`, no hagas nada** y terminá con una línea avisando cuál es. No se acumula trabajo sin revisar.
-1. Leé `BACKLOG.md` y tomá **solo la primera tarea con `[ ]`** que no esté marcada como BLOQUEADA. Una tarea por corrida.
+1. Leé `BACKLOG.md` y tomá las tareas con `[ ]` **en orden, de arriba hacia abajo**, saltando las BLOQUEADAS. Una corrida es un **paquete**: hasta **3 tareas o ~40 pasos en total (lo que ocurra primero)**, todas en una sola rama y un solo PR, un commit por tarea. Si una tarea es grande (cambia mucho código), hacé solo esa. Frená el paquete si una tarea falla o necesita una decisión de Matias.
 1b. **Verificación previa:** mirá `git log -20` y el código que la tarea toca. Si la tarea ya está hecha (por ejemplo, la hizo Matias o Claude y no marcaron el backlog), marcala `[x]`, anotalo en la descripción del PR y pasá a la siguiente tarea en la misma corrida.
 2. Trabajá en una rama nueva con prefijo `claude/` (ejemplo: `claude/tarea-1-env-example`). Nunca en `main`.
 3. Tocá **solo los archivos que la tarea permite**. Si necesitás tocar otro, frená y dejalo escrito en la descripción del PR.
@@ -36,7 +36,7 @@ Estas reglas aplican cuando corrés sin supervisión (por ejemplo, de noche). El
 - **No** agregar claves, tokens ni contraseñas al código ni a archivos del repo. Las variables van en `.env.local` y en Vercel, que no se suben.
 - **No** conectarte a Supabase ni ejecutar SQL. Si una tarea requiere cambios en la base, escribí el SQL en un documento y Matias lo aplica a mano.
 - **No** instalar ni actualizar dependencias salvo que la tarea lo pida.
-- **No** empezar tareas extra aunque te sobre tiempo. Una tarea por corrida.
+- **No** pasar del tope del paquete (3 tareas o ~40 pasos) aunque te sobre tiempo, ni tomar tareas fuera de orden.
 - **No** crear tareas programadas, recordatorios ni chequeos futuros propios. Hacé la tarea, abrí el PR y terminá.
 
 ## Control de gasto
