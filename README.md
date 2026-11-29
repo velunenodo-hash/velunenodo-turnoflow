@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TurnoFlow
 
-## Getting Started
+Sistema de turnos para negocios de cuidado personal (estética, uñas, masajes, etc.), pensado para ordenar las reservas que hoy llegan por WhatsApp.
 
-First, run the development server:
+La plataforma que reúne a los negocios se llama provisoriamente **Velune Nodo** (así aparece hoy en el encabezado del sitio). **TurnoFlow** es el sistema de turnos que usa cada negocio.
+
+## Qué se quiere construir
+
+Tres piezas:
+
+1. **Directorio** (portada): muestra varios negocios y lleva al sitio de cada uno.
+2. **Sitio de cada negocio** (`/site/[slug]`): el cliente final ve servicios y pide turno.
+3. **Dashboard** (`/dashboard`): lo usa el dueño del negocio para ver y editar turnos, servicios y personal.
+
+El orden de trabajo está en [`BACKLOG.md`](./BACKLOG.md).
+
+## Qué hay hoy
+
+- Sitio de un negocio de ejemplo (`/site/glowesthetic`): inicio, servicios, elección de profesional, fecha y hora, y pantalla de confirmación.
+- Dashboard: lista de turnos, nuevo turno, editar turno, y configuración de servicios y personal. Lee y escribe en Supabase.
+- La portada (`/`) es una página de venta de TurnoFlow para negocios.
+
+Pendiente (ver `BACKLOG.md`): directorio con varios negocios, que las reservas del sitio público se guarden, ingreso del dueño, estadísticas.
+
+## Tecnologías
+
+- [Next.js](https://nextjs.org) 16 (App Router), React 19 y TypeScript
+- Tailwind CSS 4
+- [Supabase](https://supabase.com) para los datos (`@supabase/supabase-js`)
+- Vercel para publicar. Cada Pull Request genera un link de prueba.
+
+> Esta versión de Next.js tiene cambios respecto de lo conocido. Antes de escribir código, leer la guía correspondiente en `node_modules/next/dist/docs/`.
+
+## Cómo correrlo en tu compu
 
 ```bash
+npm install
+cp .env.example .env.local   # y completar los valores
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abrir <http://localhost:3000>. Otros comandos: `npm run lint` y `npm run build`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Variables de entorno
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Ver `.env.example`. Los valores van en `.env.local` (no se sube a GitHub) y en *Settings → Environment Variables* de Vercel.
 
-## Learn More
+| Variable | Para qué |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Dirección del proyecto de Supabase |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clave pública (`anon`) de Supabase |
 
-To learn more about Next.js, take a look at the following resources:
+La clave `anon` es pública: la seguridad real depende de las políticas RLS de las tablas.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Mapa de carpetas
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Carpeta | Qué hay |
+|---|---|
+| `app/page.tsx` | Portada |
+| `app/site/[slug]/` | Sitio público de un negocio: inicio, servicios, reserva y confirmación |
+| `app/dashboard/` | Panel del dueño: turnos, nuevo y editar turno, configuración |
+| `data/` | Datos de ejemplo: negocio, catálogo de servicios y turnos |
+| `lib/` | Conexión a Supabase (`supabase.ts`) y funciones de lectura/escritura (`storage.ts`) |
+| `public/demo/` | Fotos de ejemplo |
 
-## Deploy on Vercel
+## Cómo se trabaja
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Cada cambio va en una **rama** y se mergea a `main` con un **Pull Request**. Nadie hace push directo a `main`.
+- Cada PR empieza con un resumen simple de qué puede hacer ahora la página y el link de Vercel para probarlo.
+- Todo cambio actualiza `BACKLOG.md` en el mismo PR.
+- Las reglas para los agentes automáticos están en [`AGENTS.md`](./AGENTS.md).
