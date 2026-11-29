@@ -4,15 +4,26 @@
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
 <!-- END:nextjs-agent-rules -->
 
+# Roles del equipo
+
+- **Matias (supervisor):** decide el rumbo, prueba el link de Vercel y da el okey final. Es el único que aprueba merges.
+- **Planificador (Claude, en conversación con Matias):** mantiene `BACKLOG.md` ordenado, escribe las tareas, hace las de día que necesitan feedback y mergea solo cuando Matias lo pide.
+- **Desarrollador (agente nocturno, el único agente automático):** una tarea por corrida, con las reglas de abajo. No hay agentes revisores ni evaluadores aparte: el desarrollador se autocontrola antes de abrir el PR.
+
+## Regla de coordinación (vale para todos)
+**Todo cambio, lo haga quien lo haga (Matias, Claude o el agente), actualiza `BACKLOG.md` en el mismo PR.** `BACKLOG.md` en `main` es la memoria compartida: cada corrida arranca de cero y solo se entera de lo hecho leyendo ahí y en el historial de git.
+
 # Reglas para agentes autónomos (tareas programadas)
 
 Estas reglas aplican cuando corrés sin supervisión (por ejemplo, de noche). El dueño del proyecto es Matias y revisa todo a la mañana.
 
 ## Qué hacer
+0. **Si hay un PR abierto de una rama `claude/`, no hagas nada** y terminá con una línea avisando cuál es. No se acumula trabajo sin revisar.
 1. Leé `BACKLOG.md` y tomá **solo la primera tarea con `[ ]`** que no esté marcada como BLOQUEADA. Una tarea por corrida.
+1b. **Verificación previa:** mirá `git log -20` y el código que la tarea toca. Si la tarea ya está hecha (por ejemplo, la hizo Matias o Claude y no marcaron el backlog), marcala `[x]`, anotalo en la descripción del PR y pasá a la siguiente tarea en la misma corrida.
 2. Trabajá en una rama nueva con prefijo `claude/` (ejemplo: `claude/tarea-1-env-example`). Nunca en `main`.
 3. Tocá **solo los archivos que la tarea permite**. Si necesitás tocar otro, frená y dejalo escrito en la descripción del PR.
-4. Antes de abrir el PR corré `npm run lint` y `npm run build`. Si fallan y no lográs arreglarlo, abrí el PR igual como borrador (draft) y explicá el error.
+4. **Autocontrol antes de abrir el PR:** corré `npm run lint` y `npm run build` (si el build falla solo por no poder bajar Google Fonts, es la red del entorno: anotalo), y releé el "Listo cuando" de la tarea para comprobar que se cumple. Si algo falla y no lográs arreglarlo, abrí el PR como borrador (draft) y explicá el error.
 5. Marcá la tarea como `[x]` en `BACKLOG.md` y abrí un Pull Request con:
    - **Al principio:** un resumen de 2 o 3 líneas de qué puede hacer ahora la página que antes no podía, en lenguaje simple y sin hablar de código (si no cambia nada visible, decirlo en una línea).
    - Qué cambiaste y por qué (en español, simple).
