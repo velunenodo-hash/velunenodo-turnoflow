@@ -1,6 +1,8 @@
 import { Appointment, appointments } from "../data/appointments";
 import { business } from "../data/business";
-import { supabase } from "./supabase";
+import { isSupabaseConfigured, supabase } from "./supabase";
+
+const NOT_CONFIGURED = new Error("Supabase no está configurado");
 
 const APPOINTMENTS_KEY = "turnoflow-appointments";
 const SERVICES_KEY = "turnoflow-services";
@@ -59,6 +61,10 @@ export async function testSupabaseConnection() {
 }
 
 export async function createAppointmentInSupabase(appointment: Appointment) {
+  if (!isSupabaseConfigured) {
+    return { data: null, error: NOT_CONFIGURED };
+  }
+
   const { data, error } = await supabase.from("appointments").insert({
     id: appointment.id,
     customer: appointment.customer,
@@ -76,6 +82,10 @@ export async function createAppointmentInSupabase(appointment: Appointment) {
 }
 
 export async function updateAppointmentInSupabase(appointment: Appointment) {
+  if (!isSupabaseConfigured) {
+    return { data: null, error: NOT_CONFIGURED };
+  }
+
   const { data, error } = await supabase
     .from("appointments")
     .update({
@@ -95,6 +105,10 @@ export async function updateAppointmentInSupabase(appointment: Appointment) {
 }
 
 export async function getAppointmentsFromSupabase(): Promise<Appointment[]> {
+  if (!isSupabaseConfigured) {
+    return getAppointments();
+  }
+
   const { data, error } = await supabase
     .from("appointments")
     .select("*");
@@ -116,6 +130,10 @@ export async function getAppointmentsFromSupabase(): Promise<Appointment[]> {
 }
 
 export async function getServicesFromSupabase() {
+  if (!isSupabaseConfigured) {
+    return getServices();
+  }
+
   const { data, error } = await supabase
     .from("services")
     .select("*");
@@ -138,6 +156,10 @@ export async function updateServiceInSupabase(
   duration: number,
   price: number
 ) {
+  if (!isSupabaseConfigured) {
+    return { data: null, error: NOT_CONFIGURED };
+  }
+
   const { data, error } = await supabase
     .from("services")
     .update({
@@ -153,6 +175,10 @@ export async function updateServiceInSupabase(
 }
 
 export async function getStaffFromSupabase() {
+  if (!isSupabaseConfigured) {
+    return getStaff();
+  }
+
   const { data, error } = await supabase
     .from("staff")
     .select("*");
@@ -179,6 +205,10 @@ export async function updateStaffInSupabase(
   startHour: string,
   endHour: string
 ) {
+  if (!isSupabaseConfigured) {
+    return { data: null, error: NOT_CONFIGURED };
+  }
+
   const { data, error } = await supabase
     .from("staff")
     .update({
@@ -195,6 +225,10 @@ export async function updateStaffInSupabase(
 }
 
 export async function deleteAppointmentInSupabase(appointmentId: number) {
+  if (!isSupabaseConfigured) {
+    return { data: null, error: NOT_CONFIGURED };
+  }
+
   const { data, error } = await supabase
     .from("appointments")
     .delete()

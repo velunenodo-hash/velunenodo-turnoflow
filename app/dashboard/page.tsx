@@ -6,6 +6,7 @@ import {
   appointments as initialAppointments,
 } from "../../data/appointments";
 import { business } from "../../data/business";
+import { isSupabaseConfigured } from "../../lib/supabase";
 
 import {
   deleteAppointmentInSupabase,
@@ -43,6 +44,7 @@ function addDays(date: string, days: number) {
 
 export default function Dashboard() {
   const [isLoaded, setIsLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [appointmentToDelete, setAppointmentToDelete] =
     useState<Appointment | null>(null);
@@ -60,14 +62,20 @@ export default function Dashboard() {
 
   useEffect(() => {
     queueMicrotask(async () => {
-      const appointmentsFromSupabase = await getAppointmentsFromSupabase();
-      const servicesFromSupabase = await getServicesFromSupabase();
-      const staffFromSupabase = await getStaffFromSupabase();
+      try {
+        const appointmentsFromSupabase = await getAppointmentsFromSupabase();
+        const servicesFromSupabase = await getServicesFromSupabase();
+        const staffFromSupabase = await getStaffFromSupabase();
 
-      setDashboardAppointments(appointmentsFromSupabase);
-      setDashboardServices(servicesFromSupabase);
-      setDashboardStaff(staffFromSupabase);
-      setIsLoaded(true);
+        setDashboardAppointments(appointmentsFromSupabase);
+        setDashboardServices(servicesFromSupabase);
+        setDashboardStaff(staffFromSupabase);
+      } catch (error) {
+        console.error("No se pudieron cargar los datos del panel:", error);
+        setLoadFailed(true);
+      } finally {
+        setIsLoaded(true);
+      }
     });
   }, []);
 
@@ -205,7 +213,11 @@ export default function Dashboard() {
   );
 
   if (!isLoaded) {
-    return null;
+    return (
+      <main className="min-h-screen bg-slate-950 px-6 py-8 text-white">
+        <p className="text-slate-400">Cargando panel...</p>
+      </main>
+    );
   }
 
   return (
@@ -246,6 +258,13 @@ export default function Dashboard() {
         </div>
       )}
       <section className="mx-auto max-w-6xl">
+        {(!isSupabaseConfigured || loadFailed) && (
+          <div className="mb-6 rounded-xl border border-amber-300/30 bg-amber-300/10 px-4 py-3 text-sm text-amber-200">
+            Modo ejemplo: no hay conexión con la base de datos, así que se
+            muestran datos de ejemplo y los cambios no se guardan.
+          </div>
+        )}
+
         <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
             <p className="text-sm text-emerald-300">{business.name}</p>

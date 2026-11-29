@@ -1,0 +1,228 @@
+// Prueba automática del sitio: abre un navegador, recorre las pantallas como lo haría
+// una persona y avisa qué falla. Uso: npm run qa
+// - Escenario A: con una base de datos simulada (tests/mock-supabase.mjs).
+// - Escenario B: sin variables de Supabase (el panel no tiene que quedar en blanco).
+// Variables opcionales: QA_APP_PORT, QA_MOCK_PORT, CHROMIUM_PATH.
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { chromium } from "playwright-core";
+import { startMockSupabase } from "./mock-supabase.mjs";
+
+const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
+const MOCK_PORT = Number(process.env.QA_MOCK_PORT || 54399);
+const BASE = `http://localhost:${APP_PORT}`;
+const IGNORED_CONSOLE = /Failed to load resource|favicon|next\/font|fonts\.g|ERR_|Fast Refresh|React DevTools|Download the/i;
+
+const results = [];
+
+function findChromium() {
+  if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
+  const root = process.env.PLAYWRIGHT_BROWSERS_PATH || "/opt/pw-browsers";
+  if (fs.existsSync(root)) {
+    for (const dir of fs.readdirSync(root).filter((d) => /^chromium-\d+/.test(d))) {
+      for (const sub of fs.readdirSync(path.join(root, dir))) {
+        const exe = path.join(root, dir, sub, "chrome");
+        if (fs.existsSync(exe)) return exe;
+      }
+    }
+  }
+  return undefined; // que Playwright use su navegador por defecto
+}
+
+function isoDay(offset) {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  return d.toISOString().split("T")[0];
+}
+
+async function waitForServer(url, ms = 120000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    try {
+      const r = await fetch(url);
+      if (r.status < 500) return;
+    } catch {}
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  throw new Error(`El servidor no arrancó en ${ms / 1000}s (${url})`);
+}
+
+async function startApp(env) {
+  const child = spawn("npx", ["next", "dev", "-p", String(APP_PORT)], {
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", ...env },
+    detached: true,
+    stdio: "ignore",
+  });
+  await waitForServer(`${BASE}/`);
+  // calienta las rutas principales para que la primera compilación no frene las pruebas
+  for (const route of ["/", "/negocios", "/ingresar", "/site/glowesthetic", "/site/glowesthetic/services",
+    "/site/glowesthetic/booking", "/site/glowesthetic/booking/confirmation", "/dashboard",
+    "/dashboard/settings", "/dashboard/settings/services", "/dashboard/settings/staff",
+    "/dashboard/new-appointment", "/dashboard/edit-appointment/1"]) {
+    try { await fetch(BASE + route); } catch {}
+  }
+  return () => { try { process.kill(-child.pid, "SIGTERM"); } catch {} };
+}
+
+async function check(browser, name, fn) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(25000);
+  const problems = [];
+  page.on("pageerror", (e) => problems.push(`Error en la página: ${e.message}`));
+  page.on("console", (m) => {
+    if (m.type() === "error" && !IGNORED_CONSOLE.test(m.text())) problems.push(`Error en consola: ${m.text().slice(0, 200)}`);
+  });
+  try {
+    await fn(page);
+    await page.waitForTimeout(300);
+    const overlay = await page.getByText(/Runtime Error|Build Error|Unhandled Runtime Error/).count();
+    if (overlay > 0) problems.push("Next muestra un error en pantalla");
+    const text = (await page.locator("body").innerText()).trim();
+    if (text.length < 15) problems.push("La pantalla quedó en blanco");
+    if (problems.length) throw new Error(problems.join(" | "));
+    results.push({ name, ok: true });
+    console.log(`  ✔ ${name}`);
+  } catch (e) {
+    const detail = String(e.message || e).split("\n")[0].slice(0, 300);
+    results.push({ name, ok: false, detail, url: page.url() });
+    console.log(`  ✘ ${name}\n      → ${detail}\n      (en ${page.url()})`);
+  } finally {
+    await context.close();
+  }
+}
+
+const go = (page, route) => page.goto(BASE + route, { waitUntil: "load", timeout: 60000 });
+
+async function scenarioA(browser) {
+  console.log("\nEscenario A: con base de datos simulada");
+  const slugs = [];
+
+  await check(browser, "Portada: muestra los 5 negocios", async (page) => {
+    await go(page, "/");
+    const links = page.locator('a[href^="/site/"]');
+    await links.first().waitFor();
+    const hrefs = await links.evaluateAll((els) => els.map((e) => e.getAttribute("href")));
+    slugs.push(...hrefs.map((h) => h.replace("/site/", "")));
+    if (hrefs.length !== 5) throw new Error(`Se esperaban 5 negocios y hay ${hrefs.length}`);
+  });
+
+  await check(browser, "Portada: filtro por rubro y buscador", async (page) => {
+    await go(page, "/");
+    const links = page.locator('a[href^="/site/"]');
+    await page.getByRole("button", { name: "Masajes", exact: true }).click();
+    if ((await links.count()) !== 1) throw new Error("El filtro Masajes no dejó 1 negocio");
+    await page.getByRole("button", { name: "Todos", exact: true }).click();
+    if ((await links.count()) !== 5) throw new Error("El filtro Todos no volvió a mostrar 5");
+    await page.getByPlaceholder(/Buscar/).fill("Palermo");
+    if ((await links.count()) !== 1) throw new Error("Buscar 'Palermo' no dejó 1 negocio");
+  });
+
+  await check(browser, "Portada: 'Soy un negocio' lleva a /ingresar", async (page) => {
+    await go(page, "/");
+    await page.getByRole("link", { name: "Soy un negocio" }).click();
+    await page.waitForURL("**/ingresar");
+  });
+
+  const toTest = slugs.length ? slugs : ["glowesthetic", "manos-de-seda", "calma-masajes", "piel-suave", "brisa-spa"];
+  for (const slug of toTest) {
+    await check(browser, `Negocio ${slug}: desde la portada hasta reserva confirmada`, async (page) => {
+      await go(page, "/");
+      await page.locator(`a[href="/site/${slug}"]`).click();
+      await page.waitForURL(`**/site/${slug}`);
+      if (!(await page.locator("h1").first().innerText()).trim()) throw new Error("El negocio no muestra su nombre");
+      await page.getByRole("link", { name: "Ver servicios" }).first().click();
+      await page.waitForURL("**/services");
+      await page.locator("article").first().click();
+      await page.waitForURL("**/booking?serviceId=*");
+      await page.locator('a[href*="staffId="]').first().click();
+      await page.waitForURL("**staffId=*");
+      await page.locator('input[type="date"]').fill(isoDay(3));
+      await page.locator('button[type="submit"]').click();
+      await page.waitForURL("**date=*");
+      await page.locator('a[href*="time="]').first().click();
+      await page.waitForURL("**time=*");
+      await page.getByRole("link", { name: /Confirmar reserva/ }).click();
+      await page.waitForURL("**/confirmation*");
+      await page.getByText("Reserva confirmada").waitFor();
+    });
+  }
+
+  await check(browser, "Negocio que no existe muestra 'Negocio no encontrado'", async (page) => {
+    const res = await go(page, "/site/no-existe");
+    if (res.status() !== 404) throw new Error(`Devolvió ${res.status()} en vez de 404`);
+    await page.getByText("Negocio no encontrado").waitFor();
+  });
+
+  await check(browser, "/negocios: página de venta de TurnoFlow", async (page) => {
+    await go(page, "/negocios");
+    await page.getByText("TurnoFlow").first().waitFor();
+  });
+
+  await check(browser, "Ingreso → panel de ejemplo muestra los turnos", async (page) => {
+    await go(page, "/ingresar");
+    await page.getByRole("link", { name: /panel de ejemplo/i }).click();
+    await page.waitForURL("**/dashboard");
+    await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
+    await page.getByText("María López").first().waitFor();
+    if ((await page.getByText("Modo ejemplo").count()) > 0) throw new Error("Muestra 'Modo ejemplo' aunque hay base de datos");
+  });
+
+  const panelPages = [
+    ["/dashboard/settings", "Configuración"],
+    ["/dashboard/settings/services", "Kapping gel"],
+    ["/dashboard/settings/staff", "Sofía"],
+    ["/dashboard/new-appointment", null],
+    ["/dashboard/edit-appointment/1", null],
+  ];
+  for (const [route, expectedText] of panelPages) {
+    await check(browser, `Panel ${route} carga con datos`, async (page) => {
+      await go(page, route);
+      if (expectedText) await page.getByText(expectedText).first().waitFor();
+      else await page.locator("input, select").first().waitFor();
+    });
+  }
+}
+
+async function scenarioB(browser) {
+  console.log("\nEscenario B: sin variables de Supabase (vista previa mal configurada)");
+  await check(browser, "Panel sin base de datos: no queda en blanco y avisa", async (page) => {
+    await go(page, "/dashboard");
+    await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
+    await page.getByText("Modo ejemplo").waitFor();
+  });
+  await check(browser, "Sitio público sin base de datos sigue funcionando", async (page) => {
+    await go(page, "/site/glowesthetic");
+    await page.getByRole("heading", { level: 1 }).first().waitFor();
+  });
+}
+
+async function main() {
+  const executablePath = findChromium();
+  const browser = await chromium.launch({ executablePath, args: ["--no-sandbox"] });
+  const { server } = await startMockSupabase(MOCK_PORT);
+
+  let stop = await startApp({
+    NEXT_PUBLIC_SUPABASE_URL: `http://localhost:${MOCK_PORT}`,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: "qa",
+  });
+  try { await scenarioA(browser); } finally { stop(); }
+  await new Promise((r) => setTimeout(r, 2500));
+
+  stop = await startApp({ NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_ANON_KEY: "" });
+  try { await scenarioB(browser); } finally { stop(); }
+
+  await browser.close();
+  server.close();
+
+  const failed = results.filter((r) => !r.ok);
+  console.log(`\nResultado: ${results.length - failed.length} de ${results.length} pruebas pasaron.`);
+  if (failed.length) {
+    console.log("\nQué falló:");
+    failed.forEach((f) => console.log(` - ${f.name}\n   ${f.detail}\n   (en ${f.url})`));
+    process.exit(1);
+  }
+}
+
+main().catch((e) => { console.error("La prueba no pudo correr:", e); process.exit(2); });

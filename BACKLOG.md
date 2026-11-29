@@ -86,3 +86,8 @@ _(el agente mueve acá las tareas que completó, con el número de PR)_
 ### [x] 5. Portada directorio (PR #6)
 - **Resultado:** `/` muestra los negocios con buscador y filtro por rubro; cada tarjeta lleva a `/site/<slug>`. Botón "Soy un negocio" a `/ingresar` (provisorio, modo demo, enlaza al panel de ejemplo de Glow). La página de venta de TurnoFlow se movió a `/negocios`. También se corrigió el título de la pestaña y el idioma de la página (`es`).
 - **Imágenes:** los 4 negocios nuevos usan ilustraciones propias (SVG) para no repetir las fotos de Glow.
+
+### [x] 12. Panel que no carga + prueba automática (PR #6)
+- El panel quedaba en blanco si faltaban las variables de Supabase (por ejemplo en vistas previas de Vercel). Ahora muestra "Cargando..." y, si no hay base, un aviso "Modo ejemplo" con datos de muestra.
+- Nueva `npm run qa` (`tests/qa.mjs`): recorre portada, filtros, los 5 negocios hasta "Reserva confirmada", 404, panel y sus pantallas, con y sin Supabase. 18 pruebas pasan.
+- Regla nueva: todo cambio pasa por `npm run qa` y el ciclo investigar → arreglar → repetir antes del PR (ver AGENTS.md).

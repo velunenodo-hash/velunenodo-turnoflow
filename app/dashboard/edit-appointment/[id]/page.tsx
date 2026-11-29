@@ -62,11 +62,15 @@ export default function EditAppointment() {
 
   useEffect(() => {
   queueMicrotask(async () => {
-    setAppointments(await getAppointmentsFromSupabase());
-    setServices(await getServicesFromSupabase());
-    setStaff(await getStaffFromSupabase());
-
-    setIsLoaded(true);
+    try {
+      setAppointments(await getAppointmentsFromSupabase());
+      setServices(await getServicesFromSupabase());
+      setStaff(await getStaffFromSupabase());
+    } catch (error) {
+      console.error("No se pudieron cargar los datos del turno:", error);
+    } finally {
+      setIsLoaded(true);
+    }
   });
 }, []);
 
@@ -177,7 +181,11 @@ router.push("/dashboard");
     : staff;
 
   if (!isLoaded) {
-    return null;
+    return (
+      <main className="min-h-screen bg-slate-950 px-6 py-8 text-white">
+        <p className="text-slate-400">Cargando turno...</p>
+      </main>
+    );
   }
 
   return (

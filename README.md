@@ -40,7 +40,7 @@ cp .env.example .env.local   # y completar los valores
 npm run dev
 ```
 
-Abrir <http://localhost:3000>. Otros comandos: `npm run lint` y `npm run build`.
+Abrir <http://localhost:3000>. Otros comandos: `npm run lint`, `npm run build` y `npm run qa` (prueba automática de todas las pantallas con un navegador; usa una base de datos simulada en `tests/`, no toca Supabase real).
 
 ## Variables de entorno
 
