@@ -42,11 +42,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ## Tareas (en orden)
 
-### [ ] 7. Estadísticas en el dashboard
-- **Qué:** en el dashboard, un resumen simple: turnos de la semana, servicio más pedido, ingresos estimados, turnos cancelados. Gráficos simples con CSS o SVG, sin instalar librerías.
-- **Archivos:** `app/dashboard/**` y componentes nuevos.
-- **Listo cuando:** los números cambian al agregar o cancelar un turno.
-
 ### [ ] 8. Diseñar el esquema de Supabase multi-negocio (solo documento)
 - **Qué:** escribir `docs/supabase-schema.md` con el SQL propuesto para pasar de un negocio a varios: tabla de negocios, y `business_id` en servicios, personal y turnos; teléfono del cliente en los turnos; cómo migrar los datos actuales de Glow; y las políticas RLS (cada dueño solo ve y edita lo de su negocio; el público solo crea turnos y ve servicios).
 - **Importante:** NO ejecutar SQL ni conectarse a Supabase. Es una propuesta: Claude la revisa y la aplica en Supabase con el conector, con el visto bueno de Matias.
@@ -65,6 +60,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 7. Estadísticas en el dashboard
+- **Qué:** en el dashboard, un resumen simple: turnos de la semana, servicio más pedido, ingresos estimados, turnos cancelados. Gráficos simples con CSS o SVG, sin instalar librerías.
+- **Archivos:** `app/dashboard/**` y componentes nuevos.
+- **Listo cuando:** los números cambian al agregar o cancelar un turno.
+- **Hecho (PR #9):** `app/components/StatsPanel.tsx` (turnos de los próximos 7 días, ingresos estimados, servicio más pedido, cancelados y barras por día con CSS). Se usa en el panel real de Glow y en los paneles de ejemplo. 2 pruebas nuevas en `npm run qa` (28 en total).
 
 ### [x] 6. Ingreso del dueño (demo) y dashboard por negocio
 - **Qué:** en `/ingresar` el dueño elige su negocio e ingresa con una clave de ejemplo (login de demostración, SIN Supabase Auth; cartel visible "modo demo"). Después entra a `/dashboard/<slug>`. Glow sigue usando Supabase como hoy; los otros 4 negocios muestran sus servicios y personal de `data/businesses.ts` y turnos de ejemplo, de solo lectura, con un cartel "datos de ejemplo". Desde el sitio público de cada negocio hay un acceso discreto al panel.

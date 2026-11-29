@@ -6,6 +6,7 @@ import {
   Appointment,
   appointments as initialAppointments,
 } from "../../data/appointments";
+import StatsPanel from "../components/StatsPanel";
 import { business } from "../../data/business";
 
 import {
@@ -419,6 +420,18 @@ export default function Dashboard() {
             </div>
           </section>
         )}
+
+        <StatsPanel
+          appointments={dashboardAppointments.map((appointment) => {
+            const service = dashboardServices.find((item) => item.id === appointment.serviceId);
+            return {
+              date: appointment.date,
+              status: appointment.status,
+              serviceName: service?.name ?? "Servicio",
+              price: service?.price ?? 0,
+            };
+          })}
+        />
 
         <div className="mt-8 grid gap-6 lg:grid-cols-3">
           <div className="rounded-2xl bg-slate-900 p-6 lg:col-span-2">

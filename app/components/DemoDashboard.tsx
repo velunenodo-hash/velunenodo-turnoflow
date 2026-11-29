@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getAllServices, type Business } from "../../data/businesses";
+import StatsPanel from "./StatsPanel";
 import { getDemoAppointments } from "../../data/demoAppointments";
 
 const statusLabel = {
@@ -71,7 +72,16 @@ export default function DemoDashboard({ business }: { business: Business }) {
           </div>
         </div>
 
-        <h2 className="mb-3 text-xl font-bold">Próximos turnos</h2>
+        <StatsPanel
+          appointments={appointments.map((a) => ({
+            date: a.date,
+            status: a.status,
+            serviceName: a.serviceName,
+            price: a.price,
+          }))}
+        />
+
+        <h2 className="mb-3 mt-10 text-xl font-bold">Próximos turnos</h2>
         <div className="mb-10 space-y-3">
           {appointments.map((appointment) => (
             <article key={appointment.id} className="rounded-2xl bg-white/5 p-4">

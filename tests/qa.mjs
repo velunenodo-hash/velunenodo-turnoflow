@@ -182,6 +182,26 @@ async function scenarioA(browser) {
     if ((await page.getByText(/MODO EJEMPLO/).count()) > 0) throw new Error("Muestra 'MODO EJEMPLO' aunque hay base de datos");
   });
 
+  await check(browser, "Estadísticas de Glow: números correctos y cambian al cancelar un turno", async (page) => {
+    await go(page, "/dashboard");
+    await page.getByTestId("stats-panel").waitFor();
+    const txt = (id) => page.getByTestId(id).innerText();
+    if ((await txt("stat-week")).trim() !== "3") throw new Error(`Turnos de la semana: se esperaba 3 y hay ${await txt("stat-week")}`);
+    if (!(await txt("stat-revenue")).includes("42.000")) throw new Error(`Ingresos: se esperaba $42.000 y hay ${await txt("stat-revenue")}`);
+    if (!(await txt("stat-top")).includes("Uñas semipermanentes (2)")) throw new Error(`Servicio más pedido incorrecto: ${await txt("stat-top")}`);
+    if ((await txt("stat-cancelled")).trim() !== "1") throw new Error("Cancelados: se esperaba 1");
+    await page.getByRole("button", { name: "Cancelar", exact: true }).first().click();
+    await page.waitForFunction(() => document.querySelector('[data-testid="stat-week"]')?.textContent?.trim() === "2");
+    await page.waitForFunction(() => document.querySelector('[data-testid="stat-cancelled"]')?.textContent?.trim() === "2");
+  });
+
+  await check(browser, "Estadísticas en un panel de ejemplo", async (page) => {
+    await go(page, "/dashboard/manos-de-seda");
+    await page.getByTestId("stats-panel").waitFor();
+    if ((await page.getByTestId("stat-week").innerText()).trim() !== "4") throw new Error("Turnos de la semana: se esperaba 4");
+    if ((await page.getByTestId("stat-cancelled").innerText()).trim() !== "1") throw new Error("Cancelados: se esperaba 1");
+  });
+
   await check(browser, "Ingreso Manos de Seda → su panel con datos propios de ejemplo", async (page) => {
     await ingresar(page, "manos-de-seda", "demo");
     await page.waitForURL("**/dashboard/manos-de-seda");
