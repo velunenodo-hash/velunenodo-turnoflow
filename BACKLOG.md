@@ -92,3 +92,4 @@ _(el agente mueve acá las tareas que completó, con el número de PR)_
 - Nueva `npm run qa` (`tests/qa.mjs`): recorre portada, filtros, los 5 negocios hasta "Reserva confirmada", 404, panel y sus pantallas, con y sin Supabase. 18 pruebas pasan.
 - Regla nueva: todo cambio pasa por `npm run qa` y el ciclo investigar → arreglar → repetir antes del PR (ver AGENTS.md).
 - Si Supabase no responde (por ejemplo, proyecto gratis pausado), el panel espera máximo 6 segundos y pasa a "Modo ejemplo" en vez de quedar en "Cargando". Se agregó el escenario C a `npm run qa` (ahora 20 pruebas).
+- El panel ahora dice siempre de dónde salen los datos: cartel verde "Datos reales de Supabase" o cartel "MODO EJEMPLO" con el motivo (faltan claves, no respondió, error de permisos). Escenario D agregado a `npm run qa` (21 pruebas).

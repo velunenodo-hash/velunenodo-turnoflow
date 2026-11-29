@@ -166,7 +166,8 @@ async function scenarioA(browser) {
     await page.waitForURL("**/dashboard");
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
     await page.getByText("María López").first().waitFor();
-    if ((await page.getByText("Modo ejemplo").count()) > 0) throw new Error("Muestra 'Modo ejemplo' aunque hay base de datos");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    if ((await page.getByText(/MODO EJEMPLO/).count()) > 0) throw new Error("Muestra 'MODO EJEMPLO' aunque hay base de datos");
   });
 
   const panelPages = [
@@ -190,7 +191,7 @@ async function scenarioB(browser) {
   await check(browser, "Panel sin base de datos: no queda en blanco y avisa", async (page) => {
     await go(page, "/dashboard");
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
-    await page.getByText("Modo ejemplo").waitFor();
+    await page.getByText(/MODO EJEMPLO/).waitFor();
   });
   await check(browser, "Sitio público sin base de datos sigue funcionando", async (page) => {
     await go(page, "/site/glowesthetic");
@@ -203,11 +204,21 @@ async function scenarioC(browser) {
   await check(browser, "Panel con Supabase colgado: sale de 'Cargando' y avisa", async (page) => {
     await go(page, "/dashboard");
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor({ timeout: 20000 });
-    await page.getByText("Modo ejemplo").waitFor();
+    await page.getByText(/MODO EJEMPLO/).waitFor();
   });
   await check(browser, "Editar turno con Supabase colgado: no queda cargando", async (page) => {
     await go(page, "/dashboard/edit-appointment/1");
     await page.getByText("Cargando turno...").waitFor({ state: "detached", timeout: 20000 });
+  });
+}
+
+async function scenarioD(browser) {
+  console.log("\nEscenario D: Supabase responde con error de permisos");
+  await check(browser, "Panel con error de Supabase: avisa MODO EJEMPLO y el motivo", async (page) => {
+    await go(page, "/dashboard");
+    await page.getByText(/MODO EJEMPLO/).waitFor();
+    await page.getByText(/permission denied/).waitFor();
+    if ((await page.getByText("Datos reales de Supabase").count()) > 0) throw new Error("Dice 'Datos reales' aunque Supabase falló");
   });
 }
 
@@ -233,7 +244,15 @@ async function main() {
   });
   try { await scenarioC(browser); } finally { stop(); }
 
+  const failing = await startMockSupabase(MOCK_PORT + 2, { fail: true });
+  stop = await startApp({
+    NEXT_PUBLIC_SUPABASE_URL: `http://localhost:${MOCK_PORT + 2}`,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: "qa",
+  });
+  try { await scenarioD(browser); } finally { stop(); }
+
   await browser.close();
+  failing.server.close();
   server.close();
   hung.server.close();
 

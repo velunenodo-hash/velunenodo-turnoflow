@@ -8,7 +8,7 @@ function isoDay(offset = 0) {
   return d.toISOString().split("T")[0];
 }
 
-export function startMockSupabase(port, { hang = false } = {}) {
+export function startMockSupabase(port, { hang = false, fail = false } = {}) {
   const db = {
     appointments: [
       { id: 1, customer: "María López", date: isoDay(0), time: "10:00", status: "confirmed", service_id: 1, staff_id: 1 },
@@ -40,6 +40,12 @@ export function startMockSupabase(port, { hang = false } = {}) {
 
     // Simula un proyecto pausado: acepta la conexión y nunca responde.
     if (hang) return;
+
+    // Simula permisos mal configurados (RLS): responde con error.
+    if (fail) {
+      res.writeHead(401, { "content-type": "application/json" });
+      return res.end(JSON.stringify({ code: "42501", message: "permission denied for table appointments" }));
+    }
 
     const match = url.pathname.match(/^\/rest\/v1\/(\w+)$/);
     const table = match && db[match[1]];

@@ -252,3 +252,51 @@ export async function deleteAppointmentInSupabase(appointmentId: number) {
 
   return { data, error };
 }
+
+// Carga para el panel: a diferencia de los getters de arriba, NO cae en datos de ejemplo
+// en silencio. Si algo falla, lanza un error con el motivo para que el panel lo muestre.
+export async function loadDashboardDataFromSupabase() {
+  if (!isSupabaseConfigured) {
+    throw new Error("Faltan las claves de Supabase en este entorno");
+  }
+
+  const [appointments, services, staff] = await Promise.all([
+    supabase.from("appointments").select("*"),
+    supabase.from("services").select("*"),
+    supabase.from("staff").select("*"),
+  ]);
+
+  const failed = [
+    ["appointments", appointments.error],
+    ["services", services.error],
+    ["staff", staff.error],
+  ].find(([, error]) => error) as [string, { message: string }] | undefined;
+
+  if (failed) {
+    throw new Error(`Supabase respondió con error en "${failed[0]}": ${failed[1].message}`);
+  }
+
+  return {
+    appointments: (appointments.data ?? []).map((appointment) => ({
+      id: appointment.id,
+      customer: appointment.customer,
+      date: appointment.date,
+      time: appointment.time,
+      status: appointment.status,
+      serviceId: appointment.service_id,
+      staffId: appointment.staff_id,
+    })) as Appointment[],
+    services: (services.data ?? []).map((service) => ({
+      id: service.id,
+      name: service.name,
+      duration: service.duration,
+      price: service.price,
+    })),
+    staff: (staff.data ?? []).map((employee) => ({
+      id: employee.id,
+      name: employee.name,
+      workingHours: { start: employee.start_hour, end: employee.end_hour },
+      services: [1, 2, 3],
+    })),
+  };
+}
