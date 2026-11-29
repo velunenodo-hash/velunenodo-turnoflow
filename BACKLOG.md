@@ -9,16 +9,6 @@ Formato de cada tarea: qué hacer / archivos que puede tocar / cómo se sabe que
 
 ## Tareas
 
-### [x] 1. Agregar `.env.example`
-- **Qué:** crear `.env.example` con los nombres de las variables que usa el proyecto, sin valores reales.
-- **Archivos:** solo `.env.example` (archivo nuevo).
-- **Contenido:**
-  ```
-  NEXT_PUBLIC_SUPABASE_URL=
-  NEXT_PUBLIC_SUPABASE_ANON_KEY=
-  ```
-- **Listo cuando:** el archivo existe y `.gitignore` no lo excluye (hay que verificar que `.env*` no lo tape; si lo tapa, agregar la excepción `!.env.example`).
-
 ### [ ] 2. Reemplazar el README de plantilla
 - **Qué:** reemplazar el README genérico de Next.js por uno real del proyecto.
 - **Archivos:** solo `README.md`.
@@ -45,3 +35,13 @@ Formato de cada tarea: qué hacer / archivos que puede tocar / cómo se sabe que
 
 ## Tareas terminadas
 _(el agente mueve acá las tareas que completó, con el número de PR)_
+
+### [x] 1. Agregar `.env.example` (PR #2)
+- **Qué:** crear `.env.example` con los nombres de las variables que usa el proyecto, sin valores reales.
+- **Archivos:** solo `.env.example` (archivo nuevo).
+- **Contenido:**
+  ```
+  NEXT_PUBLIC_SUPABASE_URL=
+  NEXT_PUBLIC_SUPABASE_ANON_KEY=
+  ```
+- **Listo cuando:** el archivo existe y `.gitignore` no lo excluye (hay que verificar que `.env*` no lo tape; si lo tapa, agregar la excepción `!.env.example`).
