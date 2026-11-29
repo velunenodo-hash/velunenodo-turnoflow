@@ -3,16 +3,20 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { categories } from "../../../../data/catalog";
+import { getBusinessBySlug } from "../../../../data/businesses";
 
 
 export default function ServicesPage() {
     const router = useRouter();
     const params = useParams<{ slug: string }>();
     const slug = params.slug;
+    const business = getBusinessBySlug(slug);
+    const categories = useMemo(() => business?.categories ?? [], [business]);
 
     const [searchTerm, setSearchTerm] = useState("");
-    const [openCategoryId, setOpenCategoryId] = useState<number | null>(1);
+    const [openCategoryId, setOpenCategoryId] = useState<number | null>(
+      business?.categories[0]?.id ?? null
+    );
 
     const filteredCategories = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLowerCase();
@@ -41,11 +45,28 @@ export default function ServicesPage() {
         };
       })
       .filter((category) => category.services.length > 0);
-  }, [searchTerm]);
+  }, [searchTerm, categories]);
 
   function toggleCategory(categoryId: number) {
     setOpenCategoryId((currentCategoryId) =>
       currentCategoryId === categoryId ? null : categoryId
+    );
+  }
+
+  if (!business) {
+    return (
+      <main className="min-h-screen bg-[#faf8f4] px-5 py-16 text-center text-[#1f1f1f]">
+        <h1 className="text-3xl font-bold">Negocio no encontrado</h1>
+        <p className="mt-3 text-[#6d6d6d]">
+          No encontramos un negocio con esa dirección.
+        </p>
+        <Link
+          href="/"
+          className="mt-6 inline-block rounded-xl bg-[#1f1f1f] px-6 py-3 font-semibold text-white"
+        >
+          Volver al inicio
+        </Link>
+      </main>
     );
   }
 
@@ -54,14 +75,14 @@ export default function ServicesPage() {
       <section className="mx-auto max-w-4xl px-4 py-5 md:px-8 md:py-8">
         <header className="flex items-center justify-between gap-4">
           <Link
-            href="/site/glowesthetic"
+            href={`/site/${slug}`}
             className="rounded-full bg-white px-4 py-2 text-sm font-semibold shadow-sm"
             >
             ← Volver
             </Link>
 
           <div className="text-right">
-            <p className="text-sm font-bold">Glow Esthetic</p>
+            <p className="text-sm font-bold">{business?.name ?? "Negocio"}</p>
             <p className="text-xs text-[#6d6d6d]">Servicios y reservas</p>
           </div>
         </header>
