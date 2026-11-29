@@ -9,7 +9,7 @@ Formato de cada tarea: qué hacer / archivos que puede tocar / cómo se sabe que
 
 ## Tareas
 
-### [ ] 1. Agregar `.env.example`
+### [x] 1. Agregar `.env.example`
 - **Qué:** crear `.env.example` con los nombres de las variables que usa el proyecto, sin valores reales.
 - **Archivos:** solo `.env.example` (archivo nuevo).
 - **Contenido:**
