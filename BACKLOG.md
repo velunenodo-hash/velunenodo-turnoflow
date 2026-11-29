@@ -37,17 +37,12 @@ Desde la portada hay un botón "Soy un negocio" para que el dueño ingrese a su 
 Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase con el conector) → 9 → 10 → 11.
 - Las tareas 6, 7 y 8 las hace el agente de forma normal (6 y 7 son solo código; 8 es solo un documento).
 - **Claude (planificador)** revisa `docs/supabase-schema.md`, lo aplica en Supabase con el conector y recién ahí quita el cartel BLOQUEADA de la tarea 9. El agente sigue sin tocar Supabase.
-- La seguridad (RLS) hoy está desactivada en las 3 tablas (avisos de Supabase). Las tablas están vacías, así que el riesgo es bajo. Se resuelve de verdad con la tarea 8 (políticas) y la 11 (login). No cargar datos reales antes de eso.
+- La seguridad (RLS) hoy está desactivada en las 3 tablas (avisos de Supabase). OJO: las tablas NO están vacías: tienen datos reales de Glow (3 servicios, 2 profesionales y 8 turnos de junio de 2026; el listado de Supabase mostraba 0 por ser una estimación). Se resuelve de verdad con la tarea 8 (políticas) y la 11 (login). No cargar más datos reales antes de eso.
 - Proyecto Supabase gratis: se pausa tras 7 días sin actividad. Si el panel muestra "MODO EJEMPLO / tardó demasiado", reanudarlo desde supabase.com/dashboard.
 
 ---
 
 ## Tareas (en orden)
-
-### [ ] 8. Diseñar el esquema de Supabase multi-negocio (solo documento)
-- **Qué:** escribir `docs/supabase-schema.md` con el SQL propuesto para pasar de un negocio a varios: tabla de negocios, y `business_id` en servicios, personal y turnos; teléfono del cliente en los turnos; cómo migrar los datos actuales de Glow; y las políticas RLS (cada dueño solo ve y edita lo de su negocio; el público solo crea turnos y ve servicios).
-- **Importante:** NO ejecutar SQL ni conectarse a Supabase. Es una propuesta: Claude la revisa y la aplica en Supabase con el conector, con el visto bueno de Matias.
-- **Listo cuando:** el documento explica cada tabla, sus columnas y quién puede leer y escribir.
 
 ### [ ] 9. Guardar las reservas del sitio público (BLOQUEADA)
 - **Requiere okey de Matias:** no mergear sin su aprobación (toca datos reales).
@@ -65,6 +60,14 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 8. Diseñar el esquema de Supabase multi-negocio (solo documento)
+- **Qué:** escribir `docs/supabase-schema.md` con el SQL propuesto para pasar de un negocio a varios: tabla de negocios, y `business_id` en servicios, personal y turnos; teléfono del cliente en los turnos; cómo migrar los datos actuales de Glow; y las políticas RLS (cada dueño solo ve y edita lo de su negocio; el público solo crea turnos y ve servicios).
+- **Importante:** NO ejecutar SQL ni conectarse a Supabase. Es una propuesta: Claude la revisa y la aplica en Supabase con el conector, con el visto bueno de Matias.
+- **Listo cuando:** el documento explica cada tabla, sus columnas y quién puede leer y escribir.
+- **Hecho (PR #11, lo escribió Claude directo contra el estado real de Supabase):** `docs/supabase-schema.md`. SQL del paso A y del paso B validado dentro de una transacción que se deshizo (sin cambios en la base). Se corrigió el diseño porque la base ya tenía datos: no se pisa nada y los ids automáticos arrancan después del id más alto.
+- **Pendiente:** aplicar el paso A en Supabase (lo aplica Claude con el okey de Matias). Recién ahí se quita BLOQUEADA de la tarea 9. El paso B se aplica con la tarea 11.
+- **Para decidir (Matias):** la base tiene a Noelia y Belén y precios distintos a los del sitio público (Sofía, Camila). Hay que elegir cuál es el correcto antes de las tareas 9 y 10.
 
 ### [x] 7. Estadísticas en el dashboard
 - **Qué:** en el dashboard, un resumen simple: turnos de la semana, servicio más pedido, ingresos estimados, turnos cancelados. Gráficos simples con CSS o SVG, sin instalar librerías.
