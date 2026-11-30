@@ -62,6 +62,47 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
+### [ ] 15. Pulido visual de la portada
+- **Qué hacer:** mejorar `app/page.tsx` y sus componentes: encabezado claro, tarjetas de negocios parejas (misma altura, rubro, ciudad), buen espaciado en celular (390px) y compu, estados vacíos del buscador ("No encontramos negocios"), foco visible y contraste legible. Sin cambiar textos clave que usa `tests/qa.mjs` (o actualizar la prueba en el mismo PR).
+- **Archivos permitidos:** `app/page.tsx`, `app/components/**` (solo los de la portada), `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390px y 1280px no hay texto cortado ni scroll horizontal (la QA lo verifica); tsc, lint y qa pasan.
+
+### [ ] 16. Pulido visual del sitio público de cada negocio
+- **Qué hacer:** `app/site/[slug]/page.tsx` y `services`: portada del negocio con nombre, rubro y ciudad bien destacados, botón "Reservar turno" siempre visible en celular (barra fija abajo), servicios con precio y duración legibles, mismo estilo en los 5 negocios.
+- **Archivos permitidos:** `app/site/[slug]/page.tsx`, `app/site/[slug]/services/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los 5 sitios se ven bien en 390px (sin scroll horizontal, verificado en QA) y se puede llegar a reservar desde cualquiera; tsc, lint y qa pasan.
+
+### [ ] 17. Pulido visual del flujo de reserva
+- **Qué hacer:** `app/site/[slug]/booking/**`: indicador de pasos (1 Servicio, 2 Fecha y hora, 3 Tus datos), resumen del turno elegido en la pantalla de confirmación, mensajes de error claros y pantalla de "Reserva confirmada" con los datos del turno.
+- **Archivos permitidos:** `app/site/[slug]/booking/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se ve el paso actual en cada pantalla, la confirmación muestra servicio, profesional, fecha y hora; tsc, lint y qa pasan.
+
+### [ ] 18. Pulido visual del panel en el celular
+- **Qué hacer:** `app/components/BusinessDashboard.tsx` y `StatsPanel.tsx`: que los turnos se lean bien en 390px (tarjetas en vez de tabla si hace falta), botones táctiles de buen tamaño, los datos de arriba (fecha, nuevo turno, configuración, cerrar sesión) ordenados sin amontonarse. No cambiar la lógica ni los `data-testid`.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/components/StatsPanel.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** sin scroll horizontal en 390px (verificado en QA); tsc, lint y qa pasan.
+
+### [ ] 19. WhatsApp 1: avisar a la clienta desde el panel (sin API, gratis)
+- **Qué hacer:** crear `lib/whatsapp.ts` con (a) `normalizeArPhone(phone)` que convierte teléfonos argentinos escritos de cualquier forma ("11 5555-0000", "+54 9 11 5555 0000", "011 15 5555 0000") al formato internacional de WhatsApp (`5491155550000`), devolviendo `null` si no se puede, y (b) `buildWhatsAppLink(phone, message)` → `https://wa.me/<número>?text=<mensaje codificado>`. En cada turno del panel que tenga teléfono, un botón "Avisar por WhatsApp" que abre ese link con un mensaje armado (nombre de la clienta, servicio, día, hora y nombre del negocio). Sin teléfono, no muestra el botón.
+- **Archivos permitidos:** `lib/whatsapp.ts`, `app/components/BusinessDashboard.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA comprueba que "11 5555-0000" y "+54 9 11 5555 0000" dan el mismo número, que el botón aparece solo con teléfono y que el link tiene el mensaje esperado; tsc, lint y qa pasan.
+
+### [ ] 20. WhatsApp 2: botón para hablar con el negocio
+- **Qué hacer:** agregar el campo `whatsapp` (número ficticio) a cada negocio en `data/businesses.ts` y mostrar un botón "Escribinos por WhatsApp" en el sitio público y en la pantalla "Reserva confirmada", usando `buildWhatsAppLink`. Si el negocio no tiene número, no se muestra.
+- **Archivos permitidos:** `data/businesses.ts`, `app/site/[slug]/page.tsx`, `app/site/[slug]/booking/confirmation/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el botón aparece en los 5 sitios y en la confirmación con el link correcto (verificado en QA); tsc, lint y qa pasan.
+
+### [ ] 21. WhatsApp 3: recordatorios de los turnos de mañana
+- **Qué hacer:** en el panel, una sección "Recordatorios para mañana" que lista los turnos no cancelados de mañana (fecha local, `toLocalISODate`) con su botón "Recordar por WhatsApp" (mensaje de recordatorio distinto al de confirmación). Si no hay turnos, mostrar "No hay turnos para mañana".
+- **Archivos permitidos:** `lib/whatsapp.ts`, `app/components/BusinessDashboard.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA comprueba que solo aparecen turnos de mañana, sin cancelados, con su link; tsc, lint y qa pasan.
+
+### [ ] 22. Alta de negocios: documento de diseño (solo documento, sin código)
+- **Requiere okey de Matias:** solo se escribe el documento; no se implementa nada hasta que él y Claude lo revisen.
+- **Qué hacer:** escribir `docs/alta-de-negocios.md` explicando, en lenguaje simple: (1) cómo pasar los sitios de `data/businesses.ts` (escritos a mano) a la base de datos; (2) pantalla de registro de un negocio nuevo (email, clave, nombre, rubro, ciudad, servicios, equipo, horarios); (3) cambios de seguridad (RLS) necesarios, con el SQL propuesto en el documento, sin ejecutarlo; (4) cómo evitar que dos negocios tengan el mismo `slug`; (5) lista de tareas chicas para implementarlo, en orden; (6) riesgos y preguntas para Matias.
+- **Archivos permitidos:** `docs/alta-de-negocios.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe, es entendible sin saber programar y termina con las preguntas para Matias.
+
 ---
 
 ## Tareas terminadas
