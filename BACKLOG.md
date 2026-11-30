@@ -44,6 +44,17 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ## Tareas (en orden)
 
+### [ ] 13. Mantener Supabase despierto (evitar que se pause)
+- **Por qué:** el proyecto gratis de Supabase se pausa tras 7 días sin actividad (ya pasó una vez y el panel quedó en modo ejemplo).
+- **Qué hacer:** ruta `app/api/keepalive/route.ts` que hace una consulta mínima a Supabase (por ejemplo, leer 1 negocio) y responde `{ ok: true }`; si Supabase no está configurado o falla, responde `{ ok: false }` con el motivo, sin romper. Agregar `vercel.json` con un cron diario que la llame.
+- **Archivos permitidos:** `app/api/keepalive/route.ts`, `vercel.json`, `tests/qa.mjs`, `README.md`, `BACKLOG.md`.
+- **Listo cuando:** la ruta responde ok con la base simulada de la QA y avisa sin romper cuando no hay base; `vercel.json` tiene el cron; tsc, lint y qa pasan.
+
+### [ ] 14. El dueño puede cambiar su propia clave
+- **Qué hacer:** pantalla `/dashboard/<negocio>/settings/account` (con link desde Configuración) con un formulario "Nueva clave" + "Repetir clave" (mínimo 8 caracteres) que usa `supabase.auth.updateUser({ password })`. Mensaje claro de éxito o error. Sumar en `tests/mock-supabase.mjs` el endpoint simulado de cambio de clave.
+- **Archivos permitidos:** `app/dashboard/[slug]/settings/**`, `lib/auth.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** con sesión iniciada se puede cambiar la clave en la base simulada; claves distintas o cortas muestran error; tsc, lint y qa pasan.
+
 ### [x] 11. Login real con Supabase Auth (PR #16, mergeado)
 - **Requiere okey de Matias:** no mergear sin su aprobación (seguridad).
 - Ingreso con email + clave (Supabase Auth) en `/ingresar`; el panel `/dashboard/<negocio>` pide sesión y solo deja entrar al dueño de ese negocio (`businesses.owner_id`). Botón "Cerrar sesión" en el panel.
