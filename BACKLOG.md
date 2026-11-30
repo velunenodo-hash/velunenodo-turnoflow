@@ -51,12 +51,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
-### [ ] 22. Alta de negocios: documento de diseño (solo documento, sin código)
-- **Requiere okey de Matias:** solo se escribe el documento; no se implementa nada hasta que él y Claude lo revisen.
-- **Qué hacer:** escribir `docs/alta-de-negocios.md` explicando, en lenguaje simple: (1) cómo pasar los sitios de `data/businesses.ts` (escritos a mano) a la base de datos; (2) pantalla de registro de un negocio nuevo (email, clave, nombre, rubro, ciudad, servicios, equipo, horarios); (3) cambios de seguridad (RLS) necesarios, con el SQL propuesto en el documento, sin ejecutarlo; (4) cómo evitar que dos negocios tengan el mismo `slug`; (5) lista de tareas chicas para implementarlo, en orden; (6) riesgos y preguntas para Matias.
-- **Archivos permitidos:** `docs/alta-de-negocios.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento existe, es entendible sin saber programar y termina con las preguntas para Matias.
-
 ### [ ] 23. Quitar los horarios inventados del sitio y arreglar el botón Instagram
 - **Qué hacer:** en `app/site/[slug]/page.tsx`, la sección "Próximos turnos disponibles" muestra horarios fijos inventados (Hoy 16:30, Mañana 10:00...). Reemplazarla por un botón claro "Ver horarios y reservar" (o mostrar horarios reales con `getTakenSlots` si es simple). El botón "Instagram" no lleva a ningún lado: agregar `instagram` (usuario ficticio) en `data/businesses.ts` y enlazarlo, o quitarlo si el negocio no lo tiene.
 - **Archivos permitidos:** `app/site/[slug]/page.tsx`, `data/businesses.ts`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -95,6 +89,14 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 22. Alta de negocios: documento de diseño (solo documento, sin código) (PR #23, espera el okey de Matias)
+- **Requiere okey de Matias:** solo se escribe el documento; no se implementa nada hasta que él y Claude lo revisen.
+- **Qué hacer:** escribir `docs/alta-de-negocios.md` explicando, en lenguaje simple: (1) cómo pasar los sitios de `data/businesses.ts` (escritos a mano) a la base de datos; (2) pantalla de registro de un negocio nuevo (email, clave, nombre, rubro, ciudad, servicios, equipo, horarios); (3) cambios de seguridad (RLS) necesarios, con el SQL propuesto en el documento, sin ejecutarlo; (4) cómo evitar que dos negocios tengan el mismo `slug`; (5) lista de tareas chicas para implementarlo, en orden; (6) riesgos y preguntas para Matias.
+- **Archivos permitidos:** `docs/alta-de-negocios.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe, es entendible sin saber programar y termina con las preguntas para Matias.
+- **Hecho (PR #23):** `docs/alta-de-negocios.md` (solo documento; no se implementó nada ni se tocó Supabase). El SQL propuesto se probó en una base local descartable. Las tareas que propone **todavía no están en este backlog**: las agrega el planificador después de revisarlo con Matias.
+- **Detectado al escribirlo (sin arreglar):** (a) "Nuevo turno" y "Editar turno" no muestran profesionales para los servicios actuales de la base (`lib/storage.ts` supone los servicios 1 a 3); (b) los contadores de ids de `services` y `staff` habrían quedado atrasados tras cargar ids fijos; (c) tres ciudades de `docs/supabase-schema.md` no coinciden con `data/businesses.ts`.
 
 ### [x] 21. WhatsApp 3: recordatorios de los turnos de mañana (PR #22)
 - **Qué hacer:** en el panel, una sección "Recordatorios para mañana" que lista los turnos no cancelados de mañana (fecha local, `toLocalISODate`) con su botón "Recordar por WhatsApp" (mensaje de recordatorio distinto al de confirmación). Si no hay turnos, mostrar "No hay turnos para mañana".
