@@ -1,4 +1,6 @@
 // Estadísticas simples de los próximos 7 días (hoy incluido). Sin librerías: barras con CSS.
+import { toLocalISODate } from "../../lib/dates";
+
 // Sirve tanto para el panel real (Supabase) como para los paneles de ejemplo.
 
 export type StatsAppointment = {
@@ -11,7 +13,7 @@ export type StatsAppointment = {
 function isoDay(offset: number) {
   const d = new Date();
   d.setDate(d.getDate() + offset);
-  return d.toISOString().split("T")[0];
+  return toLocalISODate(d);
 }
 
 const weekdayShort = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAllServices, getBusinessBySlug } from "../../../../data/businesses";
+import { getTakenSlots } from "../../../../lib/availability";
 
 function timeToMinutes(time: string) {
   const [hours, minutes] = time.split(":").map(Number);
@@ -61,24 +62,37 @@ export default async function BookingPage({
     (employee) => employee.id === Number(staffId),
   );
 
-  const availableTimes =
-  selectedService && selectedStaff && date
-    ? Array.from(
-        {
-          length:
-            Math.floor(
-              (timeToMinutes(selectedStaff.workingHours.end) -
-                timeToMinutes(selectedStaff.workingHours.start) -
-                durationToMinutes(selectedService.duration)) /
-                30,
-            ) + 1,
-        },
-        (_, index) =>
-          minutesToTime(
-            timeToMinutes(selectedStaff.workingHours.start) + index * 30,
-          ),
-      )
-    : [];
+  const takenSlots =
+    selectedService && selectedStaff && date
+      ? await getTakenSlots(slug, selectedStaff.id, date)
+      : [];
+
+  const allTimes =
+    selectedService && selectedStaff && date
+      ? Array.from(
+          {
+            length:
+              Math.floor(
+                (timeToMinutes(selectedStaff.workingHours.end) -
+                  timeToMinutes(selectedStaff.workingHours.start) -
+                  durationToMinutes(selectedService.duration)) /
+                  30,
+              ) + 1,
+          },
+          (_, index) =>
+            minutesToTime(
+              timeToMinutes(selectedStaff.workingHours.start) + index * 30,
+            ),
+        )
+      : [];
+
+  // Se ocultan los horarios que se pisan con un turno ya reservado
+  const serviceMinutes = selectedService ? durationToMinutes(selectedService.duration) : 0;
+  const availableTimes = allTimes.filter((candidate) => {
+    const start = timeToMinutes(candidate);
+    const end = start + serviceMinutes;
+    return !takenSlots.some((slot) => start < slot.end && end > slot.start);
+  });
 
   return (
     <main className="min-h-screen bg-[#faf8f4] px-5 py-6 text-[#1f1f1f]">
@@ -210,6 +224,12 @@ export default async function BookingPage({
                             <h2 className="mt-2 text-2xl font-bold">
                             Elegí un horario
                             </h2>
+
+                            {availableTimes.length === 0 && (
+                              <p className="mt-4 rounded-xl bg-white p-4 text-[#6d6d6d] shadow-sm">
+                                No quedan horarios disponibles ese día. Probá con otra fecha.
+                              </p>
+                            )}
 
                             <div className="mt-4 grid grid-cols-3 gap-3">
                             {availableTimes.map((availableTime) => (

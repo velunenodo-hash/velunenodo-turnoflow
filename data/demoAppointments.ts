@@ -1,5 +1,6 @@
 // Turnos de ejemplo para los paneles de los negocios que todavía no usan Supabase.
 // Son inventados y distintos para cada negocio. Las fechas se calculan a partir de hoy.
+import { toLocalISODate } from "../lib/dates";
 import { getAllServices, type Business } from "./businesses";
 
 export type DemoAppointment = {
@@ -9,8 +10,10 @@ export type DemoAppointment = {
   date: string;
   time: string;
   status: "confirmed" | "pending" | "cancelled";
+  serviceId: number; // id del sitio
   serviceName: string;
   price: number;
+  staffId: number; // id del sitio
   staffName: string;
 };
 
@@ -28,7 +31,7 @@ const dayOffsets = [0, 0, 0, 1, 2];
 function isoDay(offset: number) {
   const d = new Date();
   d.setDate(d.getDate() + offset);
-  return d.toISOString().split("T")[0];
+  return toLocalISODate(d);
 }
 
 export function getDemoAppointments(business: Business): DemoAppointment[] {
@@ -46,8 +49,10 @@ export function getDemoAppointments(business: Business): DemoAppointment[] {
       date: isoDay(dayOffsets[index]),
       time: times[index],
       status: statuses[index],
+      serviceId: service.id,
       serviceName: service.name,
       price: service.price,
+      staffId: staff.id,
       staffName: staff.name,
     };
   });

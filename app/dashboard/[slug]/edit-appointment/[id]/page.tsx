@@ -3,11 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import {
-  Appointment,
-  appointments as initialAppointments,
-} from "../../../../data/appointments";
-import { business } from "../../../../data/business";
+import { Appointment } from "../../../../../data/appointments";
+import { businessDbId } from "../../../../../lib/dbIds";
+import { getExampleDashboardData } from "../../../../../lib/exampleData";
 
 import {
   getAppointmentsFromSupabase,
@@ -15,7 +13,7 @@ import {
   getStaffFromSupabase,
   withTimeout,
   updateAppointmentInSupabase,
-} from "../../../../lib/storage";
+} from "../../../../../lib/storage";
 
 function timeToMinutes(time: string) {
   const [hours, minutes] = time.split(":").map(Number);
@@ -37,16 +35,19 @@ export default function EditAppointment() {
   const params = useParams();
   const router = useRouter();
 
+  const slug = String(params.slug);
+  const businessId = businessDbId(slug) ?? 1;
   const appointmentId = Number(params.id);
+  const [example] = useState(() => getExampleDashboardData(slug));
 
   const [appointments, setAppointments] =
-    useState<Appointment[]>(initialAppointments);
+    useState<Appointment[]>(example.appointments);
 
   const [services, setServices] =
-  useState<typeof business.services>(business.services);
+  useState(example.services);
 
   const [staff, setStaff] =
-  useState<typeof business.staff>(business.staff);
+  useState(example.staff);
   const [isLoaded, setIsLoaded] = useState(false);
 
   const [customer, setCustomer] = useState("");
@@ -67,9 +68,9 @@ export default function EditAppointment() {
     try {
       const [loadedAppointments, loadedServices, loadedStaff] = await withTimeout(
         Promise.all([
-          getAppointmentsFromSupabase(),
-          getServicesFromSupabase(),
-          getStaffFromSupabase(),
+          getAppointmentsFromSupabase(businessId),
+          getServicesFromSupabase(businessId),
+          getStaffFromSupabase(businessId),
         ])
       );
       setAppointments(loadedAppointments);
@@ -81,7 +82,7 @@ export default function EditAppointment() {
       setIsLoaded(true);
     }
   });
-}, []);
+}, [businessId]);
 
   const appointment = appointments.find(
     (appointment) => appointment.id === appointmentId
@@ -171,7 +172,7 @@ if (updatedAppointment) {
 }
 
 setIsSaving(false);
-router.push("/dashboard");
+router.push(`/dashboard/${slug}`);
   }
 
   const selectedService = services.find(
@@ -200,7 +201,7 @@ router.push("/dashboard");
   return (
     <main className="min-h-screen bg-slate-950 px-6 py-8 text-white">
       <section className="mx-auto max-w-3xl">
-        <Link href="/dashboard" className="text-sm text-emerald-300">
+        <Link href={`/dashboard/${slug}`} className="text-sm text-emerald-300">
           ← Volver al dashboard
         </Link>
 

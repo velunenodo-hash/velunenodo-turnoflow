@@ -2,30 +2,39 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { business } from "../../../../data/business";
+import { useParams } from "next/navigation";
+import { businessDbId } from "../../../../../lib/dbIds";
+import { getExampleDashboardData } from "../../../../../lib/exampleData";
 
 import {
   getStaffFromSupabase,
   updateStaffInSupabase,
-} from "../../../../lib/storage";
+  withTimeout,
+} from "../../../../../lib/storage";
 
 export default function StaffPage() {
-  const [staff, setStaff] = useState(business.staff);
+  const { slug } = useParams<{ slug: string }>();
+  const businessId = businessDbId(slug) ?? 1;
+  const [staff, setStaff] = useState(() => getExampleDashboardData(slug).staff);
   const [editingStaffId, setEditingStaffId] = useState<number | null>(null);
 
   useEffect(() => {
     queueMicrotask(async () => {
-      const staffFromSupabase = await getStaffFromSupabase();
+      try {
+        const staffFromSupabase = await withTimeout(getStaffFromSupabase(businessId));
 
-      setStaff(staffFromSupabase);
+        setStaff(staffFromSupabase);
+      } catch (error) {
+        console.warn("No se pudo cargar el personal, se muestra el de ejemplo:", error);
+      }
     });
-  }, []);
+  }, [businessId]);
 
   return (
     <main className="min-h-screen bg-slate-950 px-6 py-8 text-white">
       <section className="mx-auto max-w-5xl">
         <Link
-          href="/dashboard/settings"
+          href={`/dashboard/${slug}/settings`}
           className="text-sm text-emerald-300"
         >
           ← Volver a configuración

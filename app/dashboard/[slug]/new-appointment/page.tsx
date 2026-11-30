@@ -2,18 +2,20 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Appointment } from "../../../data/appointments";
+import { useParams, useRouter } from "next/navigation";
+import { Appointment } from "../../../../data/appointments";
+import { getBusinessBySlug } from "../../../../data/businesses";
+import { toLocalISODate } from "../../../../lib/dates";
+import { businessDbId } from "../../../../lib/dbIds";
+import { getExampleDashboardData } from "../../../../lib/exampleData";
 
 import {
   createAppointmentInSupabase,
-  getAppointments,
+  getAppointmentsFromSupabase,
   getServicesFromSupabase,
   getStaffFromSupabase,
-  saveAppointments,
-} from "../../../lib/storage";
-
-import { business } from "../../../data/business";
+  withTimeout,
+} from "../../../../lib/storage";
 
 function timeToMinutes(time: string) {
   const [hours, minutes] = time.split(":").map(Number);
@@ -30,40 +32,50 @@ function minutesToTime(totalMinutes: number) {
   )}`;
 }
 
-function getSavedAppointments(): Appointment[] {
-  return getAppointments();
-}
-
 export default function NewAppointment() {
   const router = useRouter();
+  const { slug } = useParams<{ slug: string }>();
+  const site = getBusinessBySlug(slug);
+  const businessId = businessDbId(slug) ?? 1;
+  const [example] = useState(() => getExampleDashboardData(slug));
 
   const [clientName, setClientName] = useState("");
-  const [services, setServices] =
-  useState<typeof business.services>(business.services);
-  const [staff, setStaff] =
-  useState<typeof business.staff>(business.staff);
+  const [services, setServices] = useState(example.services);
+  const [staff, setStaff] = useState(example.staff);
+  const [currentAppointments, setCurrentAppointments] = useState<Appointment[]>(
+    example.appointments
+  );
   const [selectedServiceId, setSelectedServiceId] = useState<number | null>(
     null
   );
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | null>(
     null
   );
- useEffect(() => {
-  getServicesFromSupabase().then((servicesFromSupabase) => {
-    setServices(servicesFromSupabase);
-  });
+  useEffect(() => {
+    queueMicrotask(async () => {
+      try {
+        const [loadedAppointments, loadedServices, loadedStaff] =
+          await withTimeout(
+            Promise.all([
+              getAppointmentsFromSupabase(businessId),
+              getServicesFromSupabase(businessId),
+              getStaffFromSupabase(businessId),
+            ])
+          );
 
-  getStaffFromSupabase().then((staffFromSupabase) => {
-    setStaff(staffFromSupabase);
-  });
-}, []);
+        setCurrentAppointments(loadedAppointments);
+        setServices(loadedServices);
+        setStaff(loadedStaff);
+      } catch (error) {
+        console.warn("No se pudieron cargar los datos, se usan los de ejemplo:", error);
+      }
+    });
+  }, [businessId]);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
-  const [selectedDate, setSelectedDate] = useState("2026-06-09");
+  const [selectedDate, setSelectedDate] = useState(() => toLocalISODate());
   const [error, setError] = useState("");
   const [showSummary, setShowSummary] = useState(false);
   const [savedMessage, setSavedMessage] = useState("");
-
-  const currentAppointments = getSavedAppointments();
 
   const availableEmployees = selectedServiceId
     ? staff.filter((employee) =>
@@ -162,10 +174,9 @@ export default function NewAppointment() {
       return;
     }
 
-    const newAppointmentId = crypto.randomUUID();
-
     const newAppointment: Appointment = {
-      id: Number(newAppointmentId.replace(/\D/g, "").slice(0, 10)),
+      id: 0, // lo asigna la base
+
       customer: clientName,
       serviceId: selectedService.id,
       staffId: selectedEmployee.id,
@@ -174,24 +185,32 @@ export default function NewAppointment() {
       status: "confirmed",
     };
 
-    const updatedAppointments = [...currentAppointments, newAppointment];
+    const { error: saveError } = await createAppointmentInSupabase(
+      newAppointment,
+      businessId
+    );
 
-    saveAppointments(updatedAppointments);
+    if (saveError) {
+      setError(
+        saveError.message === "Supabase no está configurado"
+          ? "No hay conexión con la base de datos: este panel está en modo ejemplo y no guarda turnos."
+          : "No se pudo guardar el turno. Probá de nuevo."
+      );
+      return;
+    }
 
-    await createAppointmentInSupabase(newAppointment);
-
-    router.push("/dashboard");
+    router.push(`/dashboard/${slug}`);
   }
 
   return (
     <main className="min-h-screen bg-slate-950 px-6 py-8 text-white">
       <section className="mx-auto max-w-3xl">
-        <Link href="/dashboard" className="text-sm text-emerald-300">
+        <Link href={`/dashboard/${slug}`} className="text-sm text-emerald-300">
           ← Volver al dashboard
         </Link>
 
         <div className="mt-6 rounded-2xl bg-slate-900 p-6">
-          <p className="text-sm text-emerald-300">{business.name}</p>
+          <p className="text-sm text-emerald-300">{site?.name}</p>
 
           <h1 className="mt-2 text-3xl font-bold">Nuevo turno</h1>
 

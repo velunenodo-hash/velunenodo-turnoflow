@@ -1,16 +1,19 @@
 import Link from "next/link";
-import { business } from "../../../data/business";
+import { getBusinessBySlug } from "../../../../data/businesses";
 
-export default function SettingsPage() {
+export default async function SettingsPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const site = getBusinessBySlug(slug);
+
   return (
     <main className="min-h-screen bg-slate-950 px-6 py-8 text-white">
       <section className="mx-auto max-w-5xl">
-        <Link href="/dashboard" className="text-sm text-emerald-300">
+        <Link href={`/dashboard/${slug}`} className="text-sm text-emerald-300">
           ← Volver al dashboard
         </Link>
 
         <div className="mt-6">
-          <p className="text-sm text-emerald-300">{business.name}</p>
+          <p className="text-sm text-emerald-300">{site?.name}</p>
 
           <h1 className="mt-2 text-3xl font-bold">
             Configuración del negocio
@@ -23,7 +26,7 @@ export default function SettingsPage() {
 
         <div className="mt-8 grid gap-6 md:grid-cols-2">
           <Link
-            href="/dashboard/settings/services"
+            href={`/dashboard/${slug}/settings/services`}
             className="rounded-2xl bg-slate-900 p-6 transition hover:bg-slate-800"
           >
             <h2 className="text-xl font-semibold">Servicios</h2>
@@ -34,7 +37,7 @@ export default function SettingsPage() {
           </Link>
 
           <Link
-            href="/dashboard/settings/staff"
+            href={`/dashboard/${slug}/settings/staff`}
             className="rounded-2xl bg-slate-900 p-6 transition hover:bg-slate-800"
           >
             <h2 className="text-xl font-semibold">Personal</h2>

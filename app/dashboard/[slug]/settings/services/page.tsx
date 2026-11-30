@@ -2,28 +2,37 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { business } from "../../../../data/business";
+import { useParams } from "next/navigation";
+import { businessDbId } from "../../../../../lib/dbIds";
+import { getExampleDashboardData } from "../../../../../lib/exampleData";
 
 import {
   getServicesFromSupabase,
   updateServiceInSupabase,
-} from "../../../../lib/storage";
+  withTimeout,
+} from "../../../../../lib/storage";
 
 export default function ServicesPage() {
-  const [services, setServices] = useState(business.services);
+  const { slug } = useParams<{ slug: string }>();
+  const businessId = businessDbId(slug) ?? 1;
+  const [services, setServices] = useState(() => getExampleDashboardData(slug).services);
   const [editingServiceId, setEditingServiceId] = useState<number | null>(null);
   useEffect(() => {
   queueMicrotask(async () => {
-    const servicesFromSupabase = await getServicesFromSupabase();
+    try {
+      const servicesFromSupabase = await withTimeout(getServicesFromSupabase(businessId));
 
-    setServices(servicesFromSupabase);
+      setServices(servicesFromSupabase);
+    } catch (error) {
+      console.warn("No se pudieron cargar los servicios, se muestran los de ejemplo:", error);
+    }
   });
-}, []);
+}, [businessId]);
   return (
     <main className="min-h-screen bg-slate-950 px-6 py-8 text-white">
       <section className="mx-auto max-w-5xl">
         <Link
-          href="/dashboard/settings"
+          href={`/dashboard/${slug}/settings`}
           className="text-sm text-emerald-300"
         >
           ← Volver a configuración
