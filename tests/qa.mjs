@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright-core";
 import { startMockSupabase, QA_USERS, QA_PASSWORD, qaSession } from "./mock-supabase.mjs";
+import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
 const MOCK_PORT = Number(process.env.QA_MOCK_PORT || 54399);
@@ -159,6 +160,50 @@ const VIEWPORTS = [{ width: 390, height: 844 }, { width: 1280, height: 800 }];
 
 async function resetMock() {
   await fetch(`http://localhost:${MOCK_PORT}/__reset`);
+}
+
+// Carga turnos directo en la base simulada (para armar casos puntuales).
+async function addAppointments(rows) {
+  const res = await fetch(`http://localhost:${MOCK_PORT}/rest/v1/appointments`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(rows.map((row, index) => ({ id: 900 + index, business_id: 1, service_id: 1, staff_id: 1, status: "confirmed", ...row }))),
+  });
+  if (!res.ok) throw new Error(`No se pudieron cargar los turnos de prueba (${res.status})`);
+}
+
+// Número y mensaje de un link de WhatsApp.
+function readWhatsApp(href) {
+  const url = new URL(href);
+  if (url.origin !== "https://wa.me") throw new Error(`No es un link de WhatsApp: ${href}`);
+  return { number: url.pathname.slice(1), text: url.searchParams.get("text") ?? "" };
+}
+
+function checkPhones() {
+  const cases = [
+    ["11 5555-0000", "5491155550000"],
+    ["+54 9 11 5555 0000", "5491155550000"],
+    ["011 15 5555 0000", "5491155550000"],
+    ["15 5555-0000", null], // sin código de área no se puede
+    ["54 11 5555 0000", "5491155550000"],
+    ["0054 9 11 5555 0000", "5491155550000"],
+    ["+54 9 011 15 5555-0000", "5491155550000"],
+    ["1155550000", "5491155550000"],
+    ["0351 15 555 0000", "5493515550000"],
+    ["(02966) 15-55-0000", "5492966550000"],
+    ["5555-0000", null],
+    ["+598 99 123 456", null],
+    ["11 5555 0000 / 11 4444 0000", null],
+    ["no tengo", null],
+    ["", null],
+  ];
+  const name = "WhatsApp: los teléfonos argentinos se convierten al mismo formato";
+  const wrong = cases.filter(([input, expected]) => normalizeArPhone(input) !== expected)
+    .map(([input, expected]) => `"${input}" dio ${normalizeArPhone(input)} y se esperaba ${expected}`);
+  if (buildWhatsAppLink("11 5555-0000", "Hola Ñandú & co") !== "https://wa.me/5491155550000?text=Hola%20%C3%91and%C3%BA%20%26%20co") wrong.push("El link no codifica bien el mensaje");
+  if (buildWhatsAppLink("123", "Hola") !== null) wrong.push("Arma un link con un teléfono inválido");
+  results.push({ name, ok: !wrong.length, detail: wrong.join(" | "), url: "lib/whatsapp.ts" });
+  console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
 }
 
 async function scenarioA(browser) {
@@ -535,6 +580,33 @@ async function scenarioA(browser) {
       await assertFits(page);
     }, { viewport });
   }
+
+  checkPhones();
+  await resetMock();
+  await addAppointments([
+    { customer: "Con Telefono QA", customer_phone: "011 15 5555 0000", date: isoDay(0), time: "09:00" },
+    { customer: "Telefono Incompleto QA", customer_phone: "5555 0000", date: isoDay(0), time: "09:30" },
+  ]);
+
+  await check(browser, "Panel: 'Avisar por WhatsApp' solo con teléfono válido y con el mensaje armado", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    const card = (name) => page.getByTestId("appointment-card").filter({ hasText: name });
+    const link = card("Con Telefono QA").getByRole("link", { name: "Avisar por WhatsApp" });
+    const { number, text } = readWhatsApp(await link.getAttribute("href"));
+    if (number !== "5491155550000") throw new Error(`Número incorrecto: ${number}`);
+    for (const expected of ["Con Telefono QA", "Uñas semipermanentes", "Glow Esthetic", "09:00", ` de ${isoDay(0).slice(0, 4)}`, "está confirmado"]) {
+      if (!text.includes(expected)) throw new Error(`El mensaje no dice "${expected}": ${text}`);
+    }
+    for (const name of ["María López", "Telefono Incompleto QA"]) {
+      await card(name).waitFor();
+      if ((await card(name).getByRole("link", { name: "Avisar por WhatsApp" }).count()) > 0) throw new Error(`Muestra el botón para ${name}`);
+    }
+    // Si cambia el estado, el mensaje deja de decir "confirmado"
+    await card("Con Telefono QA").getByRole("button", { name: "Cancelar", exact: true }).click();
+    await page.waitForFunction(() => [...document.querySelectorAll('a[href^="https://wa.me/"]')].some((a) => decodeURIComponent(a.href).includes("quedó cancelado")));
+    await assertFits(page);
+  });
+  await resetMock();
 
   const panelPages = [
     ["/dashboard/glowesthetic/settings", "Configuración"],

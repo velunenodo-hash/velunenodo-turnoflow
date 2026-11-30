@@ -9,6 +9,8 @@ import { getBusinessBySlug } from "../../data/businesses";
 import { toLocalISODate } from "../../lib/dates";
 import { businessDbId } from "../../lib/dbIds";
 import { getExampleDashboardData } from "../../lib/exampleData";
+import { appointmentMessage, buildWhatsAppLink } from "../../lib/whatsapp";
+import { formatBookingDate } from "../site/[slug]/booking/dates";
 
 import {
   deleteAppointmentInSupabase,
@@ -35,6 +37,11 @@ function minutesToTime(totalMinutes: number) {
 // Botones de cada turno: grandes para tocarlos con el dedo.
 const actionClass =
   "flex min-h-11 items-center justify-center rounded-full px-4 py-2 text-sm transition";
+
+// "2026-12-01" → "martes 1 de diciembre de 2026", para escribirla dentro de un mensaje.
+function dateForMessage(date: string) {
+  return formatBookingDate(date).toLowerCase();
+}
 
 function getTodayDate() {
   return toLocalISODate();
@@ -490,6 +497,20 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                   (staff) => staff.id === appointment.staffId
                 );
 
+                const whatsappLink = appointment.customerPhone
+                  ? buildWhatsAppLink(
+                      appointment.customerPhone,
+                      appointmentMessage({
+                        customer: appointment.customer,
+                        service: service?.name ?? "tu servicio",
+                        date: dateForMessage(appointment.date),
+                        time: appointment.time,
+                        business: site?.name ?? "el negocio",
+                        status: appointment.status,
+                      })
+                    )
+                  : null;
+
                 const start = timeToMinutes(appointment.time);
                 const end = start + (service?.duration ?? 0);
                 const endTime = minutesToTime(end);
@@ -553,6 +574,17 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                      {whatsappLink && (
+                        <a
+                          href={whatsappLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`${actionClass} col-span-2 bg-emerald-400 font-semibold text-slate-950 hover:bg-emerald-300`}
+                        >
+                          Avisar por WhatsApp
+                        </a>
+                      )}
+
                       <Link
                         href={`/dashboard/${slug}/edit-appointment/${appointment.id}`}
                         className={`${actionClass} bg-sky-400/10 text-sky-300 hover:bg-sky-400/20`}
