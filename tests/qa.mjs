@@ -289,9 +289,11 @@ async function scenarioA(browser) {
       if (!(await page.locator("h1").first().innerText()).trim()) throw new Error("El negocio no muestra su nombre");
       await page.getByRole("link", { name: "Ver servicios" }).first().click();
       await page.waitForURL("**/services");
+      const currentStep = (label) => page.locator('[aria-current="step"]', { hasText: label }).waitFor();
+      await currentStep("1. Servicio");
+      await assertFits(page);
       await page.locator("article").first().click();
       await page.waitForURL("**/booking?serviceId=*");
-      const currentStep = (label) => page.locator('[aria-current="step"]', { hasText: label }).waitFor();
       await currentStep("2. Fecha y hora");
       const serviceName = (await page.locator("h2").first().innerText()).trim();
       await page.locator('a[href*="staffId="]').first().click();
