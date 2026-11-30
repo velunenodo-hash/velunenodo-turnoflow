@@ -1,7 +1,7 @@
 export const business = {
   name: "GlowStetic",
 
-  whatsapp: "+5491112345678",
+  whatsapp: "+5491157501801",
 
   services: [
     {
