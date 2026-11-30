@@ -51,6 +51,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
+### [ ] 25a. URGENTE: avisar cuando falla guardar un cambio en el panel
+- **Problema (lo encontró el agente):** "Editar turno" y los botones del panel (confirmar, cancelar, eliminar) muestran el cambio como hecho aunque el guardado en Supabase falle (por ejemplo, sin conexión o sin permisos).
+- **Qué hacer:** que esas acciones esperen el resultado de `updateAppointmentInSupabase` / `deleteAppointmentFromSupabase`; si falla, mostrar un mensaje rojo claro ("No se pudo guardar: ...") y NO cambiar lo que se ve. Agregar a la QA una prueba con la base simulada fallando (modo `fail`) que compruebe el aviso.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/dashboard/[slug]/edit-appointment/**`, `lib/storage.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** con la base fallando, confirmar/cancelar/eliminar/editar muestran el error y el turno no cambia; con la base bien, todo sigue igual; tsc, lint y qa pasan.
+
 ### [ ] 25. Cambiar clave pidiendo la clave actual
 - **Qué hacer:** en `/dashboard/<negocio>/settings/account` pedir también la "Clave actual" y verificarla (volver a iniciar sesión con el email de la sesión y esa clave) antes de cambiarla. Clave actual incorrecta: mostrar error y no cambiar nada. Ajustar el mock de la QA si hace falta.
 - **Archivos permitidos:** `app/dashboard/[slug]/settings/**`, `lib/auth.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
