@@ -1,8 +1,95 @@
 @import "tailwindcss";
 
+/*
+  Sistema de diseño compartido (ver docs/direccion-visual.md).
+  Capa A (--tf-*): páginas de TurnoFlow, oscuras y modernas. Se activa con la clase .theme-dark.
+  Capa B (--biz-*): sitios de cada negocio, claros y aireados. Se activa con .theme-light;
+  cada negocio puede cambiar su color con --biz-accent, --biz-accent-to y --biz-accent-soft
+  en el mismo elemento. Las clases .ui-* leen las variables --ui-* de la capa activa.
+*/
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
+
+  /* Capa A: TurnoFlow */
+  --tf-bg: #0a0a16;
+  --tf-surface: #151527;
+  --tf-surface-hover: rgb(255 255 255 / 0.1);
+  --tf-glass: rgb(255 255 255 / 0.06);
+  --tf-border: rgb(255 255 255 / 0.12);
+  --tf-border-strong: rgb(255 255 255 / 0.28);
+  --tf-text: #f5f4fb;
+  --tf-muted: #b9b6cc;
+  --tf-accent: #c4b0ff;
+  /* Violeta a coral. Oscuro para que el texto blanco encima se lea (contraste mayor a 5:1). */
+  --tf-gradient: linear-gradient(135deg, #6d28d9 0%, #be3455 100%);
+  /* La versión clara es para pintar palabras sobre el fondo oscuro. */
+  --tf-gradient-text: linear-gradient(100deg, #c4b0ff 0%, #ff9f85 100%);
+
+  /* Capa B: sitios de los negocios */
+  --biz-bg: #faf8f4;
+  --biz-surface: #ffffff;
+  --biz-border: #e7ded0;
+  --biz-border-strong: #cdbfa9;
+  --biz-text: #1f1f1f;
+  --biz-muted: #5c5c5c;
+  --biz-accent: #1f1f1f;
+  --biz-accent-to: #3a342c;
+  --biz-accent-soft: #f0e7da;
+
+  /* Formas, sombras y espacios */
+  --radius-control: 999px;
+  --radius-field: 1rem;
+  --radius-card: 1.5rem;
+  --radius-panel: 2rem;
+  --shadow-card: 0 1px 2px rgb(15 12 30 / 0.06), 0 8px 24px rgb(15 12 30 / 0.06);
+  --shadow-raised: 0 18px 48px rgb(15 12 30 / 0.16);
+  --shadow-glow: 0 10px 30px rgb(109 40 217 / 0.32);
+  --space-gutter: 1.25rem;
+  --space-section: clamp(3.5rem, 8vw, 6.5rem);
+  --width-container: 72rem;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --space-gutter: 2.5rem;
+  }
+}
+
+/* Valores por defecto (capa B) y las dos capas. */
+:root,
+.theme-light {
+  --ui-bg: var(--biz-bg);
+  --ui-surface: var(--biz-surface);
+  --ui-surface-hover: var(--biz-accent-soft);
+  --ui-glass: rgb(255 255 255 / 0.72);
+  --ui-border: var(--biz-border);
+  --ui-border-strong: var(--biz-border-strong);
+  --ui-text: var(--biz-text);
+  --ui-muted: var(--biz-muted);
+  --ui-accent: var(--biz-accent);
+  --ui-gradient: linear-gradient(135deg, var(--biz-accent) 0%, var(--biz-accent-to) 100%);
+  --ui-gradient-text: var(--ui-gradient);
+  --ui-shadow-button: var(--shadow-card);
+  --ui-focus: #d97706;
+}
+
+.theme-dark {
+  --ui-bg: var(--tf-bg);
+  --ui-surface: var(--tf-surface);
+  --ui-surface-hover: var(--tf-surface-hover);
+  --ui-glass: var(--tf-glass);
+  --ui-border: var(--tf-border);
+  --ui-border-strong: var(--tf-border-strong);
+  --ui-text: var(--tf-text);
+  --ui-muted: var(--tf-muted);
+  --ui-accent: var(--tf-accent);
+  --ui-gradient: var(--tf-gradient);
+  --ui-gradient-text: var(--tf-gradient-text);
+  --ui-shadow-button: var(--shadow-glow);
+  --ui-focus: #fbbf24;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -10,6 +97,8 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  /* Serif elegante para los títulos de los negocios (clase font-serif) */
+  --font-serif: var(--font-fraunces), Georgia, serif;
 }
 
 body {
@@ -20,6 +109,225 @@ body {
 
 /* Foco visible al navegar con teclado (se ve sobre fondos claros y oscuros). */
 :focus-visible {
-  outline: 3px solid #d97706;
+  outline: 3px solid var(--ui-focus, #d97706);
   outline-offset: 2px;
+}
+
+@layer components {
+  .theme-light {
+    background-color: var(--ui-bg);
+    color: var(--ui-text);
+  }
+
+  .theme-dark {
+    background-color: var(--ui-bg);
+    color: var(--ui-text);
+    font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  }
+
+  .ui-container {
+    width: 100%;
+    max-width: var(--width-container);
+    margin-inline: auto;
+    padding-inline: var(--space-gutter);
+  }
+
+  .ui-section {
+    padding-block: var(--space-section);
+  }
+
+  /* Botones: .ui-btn + .ui-btn-primary (uno por pantalla) o .ui-btn-outline */
+  .ui-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.75rem 1.5rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.2s ease, filter 0.2s ease, background-color 0.2s ease;
+  }
+
+  .ui-btn:hover {
+    transform: translateY(-1px);
+  }
+
+  .ui-btn-sm {
+    min-height: 2.75rem;
+    padding: 0.5rem 1.15rem;
+    font-size: 0.875rem;
+  }
+
+  .ui-btn-primary {
+    background-image: var(--ui-gradient);
+    background-origin: border-box;
+    color: #ffffff;
+    box-shadow: var(--ui-shadow-button);
+  }
+
+  .ui-btn-primary:hover {
+    filter: brightness(1.12);
+  }
+
+  .ui-btn-outline {
+    border-color: var(--ui-border-strong);
+    color: var(--ui-text);
+  }
+
+  .ui-btn-outline:hover {
+    background-color: var(--ui-surface-hover);
+  }
+
+  .ui-card {
+    background-color: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Para tarjetas que se pueden tocar */
+  .ui-card-hover {
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  }
+
+  .ui-card-hover:hover {
+    transform: translateY(-3px);
+    border-color: var(--ui-border-strong);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .ui-card-glass {
+    background-color: var(--ui-glass);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-raised);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+  }
+
+  .ui-field {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.75rem 1rem;
+    background-color: var(--ui-surface);
+    border: 1px solid var(--ui-border-strong);
+    border-radius: var(--radius-field);
+    color: var(--ui-text);
+    font-size: 1rem;
+  }
+
+  .ui-field::placeholder {
+    color: var(--ui-muted);
+  }
+
+  /* Chip que se puede elegir: se marca con aria-pressed="true" */
+  .ui-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--ui-border-strong);
+    border-radius: var(--radius-control);
+    background-color: var(--ui-surface);
+    color: var(--ui-text);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+  }
+
+  .ui-chip:hover {
+    background-color: var(--ui-surface-hover);
+  }
+
+  .ui-chip[aria-pressed="true"] {
+    border-color: transparent;
+    background-image: var(--ui-gradient);
+    background-origin: border-box;
+    color: #ffffff;
+  }
+
+  /* Etiqueta chica, solo informativa */
+  .ui-badge {
+    display: inline-block;
+    padding: 0.35rem 0.8rem;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--radius-control);
+    background-color: var(--ui-glass);
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  .ui-eyebrow {
+    color: var(--ui-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .ui-hero-title {
+    font-size: clamp(2.25rem, 6.5vw, 4rem);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  .ui-section-title {
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .ui-lead {
+    color: var(--ui-muted);
+    font-size: clamp(1rem, 2vw, 1.125rem);
+    line-height: 1.65;
+  }
+
+  .ui-gradient-text {
+    background-image: var(--ui-gradient-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* Resplandor de fondo, solo decorativo. El padre necesita position: relative. */
+  .ui-glow {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background-image:
+      radial-gradient(40rem 26rem at 12% 0%, rgb(109 40 217 / 0.28), transparent 70%),
+      radial-gradient(34rem 24rem at 92% 18%, rgb(190 52 85 / 0.22), transparent 70%);
+  }
+}
+
+/* Quien pide menos movimiento en su dispositivo no ve animaciones. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .ui-btn:hover,
+  .ui-card-hover:hover {
+    transform: none;
+  }
 }

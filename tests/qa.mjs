@@ -9,6 +9,7 @@ import path from "node:path";
 import { chromium } from "playwright-core";
 import { startMockSupabase, QA_USERS, QA_PASSWORD, qaSession } from "./mock-supabase.mjs";
 import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
+import { businesses } from "../data/businesses.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
 // Puertos por debajo de los que el sistema usa para conexiones salientes (32768 en adelante):
@@ -226,6 +227,32 @@ async function checkBusinessWhatsApp(page, slug, expectedTexts) {
   }
 }
 
+// Contraste (WCAG) entre un color "#rrggbb" y el texto que va encima.
+function contrast(a, b) {
+  const luminance = (hex) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+function checkAccents() {
+  const name = "Colores de cada negocio: propios y con texto legible";
+  const wrong = [];
+  for (const { slug, accent } of businesses) {
+    for (const color of [accent.main, accent.to]) {
+      if (contrast(color, "#ffffff") < 4.5) wrong.push(`${slug}: texto blanco sobre ${color} no se lee`);
+    }
+    if (contrast(accent.soft, "#1f1f1f") < 4.5) wrong.push(`${slug}: texto oscuro sobre ${accent.soft} no se lee`);
+    if (contrast(accent.main, accent.soft) < 4.5) wrong.push(`${slug}: ${accent.main} sobre ${accent.soft} no se lee`);
+  }
+  if (new Set(businesses.map((b) => b.accent.main)).size !== businesses.length) wrong.push("Hay dos negocios con el mismo color");
+  results.push({ name, ok: !wrong.length, detail: wrong.join(" | "), url: "data/businesses.ts" });
+  console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
+}
+
 async function scenarioA(browser) {
   console.log("\nEscenario A: con base de datos simulada");
   const slugs = [];
@@ -262,6 +289,21 @@ async function scenarioA(browser) {
       }
     }, { viewport });
   }
+
+  checkAccents();
+
+  await check(browser, "Portada: cada negocio con su portada de color, 'Ver y reservar' y rubros con ícono", async (page) => {
+    await go(page, "/");
+    const covers = await page.getByTestId("business-cover").evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundImage));
+    if (covers.length !== 5 || covers.some((c) => !c.includes("linear-gradient")) || new Set(covers).size !== 5) throw new Error("Las portadas no tienen cada una su gradiente");
+    if ((await page.locator("main img").count()) > 0) throw new Error("La portada del directorio usa fotos");
+    if ((await page.locator('a[href^="/site/"]').getByText("Ver y reservar").count()) !== 5) throw new Error("Falta 'Ver y reservar' en las tarjetas");
+    const chips = page.locator("#negocios button[aria-pressed]");
+    if ((await chips.locator("svg").count()) !== (await chips.count())) throw new Error("Hay un rubro sin ícono");
+    if ((await page.getByRole("contentinfo").getByRole("link", { name: "Para negocios" }).getAttribute("href")) !== "/negocios") throw new Error("El pie no lleva a /negocios");
+    await page.getByRole("link", { name: "Conocer TurnoFlow" }).click();
+    await page.waitForURL("**/negocios");
+  });
 
   await check(browser, "Portada: búsqueda sin resultados avisa y permite volver a ver todo", async (page) => {
     await go(page, "/");
@@ -409,10 +451,34 @@ async function scenarioA(browser) {
     await go(page, "/");
   });
 
-  await check(browser, "/negocios: página de venta de TurnoFlow", async (page) => {
-    await go(page, "/negocios");
-    await page.getByText("TurnoFlow").first().waitFor();
-  });
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `/negocios en ${viewport.width}px: 6 secciones, maqueta a la vista, WhatsApp correcto y sin cortes`, async (page) => {
+      await go(page, "/negocios");
+      await page.getByText("TurnoFlow").first().waitFor();
+      const h1 = page.getByRole("heading", { level: 1 });
+      if ((await h1.count()) !== 1 || !(await h1.innerText()).includes("Tu agenda llena")) throw new Error("Falta el título principal");
+      for (const title of ["Cómo funciona", "Menos mensajes, más orden", "Todo el día de un vistazo", "Preguntas frecuentes", "¿Lo probamos en tu negocio?"]) {
+        await page.getByRole("heading", { level: 2, name: title }).waitFor();
+      }
+      if ((await page.locator("main section").count()) !== 6) throw new Error("No hay 6 secciones");
+      if ((await page.locator("#como-funciona li svg").count()) !== 3) throw new Error("Faltan los 3 pasos con ícono");
+      // La maqueta del panel asoma en la primera pantalla
+      const mock = await page.getByTestId("hero-mockup").boundingBox();
+      if (!mock || mock.y > viewport.height - 100) throw new Error(`La maqueta no se ve al abrir (empieza en ${Math.round(mock?.y)}px)`);
+      const whatsapp = page.getByRole("link", { name: "Hablar por WhatsApp" });
+      const hrefs = await whatsapp.evaluateAll((els) => els.map((e) => e.getAttribute("href")));
+      if (hrefs.length !== 2 || hrefs.some((h) => h !== "https://wa.me/5491157501801?text=Hola%2C%20quiero%20probar%20TurnoFlow")) throw new Error(`Link de WhatsApp incorrecto: ${hrefs.join(", ")}`);
+      if ((await page.getByText(/\$\s?\d/).count()) > 0) throw new Error("Muestra precios o montos inventados");
+      const questions = page.locator("#preguntas details");
+      if ((await questions.count()) < 4) throw new Error("Faltan preguntas frecuentes");
+      await page.waitForLoadState("networkidle");
+      for (let i = 0; i < (await questions.count()); i++) await questions.nth(i).locator("summary").click();
+      await page.getByText("Solo dejan su nombre y su teléfono").waitFor();
+      await assertFits(page);
+      await page.getByRole("link", { name: "Ver un negocio de ejemplo" }).click();
+      await page.waitForURL("**/site/glowesthetic");
+    }, { viewport, session: null });
+  }
 
   async function ingresar(page, email, password) {
     await go(page, "/ingresar");
