@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { getBusinessBySlug } from "../../../../data/businesses";
 
 
 export default function ServicesPage() {
-    const router = useRouter();
     const params = useParams<{ slug: string }>();
     const slug = params.slug;
     const business = getBusinessBySlug(slug);
@@ -57,7 +56,7 @@ export default function ServicesPage() {
     return (
       <main className="min-h-screen bg-[#faf8f4] px-5 py-16 text-center text-[#1f1f1f]">
         <h1 className="text-3xl font-bold">Negocio no encontrado</h1>
-        <p className="mt-3 text-[#6d6d6d]">
+        <p className="mt-3 text-[#5c5c5c]">
           No encontramos un negocio con esa dirección.
         </p>
         <Link
@@ -81,18 +80,20 @@ export default function ServicesPage() {
             ← Volver
             </Link>
 
-          <div className="text-right">
-            <p className="text-sm font-bold">{business?.name ?? "Negocio"}</p>
-            <p className="text-xs text-[#6d6d6d]">Servicios y reservas</p>
+          <div className="min-w-0 text-right">
+            <p className="text-sm font-bold">{business.name}</p>
+            <p className="text-xs text-[#5c5c5c]">
+              {business.rubro} · {business.city}
+            </p>
           </div>
         </header>
 
         <div className="mt-8">
-          <p className="text-xs uppercase tracking-[0.25em] text-[#867b6d]">
+          <p className="text-xs uppercase tracking-[0.25em] text-[#6f6457]">
             Catálogo
           </p>
 
-          <h1 className="mt-2 text-4xl font-bold md:text-6xl">
+          <h1 className="mt-2 text-3xl font-bold sm:text-4xl md:text-6xl">
             Elegí un servicio
           </h1>
 
@@ -103,11 +104,12 @@ export default function ServicesPage() {
 
         <div className="mt-6">
           <input
-            type="text"
+            type="search"
+            aria-label="Buscar servicio"
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
             placeholder="Buscar servicio..."
-            className="w-full rounded-xl border border-black/5 bg-white px-4 py-3 text-sm outline-none shadow-sm placeholder:text-[#9b9b9b]"
+            className="w-full rounded-xl border border-[#d8ccba] bg-white px-4 py-3 text-base shadow-sm placeholder:text-[#6d6d6d]"
           />
         </div>
 
@@ -116,7 +118,7 @@ export default function ServicesPage() {
             <div className="rounded-3xl bg-white p-6 text-center shadow-sm">
               <p className="font-semibold">No encontramos servicios</p>
 
-              <p className="mt-2 text-sm text-[#6d6d6d]">
+              <p className="mt-2 text-sm text-[#5c5c5c]">
                 Probá buscando con otro nombre.
               </p>
             </div>
@@ -132,10 +134,11 @@ export default function ServicesPage() {
                 >
                   <button
                     type="button"
+                    aria-expanded={isOpen}
                     onClick={() => toggleCategory(category.id)}
                     className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left"
                   >
-                    <span className="text-base font-bold">{category.name}</span>
+                    <h2 className="text-base font-bold">{category.name}</h2>
 
                     <span className="text-xl">{isOpen ? "−" : "+"}</span>
                   </button>
@@ -145,37 +148,36 @@ export default function ServicesPage() {
                       {category.services.map((service) => (
                         <article
                           key={service.id}
-                          onClick={() =>
-                            router.push(`/site/${slug}/booking?serviceId=${service.id}`)
-                          }
-                          className="cursor-pointer rounded-xl bg-white p-3 shadow-sm transition hover:shadow-md active:scale-[0.99]"
+                          className="rounded-xl bg-white shadow-sm transition hover:shadow-md active:scale-[0.99]"
                         >
-                          <div className="flex items-start justify-between gap-3">
-
+                          <Link
+                            href={`/site/${slug}/booking?serviceId=${service.id}`}
+                            className="flex items-center justify-between gap-3 rounded-xl p-4"
+                          >
                             <div className="min-w-0 flex-1">
-                              <h2 className="text-base font-bold leading-tight">
+                              <h3 className="text-base font-bold leading-snug">
                                 {service.name}
-                              </h2>
+                              </h3>
 
-                              <p className="mt-1 text-sm text-[#7a7a7a]">
-                                Presencial • {service.duration} • Seña ${service.deposit.toLocaleString("es-AR")}
+                              <p className="mt-1 text-sm font-semibold text-[#3d3d3d]">
+                                Duración: {service.duration}
+                              </p>
+
+                              <p className="text-sm text-[#5c5c5c]">
+                                Presencial • Seña ${service.deposit.toLocaleString("es-AR")}
                               </p>
                             </div>
 
-                            <div className="flex items-center gap-3 shrink-0">
+                            <div className="flex shrink-0 items-center gap-3">
+                              <p className="text-lg font-bold">
+                                ${service.price.toLocaleString("es-AR")}
+                              </p>
 
-                                <p className="text-base font-bold">
-                                    ${service.price.toLocaleString("es-AR")}
-                                </p>
-
-                                <span className="text-xl text-[#9a9a9a]">
-                                    ›
-                                </span>
-
+                              <span aria-hidden="true" className="text-xl text-[#5c5c5c]">
+                                ›
+                              </span>
                             </div>
-
-                        </div>
-                        
+                          </Link>
                         </article>
                       ))}
                     </div>

@@ -33,7 +33,7 @@ export default async function PublicBusinessPage({
   const whatsappLink = `https://wa.me/${business.whatsapp.replace(/\D/g, "")}`;
 
   return (
-    <main className="min-h-screen bg-[#faf8f4] text-[#1f1f1f]">
+    <main className="min-h-screen bg-[#faf8f4] pb-28 text-[#1f1f1f] md:pb-0">
       <section className="mx-auto max-w-6xl px-5 py-6 md:px-10">
         <header className="flex items-center justify-between">
           <Link href="/" className="text-sm font-semibold tracking-tight">
@@ -41,33 +41,38 @@ export default async function PublicBusinessPage({
           </Link>
 
           <Link
-  href={`/site/${slug}/services`}
-  className="rounded-full bg-[#1f1f1f] px-5 py-3 text-sm font-semibold text-white"
->
-  Reservar
-</Link>
+            href={`/site/${slug}/services`}
+            className="hidden rounded-full bg-[#1f1f1f] px-5 py-3 text-sm font-semibold text-white md:inline-block"
+          >
+            Reservar turno
+          </Link>
         </header>
 
         <section className="grid gap-6 py-8 md:grid-cols-2 md:items-center md:py-12">
           <div className="order-2 md:order-1">
-            <p className="text-sm uppercase tracking-[0.25em] text-[#867b6d]">
-              {business.city}
+            <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+              <span className="rounded-full bg-[#1f1f1f] px-3 py-1 text-white">
+                {business.rubro}
+              </span>
+              <span className="rounded-full bg-[#f0e7da] px-3 py-1">
+                {business.city}
+              </span>
             </p>
 
-            <h1 className="mt-3 text-5xl font-bold tracking-tight md:text-7xl">
+            <h1 className="mt-3 break-words text-4xl font-bold tracking-tight sm:text-5xl md:text-7xl">
               {business.name}
             </h1>
 
-            <p className="mt-4 text-lg text-[#6d6d6d]">
+            <p className="mt-4 text-lg text-[#5c5c5c]">
               {business.category}
             </p>
 
-            <p className="mt-5 max-w-xl text-base leading-8 text-[#6d6d6d]">
+            <p className="mt-5 max-w-xl text-base leading-8 text-[#5c5c5c]">
               {business.description}
             </p>
 
             <div className="mt-6 rounded-3xl bg-white p-4 shadow-sm">
-              <p className="text-sm font-semibold text-[#867b6d]">
+              <p className="text-sm font-semibold text-[#6f6457]">
                 Próximos turnos disponibles
               </p>
 
@@ -112,7 +117,7 @@ export default async function PublicBusinessPage({
           </div>
 
           <div className="order-1 md:order-2">
-            <div className="relative aspect-[4/4] overflow-hidden rounded-[2rem] shadow-sm md:aspect-[4/5]">
+            <div className="relative aspect-[16/10] overflow-hidden rounded-[2rem] shadow-sm md:aspect-[4/5]">
               <Image
                 src={business.heroImage}
                 alt={business.name}
@@ -126,7 +131,7 @@ export default async function PublicBusinessPage({
 
               <div className="absolute bottom-4 left-4 rounded-2xl bg-white/90 px-4 py-3 backdrop-blur">
                 <p className="text-sm font-semibold">{business.badge.title}</p>
-                <p className="text-xs text-[#6d6d6d]">
+                <p className="text-xs text-[#5c5c5c]">
                   {business.badge.text}
                 </p>
               </div>
@@ -137,11 +142,11 @@ export default async function PublicBusinessPage({
 
       <section id="services" className="mx-auto max-w-6xl px-5 py-6 md:px-10">
         <div className="mb-5">
-          <p className="text-sm uppercase tracking-[0.25em] text-[#867b6d]">
+          <p className="text-sm uppercase tracking-[0.25em] text-[#6f6457]">
             Servicios
           </p>
 
-          <h2 className="mt-2 text-4xl font-bold md:text-5xl">
+          <h2 className="mt-2 text-3xl font-bold md:text-5xl">
             Elegí tu próximo turno
           </h2>
         </div>
@@ -150,13 +155,13 @@ export default async function PublicBusinessPage({
           {featuredServices.map((service) => (
             <article
               key={service.id}
-              className="rounded-[1.5rem] bg-white p-4 shadow-sm"
+              className="flex flex-col rounded-3xl bg-white p-5 shadow-sm"
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <h3 className="text-2xl font-bold">{service.name}</h3>
+                  <h3 className="text-xl font-bold md:text-2xl">{service.name}</h3>
 
-                  <p className="mt-2 text-sm text-[#6d6d6d]">
+                  <p className="mt-2 text-sm text-[#5c5c5c]">
                     {service.detail}
                   </p>
                 </div>
@@ -166,7 +171,7 @@ export default async function PublicBusinessPage({
                 </span>
               </div>
 
-              <p className="mt-5 text-3xl font-bold">
+              <p className="mt-auto pt-5 text-3xl font-bold">
                 ${service.price.toLocaleString("es-AR")}
               </p>
 
@@ -183,11 +188,11 @@ export default async function PublicBusinessPage({
 
       <section className="mx-auto max-w-6xl px-5 py-10 md:px-10">
         <div className="mb-5">
-          <p className="text-sm uppercase tracking-[0.25em] text-[#867b6d]">
+          <p className="text-sm uppercase tracking-[0.25em] text-[#6f6457]">
             Galería
           </p>
 
-          <h2 className="mt-2 text-4xl font-bold md:text-5xl">
+          <h2 className="mt-2 text-3xl font-bold md:text-5xl">
             Trabajos recientes
           </h2>
         </div>
@@ -208,7 +213,7 @@ export default async function PublicBusinessPage({
 
               <div className="absolute inset-0 bg-black/20" />
 
-              <div className="absolute bottom-3 left-3 rounded-full bg-white px-4 py-2 text-sm font-semibold">
+              <div className="absolute bottom-2 left-2 right-2 w-fit rounded-xl bg-white px-3 py-1.5 text-xs font-semibold md:bottom-3 md:left-3 md:text-sm">
                 {item.title}
               </div>
             </div>
@@ -218,11 +223,11 @@ export default async function PublicBusinessPage({
 
       <section className="mx-auto max-w-6xl px-5 py-10 md:px-10">
         <div className="mb-5">
-          <p className="text-sm uppercase tracking-[0.25em] text-[#867b6d]">
+          <p className="text-sm uppercase tracking-[0.25em] text-[#6f6457]">
             Equipo
           </p>
 
-          <h2 className="mt-2 text-4xl font-bold md:text-5xl">
+          <h2 className="mt-2 text-3xl font-bold md:text-5xl">
             Profesionales
           </h2>
         </div>
@@ -246,7 +251,7 @@ export default async function PublicBusinessPage({
               <div className="p-4">
                 <h3 className="text-2xl font-bold">{member.name}</h3>
 
-                <p className="mt-1 text-[#6d6d6d]">{member.role}</p>
+                <p className="mt-1 text-[#5c5c5c]">{member.role}</p>
               </div>
             </article>
           ))}
@@ -259,7 +264,7 @@ export default async function PublicBusinessPage({
             Reserva online
           </p>
 
-          <h2 className="mt-3 text-4xl font-bold">
+          <h2 className="mt-3 text-3xl font-bold md:text-4xl">
             Reservá sin esperar respuesta por WhatsApp
           </h2>
 
@@ -277,10 +282,23 @@ export default async function PublicBusinessPage({
       </section>
 
       <footer className="px-5 pb-10 text-center">
-        <Link href={`/ingresar?negocio=${slug}`} className="text-sm text-[#867b6d] underline">
+        <Link href={`/ingresar?negocio=${slug}`} className="text-sm text-[#6f6457] underline">
           Soy el dueño: ingresar al panel
         </Link>
       </footer>
+
+      {/* En el celular, el botón de reservar queda siempre a mano */}
+      <div
+        data-testid="book-bar"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-black/10 bg-white/95 px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur md:hidden"
+      >
+        <Link
+          href={`/site/${slug}/services`}
+          className="block rounded-2xl bg-[#1f1f1f] px-6 py-4 text-center font-semibold text-white"
+        >
+          Reservar turno
+        </Link>
+      </div>
     </main>
   );
 }

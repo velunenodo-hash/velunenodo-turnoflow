@@ -244,6 +244,34 @@ async function scenarioA(browser) {
     });
   }
 
+  for (const slug of toTest) {
+    await check(browser, `Sitio ${slug} en 390px: sin cortes y con "Reservar turno" siempre visible`, async (page) => {
+      await go(page, `/site/${slug}`);
+      await assertFits(page);
+      const button = page.getByTestId("book-bar").getByRole("link", { name: "Reservar turno" });
+      for (const y of [0, 1200, 100000]) {
+        await page.evaluate((top) => window.scrollTo(0, top), y);
+        const box = await button.boundingBox();
+        if (!box || box.y < 0 || box.y + box.height > 844) throw new Error("El botón fijo no está a la vista");
+      }
+      // La barra no tapa el final de la página
+      await page.getByRole("link", { name: /Soy el dueño/ }).click({ trial: true });
+      await button.click();
+      await page.waitForURL(`**/site/${slug}/services`);
+      await page.locator("article").first().waitFor();
+      await assertFits(page);
+    });
+  }
+
+  await check(browser, "Sitio de un negocio en 1280px: sin cortes y sin barra fija", async (page) => {
+    await go(page, "/site/glowesthetic");
+    await assertFits(page);
+    if (await page.getByTestId("book-bar").isVisible()) throw new Error("La barra del celular se ve en la compu");
+    await page.getByRole("link", { name: "Reservar turno" }).first().click();
+    await page.waitForURL("**/services");
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[1] });
+
   await check(browser, "Reserva sin nombre ni teléfono no se guarda y avisa", async (page) => {
     await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(5), time: "09:00" });
     await page.getByText("Escribí tu nombre").waitFor();

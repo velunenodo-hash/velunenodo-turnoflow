@@ -51,11 +51,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
-### [ ] 16. Pulido visual del sitio público de cada negocio
-- **Qué hacer:** `app/site/[slug]/page.tsx` y `services`: portada del negocio con nombre, rubro y ciudad bien destacados, botón "Reservar turno" siempre visible en celular (barra fija abajo), servicios con precio y duración legibles, mismo estilo en los 5 negocios.
-- **Archivos permitidos:** `app/site/[slug]/page.tsx`, `app/site/[slug]/services/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** los 5 sitios se ven bien en 390px (sin scroll horizontal, verificado en QA) y se puede llegar a reservar desde cualquiera; tsc, lint y qa pasan.
-
 ### [ ] 17. Pulido visual del flujo de reserva
 - **Qué hacer:** `app/site/[slug]/booking/**`: indicador de pasos (1 Servicio, 2 Fecha y hora, 3 Tus datos), resumen del turno elegido en la pantalla de confirmación, mensajes de error claros y pantalla de "Reserva confirmada" con los datos del turno.
 - **Archivos permitidos:** `app/site/[slug]/booking/**`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -90,6 +85,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 16. Pulido visual del sitio público de cada negocio (PR #20)
+- **Qué hacer:** `app/site/[slug]/page.tsx` y `services`: portada del negocio con nombre, rubro y ciudad bien destacados, botón "Reservar turno" siempre visible en celular (barra fija abajo), servicios con precio y duración legibles, mismo estilo en los 5 negocios.
+- **Archivos permitidos:** `app/site/[slug]/page.tsx`, `app/site/[slug]/services/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los 5 sitios se ven bien en 390px (sin scroll horizontal, verificado en QA) y se puede llegar a reservar desde cualquiera; tsc, lint y qa pasan.
+- **Hecho (PR #20):** nombre, rubro y ciudad destacados; barra fija "Reservar turno" en el celular; servicios con duración y precio más legibles (y ahora se pueden elegir con teclado); mismo estilo en los 5 negocios. La QA revisa los 5 sitios en 390px.
 
 ### [x] 15. Pulido visual de la portada (PR #20)
 - **Qué hacer:** mejorar `app/page.tsx` y sus componentes: encabezado claro, tarjetas de negocios parejas (misma altura, rubro, ciudad), buen espaciado en celular (390px) y compu, estados vacíos del buscador ("No encontramos negocios"), foco visible y contraste legible. Sin cambiar textos clave que usa `tests/qa.mjs` (o actualizar la prueba en el mismo PR).
