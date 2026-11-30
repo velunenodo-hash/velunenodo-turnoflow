@@ -51,6 +51,24 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
+### [ ] 23a. URGENTE: "Nuevo turno" y "Editar turno" no muestran profesionales en algunos negocios
+- **Problema (lo encontró el agente, reproducido con Manos de Seda):** en `app/dashboard/[slug]/new-appointment/page.tsx` y en `edit-appointment/[id]/page.tsx`, el filtro `employee.services.includes(selectedServiceId)` supone que cada profesional hace solo los servicios 1, 2 y 3. Con los servicios de otros negocios (ids 1001, 1002, ... en la base) la lista "Personal" queda vacía y no se puede crear el turno.
+- **Qué hacer:** que el filtro funcione con los servicios reales de cada negocio (por ejemplo, si el profesional no tiene la lista de servicios cargada, o ninguno coincide, mostrar todos los profesionales del negocio). Mismo arreglo en "Editar turno". Agregar a `tests/mock-supabase.mjs` un negocio con servicios 1001+ y a `tests/qa.mjs` una prueba que cree un turno desde el panel de Manos de Seda.
+- **Archivos permitidos:** `app/dashboard/[slug]/new-appointment/page.tsx`, `app/dashboard/[slug]/edit-appointment/**`, `lib/**` (solo si hace falta), `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA crea un turno desde el panel de Manos de Seda y de Glow; tsc, lint y qa pasan.
+
+### [ ] 23b. Quitar el "+15% que ayer" inventado del panel
+- **Problema:** `BusinessDashboard.tsx` (línea ~387) muestra siempre "+15% que ayer", sin calcularlo.
+- **Qué hacer:** calcular la comparación real con los turnos de hoy contra los de ayer (fecha local, `toLocalISODate`), o quitar el texto si ayer no tuvo turnos. No cambiar los `data-testid`.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/components/StatsPanel.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA comprueba el texto con datos conocidos (y que no aparece cuando no hay turnos ayer); tsc, lint y qa pasan.
+
+### [ ] 23c. Aviso en el código sobre los números de WhatsApp de ejemplo
+- **Problema:** los números de `whatsapp` en `data/businesses.ts` son inventados y podrían ser de una persona real.
+- **Qué hacer:** reemplazarlos por números claramente de prueba que no pertenezcan a nadie (por ejemplo `+5491100000001` a `+5491100000005`) y dejar un comentario en `data/businesses.ts` que diga que son de ejemplo y deben cambiarse por los reales de cada negocio. Actualizar la QA si compara números.
+- **Archivos permitidos:** `data/businesses.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** ningún número de ejemplo parece real; tsc, lint y qa pasan.
+
 ### [ ] 23. Quitar los horarios inventados del sitio y arreglar el botón Instagram
 - **Qué hacer:** en `app/site/[slug]/page.tsx`, la sección "Próximos turnos disponibles" muestra horarios fijos inventados (Hoy 16:30, Mañana 10:00...). Reemplazarla por un botón claro "Ver horarios y reservar" (o mostrar horarios reales con `getTakenSlots` si es simple). El botón "Instagram" no lleva a ningún lado: agregar `instagram` (usuario ficticio) en `data/businesses.ts` y enlazarlo, o quitarlo si el negocio no lo tiene.
 - **Archivos permitidos:** `app/site/[slug]/page.tsx`, `data/businesses.ts`, `tests/qa.mjs`, `BACKLOG.md`.
