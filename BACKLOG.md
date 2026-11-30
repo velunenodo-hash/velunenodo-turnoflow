@@ -44,9 +44,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ## Tareas (en orden)
 
-### [ ] 11. Login real con Supabase Auth (BLOQUEADA)
+### [x] 11. Login real con Supabase Auth (PR #16, espera el okey de Matias)
 - **Requiere okey de Matias:** no mergear sin su aprobación (seguridad).
-- **Depende de:** tarea 10 terminada. No empezar hasta que Claude o Matias quiten este aviso. Con esta tarea se activan las políticas RLS por dueño y se cierra la escritura pública.
+- Ingreso con email + clave (Supabase Auth) en `/ingresar`; el panel `/dashboard/<negocio>` pide sesión y solo deja entrar al dueño de ese negocio (`businesses.owner_id`). Botón "Cerrar sesión" en el panel.
+- Sin variables de Supabase (vista previa mal configurada) el panel sigue en modo ejemplo, sin login.
+- Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
+- **Falta (lo aplica Claude después de mergear):** Paso B de `docs/supabase-schema.md` (activar RLS y políticas). No activarlo antes de que el login esté en producción: rompería el panel actual.
 
 ---
 

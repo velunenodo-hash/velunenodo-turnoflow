@@ -2,6 +2,31 @@
 // Sirve para probar el panel con datos realistas sin tocar la base real.
 import http from "node:http";
 
+// Usuarios de prueba (uno por negocio) para el login real simulado.
+export const QA_PASSWORD = "clave-qa";
+export const QA_USERS = {
+  glowesthetic: { id: "user-glow", email: "glow@qa.test" },
+  "manos-de-seda": { id: "user-manos", email: "manos@qa.test" },
+  "calma-masajes": { id: "user-calma", email: "calma@qa.test" },
+  "piel-suave": { id: "user-piel", email: "piel@qa.test" },
+  "brisa-spa": { id: "user-brisa", email: "brisa@qa.test" },
+  // Usuario válido pero sin negocio asignado
+  sinnegocio: { id: "user-nadie", email: "nadie@qa.test" },
+};
+
+// Sesión como la guarda supabase-js en el navegador (para entrar ya logueado en las pruebas).
+export function qaSession(slug) {
+  const user = QA_USERS[slug];
+  return {
+    access_token: "qa.token",
+    refresh_token: "qa-refresh",
+    token_type: "bearer",
+    expires_in: 315360000, // 10 años: la sesión nunca vence durante la prueba
+    expires_at: Math.floor(Date.now() / 1000) + 315360000,
+    user: { id: user.id, aud: "authenticated", role: "authenticated", email: user.email, app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" },
+  };
+}
+
 function isoDay(offset = 0) {
   const d = new Date();
   d.setDate(d.getDate() + offset);
@@ -12,6 +37,13 @@ function isoDay(offset = 0) {
 
 export function startMockSupabase(port, { hang = false, fail = false } = {}) {
   const makeDb = () => ({
+    businesses: [
+      { id: 1, slug: "glowesthetic", owner_id: QA_USERS.glowesthetic.id },
+      { id: 2, slug: "manos-de-seda", owner_id: QA_USERS["manos-de-seda"].id },
+      { id: 3, slug: "calma-masajes", owner_id: QA_USERS["calma-masajes"].id },
+      { id: 4, slug: "piel-suave", owner_id: QA_USERS["piel-suave"].id },
+      { id: 5, slug: "brisa-spa", owner_id: QA_USERS["brisa-spa"].id },
+    ],
     appointments: [
       { id: 1, customer: "María López", date: isoDay(0), time: "10:00", status: "confirmed", service_id: 1, staff_id: 1 },
       { id: 2, customer: "Camila Pérez", date: isoDay(0), time: "12:30", status: "pending", service_id: 2, staff_id: 2 },
@@ -55,6 +87,28 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
       db = makeDb();
       res.writeHead(200);
       return res.end("ok");
+    }
+
+    // Login simulado (Supabase Auth): email + clave → sesión
+    if (url.pathname === "/auth/v1/token") {
+      let raw = "";
+      req.on("data", (chunk) => (raw += chunk));
+      req.on("end", () => {
+        const { email, password } = JSON.parse(raw || "{}");
+        const found = Object.values(QA_USERS).find((u) => u.email === email);
+        if (!found || password !== QA_PASSWORD) {
+          res.writeHead(400, { "content-type": "application/json" });
+          return res.end(JSON.stringify({ code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" }));
+        }
+        const slug = Object.keys(QA_USERS).find((k) => QA_USERS[k].id === found.id);
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify(qaSession(slug)));
+      });
+      return;
+    }
+    if (url.pathname === "/auth/v1/logout") {
+      res.writeHead(204);
+      return res.end();
     }
 
     // Función de la base: horarios ocupados (hora + duración), sin datos de clientas

@@ -7,11 +7,13 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright-core";
-import { startMockSupabase } from "./mock-supabase.mjs";
+import { startMockSupabase, QA_USERS, QA_PASSWORD, qaSession } from "./mock-supabase.mjs";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
 const MOCK_PORT = Number(process.env.QA_MOCK_PORT || 54399);
 const BASE = `http://localhost:${APP_PORT}`;
+// Así guarda supabase-js la sesión en el navegador (clave según el host de Supabase: localhost).
+const SESSION_KEY = "sb-localhost-auth-token";
 const IGNORED_CONSOLE = /Failed to load resource|favicon|next\/font|fonts\.g|ERR_|Fast Refresh|React DevTools|Download the/i;
 
 const results = [];
@@ -67,8 +69,13 @@ async function startApp(env) {
   return () => { try { process.kill(-child.pid, "SIGTERM"); } catch {} };
 }
 
-async function check(browser, name, fn, contextOptions = {}) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, ...contextOptions });
+// Por defecto cada prueba arranca con la sesión iniciada como dueño de Glow Esthetic.
+// Con { session: null } arranca sin iniciar sesión; con { session: "<negocio>" }, como dueño de ese negocio.
+async function check(browser, name, fn, { session = "glowesthetic", ...contextOptions } = {}) {
+  const storageState = session
+    ? { cookies: [], origins: [{ origin: BASE, localStorage: [{ name: SESSION_KEY, value: JSON.stringify(qaSession(session)) }] }] }
+    : undefined;
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, storageState, ...contextOptions });
   const page = await context.newPage();
   page.setDefaultTimeout(25000);
   const problems = [];
@@ -103,6 +110,10 @@ async function reservar(page, { slug, serviceId, staffId, date, time, name = "",
   if (phone) await page.locator('input[name="phone"]').fill(phone);
   await page.getByRole("button", { name: "Confirmar reserva" }).click();
 }
+
+// Cambia de usuario en medio de una prueba (sin pasar por el formulario)
+const setSession = (page, slug) =>
+  page.evaluate(([key, value]) => localStorage.setItem(key, value), [SESSION_KEY, JSON.stringify(qaSession(slug))]);
 
 async function resetMock() {
   await fetch(`http://localhost:${MOCK_PORT}/__reset`);
@@ -185,7 +196,7 @@ async function scenarioA(browser) {
     await page.getByText("Reserva confirmada").waitFor();
     await reservar(page, { slug: "manos-de-seda", serviceId: 101, staffId: 1, date: isoDay(0), time: "11:00", name: "Clienta Otro Negocio", phone: "11 6666 0000" });
     await page.getByText("Reserva confirmada").waitFor();
-    await go(page, "/dashboard");
+    await go(page, "/dashboard/glowesthetic");
     await page.getByText("Clienta Panel QA").first().waitFor();
     await page.getByText("Tel: 11 5555 0000").waitFor();
     if ((await page.getByText("Clienta Otro Negocio").count()) > 0) throw new Error("El panel de Glow muestra un turno de otro negocio");
@@ -202,32 +213,64 @@ async function scenarioA(browser) {
     await page.getByText("TurnoFlow").first().waitFor();
   });
 
-  async function ingresar(page, slug, password) {
+  async function ingresar(page, email, password) {
     await go(page, "/ingresar");
-    await page.locator("select").selectOption(slug);
+    await page.locator('input[type="email"]').fill(email);
     await page.locator('input[type="password"]').fill(password);
     await page.getByRole("button", { name: "Ingresar al panel" }).click();
   }
+  const login = (slug) => [QA_USERS[slug].email, QA_PASSWORD];
 
   await check(browser, "Ingreso con clave incorrecta muestra error y no entra", async (page) => {
-    await ingresar(page, "manos-de-seda", "mal");
-    await page.getByText(/Clave incorrecta/).waitFor();
+    await ingresar(page, QA_USERS["manos-de-seda"].email, "mal");
+    await page.getByTestId("signin-error").getByText(/Email o clave incorrectos/).waitFor();
     if (!page.url().includes("/ingresar")) throw new Error("Entró al panel con clave incorrecta");
+  }, { session: null });
+
+  await check(browser, "Ingreso con un usuario sin negocio asignado no entra", async (page) => {
+    await ingresar(page, ...login("sinnegocio"));
+    await page.getByTestId("signin-error").getByText(/todavía no tiene un negocio/).waitFor();
+    if (!page.url().includes("/ingresar")) throw new Error("Entró al panel sin tener negocio");
+  }, { session: null });
+
+  await check(browser, "Sin iniciar sesión, el panel manda a /ingresar", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.waitForURL("**/ingresar?negocio=glowesthetic");
+    if ((await page.getByText("María López").count()) > 0) throw new Error("Mostró datos sin sesión");
+  }, { session: null });
+
+  await check(browser, "/dashboard (sin negocio) lleva a /ingresar", async (page) => {
+    await go(page, "/dashboard");
+    await page.waitForURL("**/ingresar");
+  }, { session: null });
+
+  await check(browser, "Un dueño no puede entrar al panel de otro negocio", async (page) => {
+    await go(page, "/dashboard/manos-de-seda"); // la sesión es de Glow
+    await page.getByText("No tenés acceso a este negocio").waitFor();
+  });
+
+  await check(browser, "Cerrar sesión vuelve al inicio y el panel vuelve a pedir ingreso", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
+    await page.getByRole("button", { name: "Cerrar sesión" }).click();
+    await page.waitForURL(BASE + "/");
+    await go(page, "/dashboard/glowesthetic");
+    await page.waitForURL("**/ingresar?negocio=glowesthetic");
   });
 
   await check(browser, "Ingreso Glow → panel real con turnos de Supabase", async (page) => {
-    await ingresar(page, "glowesthetic", "demo");
+    await ingresar(page, ...login("glowesthetic"));
     await page.waitForURL("**/dashboard/glowesthetic");
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
     await page.getByText("María López").first().waitFor();
     await page.getByText("Datos reales de Supabase").waitFor();
     if ((await page.getByText(/MODO EJEMPLO/).count()) > 0) throw new Error("Muestra 'MODO EJEMPLO' aunque hay base de datos");
-  });
+  }, { session: null });
 
   await resetMock();
 
   await check(browser, "Estadísticas de Glow: números correctos y cambian al cancelar un turno", async (page) => {
-    await go(page, "/dashboard");
+    await go(page, "/dashboard/glowesthetic");
     await page.getByTestId("stats-panel").waitFor();
     const txt = (id) => page.getByTestId(id).innerText();
     if ((await txt("stat-week")).trim() !== "3") throw new Error(`Turnos de la semana: se esperaba 3 y hay ${await txt("stat-week")}`);
@@ -240,14 +283,14 @@ async function scenarioA(browser) {
   });
 
   await check(browser, "Ingreso Manos de Seda → su propio panel sobre Supabase (sin datos de Glow)", async (page) => {
-    await ingresar(page, "manos-de-seda", "demo");
+    await ingresar(page, ...login("manos-de-seda"));
     await page.waitForURL("**/dashboard/manos-de-seda");
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
     await page.getByText("Datos reales de Supabase").waitFor();
     if ((await page.getByText(/MODO EJEMPLO/).count()) > 0) throw new Error("Muestra 'MODO EJEMPLO' aunque hay base de datos");
     if ((await page.getByText("María López").count()) > 0) throw new Error("Se mezclaron datos de Glow en otro negocio");
     if ((await page.getByTestId("stat-week").innerText()).trim() !== "0") throw new Error("Manos de Seda debería empezar sin turnos");
-  });
+  }, { session: null });
 
   await check(browser, "Una reserva de Manos de Seda aparece en SU panel y no en el de Calma Masajes", async (page) => {
     await reservar(page, { slug: "manos-de-seda", serviceId: 101, staffId: 1, date: isoDay(0), time: "11:00", name: "Clienta Manos QA", phone: "11 7777 0000" });
@@ -255,10 +298,11 @@ async function scenarioA(browser) {
     await go(page, "/dashboard/manos-de-seda");
     await page.getByText("Clienta Manos QA").first().waitFor();
     await page.getByText("Tel: 11 7777 0000").waitFor();
+    await setSession(page, "calma-masajes");
     await go(page, "/dashboard/calma-masajes");
     await page.getByText("Datos reales de Supabase").waitFor();
     if ((await page.getByText("Clienta Manos QA").count()) > 0) throw new Error("Se mezclaron datos entre negocios");
-  });
+  }, { session: "manos-de-seda" });
 
   await check(browser, "Horarios ya ocupados no se ofrecen al reservar", async (page) => {
     const slot = { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(7), time: "09:00", name: "Clienta Ocupa Horario", phone: "11 8888 0000" };
@@ -294,8 +338,15 @@ async function scenarioA(browser) {
     await go(page, "/site/piel-suave");
     await page.getByRole("link", { name: /Soy el dueño/ }).click();
     await page.waitForURL("**/ingresar?negocio=piel-suave");
-    if ((await page.locator("select").inputValue()) !== "piel-suave") throw new Error("No preseleccionó el negocio");
   });
+
+  await check(browser, "Si entra por el sitio de su negocio, el ingreso lo lleva a ese panel", async (page) => {
+    await go(page, "/ingresar?negocio=piel-suave");
+    await page.locator('input[type="email"]').fill(QA_USERS["piel-suave"].email);
+    await page.locator('input[type="password"]').fill(QA_PASSWORD);
+    await page.getByRole("button", { name: "Ingresar al panel" }).click();
+    await page.waitForURL("**/dashboard/piel-suave");
+  }, { session: null });
 
   await check(browser, "Panel de un negocio que no existe da 404", async (page) => {
     const res = await go(page, "/dashboard/no-existe");
@@ -321,10 +372,17 @@ async function scenarioA(browser) {
 async function scenarioB(browser) {
   console.log("\nEscenario B: sin variables de Supabase (vista previa mal configurada)");
   await check(browser, "Panel sin base de datos: no queda en blanco y avisa", async (page) => {
-    await go(page, "/dashboard");
+    await go(page, "/dashboard/glowesthetic");
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
     await page.getByText(/MODO EJEMPLO/).waitFor();
   });
+  await check(browser, "Ingresar sin base de datos avisa que no está disponible", async (page) => {
+    await go(page, "/ingresar");
+    await page.locator('input[type="email"]').fill("alguien@qa.test");
+    await page.locator('input[type="password"]').fill("x");
+    await page.getByRole("button", { name: "Ingresar al panel" }).click();
+    await page.getByTestId("signin-error").getByText(/no está disponible/).waitFor();
+  }, { session: null });
   await check(browser, "Otro negocio sin base de datos: modo ejemplo con sus propios datos y estadísticas", async (page) => {
     await go(page, "/dashboard/manos-de-seda");
     await page.getByText(/MODO EJEMPLO/).waitFor();
@@ -353,7 +411,7 @@ async function scenarioB(browser) {
 async function scenarioC(browser) {
   console.log("\nEscenario C: Supabase que no responde (proyecto pausado)");
   await check(browser, "Panel con Supabase colgado: sale de 'Cargando' y avisa", async (page) => {
-    await go(page, "/dashboard");
+    await go(page, "/dashboard/glowesthetic");
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor({ timeout: 20000 });
     await page.getByText(/MODO EJEMPLO/).waitFor();
   });
@@ -371,7 +429,7 @@ async function scenarioC(browser) {
 async function scenarioD(browser) {
   console.log("\nEscenario D: Supabase responde con error de permisos");
   await check(browser, "Panel con error de Supabase: avisa MODO EJEMPLO y el motivo", async (page) => {
-    await go(page, "/dashboard");
+    await go(page, "/dashboard/glowesthetic");
     await page.getByText(/MODO EJEMPLO/).waitFor();
     await page.getByText(/permission denied/).waitFor();
     if ((await page.getByText("Datos reales de Supabase").count()) > 0) throw new Error("Dice 'Datos reales' aunque Supabase falló");
