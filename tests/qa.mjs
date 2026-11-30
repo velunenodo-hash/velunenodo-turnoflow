@@ -771,6 +771,44 @@ async function scenarioA(browser) {
   });
   await resetMock();
 
+  await check(browser, "Panel: buscar por nombre y filtrar por estado muestran solo lo correcto", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    const expectCards = async (names, what) => {
+      const texts = await page.getByTestId("appointment-card").allInnerTexts();
+      if (texts.length !== names.length || !names.every((name, i) => texts[i].includes(name))) {
+        throw new Error(`${what}: se esperaba [${names}] y hay [${texts.map((t) => t.split("\n")[0])}]`);
+      }
+    };
+    const filter = (name) => page.getByRole("button", { name, exact: true }).click();
+    const search = page.getByPlaceholder("Buscar cliente...");
+    const all = ["María López", "Camila Pérez", "Lucía Gómez"];
+    await expectCards(all, "Sin filtros");
+    await filter("Pendientes");
+    await expectCards(["Camila Pérez"], "Pendientes");
+    await filter("Confirmados");
+    await expectCards(["María López"], "Confirmados");
+    await filter("Cancelados");
+    await expectCards(["Lucía Gómez"], "Cancelados");
+    await filter("Todos");
+    await expectCards(all, "Todos");
+    await search.fill("perez"); // sin tilde ni mayúscula
+    await expectCards(["Camila Pérez"], "Buscar 'perez'");
+    await filter("Confirmados");
+    await expectCards([], "Buscar 'perez' entre los confirmados");
+    await page.getByText("No hay turnos con ese filtro").waitFor();
+    await assertFits(page);
+    await search.fill("");
+    await expectCards(["María López"], "Confirmados sin búsqueda");
+    await filter("Todos");
+    await search.fill("zzzz");
+    await page.getByText("No hay turnos con ese filtro").waitFor();
+    await search.fill("");
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Día siguiente →" }).click();
+    await page.getByText("No hay turnos para esta fecha").waitFor();
+  });
+  await resetMock();
+
   checkPhones();
   await resetMock();
   await addAppointments([

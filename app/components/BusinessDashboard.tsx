@@ -48,6 +48,20 @@ const STATUS_MESSAGES: Record<Appointment["status"], string> = {
   cancelled: "Turno cancelado correctamente.",
 };
 
+type StatusFilter = "all" | Appointment["status"];
+
+const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
+  { value: "all", label: "Todos" },
+  { value: "pending", label: "Pendientes" },
+  { value: "confirmed", label: "Confirmados" },
+  { value: "cancelled", label: "Cancelados" },
+];
+
+// Para buscar sin que importen las mayúsculas ni las tildes ("maria" encuentra "María").
+function normalizeText(text: string) {
+  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+}
+
 // "2026-12-01" → "martes 1 de diciembre de 2026", para escribirla dentro de un mensaje.
 function dateForMessage(date: string) {
   return formatBookingDate(date).toLowerCase();
@@ -71,6 +85,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
   const [isLoaded, setIsLoaded] = useState(false);
   const [loadFailed, setLoadFailed] = useState<string | false>(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [appointmentToDelete, setAppointmentToDelete] =
     useState<Appointment | null>(null);
   const [message, setMessage] = useState("");
@@ -206,10 +221,14 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
       appointment.status === "cancelled"
   );
 
-  const filteredAppointments = dashboardAppointments.filter(
+  const dayAppointments = dashboardAppointments.filter(
+    (appointment) => appointment.date === selectedDate
+  );
+
+  const filteredAppointments = dayAppointments.filter(
     (appointment) =>
-      appointment.date === selectedDate &&
-      appointment.customer.toLowerCase().includes(searchTerm.toLowerCase())
+      (statusFilter === "all" || appointment.status === statusFilter) &&
+      normalizeText(appointment.customer).includes(normalizeText(searchTerm))
   );
 
   const sortedAppointments = [...filteredAppointments].sort((a, b) => {
@@ -567,18 +586,43 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
             <input
               type="text"
               placeholder="Buscar cliente..."
+              aria-label="Buscar turnos por nombre de la clienta"
               value={searchTerm}
               onChange={(event) =>
                 setSearchTerm(event.target.value)
               }
-              className="mt-4 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white outline-none placeholder:text-slate-500"
+              className="mt-4 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white outline-none placeholder:text-slate-500 focus-visible:border-emerald-300"
             />
+
+            <div
+              role="group"
+              aria-label="Filtrar por estado"
+              className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+            >
+              {STATUS_FILTERS.map((filter) => (
+                <button
+                  key={filter.value}
+                  type="button"
+                  aria-pressed={statusFilter === filter.value}
+                  onClick={() => setStatusFilter(filter.value)}
+                  className={`${actionClass} ${
+                    statusFilter === filter.value
+                      ? "bg-emerald-400 font-semibold text-slate-950"
+                      : "border border-white/10 text-slate-300 hover:bg-white/10"
+                  }`}
+                >
+                  {filter.label}
+                </button>
+              ))}
+            </div>
 
             <div className="mt-6 space-y-4">
               {sortedAppointments.length === 0 ? (
                 <div className="rounded-2xl bg-slate-800 p-6 text-center">
                   <p className="text-slate-400">
-                    No hay turnos para esta fecha
+                    {dayAppointments.length === 0
+                      ? "No hay turnos para esta fecha"
+                      : "No hay turnos con ese filtro"}
                   </p>
                 </div>
               ) : (

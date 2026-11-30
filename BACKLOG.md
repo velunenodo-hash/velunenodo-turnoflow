@@ -51,11 +51,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
-### [ ] 26. Panel: buscar turnos y filtrar por estado
-- **Qué hacer:** en `BusinessDashboard.tsx`, arriba de la lista de turnos del día: un buscador por nombre de la clienta y botones de filtro (Todos, Pendientes, Confirmados, Cancelados). Sin resultados: "No hay turnos con ese filtro". No cambiar los `data-testid` existentes.
-- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la QA comprueba que filtrar por estado y buscar por nombre muestran solo lo correcto; tsc, lint y qa pasan.
-
 ### [ ] 27. Panel: vista de la semana
 - **Qué hacer:** una sección "Esta semana" en el panel con los 7 días (fecha local, `toLocalISODate`) y, por día, cuántos turnos activos hay; al tocar un día, el panel salta a ese día. Reutilizar los datos ya cargados, sin consultas nuevas.
 - **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/components/WeekView.tsx` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
@@ -94,6 +89,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 26. Panel: buscar turnos y filtrar por estado (PR #29)
+- **Qué hacer:** en `BusinessDashboard.tsx`, arriba de la lista de turnos del día: un buscador por nombre de la clienta y botones de filtro (Todos, Pendientes, Confirmados, Cancelados). Sin resultados: "No hay turnos con ese filtro". No cambiar los `data-testid` existentes.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA comprueba que filtrar por estado y buscar por nombre muestran solo lo correcto; tsc, lint y qa pasan.
+- **Hecho (PR #29):** arriba de los turnos del día hay un buscador por nombre (no importan mayúsculas ni tildes) y los botones Todos, Pendientes, Confirmados y Cancelados; sin resultados dice "No hay turnos con ese filtro". No se cambió ningún `data-testid`.
 
 ### [x] 25. Cambiar clave pidiendo la clave actual (PR #29)
 - **Qué hacer:** en `/dashboard/<negocio>/settings/account` pedir también la "Clave actual" y verificarla (volver a iniciar sesión con el email de la sesión y esa clave) antes de cambiarla. Clave actual incorrecta: mostrar error y no cambiar nada. Ajustar el mock de la QA si hace falta.
