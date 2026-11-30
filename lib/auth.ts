@@ -72,11 +72,38 @@ const PASSWORD_ERRORS: Record<string, string> = {
   session_not_found: "Tu sesión venció. Cerrá sesión y volvé a ingresar.",
 };
 
-// Cambia la clave del dueño que tiene la sesión iniciada.
-export async function changeOwnerPassword(password: string): Promise<ChangePasswordResult> {
+// Comprueba la clave actual volviendo a ingresar con el email de la sesión.
+async function checkCurrentPassword(currentPassword: string): Promise<ChangePasswordResult> {
+  const unchanged = "La clave no cambió; probá de nuevo en un momento.";
+
+  try {
+    const { data } = await withTimeout(supabase.auth.getSession(), 10000);
+    const email = data.session?.user.email;
+    if (!email) return { ok: false, message: PASSWORD_ERRORS.session_not_found };
+
+    const { error } = await withTimeout(
+      supabase.auth.signInWithPassword({ email, password: currentPassword }),
+      10000
+    );
+    if (!error) return { ok: true };
+    if (error.code === "invalid_credentials") return { ok: false, message: "La clave actual no es correcta." };
+    if (error.code === "over_request_rate_limit") {
+      return { ok: false, message: "Hubo demasiados intentos seguidos. Esperá unos minutos y probá de nuevo." };
+    }
+    return { ok: false, message: `No pudimos verificar tu clave actual. ${unchanged}` };
+  } catch {
+    return { ok: false, message: `El servidor no respondió y no pudimos verificar tu clave actual. ${unchanged}` };
+  }
+}
+
+// Cambia la clave del dueño que tiene la sesión iniciada, solo si escribe bien la actual.
+export async function changeOwnerPassword(currentPassword: string, password: string): Promise<ChangePasswordResult> {
   if (!isSupabaseConfigured) {
     return { ok: false, message: "No se puede cambiar la clave en este momento (falta conectar la base de datos)." };
   }
+
+  const current = await checkCurrentPassword(currentPassword);
+  if (!current.ok) return current;
 
   try {
     const { error } = await withTimeout(supabase.auth.updateUser({ password }), 10000);

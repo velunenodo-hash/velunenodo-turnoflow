@@ -11,7 +11,9 @@ import { startMockSupabase, QA_USERS, QA_PASSWORD, qaSession } from "./mock-supa
 import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
-const MOCK_PORT = Number(process.env.QA_MOCK_PORT || 54399);
+// Puertos por debajo de los que el sistema usa para conexiones salientes (32768 en adelante):
+// ahí a veces quedaban ocupados y la prueba se caía con "address already in use".
+const MOCK_PORT = Number(process.env.QA_MOCK_PORT || 4399);
 const BASE = `http://localhost:${APP_PORT}`;
 // Así guarda supabase-js la sesión en el navegador (clave según el host de Supabase: localhost).
 const SESSION_KEY = "sb-localhost-auth-token";
@@ -536,11 +538,24 @@ async function scenarioA(browser) {
   // Profesionales que ofrece la lista "Personal" / "Empleado" (sin la opción vacía).
   const staffOptions = (page) =>
     page.locator("select").nth(1).locator("option:not([value=''])").evaluateAll((els) => els.map((e) => e.textContent.trim().split(" (")[0]));
+  // La lista puede tardar en actualizarse mientras cargan los datos: se espera a que muestre
+  // lo esperado y recién si no llega se informa qué ofrece.
+  const waitForStaff = async (page, names, context) => {
+    try {
+      await page.waitForFunction((expected) => {
+        const select = document.querySelectorAll("select")[1];
+        if (!select) return false;
+        const found = [...select.options].filter((o) => o.value !== "").map((o) => o.textContent.trim().split(" (")[0]);
+        return found.join(",") === expected;
+      }, names.join(","), { timeout: 15000 });
+    } catch {
+      throw new Error(`${context} se esperaba ${names} y se ofrece ${await staffOptions(page)}`);
+    }
+  };
   const expectStaff = async (page, serviceId, names) => {
     await page.locator("select").nth(0).locator(`option[value="${serviceId}"]`).waitFor({ state: "attached" });
     await page.locator("select").nth(0).selectOption(String(serviceId));
-    const found = await staffOptions(page);
-    if (found.join(",") !== names.join(",")) throw new Error(`Para el servicio ${serviceId} se esperaba ${names} y se ofrece ${found}`);
+    await waitForStaff(page, names, `Para el servicio ${serviceId}`);
   };
 
   await check(browser, "Nuevo turno en Glow: ofrece a quien hace cada servicio (y a todos si no se sabe)", async (page) => {
@@ -576,8 +591,9 @@ async function scenarioA(browser) {
     await card.getByRole("link", { name: "Editar" }).click();
     await page.waitForURL("**/edit-appointment/*");
     const staffSelect = page.locator("select").nth(1);
+    // Antes de cargar el turno la lista muestra a todo el equipo: hay que esperar la lista filtrada.
+    await waitForStaff(page, ["Lucía"], "Al abrir el turno");
     await page.waitForFunction(() => document.querySelectorAll("select")[1]?.value === "201");
-    if ((await staffOptions(page)).join(",") !== "Lucía") throw new Error(`Se ofrece ${await staffOptions(page)}`);
     await expectStaff(page, 2201, ["Marina"]);
     if ((await staffSelect.inputValue()) !== "202") throw new Error("Cambió el servicio y no pasó a quien lo hace");
     await page.getByRole("button", { name: "Guardar cambios" }).click();
@@ -606,7 +622,8 @@ async function scenarioA(browser) {
     if (res.status() !== 404) throw new Error(`Devolvió ${res.status()} en vez de 404`);
   });
 
-  async function cambiarClave(page, password, repeat = password) {
+  async function cambiarClave(page, password, { repeat = password, current = QA_PASSWORD } = {}) {
+    await page.locator('input[name="current-password"]').fill(current);
     await page.locator('input[name="new-password"]').fill(password);
     await page.locator('input[name="repeat-password"]').fill(repeat);
     await page.getByRole("button", { name: "Cambiar clave" }).click();
@@ -617,18 +634,37 @@ async function scenarioA(browser) {
     await page.getByRole("link", { name: /Mi cuenta/ }).click();
     await page.waitForURL("**/settings/account");
     const error = page.getByTestId("password-error");
+    await cambiarClave(page, "clave-larga-1", { current: "" });
+    await error.getByText(/Escribí tu clave actual/).waitFor();
     await cambiarClave(page, "corta");
     await error.getByText(/al menos 8 caracteres/).waitFor();
-    await cambiarClave(page, "clave-larga-1", "clave-larga-2");
+    await cambiarClave(page, "clave-larga-1", { repeat: "clave-larga-2" });
     await error.getByText(/no coinciden/).waitFor();
     if ((await page.getByTestId("password-success").count()) > 0) throw new Error("Dice que cambió la clave");
+  });
+
+  await check(browser, "Cambiar clave: con la clave actual incorrecta avisa y no cambia nada", async (page) => {
+    await go(page, "/dashboard/glowesthetic/settings/account");
+    await cambiarClave(page, "clave-nueva-qa", { current: "no-es-mi-clave" });
+    await page.getByTestId("password-error").getByText(/La clave actual no es correcta/).waitFor();
+    if ((await page.getByTestId("password-success").count()) > 0) throw new Error("Dice que cambió la clave");
+    await assertFits(page);
+    // La clave nueva no sirve para ingresar y la sesión sigue abierta
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    await page.getByRole("button", { name: "Cerrar sesión" }).click();
+    await page.waitForURL(BASE + "/");
+    await ingresar(page, QA_USERS.glowesthetic.email, "clave-nueva-qa");
+    await page.getByTestId("signin-error").getByText(/Email o clave incorrectos/).waitFor();
+    await ingresar(page, ...login("glowesthetic")); // la de siempre sigue sirviendo
+    await page.waitForURL("**/dashboard/glowesthetic");
   });
 
   await check(browser, "Cambiar clave: se cambia y sirve para volver a ingresar", async (page) => {
     await go(page, "/dashboard/glowesthetic/settings/account");
     await cambiarClave(page, "clave-nueva-qa");
     await page.getByTestId("password-success").waitFor();
-    await cambiarClave(page, "clave-nueva-qa");
+    await cambiarClave(page, "clave-nueva-qa", { current: "clave-nueva-qa" });
     await page.getByTestId("password-error").getByText(/distinta de la actual/).waitFor();
     await go(page, "/dashboard/glowesthetic");
     await page.getByRole("button", { name: "Cerrar sesión" }).click();
@@ -664,6 +700,159 @@ async function scenarioA(browser) {
       await assertFits(page);
     }, { viewport });
   }
+
+  await resetMock();
+  // Hace fallar solo los cambios (la carga sigue bien), como si se cortara justo al guardar.
+  const breakWrites = (page, failure) =>
+    page.route("**/rest/v1/appointments*", (route) => {
+      if (!["PATCH", "DELETE"].includes(route.request().method())) return route.fallback();
+      if (failure === "sin conexión") return route.abort();
+      const [status, body] = failure === "sin permisos"
+        ? [401, { code: "42501", message: "permission denied for table appointments" }]
+        : [200, []]; // la base responde bien pero no cambió ninguna fila
+      return route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) });
+    });
+
+  await check(browser, "Panel: si falla guardar, confirmar/cancelar/eliminar avisan y el turno no cambia", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    const card = (name) => page.getByTestId("appointment-card").filter({ hasText: name });
+    const expectFailure = async (name, reason, status) => {
+      await card(name).getByTestId("save-error").getByText(reason).waitFor();
+      if (!(await card(name).getByTestId("save-error").innerText()).startsWith("No se pudo guardar:")) throw new Error("El aviso no dice 'No se pudo guardar'");
+      if ((await card(name).getByText(status, { exact: true }).count()) !== 1) throw new Error(`El turno de ${name} dejó de estar ${status}`);
+      if ((await page.getByText(/correctamente/).count()) > 0) throw new Error("Dice que se hizo aunque falló");
+      if ((await page.getByTestId("stat-cancelled").innerText()).trim() !== "1") throw new Error("Cambiaron las estadísticas aunque no se guardó");
+    };
+    for (const [failure, reason] of [["sin permisos", /no aceptó el cambio/], ["sin conexión", /no hay conexión/], ["ninguna fila", /no aceptó el cambio/]]) {
+      await breakWrites(page, failure);
+      await card("María López").getByRole("button", { name: "Cancelar", exact: true }).click();
+      await expectFailure("María López", reason, "Confirmado");
+      await card("Camila Pérez").getByRole("button", { name: "Confirmar" }).click();
+      await expectFailure("Camila Pérez", reason, "Pendiente");
+      await card("María López").getByRole("button", { name: "Eliminar" }).click();
+      await page.getByRole("button", { name: "Sí, eliminar" }).click();
+      await expectFailure("María López", reason, "Confirmado");
+      await assertFits(page);
+      await page.unroute("**/rest/v1/appointments*");
+      await page.reload();
+      await card("María López").waitFor();
+    }
+    // Con la base bien, todo sigue igual y queda guardado
+    await card("Camila Pérez").getByRole("button", { name: "Confirmar" }).click();
+    await page.getByText("Turno confirmado correctamente.").waitFor();
+    await card("María López").getByRole("button", { name: "Eliminar" }).click();
+    await page.getByRole("button", { name: "Sí, eliminar" }).click();
+    await page.getByText("Turno eliminado correctamente.").waitFor();
+    await page.reload();
+    await card("Camila Pérez").getByText("Confirmado", { exact: true }).waitFor();
+    if ((await card("María López").count()) > 0) throw new Error("El turno eliminado volvió a aparecer");
+  });
+  await resetMock();
+
+  await check(browser, "Editar turno: si falla guardar, avisa, no sale de la pantalla y no cambia", async (page) => {
+    await go(page, "/dashboard/glowesthetic/edit-appointment/1");
+    const customer = page.locator('input[type="text"]');
+    await page.waitForFunction(() => document.querySelector('input[type="text"]')?.value === "María López");
+    await customer.fill("Nombre Cambiado QA");
+    for (const [failure, reason] of [["sin permisos", /no aceptó el cambio/], ["sin conexión", /no hay conexión/]]) {
+      await breakWrites(page, failure);
+      await page.getByRole("button", { name: "Guardar cambios" }).click();
+      await page.getByTestId("save-error").getByText(reason).waitFor();
+      if (!page.url().includes("/edit-appointment/1")) throw new Error("Salió de la pantalla aunque no se guardó");
+      if ((await customer.inputValue()) !== "Nombre Cambiado QA") throw new Error("Se perdió lo escrito");
+      await page.unroute("**/rest/v1/appointments*");
+    }
+    const saved = await (await fetch(`http://localhost:${MOCK_PORT}/rest/v1/appointments?id=eq.1`)).json();
+    if (saved[0].customer !== "María López") throw new Error("El turno cambió en la base");
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await page.waitForURL("**/dashboard/glowesthetic");
+    await page.getByTestId("appointment-card").filter({ hasText: "Nombre Cambiado QA" }).waitFor();
+  });
+  await resetMock();
+
+  await check(browser, "Panel: buscar por nombre y filtrar por estado muestran solo lo correcto", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    const expectCards = async (names, what) => {
+      const texts = await page.getByTestId("appointment-card").allInnerTexts();
+      if (texts.length !== names.length || !names.every((name, i) => texts[i].includes(name))) {
+        throw new Error(`${what}: se esperaba [${names}] y hay [${texts.map((t) => t.split("\n")[0])}]`);
+      }
+    };
+    const filter = (name) => page.getByRole("button", { name, exact: true }).click();
+    const search = page.getByPlaceholder("Buscar cliente...");
+    const all = ["María López", "Camila Pérez", "Lucía Gómez"];
+    await expectCards(all, "Sin filtros");
+    await filter("Pendientes");
+    await expectCards(["Camila Pérez"], "Pendientes");
+    await filter("Confirmados");
+    await expectCards(["María López"], "Confirmados");
+    await filter("Cancelados");
+    await expectCards(["Lucía Gómez"], "Cancelados");
+    await filter("Todos");
+    await expectCards(all, "Todos");
+    await search.fill("perez"); // sin tilde ni mayúscula
+    await expectCards(["Camila Pérez"], "Buscar 'perez'");
+    await filter("Confirmados");
+    await expectCards([], "Buscar 'perez' entre los confirmados");
+    await page.getByText("No hay turnos con ese filtro").waitFor();
+    await assertFits(page);
+    await search.fill("");
+    await expectCards(["María López"], "Confirmados sin búsqueda");
+    await filter("Todos");
+    await search.fill("zzzz");
+    await page.getByText("No hay turnos con ese filtro").waitFor();
+    await search.fill("");
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Día siguiente →" }).click();
+    await page.getByText("No hay turnos para esta fecha").waitFor();
+  });
+  await resetMock();
+
+  // Los 7 días (lunes a domingo) de la semana de hoy
+  const weekOffset = -((new Date().getDay() + 6) % 7);
+  const week = Array.from({ length: 7 }, (_, i) => isoDay(weekOffset + i));
+  await addAppointments([
+    { customer: "Lunes Uno QA", date: week[0], time: "07:00" },
+    { customer: "Lunes Dos QA", date: week[0], time: "07:30", status: "pending" },
+    { customer: "Lunes Cancelada QA", date: week[0], time: "08:00", status: "cancelled" },
+    { customer: "Domingo QA", date: week[6], time: "08:30" },
+    { customer: "Semana Que Viene QA", date: isoDay(weekOffset + 7), time: "07:00" },
+  ]);
+  const weekRows = await (await fetch(`http://localhost:${MOCK_PORT}/rest/v1/appointments?business_id=eq.1`)).json();
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en ${viewport.width}px: "Esta semana" cuenta los turnos activos y al tocar un día salta a ese día`, async (page) => {
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      const section = page.getByTestId("week-view");
+      await section.getByRole("heading", { name: "Esta semana" }).waitFor();
+      const days = section.locator("button[data-date]");
+      const shown = await days.evaluateAll((els) => els.map((e) => [e.dataset.date, Number(e.querySelectorAll("span")[1].textContent)]));
+      const expected = week.map((date) => [date, weekRows.filter((a) => a.date === date && a.status !== "cancelled").length]);
+      if (JSON.stringify(shown) !== JSON.stringify(expected)) throw new Error(`Conteos: se esperaba ${JSON.stringify(expected)} y hay ${JSON.stringify(shown)}`);
+      await assertFits(page);
+      for (const [date, name] of [[week[6], "Domingo QA"], [week[0], "Lunes Uno QA"]]) {
+        const day = section.locator(`button[data-date="${date}"]`);
+        await day.click();
+        await page.getByTestId("date-nav").getByText(date).waitFor();
+        await page.getByTestId("appointment-card").filter({ hasText: name }).waitFor();
+        if ((await day.getAttribute("aria-pressed")) !== "true") throw new Error("El día tocado no queda marcado");
+      }
+    }, { viewport });
+  }
+  await resetMock();
+
+  await check(browser, '"Esta semana" va de lunes a domingo, también un domingo a la noche', async (page) => {
+    await page.clock.setFixedTime(new Date("2026-12-07T01:30:00Z")); // domingo 6/12/2026 22:30 en Buenos Aires
+    await go(page, "/dashboard/glowesthetic");
+    const days = page.getByTestId("week-view").locator("button[data-date]");
+    await days.first().waitFor();
+    const dates = await days.evaluateAll((els) => els.map((e) => e.dataset.date));
+    const expected = ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"];
+    if (dates.join() !== expected.join()) throw new Error(`Días incorrectos: ${dates}`);
+    if ((await days.last().getAttribute("aria-current")) !== "date") throw new Error("No marca el día de hoy");
+  }, { timezoneId: "America/Argentina/Buenos_Aires" });
 
   checkPhones();
   await resetMock();
@@ -842,6 +1031,7 @@ async function scenarioC(browser) {
   });
   await check(browser, "Cambiar clave con Supabase colgado: avisa y no dice que cambió", async (page) => {
     await go(page, "/dashboard/glowesthetic/settings/account");
+    await page.locator('input[name="current-password"]').fill(QA_PASSWORD);
     await page.locator('input[name="new-password"]').fill("clave-nueva-qa");
     await page.locator('input[name="repeat-password"]').fill("clave-nueva-qa");
     await page.getByRole("button", { name: "Cambiar clave" }).click();
@@ -859,6 +1049,29 @@ async function scenarioD(browser) {
     await page.getByText(/permission denied/).waitFor();
     if ((await page.getByText("Datos reales de Supabase").count()) > 0) throw new Error("Dice 'Datos reales' aunque Supabase falló");
   });
+  await check(browser, "Con la base fallando, confirmar/cancelar/eliminar/editar avisan y el turno no cambia", async (page) => {
+    // Manos de Seda porque sus turnos de ejemplo son de hoy (los de Glow tienen fechas viejas)
+    await go(page, "/dashboard/manos-de-seda");
+    await page.getByText(/MODO EJEMPLO/).waitFor();
+    const cards = page.getByTestId("appointment-card");
+    await cards.first().waitFor();
+    const snapshot = () => cards.evaluateAll((els) => els.map((e) => e.querySelector("span").textContent + "|" + e.querySelector("p").textContent));
+    const before = await snapshot();
+    for (const action of ["Confirmar", "Cancelar", "Eliminar"]) {
+      await page.reload();
+      await cards.first().waitFor();
+      const card = cards.filter({ has: page.getByRole("button", { name: action, exact: true }) }).first();
+      await card.getByRole("button", { name: action, exact: true }).click();
+      if (action === "Eliminar") await page.getByRole("button", { name: "Sí, eliminar" }).click();
+      await page.getByTestId("save-error").getByText(/No se pudo guardar/).waitFor();
+      const after = await snapshot();
+      if (after.join() !== before.join()) throw new Error(`${action} cambió los turnos: ${after.join(", ")}`);
+    }
+    await cards.first().getByRole("link", { name: "Editar" }).click();
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await page.getByTestId("save-error").getByText(/No se pudo guardar/).waitFor();
+    if (!page.url().includes("/edit-appointment/")) throw new Error("Salió de la pantalla aunque no se guardó");
+  }, { session: "manos-de-seda" });
   await checkKeepalive("Keepalive con error de permisos: avisa sin romper", { ok: false, reason: /permission denied/ });
 }
 

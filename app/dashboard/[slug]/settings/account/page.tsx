@@ -17,7 +17,7 @@ export default async function AccountPage({ params }: { params: Promise<{ slug: 
           <p className="text-sm text-emerald-300">{site?.name}</p>
           <h1 className="mt-2 text-3xl font-bold">Cambiar clave</h1>
           <p className="mt-2 text-slate-400">
-            Elegí una clave nueva para ingresar a tu panel.
+            Escribí tu clave actual y elegí una nueva para ingresar a tu panel.
           </p>
         </div>
 

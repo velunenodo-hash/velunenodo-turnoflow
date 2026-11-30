@@ -12,6 +12,7 @@ import {
   getAppointmentsFromSupabase,
   getServicesFromSupabase,
   getStaffFromSupabase,
+  getSaveFailure,
   withTimeout,
   updateAppointmentInSupabase,
 } from "../../../../../lib/storage";
@@ -50,6 +51,7 @@ export default function EditAppointment() {
   const [staff, setStaff] =
   useState(example.staff);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const [customer, setCustomer] = useState("");
   const [date, setDate] = useState("");
@@ -79,6 +81,7 @@ export default function EditAppointment() {
       setStaff(loadedStaff);
     } catch (error) {
       console.warn("No se pudieron cargar los datos del turno:", error);
+      setLoadFailed(true);
     } finally {
       setIsLoaded(true);
     }
@@ -168,12 +171,22 @@ export default function EditAppointment() {
   (appointment) => appointment.id === appointmentId
 );
 
-if (updatedAppointment) {
-  await updateAppointmentInSupabase(updatedAppointment);
-}
+    // Con datos de ejemplo no se escribe nada: podrían pisar un turno real.
+    const failure = loadFailed
+      ? "No se pudo guardar: no se pudieron cargar los datos reales de este turno. Volvé al panel e intentá de nuevo."
+      : updatedAppointment
+        ? await getSaveFailure(updateAppointmentInSupabase(updatedAppointment))
+        : "No se pudo guardar: no encontramos el turno.";
 
-setIsSaving(false);
-router.push(`/dashboard/${slug}`);
+    setIsSaving(false);
+
+    // Si no se guardó, se queda en esta pantalla con lo escrito para poder reintentar.
+    if (failure) {
+      setError(failure);
+      return;
+    }
+
+    router.push(`/dashboard/${slug}`);
   }
 
   const selectedService = services.find(
@@ -327,7 +340,11 @@ router.push(`/dashboard/${slug}`);
               </div>
 
               {error && (
-                <div className="rounded-xl border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-300">
+                <div
+                  role="alert"
+                  data-testid="save-error"
+                  className="rounded-xl border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-300"
+                >
                   ❌ {error}
                 </div>
               )}

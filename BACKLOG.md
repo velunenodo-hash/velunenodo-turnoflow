@@ -51,33 +51,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
-### [ ] 25b. Arreglar una prueba de la QA que falla a veces ("Editar turno en Manos de Seda")
-- **Problema:** esa prueba falló 1 de 2 veces corriendo `npm run qa` sobre `main` ("Se ofrece Lucía"): lee la lista de profesionales antes de que termine de cargar. Una prueba inestable puede frenar o dejar pasar PRs del agente.
-- **Qué hacer:** en `tests/qa.mjs` esperar a que la lista de profesionales esté cargada (por ejemplo, `waitForFunction` hasta que haya las opciones esperadas) antes de comparar, en esa prueba y en el helper `expectStaff`. Correr `npm run qa` 3 veces seguidas para confirmar que pasa siempre.
-- **Archivos permitidos:** `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** 3 corridas seguidas de `npm run qa` pasan completas; tsc y lint pasan.
-
-### [ ] 25a. URGENTE: avisar cuando falla guardar un cambio en el panel
-- **Problema (lo encontró el agente):** "Editar turno" y los botones del panel (confirmar, cancelar, eliminar) muestran el cambio como hecho aunque el guardado en Supabase falle (por ejemplo, sin conexión o sin permisos).
-- **Qué hacer:** que esas acciones esperen el resultado de `updateAppointmentInSupabase` / `deleteAppointmentFromSupabase`; si falla, mostrar un mensaje rojo claro ("No se pudo guardar: ...") y NO cambiar lo que se ve. Agregar a la QA una prueba con la base simulada fallando (modo `fail`) que compruebe el aviso.
-- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/dashboard/[slug]/edit-appointment/**`, `lib/storage.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** con la base fallando, confirmar/cancelar/eliminar/editar muestran el error y el turno no cambia; con la base bien, todo sigue igual; tsc, lint y qa pasan.
-
-### [ ] 25. Cambiar clave pidiendo la clave actual
-- **Qué hacer:** en `/dashboard/<negocio>/settings/account` pedir también la "Clave actual" y verificarla (volver a iniciar sesión con el email de la sesión y esa clave) antes de cambiarla. Clave actual incorrecta: mostrar error y no cambiar nada. Ajustar el mock de la QA si hace falta.
-- **Archivos permitidos:** `app/dashboard/[slug]/settings/**`, `lib/auth.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la QA comprueba que con clave actual incorrecta no se cambia y con la correcta sí; tsc, lint y qa pasan.
-
-### [ ] 26. Panel: buscar turnos y filtrar por estado
-- **Qué hacer:** en `BusinessDashboard.tsx`, arriba de la lista de turnos del día: un buscador por nombre de la clienta y botones de filtro (Todos, Pendientes, Confirmados, Cancelados). Sin resultados: "No hay turnos con ese filtro". No cambiar los `data-testid` existentes.
-- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la QA comprueba que filtrar por estado y buscar por nombre muestran solo lo correcto; tsc, lint y qa pasan.
-
-### [ ] 27. Panel: vista de la semana
-- **Qué hacer:** una sección "Esta semana" en el panel con los 7 días (fecha local, `toLocalISODate`) y, por día, cuántos turnos activos hay; al tocar un día, el panel salta a ese día. Reutilizar los datos ya cargados, sin consultas nuevas.
-- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/components/WeekView.tsx` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la QA comprueba los conteos con la base simulada y que tocar un día cambia la fecha mostrada; tsc, lint y qa pasan.
-
 ### [ ] 28. Panel: exportar turnos a CSV
 - **Qué hacer:** botón "Descargar turnos (CSV)" en el panel que genera, en el navegador, un CSV con fecha, hora, clienta, teléfono, servicio, profesional y estado de todos los turnos cargados (con comillas bien escapadas y acentos correctos).
 - **Archivos permitidos:** `lib/csv.ts` (nuevo), `app/components/BusinessDashboard.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -111,6 +84,38 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 27. Panel: vista de la semana (PR #29)
+- **Qué hacer:** una sección "Esta semana" en el panel con los 7 días (fecha local, `toLocalISODate`) y, por día, cuántos turnos activos hay; al tocar un día, el panel salta a ese día. Reutilizar los datos ya cargados, sin consultas nuevas.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/components/WeekView.tsx` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA comprueba los conteos con la base simulada y que tocar un día cambia la fecha mostrada; tsc, lint y qa pasan.
+- **Hecho (PR #29):** sección "Esta semana" en el panel (`app/components/WeekView.tsx`) con los 7 días de lunes a domingo, en fecha local, y la cantidad de turnos no cancelados; al tocar un día el panel pasa a ese día. Usa los turnos ya cargados, sin consultas nuevas.
+
+### [x] 26. Panel: buscar turnos y filtrar por estado (PR #29)
+- **Qué hacer:** en `BusinessDashboard.tsx`, arriba de la lista de turnos del día: un buscador por nombre de la clienta y botones de filtro (Todos, Pendientes, Confirmados, Cancelados). Sin resultados: "No hay turnos con ese filtro". No cambiar los `data-testid` existentes.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA comprueba que filtrar por estado y buscar por nombre muestran solo lo correcto; tsc, lint y qa pasan.
+- **Hecho (PR #29):** arriba de los turnos del día hay un buscador por nombre (no importan mayúsculas ni tildes) y los botones Todos, Pendientes, Confirmados y Cancelados; sin resultados dice "No hay turnos con ese filtro". No se cambió ningún `data-testid`.
+
+### [x] 25. Cambiar clave pidiendo la clave actual (PR #29)
+- **Qué hacer:** en `/dashboard/<negocio>/settings/account` pedir también la "Clave actual" y verificarla (volver a iniciar sesión con el email de la sesión y esa clave) antes de cambiarla. Clave actual incorrecta: mostrar error y no cambiar nada. Ajustar el mock de la QA si hace falta.
+- **Archivos permitidos:** `app/dashboard/[slug]/settings/**`, `lib/auth.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA comprueba que con clave actual incorrecta no se cambia y con la correcta sí; tsc, lint y qa pasan.
+- **Hecho (PR #29):** "Mi cuenta" ahora pide la clave actual y la comprueba (volviendo a ingresar con el email de la sesión) antes de cambiarla; si está mal, o no se puede comprobar, lo dice y no cambia nada. No hizo falta tocar la base simulada.
+
+### [x] 25a. URGENTE: avisar cuando falla guardar un cambio en el panel (PR #29)
+- **Problema (lo encontró el agente):** "Editar turno" y los botones del panel (confirmar, cancelar, eliminar) muestran el cambio como hecho aunque el guardado en Supabase falle (por ejemplo, sin conexión o sin permisos).
+- **Qué hacer:** que esas acciones esperen el resultado de `updateAppointmentInSupabase` / `deleteAppointmentFromSupabase`; si falla, mostrar un mensaje rojo claro ("No se pudo guardar: ...") y NO cambiar lo que se ve. Agregar a la QA una prueba con la base simulada fallando (modo `fail`) que compruebe el aviso.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/dashboard/[slug]/edit-appointment/**`, `lib/storage.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** con la base fallando, confirmar/cancelar/eliminar/editar muestran el error y el turno no cambia; con la base bien, todo sigue igual; tsc, lint y qa pasan.
+- **Hecho (PR #29):** "Pendiente", "Confirmar", "Cancelar", "Eliminar" y "Editar turno" esperan a que la base confirme antes de mostrar el cambio; si falla (sin conexión, sin permisos, sesión vencida, turno inexistente o sin respuesta) aparece un aviso rojo "No se pudo guardar: ..." y no cambia nada. Se detectan también los rechazos silenciosos (la base responde bien pero no modifica ninguna fila). En MODO EJEMPLO ahora no se intenta escribir: antes un turno de ejemplo podía pisar uno real con el mismo número.
+
+### [x] 25b. Arreglar una prueba de la QA que falla a veces ("Editar turno en Manos de Seda") (PR #29)
+- **Problema:** esa prueba falló 1 de 2 veces corriendo `npm run qa` sobre `main` ("Se ofrece Lucía"): lee la lista de profesionales antes de que termine de cargar. Una prueba inestable puede frenar o dejar pasar PRs del agente.
+- **Qué hacer:** en `tests/qa.mjs` esperar a que la lista de profesionales esté cargada (por ejemplo, `waitForFunction` hasta que haya las opciones esperadas) antes de comparar, en esa prueba y en el helper `expectStaff`. Correr `npm run qa` 3 veces seguidas para confirmar que pasa siempre.
+- **Archivos permitidos:** `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** 3 corridas seguidas de `npm run qa` pasan completas; tsc y lint pasan.
+- **Hecho (PR #29):** la prueba ahora espera a que la lista de profesionales termine de actualizarse (antes de cargar el turno muestra a todo el equipo, y a veces se comparaba en ese instante). Además la QA usa los puertos 4399 a 4401: los anteriores (54399 a 54401) a veces estaban ocupados por conexiones del sistema y la corrida se caía con "address already in use".
 
 ### [x] 24. Indicador de pasos también en la lista de servicios (PR #25)
 - **Qué hacer:** agregar el paso "1 Servicio" al indicador de pasos en `app/site/[slug]/services/**`, igual que en las otras pantallas de la reserva.

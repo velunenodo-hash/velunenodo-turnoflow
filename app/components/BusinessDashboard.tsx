@@ -5,6 +5,7 @@ import SignOutButton from "./SignOutButton";
 import { useEffect, useState } from "react";
 import { Appointment } from "../../data/appointments";
 import StatsPanel from "./StatsPanel";
+import WeekView from "./WeekView";
 import { getBusinessBySlug } from "../../data/businesses";
 import { toLocalISODate } from "../../lib/dates";
 import { businessDbId } from "../../lib/dbIds";
@@ -14,6 +15,7 @@ import { formatBookingDate } from "../site/[slug]/booking/dates";
 
 import {
   deleteAppointmentInSupabase,
+  getSaveFailure,
   loadDashboardDataFromSupabase,
   withTimeout,
   updateAppointmentInSupabase,
@@ -36,7 +38,30 @@ function minutesToTime(totalMinutes: number) {
 
 // Botones de cada turno: grandes para tocarlos con el dedo.
 const actionClass =
-  "flex min-h-11 items-center justify-center rounded-full px-4 py-2 text-sm transition";
+  "flex min-h-11 items-center justify-center rounded-full px-4 py-2 text-sm transition disabled:cursor-wait disabled:opacity-60";
+
+const EXAMPLE_MODE_FAILURE =
+  "No se pudo guardar: el panel está en modo ejemplo porque no se pudo usar la base de datos. Recargá la página para intentar de nuevo.";
+
+const STATUS_MESSAGES: Record<Appointment["status"], string> = {
+  confirmed: "Turno confirmado correctamente.",
+  pending: "Turno marcado como pendiente.",
+  cancelled: "Turno cancelado correctamente.",
+};
+
+type StatusFilter = "all" | Appointment["status"];
+
+const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
+  { value: "all", label: "Todos" },
+  { value: "pending", label: "Pendientes" },
+  { value: "confirmed", label: "Confirmados" },
+  { value: "cancelled", label: "Cancelados" },
+];
+
+// Para buscar sin que importen las mayúsculas ni las tildes ("maria" encuentra "María").
+function normalizeText(text: string) {
+  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+}
 
 // "2026-12-01" → "martes 1 de diciembre de 2026", para escribirla dentro de un mensaje.
 function dateForMessage(date: string) {
@@ -61,9 +86,13 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
   const [isLoaded, setIsLoaded] = useState(false);
   const [loadFailed, setLoadFailed] = useState<string | false>(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [appointmentToDelete, setAppointmentToDelete] =
     useState<Appointment | null>(null);
   const [message, setMessage] = useState("");
+  // Turnos con un cambio en camino y, por turno, el motivo si no se pudo guardar.
+  const [savingIds, setSavingIds] = useState<number[]>([]);
+  const [saveErrors, setSaveErrors] = useState<Record<number, string>>({});
   const [selectedDate, setSelectedDate] = useState(getTodayDate());
 
   const [dashboardAppointments, setDashboardAppointments] =
@@ -106,73 +135,51 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
     return () => clearTimeout(timer);
   }, [message]);
 
-  async function handlePendingAppointment(appointmentId: number) {
-    const updatedAppointments = dashboardAppointments.map((appointment) =>
-      appointment.id !== appointmentId
-        ? appointment
-        : { ...appointment, status: "pending" as const }
-    );
+  // La pantalla solo cambia cuando la base confirma que guardó.
+  // En modo ejemplo no se escribe nada: los turnos de ejemplo podrían pisar turnos reales.
+  async function saveChange(
+    appointmentId: number,
+    send: () => ReturnType<typeof updateAppointmentInSupabase | typeof deleteAppointmentInSupabase>,
+    apply: (list: Appointment[]) => Appointment[],
+    successMessage: string
+  ) {
+    setSavingIds((ids) => [...ids, appointmentId]);
+    setSaveErrors((errors) => ({ ...errors, [appointmentId]: "" }));
+    setMessage("");
 
-    setDashboardAppointments(updatedAppointments);
-    setMessage("Turno marcado como pendiente.");
+    const failure = loadFailed ? EXAMPLE_MODE_FAILURE : await getSaveFailure(send());
 
-    const updatedAppointment = updatedAppointments.find(
-      (appointment) => appointment.id === appointmentId
-    );
+    setSavingIds((ids) => ids.filter((id) => id !== appointmentId));
 
-    if (updatedAppointment) {
-      await updateAppointmentInSupabase(updatedAppointment);
+    if (failure) {
+      setSaveErrors((errors) => ({ ...errors, [appointmentId]: failure }));
+      return;
     }
+
+    setDashboardAppointments(apply);
+    setMessage(successMessage);
   }
 
-  async function handleConfirmAppointment(appointmentId: number) {
-    const updatedAppointments = dashboardAppointments.map((appointment) =>
-      appointment.id !== appointmentId
-        ? appointment
-        : { ...appointment, status: "confirmed" as const }
+  function handleStatusChange(appointment: Appointment, status: Appointment["status"]) {
+    const updated = { ...appointment, status };
+
+    return saveChange(
+      appointment.id,
+      () => updateAppointmentInSupabase(updated),
+      (list) => list.map((item) => (item.id === updated.id ? updated : item)),
+      STATUS_MESSAGES[status]
     );
-
-    setDashboardAppointments(updatedAppointments);
-    setMessage("Turno confirmado correctamente.");
-
-    const updatedAppointment = updatedAppointments.find(
-      (appointment) => appointment.id === appointmentId
-    );
-
-    if (updatedAppointment) {
-      await updateAppointmentInSupabase(updatedAppointment);
-    }
   }
 
-  async function handleCancelAppointment(appointmentId: number) {
-    const updatedAppointments = dashboardAppointments.map((appointment) =>
-      appointment.id !== appointmentId
-        ? appointment
-        : { ...appointment, status: "cancelled" as const }
-    );
-
-    setDashboardAppointments(updatedAppointments);
-    setMessage("Turno cancelado correctamente.");
-
-    const updatedAppointment = updatedAppointments.find(
-      (appointment) => appointment.id === appointmentId
-    );
-
-    if (updatedAppointment) {
-      await updateAppointmentInSupabase(updatedAppointment);
-    }
-  }
-
-  async function handleDeleteAppointment(appointmentId: number) {
-    const updatedAppointments = dashboardAppointments.filter(
-      (appointment) => appointment.id !== appointmentId
-    );
-
-    setDashboardAppointments(updatedAppointments);
-    setMessage("Turno eliminado correctamente.");
+  function handleDeleteAppointment(appointmentId: number) {
     setAppointmentToDelete(null);
 
-    await deleteAppointmentInSupabase(appointmentId);
+    return saveChange(
+      appointmentId,
+      () => deleteAppointmentInSupabase(appointmentId),
+      (list) => list.filter((item) => item.id !== appointmentId),
+      "Turno eliminado correctamente."
+    );
   }
 
   const activeAppointments = dashboardAppointments.filter(
@@ -215,10 +222,14 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
       appointment.status === "cancelled"
   );
 
-  const filteredAppointments = dashboardAppointments.filter(
+  const dayAppointments = dashboardAppointments.filter(
+    (appointment) => appointment.date === selectedDate
+  );
+
+  const filteredAppointments = dayAppointments.filter(
     (appointment) =>
-      appointment.date === selectedDate &&
-      appointment.customer.toLowerCase().includes(searchTerm.toLowerCase())
+      (statusFilter === "all" || appointment.status === statusFilter) &&
+      normalizeText(appointment.customer).includes(normalizeText(searchTerm))
   );
 
   const sortedAppointments = [...filteredAppointments].sort((a, b) => {
@@ -450,6 +461,12 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
 
         </div>
          
+        <WeekView
+          appointments={dashboardAppointments}
+          selectedDate={selectedDate}
+          onSelectDate={setSelectedDate}
+        />
+
         {scheduleConflicts.length > 0 && (
           <section className="mt-8 rounded-2xl border border-red-400/20 bg-red-400/10 p-6">
             <h2 className="text-xl font-semibold text-red-300">
@@ -576,18 +593,43 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
             <input
               type="text"
               placeholder="Buscar cliente..."
+              aria-label="Buscar turnos por nombre de la clienta"
               value={searchTerm}
               onChange={(event) =>
                 setSearchTerm(event.target.value)
               }
-              className="mt-4 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white outline-none placeholder:text-slate-500"
+              className="mt-4 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white outline-none placeholder:text-slate-500 focus-visible:border-emerald-300"
             />
+
+            <div
+              role="group"
+              aria-label="Filtrar por estado"
+              className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+            >
+              {STATUS_FILTERS.map((filter) => (
+                <button
+                  key={filter.value}
+                  type="button"
+                  aria-pressed={statusFilter === filter.value}
+                  onClick={() => setStatusFilter(filter.value)}
+                  className={`${actionClass} ${
+                    statusFilter === filter.value
+                      ? "bg-emerald-400 font-semibold text-slate-950"
+                      : "border border-white/10 text-slate-300 hover:bg-white/10"
+                  }`}
+                >
+                  {filter.label}
+                </button>
+              ))}
+            </div>
 
             <div className="mt-6 space-y-4">
               {sortedAppointments.length === 0 ? (
                 <div className="rounded-2xl bg-slate-800 p-6 text-center">
                   <p className="text-slate-400">
-                    No hay turnos para esta fecha
+                    {dayAppointments.length === 0
+                      ? "No hay turnos para esta fecha"
+                      : "No hay turnos con ese filtro"}
                   </p>
                 </div>
               ) : (
@@ -615,6 +657,8 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                       })
                     )
                   : null;
+
+                const isSaving = savingIds.includes(appointment.id);
 
                 const start = timeToMinutes(appointment.time);
                 const end = start + (service?.duration ?? 0);
@@ -678,6 +722,22 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                       </div>
                     </div>
 
+                    {saveErrors[appointment.id] && (
+                      <p
+                        role="alert"
+                        data-testid="save-error"
+                        className="rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm font-semibold text-red-300"
+                      >
+                        {saveErrors[appointment.id]}
+                      </p>
+                    )}
+
+                    {isSaving && (
+                      <p role="status" className="text-sm text-slate-400">
+                        Guardando...
+                      </p>
+                    )}
+
                     <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                       {whatsappLink && (
                         <a
@@ -700,7 +760,8 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                       {appointment.status === "confirmed" && (
                         <button
                           type="button"
-                          onClick={() => handlePendingAppointment(appointment.id)}
+                          onClick={() => handleStatusChange(appointment, "pending")}
+                          disabled={isSaving}
                           className={`${actionClass} bg-yellow-400/10 text-yellow-300 hover:bg-yellow-400/20`}
                         >
                           Pendiente
@@ -710,7 +771,8 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                       {appointment.status === "pending" && (
                         <button
                           type="button"
-                          onClick={() => handleConfirmAppointment(appointment.id)}
+                          onClick={() => handleStatusChange(appointment, "confirmed")}
+                          disabled={isSaving}
                           className={`${actionClass} bg-emerald-400/10 text-emerald-300 hover:bg-emerald-400/20`}
                         >
                           Confirmar
@@ -720,7 +782,8 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                       {appointment.status !== "cancelled" && (
                         <button
                           type="button"
-                          onClick={() => handleCancelAppointment(appointment.id)}
+                          onClick={() => handleStatusChange(appointment, "cancelled")}
+                          disabled={isSaving}
                           className={`${actionClass} bg-yellow-400/10 text-yellow-300 hover:bg-yellow-400/20`}
                         >
                           Cancelar
@@ -730,6 +793,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                       <button
                         type="button"
                         onClick={() => setAppointmentToDelete(appointment)}
+                        disabled={isSaving}
                         className={`${actionClass} bg-red-400/10 text-red-300 hover:bg-red-400/20`}
                       >
                         Eliminar
