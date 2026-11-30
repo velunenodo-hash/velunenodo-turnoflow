@@ -344,7 +344,7 @@ export const businesses: Business[] = [
     whatsapp: "+5491100000001",
     accent: { main: "#9d174d", to: "#7e22ce", soft: "#fce7f3" },
     heroImage: "/demo/hero.jpg",
-    badge: { title: "+500 clientas", text: "Belleza y bienestar en Villa Lugano" },
+    badge: { title: "Uñas y estética", text: "Belleza y bienestar en Villa Lugano" },
     featuredServiceIds: [101, 102, 303],
     gallery: [
       { title: "Uñas Soft Gel", image: "/demo/nails1.jpg" },

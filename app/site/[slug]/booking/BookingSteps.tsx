@@ -15,7 +15,9 @@ export default function BookingSteps({ current }: { current: 1 | 2 | 3 | 4 }) {
               key={label}
               aria-current={active ? "step" : undefined}
               className={`border-t-4 pt-2 text-xs font-semibold sm:text-sm ${
-                done || active ? "border-[#1f1f1f] text-[#1f1f1f]" : "border-[#d8ccba] text-[#5c5c5c]"
+                done || active
+                  ? "border-[var(--ui-accent)] text-[var(--ui-accent)]"
+                  : "border-[var(--ui-border-strong)] text-[var(--ui-muted)]"
               }`}
             >
               {step}. {label}

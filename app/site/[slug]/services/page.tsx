@@ -55,14 +55,14 @@ export default function ServicesPage() {
 
   if (!business) {
     return (
-      <main className="min-h-screen bg-[#faf8f4] px-5 py-16 text-center text-[#1f1f1f]">
-        <h1 className="text-3xl font-bold">Negocio no encontrado</h1>
-        <p className="mt-3 text-[#5c5c5c]">
+      <main className="min-h-screen px-5 py-16 text-center">
+        <h1 className="ui-serif-title text-3xl">Negocio no encontrado</h1>
+        <p className="mt-3 text-[var(--ui-muted)]">
           No encontramos un negocio con esa dirección.
         </p>
         <Link
           href="/"
-          className="mt-6 inline-block rounded-xl bg-[#1f1f1f] px-6 py-3 font-semibold text-white"
+          className="ui-btn ui-btn-primary mt-6"
         >
           Volver al inicio
         </Link>
@@ -71,19 +71,19 @@ export default function ServicesPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#faf8f4] text-[#1f1f1f]">
+    <main className="min-h-screen">
       <section className="mx-auto max-w-4xl px-4 py-5 md:px-8 md:py-8">
         <header className="flex items-center justify-between gap-4">
           <Link
             href={`/site/${slug}`}
-            className="rounded-full bg-white px-4 py-2 text-sm font-semibold shadow-sm"
+            className="ui-btn ui-btn-outline ui-btn-sm bg-white"
             >
             ← Volver
             </Link>
 
           <div className="min-w-0 text-right">
-            <p className="text-sm font-bold">{business.name}</p>
-            <p className="text-xs text-[#5c5c5c]">
+            <p className="ui-serif-title text-lg">{business.name}</p>
+            <p className="text-xs text-[var(--ui-muted)]">
               {business.rubro} · {business.city}
             </p>
           </div>
@@ -94,15 +94,15 @@ export default function ServicesPage() {
         </div>
 
         <div className="mt-8">
-          <p className="text-xs uppercase tracking-[0.25em] text-[#6f6457]">
+          <p className="ui-accent-eyebrow">
             Catálogo
           </p>
 
-          <h1 className="mt-2 text-3xl font-bold sm:text-4xl md:text-6xl">
+          <h1 className="ui-serif-title mt-2 text-4xl md:text-6xl">
             Elegí un servicio
           </h1>
 
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-[#6d6d6d] md:text-base">
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--ui-muted)] md:text-base">
             Buscá por nombre o explorá las categorías disponibles.
           </p>
         </div>
@@ -114,16 +114,16 @@ export default function ServicesPage() {
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
             placeholder="Buscar servicio..."
-            className="w-full rounded-xl border border-[#d8ccba] bg-white px-4 py-3 text-base shadow-sm placeholder:text-[#6d6d6d]"
+            className="ui-field"
           />
         </div>
 
         <div className="mt-4 space-y-2">
           {filteredCategories.length === 0 ? (
-            <div className="rounded-3xl bg-white p-6 text-center shadow-sm">
+            <div className="ui-card p-6 text-center">
               <p className="font-semibold">No encontramos servicios</p>
 
-              <p className="mt-2 text-sm text-[#5c5c5c]">
+              <p className="mt-2 text-sm text-[var(--ui-muted)]">
                 Probá buscando con otro nombre.
               </p>
             </div>
@@ -135,17 +135,17 @@ export default function ServicesPage() {
               return (
                 <section
                   key={category.id}
-                  className="overflow-hidden rounded-2xl bg-[#efe5d5]"
+                  className="overflow-hidden rounded-3xl bg-[var(--biz-accent-soft)]"
                 >
                   <button
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => toggleCategory(category.id)}
-                    className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left"
+                    className="flex min-h-14 w-full items-center justify-between gap-3 rounded-3xl px-5 py-3.5 text-left"
                   >
-                    <h2 className="text-base font-bold">{category.name}</h2>
+                    <h2 className="ui-serif-title text-xl">{category.name}</h2>
 
-                    <span className="text-xl">{isOpen ? "−" : "+"}</span>
+                    <span aria-hidden="true" className="text-2xl text-[var(--ui-accent)]">{isOpen ? "−" : "+"}</span>
                   </button>
 
                   {isOpen && (
@@ -153,32 +153,32 @@ export default function ServicesPage() {
                       {category.services.map((service) => (
                         <article
                           key={service.id}
-                          className="rounded-xl bg-white shadow-sm transition hover:shadow-md active:scale-[0.99]"
+                          className="rounded-2xl bg-white shadow-sm transition hover:shadow-md active:scale-[0.99]"
                         >
                           <Link
                             href={`/site/${slug}/booking?serviceId=${service.id}`}
-                            className="flex items-center justify-between gap-3 rounded-xl p-4"
+                            className="flex items-center justify-between gap-3 rounded-2xl p-4"
                           >
                             <div className="min-w-0 flex-1">
                               <h3 className="text-base font-bold leading-snug">
                                 {service.name}
                               </h3>
 
-                              <p className="mt-1 text-sm font-semibold text-[#3d3d3d]">
+                              <p className="ui-accent-chip mt-2">
                                 Duración: {service.duration}
                               </p>
 
-                              <p className="text-sm text-[#5c5c5c]">
+                              <p className="mt-2 text-sm text-[var(--ui-muted)]">
                                 Presencial • Seña ${service.deposit.toLocaleString("es-AR")}
                               </p>
                             </div>
 
                             <div className="flex shrink-0 items-center gap-3">
-                              <p className="text-lg font-bold">
+                              <p className="text-lg font-bold text-[var(--ui-accent)]">
                                 ${service.price.toLocaleString("es-AR")}
                               </p>
 
-                              <span aria-hidden="true" className="text-xl text-[#5c5c5c]">
+                              <span aria-hidden="true" className="text-xl text-[var(--ui-accent)]">
                                 ›
                               </span>
                             </div>

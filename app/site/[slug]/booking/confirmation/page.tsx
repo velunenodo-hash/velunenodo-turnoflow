@@ -43,7 +43,7 @@ export default async function ConfirmationPage({
     selectedService && selectedStaff && date && time;
 
   return (
-    <main className="min-h-screen bg-[#faf8f4] px-5 py-8 text-[#1f1f1f]">
+    <main className="min-h-screen px-5 py-8">
       <section className="mx-auto max-w-xl">
         {completeBooking ? (
           <ConfirmBooking
@@ -61,20 +61,20 @@ export default async function ConfirmationPage({
             deposit={selectedService.deposit}
           />
         ) : (
-          <div className="rounded-2xl bg-white p-6 shadow-sm">
+          <div className="ui-card p-6">
             <div className="mb-6">
               <BookingSteps current={selectedService ? 2 : 1} />
             </div>
 
-            <h1 className="text-2xl font-bold">Reserva incompleta</h1>
+            <h1 className="ui-serif-title text-3xl">Reserva incompleta</h1>
 
-            <p className="mt-2 text-[#5c5c5c]">
+            <p className="mt-2 text-[var(--ui-muted)]">
               Faltan datos para confirmar el turno. Elegí el servicio, la profesional, la fecha y la hora.
             </p>
 
             <Link
               href={`/site/${slug}/services`}
-              className="mt-6 block rounded-xl bg-[#1f1f1f] px-4 py-3 text-center font-semibold text-white"
+              className="ui-btn ui-btn-primary mt-6 w-full"
             >
               Volver a servicios
             </Link>
