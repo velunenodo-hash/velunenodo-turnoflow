@@ -65,7 +65,7 @@ export default function StatsPanel({ appointments }: { appointments: StatsAppoin
         </div>
         <div className="min-w-0 rounded-xl bg-white/5 p-3 sm:p-4">
           <p className="text-sm text-slate-400">Servicio más pedido</p>
-          <p className="mt-1 break-words text-base font-bold sm:text-lg" data-testid="stat-top">
+          <p className="mt-1 break-words text-sm font-bold sm:text-lg" data-testid="stat-top">
             {stats.topService ? `${stats.topService.name} (${stats.topService.count})` : "Sin turnos todavía"}
           </p>
         </div>
