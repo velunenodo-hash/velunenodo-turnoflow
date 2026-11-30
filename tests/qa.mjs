@@ -381,6 +381,45 @@ async function scenarioA(browser) {
     if (res.status() !== 404) throw new Error(`Devolvió ${res.status()} en vez de 404`);
   });
 
+  async function cambiarClave(page, password, repeat = password) {
+    await page.locator('input[name="new-password"]').fill(password);
+    await page.locator('input[name="repeat-password"]').fill(repeat);
+    await page.getByRole("button", { name: "Cambiar clave" }).click();
+  }
+
+  await check(browser, "Cambiar clave: claves cortas o distintas muestran error", async (page) => {
+    await go(page, "/dashboard/glowesthetic/settings");
+    await page.getByRole("link", { name: /Mi cuenta/ }).click();
+    await page.waitForURL("**/settings/account");
+    const error = page.getByTestId("password-error");
+    await cambiarClave(page, "corta");
+    await error.getByText(/al menos 8 caracteres/).waitFor();
+    await cambiarClave(page, "clave-larga-1", "clave-larga-2");
+    await error.getByText(/no coinciden/).waitFor();
+    if ((await page.getByTestId("password-success").count()) > 0) throw new Error("Dice que cambió la clave");
+  });
+
+  await check(browser, "Cambiar clave: se cambia y sirve para volver a ingresar", async (page) => {
+    await go(page, "/dashboard/glowesthetic/settings/account");
+    await cambiarClave(page, "clave-nueva-qa");
+    await page.getByTestId("password-success").waitFor();
+    await cambiarClave(page, "clave-nueva-qa");
+    await page.getByTestId("password-error").getByText(/distinta de la actual/).waitFor();
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByRole("button", { name: "Cerrar sesión" }).click();
+    await page.waitForURL(BASE + "/");
+    await ingresar(page, ...login("glowesthetic")); // la clave vieja ya no sirve
+    await page.getByTestId("signin-error").getByText(/Email o clave incorrectos/).waitFor();
+    await ingresar(page, QA_USERS.glowesthetic.email, "clave-nueva-qa");
+    await page.waitForURL("**/dashboard/glowesthetic");
+  });
+  await resetMock();
+
+  await check(browser, "Cambiar clave sin iniciar sesión manda a /ingresar", async (page) => {
+    await go(page, "/dashboard/glowesthetic/settings/account");
+    await page.waitForURL("**/ingresar?negocio=glowesthetic");
+  }, { session: null });
+
   const panelPages = [
     ["/dashboard/glowesthetic/settings", "Configuración"],
     ["/dashboard/glowesthetic/settings/services", "Kapping gel"],
@@ -431,6 +470,10 @@ async function scenarioB(browser) {
     if ((await page.getByText("Reserva confirmada").count()) > 0) throw new Error("Confirmó una reserva que no se guardó");
   });
   await checkKeepalive("Keepalive sin base de datos: avisa sin romper", { ok: false, reason: /no está configurado/ });
+  await check(browser, "Cambiar clave sin base de datos avisa que no está disponible", async (page) => {
+    await go(page, "/dashboard/glowesthetic/settings/account");
+    await page.getByTestId("password-unavailable").waitFor();
+  });
   await check(browser, "Sitio público sin base de datos sigue funcionando", async (page) => {
     await go(page, "/site/glowesthetic");
     await page.getByRole("heading", { level: 1 }).first().waitFor();
@@ -452,6 +495,14 @@ async function scenarioC(browser) {
   await check(browser, "Editar turno con Supabase colgado: no queda cargando", async (page) => {
     await go(page, "/dashboard/glowesthetic/edit-appointment/1");
     await page.getByText("Cargando turno...").waitFor({ state: "detached", timeout: 20000 });
+  });
+  await check(browser, "Cambiar clave con Supabase colgado: avisa y no dice que cambió", async (page) => {
+    await go(page, "/dashboard/glowesthetic/settings/account");
+    await page.locator('input[name="new-password"]').fill("clave-nueva-qa");
+    await page.locator('input[name="repeat-password"]').fill("clave-nueva-qa");
+    await page.getByRole("button", { name: "Cambiar clave" }).click();
+    await page.getByTestId("password-error").getByText(/no respondió/).waitFor({ timeout: 20000 });
+    if ((await page.getByTestId("password-success").count()) > 0) throw new Error("Dice que cambió la clave");
   });
   await checkKeepalive("Keepalive con Supabase colgado: avisa sin romper", { ok: false, reason: /tardó demasiado/ });
 }

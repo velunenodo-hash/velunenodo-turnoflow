@@ -44,11 +44,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ## Tareas (en orden)
 
-### [ ] 14. El dueño puede cambiar su propia clave
-- **Qué hacer:** pantalla `/dashboard/<negocio>/settings/account` (con link desde Configuración) con un formulario "Nueva clave" + "Repetir clave" (mínimo 8 caracteres) que usa `supabase.auth.updateUser({ password })`. Mensaje claro de éxito o error. Sumar en `tests/mock-supabase.mjs` el endpoint simulado de cambio de clave.
-- **Archivos permitidos:** `app/dashboard/[slug]/settings/**`, `lib/auth.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** con sesión iniciada se puede cambiar la clave en la base simulada; claves distintas o cortas muestran error; tsc, lint y qa pasan.
-
 ### [x] 11. Login real con Supabase Auth (PR #16, mergeado)
 - **Requiere okey de Matias:** no mergear sin su aprobación (seguridad).
 - Ingreso con email + clave (Supabase Auth) en `/ingresar`; el panel `/dashboard/<negocio>` pide sesión y solo deja entrar al dueño de ese negocio (`businesses.owner_id`). Botón "Cerrar sesión" en el panel.
@@ -100,6 +95,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 14. El dueño puede cambiar su propia clave (PR #20)
+- **Qué hacer:** pantalla `/dashboard/<negocio>/settings/account` (con link desde Configuración) con un formulario "Nueva clave" + "Repetir clave" (mínimo 8 caracteres) que usa `supabase.auth.updateUser({ password })`. Mensaje claro de éxito o error. Sumar en `tests/mock-supabase.mjs` el endpoint simulado de cambio de clave.
+- **Archivos permitidos:** `app/dashboard/[slug]/settings/**`, `lib/auth.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** con sesión iniciada se puede cambiar la clave en la base simulada; claves distintas o cortas muestran error; tsc, lint y qa pasan.
+- **Hecho (PR #20):** pantalla `/dashboard/<negocio>/settings/account` (link "Mi cuenta" en Configuración) con "Nueva clave" y "Repetir clave" (mínimo 8), mensajes de éxito y error, y endpoint simulado en la base de prueba. Sin Supabase avisa que no está disponible. No pide la clave actual (no lo pedía la tarea); si Supabase exige volver a ingresar, el mensaje lo explica.
 
 ### [x] 13. Mantener Supabase despierto (evitar que se pause) (PR #20)
 - **Por qué:** el proyecto gratis de Supabase se pausa tras 7 días sin actividad (ya pasó una vez y el panel quedó en modo ejemplo).

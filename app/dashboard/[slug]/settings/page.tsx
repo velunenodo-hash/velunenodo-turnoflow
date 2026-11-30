@@ -47,6 +47,17 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
             </p>
           </Link>
 
+          <Link
+            href={`/dashboard/${slug}/settings/account`}
+            className="rounded-2xl bg-slate-900 p-6 transition hover:bg-slate-800"
+          >
+            <h2 className="text-xl font-semibold">Mi cuenta</h2>
+
+            <p className="mt-2 text-slate-400">
+              Cambiar tu clave de ingreso.
+            </p>
+          </Link>
+
           <div className="rounded-2xl bg-slate-900 p-6 opacity-60">
             <h2 className="text-xl font-semibold">WhatsApp</h2>
 

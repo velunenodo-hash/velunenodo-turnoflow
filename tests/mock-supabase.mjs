@@ -18,7 +18,7 @@ export const QA_USERS = {
 export function qaSession(slug) {
   const user = QA_USERS[slug];
   return {
-    access_token: "qa.token",
+    access_token: `qa.token.${slug}`,
     refresh_token: "qa-refresh",
     token_type: "bearer",
     expires_in: 315360000, // 10 años: la sesión nunca vence durante la prueba
@@ -61,12 +61,14 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
     ],
   });
   let db = makeDb();
+  // Claves cambiadas durante la prueba (id de usuario → clave nueva)
+  let passwords = new Map();
 
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, `http://localhost:${port}`);
     res.setHeader("access-control-allow-origin", req.headers.origin || "*");
     res.setHeader("access-control-allow-headers", req.headers["access-control-request-headers"] || "*");
-    res.setHeader("access-control-allow-methods", "GET,POST,PATCH,DELETE,OPTIONS");
+    res.setHeader("access-control-allow-methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
 
     if (req.method === "OPTIONS") {
       res.writeHead(204);
@@ -85,6 +87,7 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
     // Reinicia los datos de prueba (solo para tests/qa.mjs)
     if (url.pathname === "/__reset") {
       db = makeDb();
+      passwords = new Map();
       res.writeHead(200);
       return res.end("ok");
     }
@@ -96,13 +99,35 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
       req.on("end", () => {
         const { email, password } = JSON.parse(raw || "{}");
         const found = Object.values(QA_USERS).find((u) => u.email === email);
-        if (!found || password !== QA_PASSWORD) {
+        if (!found || password !== (passwords.get(found.id) ?? QA_PASSWORD)) {
           res.writeHead(400, { "content-type": "application/json" });
           return res.end(JSON.stringify({ code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" }));
         }
         const slug = Object.keys(QA_USERS).find((k) => QA_USERS[k].id === found.id);
         res.writeHead(200, { "content-type": "application/json" });
         res.end(JSON.stringify(qaSession(slug)));
+      });
+      return;
+    }
+    // Cambio de clave simulado (supabase.auth.updateUser): el token de prueba dice de quién es.
+    if (url.pathname === "/auth/v1/user" && req.method === "PUT") {
+      let raw = "";
+      req.on("data", (chunk) => (raw += chunk));
+      req.on("end", () => {
+        const { password } = JSON.parse(raw || "{}");
+        const slug = Object.keys(QA_USERS).find((k) => req.headers.authorization === `Bearer ${qaSession(k).access_token}`);
+        if (!slug) {
+          res.writeHead(401, { "content-type": "application/json" });
+          return res.end(JSON.stringify({ code: 401, error_code: "session_not_found", msg: "Session not found" }));
+        }
+        const user = QA_USERS[slug];
+        if (password === (passwords.get(user.id) ?? QA_PASSWORD)) {
+          res.writeHead(422, { "content-type": "application/json" });
+          return res.end(JSON.stringify({ code: 422, error_code: "same_password", msg: "New password should be different from the old password." }));
+        }
+        passwords.set(user.id, password);
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify(qaSession(slug).user));
       });
       return;
     }
