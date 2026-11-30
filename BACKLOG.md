@@ -51,12 +51,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
-### [ ] 25b. Arreglar una prueba de la QA que falla a veces ("Editar turno en Manos de Seda")
-- **Problema:** esa prueba falló 1 de 2 veces corriendo `npm run qa` sobre `main` ("Se ofrece Lucía"): lee la lista de profesionales antes de que termine de cargar. Una prueba inestable puede frenar o dejar pasar PRs del agente.
-- **Qué hacer:** en `tests/qa.mjs` esperar a que la lista de profesionales esté cargada (por ejemplo, `waitForFunction` hasta que haya las opciones esperadas) antes de comparar, en esa prueba y en el helper `expectStaff`. Correr `npm run qa` 3 veces seguidas para confirmar que pasa siempre.
-- **Archivos permitidos:** `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** 3 corridas seguidas de `npm run qa` pasan completas; tsc y lint pasan.
-
 ### [ ] 25a. URGENTE: avisar cuando falla guardar un cambio en el panel
 - **Problema (lo encontró el agente):** "Editar turno" y los botones del panel (confirmar, cancelar, eliminar) muestran el cambio como hecho aunque el guardado en Supabase falle (por ejemplo, sin conexión o sin permisos).
 - **Qué hacer:** que esas acciones esperen el resultado de `updateAppointmentInSupabase` / `deleteAppointmentFromSupabase`; si falla, mostrar un mensaje rojo claro ("No se pudo guardar: ...") y NO cambiar lo que se ve. Agregar a la QA una prueba con la base simulada fallando (modo `fail`) que compruebe el aviso.
@@ -111,6 +105,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 25b. Arreglar una prueba de la QA que falla a veces ("Editar turno en Manos de Seda") (PR #29)
+- **Problema:** esa prueba falló 1 de 2 veces corriendo `npm run qa` sobre `main` ("Se ofrece Lucía"): lee la lista de profesionales antes de que termine de cargar. Una prueba inestable puede frenar o dejar pasar PRs del agente.
+- **Qué hacer:** en `tests/qa.mjs` esperar a que la lista de profesionales esté cargada (por ejemplo, `waitForFunction` hasta que haya las opciones esperadas) antes de comparar, en esa prueba y en el helper `expectStaff`. Correr `npm run qa` 3 veces seguidas para confirmar que pasa siempre.
+- **Archivos permitidos:** `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** 3 corridas seguidas de `npm run qa` pasan completas; tsc y lint pasan.
+- **Hecho (PR #29):** la prueba ahora espera a que la lista de profesionales termine de actualizarse (antes de cargar el turno muestra a todo el equipo, y a veces se comparaba en ese instante). Además la QA usa los puertos 4399 a 4401: los anteriores (54399 a 54401) a veces estaban ocupados por conexiones del sistema y la corrida se caía con "address already in use".
 
 ### [x] 24. Indicador de pasos también en la lista de servicios (PR #25)
 - **Qué hacer:** agregar el paso "1 Servicio" al indicador de pasos en `app/site/[slug]/services/**`, igual que en las otras pantallas de la reserva.

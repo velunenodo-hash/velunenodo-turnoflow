@@ -11,7 +11,9 @@ import { startMockSupabase, QA_USERS, QA_PASSWORD, qaSession } from "./mock-supa
 import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
-const MOCK_PORT = Number(process.env.QA_MOCK_PORT || 54399);
+// Puertos por debajo de los que el sistema usa para conexiones salientes (32768 en adelante):
+// ahí a veces quedaban ocupados y la prueba se caía con "address already in use".
+const MOCK_PORT = Number(process.env.QA_MOCK_PORT || 4399);
 const BASE = `http://localhost:${APP_PORT}`;
 // Así guarda supabase-js la sesión en el navegador (clave según el host de Supabase: localhost).
 const SESSION_KEY = "sb-localhost-auth-token";
@@ -536,11 +538,24 @@ async function scenarioA(browser) {
   // Profesionales que ofrece la lista "Personal" / "Empleado" (sin la opción vacía).
   const staffOptions = (page) =>
     page.locator("select").nth(1).locator("option:not([value=''])").evaluateAll((els) => els.map((e) => e.textContent.trim().split(" (")[0]));
+  // La lista puede tardar en actualizarse mientras cargan los datos: se espera a que muestre
+  // lo esperado y recién si no llega se informa qué ofrece.
+  const waitForStaff = async (page, names, context) => {
+    try {
+      await page.waitForFunction((expected) => {
+        const select = document.querySelectorAll("select")[1];
+        if (!select) return false;
+        const found = [...select.options].filter((o) => o.value !== "").map((o) => o.textContent.trim().split(" (")[0]);
+        return found.join(",") === expected;
+      }, names.join(","), { timeout: 15000 });
+    } catch {
+      throw new Error(`${context} se esperaba ${names} y se ofrece ${await staffOptions(page)}`);
+    }
+  };
   const expectStaff = async (page, serviceId, names) => {
     await page.locator("select").nth(0).locator(`option[value="${serviceId}"]`).waitFor({ state: "attached" });
     await page.locator("select").nth(0).selectOption(String(serviceId));
-    const found = await staffOptions(page);
-    if (found.join(",") !== names.join(",")) throw new Error(`Para el servicio ${serviceId} se esperaba ${names} y se ofrece ${found}`);
+    await waitForStaff(page, names, `Para el servicio ${serviceId}`);
   };
 
   await check(browser, "Nuevo turno en Glow: ofrece a quien hace cada servicio (y a todos si no se sabe)", async (page) => {
@@ -576,8 +591,9 @@ async function scenarioA(browser) {
     await card.getByRole("link", { name: "Editar" }).click();
     await page.waitForURL("**/edit-appointment/*");
     const staffSelect = page.locator("select").nth(1);
+    // Antes de cargar el turno la lista muestra a todo el equipo: hay que esperar la lista filtrada.
+    await waitForStaff(page, ["Lucía"], "Al abrir el turno");
     await page.waitForFunction(() => document.querySelectorAll("select")[1]?.value === "201");
-    if ((await staffOptions(page)).join(",") !== "Lucía") throw new Error(`Se ofrece ${await staffOptions(page)}`);
     await expectStaff(page, 2201, ["Marina"]);
     if ((await staffSelect.inputValue()) !== "202") throw new Error("Cambió el servicio y no pasó a quien lo hace");
     await page.getByRole("button", { name: "Guardar cambios" }).click();
