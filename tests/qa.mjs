@@ -9,6 +9,7 @@ import path from "node:path";
 import { chromium } from "playwright-core";
 import { startMockSupabase, QA_USERS, QA_PASSWORD, qaSession } from "./mock-supabase.mjs";
 import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
+import { businesses } from "../data/businesses.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
 // Puertos por debajo de los que el sistema usa para conexiones salientes (32768 en adelante):
@@ -226,6 +227,32 @@ async function checkBusinessWhatsApp(page, slug, expectedTexts) {
   }
 }
 
+// Contraste (WCAG) entre un color "#rrggbb" y el texto que va encima.
+function contrast(a, b) {
+  const luminance = (hex) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+function checkAccents() {
+  const name = "Colores de cada negocio: propios y con texto legible";
+  const wrong = [];
+  for (const { slug, accent } of businesses) {
+    for (const color of [accent.main, accent.to]) {
+      if (contrast(color, "#ffffff") < 4.5) wrong.push(`${slug}: texto blanco sobre ${color} no se lee`);
+    }
+    if (contrast(accent.soft, "#1f1f1f") < 4.5) wrong.push(`${slug}: texto oscuro sobre ${accent.soft} no se lee`);
+    if (contrast(accent.main, accent.soft) < 4.5) wrong.push(`${slug}: ${accent.main} sobre ${accent.soft} no se lee`);
+  }
+  if (new Set(businesses.map((b) => b.accent.main)).size !== businesses.length) wrong.push("Hay dos negocios con el mismo color");
+  results.push({ name, ok: !wrong.length, detail: wrong.join(" | "), url: "data/businesses.ts" });
+  console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
+}
+
 async function scenarioA(browser) {
   console.log("\nEscenario A: con base de datos simulada");
   const slugs = [];
@@ -262,6 +289,21 @@ async function scenarioA(browser) {
       }
     }, { viewport });
   }
+
+  checkAccents();
+
+  await check(browser, "Portada: cada negocio con su portada de color, 'Ver y reservar' y rubros con ícono", async (page) => {
+    await go(page, "/");
+    const covers = await page.getByTestId("business-cover").evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundImage));
+    if (covers.length !== 5 || covers.some((c) => !c.includes("linear-gradient")) || new Set(covers).size !== 5) throw new Error("Las portadas no tienen cada una su gradiente");
+    if ((await page.locator("main img").count()) > 0) throw new Error("La portada del directorio usa fotos");
+    if ((await page.locator('a[href^="/site/"]').getByText("Ver y reservar").count()) !== 5) throw new Error("Falta 'Ver y reservar' en las tarjetas");
+    const chips = page.locator("#negocios button[aria-pressed]");
+    if ((await chips.locator("svg").count()) !== (await chips.count())) throw new Error("Hay un rubro sin ícono");
+    if ((await page.getByRole("contentinfo").getByRole("link", { name: "Para negocios" }).getAttribute("href")) !== "/negocios") throw new Error("El pie no lleva a /negocios");
+    await page.getByRole("link", { name: "Conocer TurnoFlow" }).click();
+    await page.waitForURL("**/negocios");
+  });
 
   await check(browser, "Portada: búsqueda sin resultados avisa y permite volver a ver todo", async (page) => {
     await go(page, "/");

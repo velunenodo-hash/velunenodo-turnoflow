@@ -9,6 +9,13 @@ const paths = {
   panel: <><rect x="3" y="3" width="8" height="10" rx="2" /><rect x="13" y="3" width="8" height="6" rx="2" /><rect x="13" y="12" width="8" height="9" rx="2" /><rect x="3" y="16" width="8" height="5" rx="2" /></>,
   shield: <><path d="M12 3l8 3v5.5c0 4.7-3.3 8.1-8 9.5-4.7-1.4-8-4.8-8-9.5V6z" /><path d="M8.5 12l2.5 2.5 4.5-4.5" /></>,
   phone: <><rect x="6.5" y="2.5" width="11" height="19" rx="3" /><path d="M10.5 18h3" /></>,
+  search: <><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.8-3.8" /></>,
+  grid: <><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" /></>,
+  sparkles: <><path d="M10 4l1.8 5.2L17 11l-5.2 1.8L10 18l-1.8-5.2L3 11l5.2-1.8z" /><path d="M18 3v4M16 5h4M18.5 16v4M16.5 18h4" /></>,
+  polish: <><path d="M10 3h4v7h-4z" /><path d="M8.5 10h7l1.5 3v6a2 2 0 01-2 2H9a2 2 0 01-2-2v-6z" /></>,
+  leaf: <><path d="M5 19C4 10 10 4 20 4c0 10-6 16-15 15z" /><path d="M5 19l8-8" /></>,
+  feather: <><path d="M20 4c-7-1-13 4-13 11v2h4c6 0 9-6 9-13z" /><path d="M4 20l11-11M8 16h6" /></>,
+  drop: <><path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 01-13 0C5.5 10 12 3 12 3z" /><path d="M9 15a3 3 0 003 3" /></>,
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof paths;

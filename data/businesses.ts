@@ -52,6 +52,11 @@ export type Business = {
    * de otra persona. Sin usuario, el sitio no muestra el botón (hoy ninguno de ejemplo lo tiene).
    */
   instagram?: string;
+  /**
+   * Color propio del negocio. `main` y `to` forman su gradiente y son oscuros para que el texto
+   * blanco encima se lea (contraste 4.5:1 o más). `soft` es un fondo claro para texto oscuro.
+   */
+  accent: { main: string; to: string; soft: string };
   heroImage: string;
   badge: { title: string; text: string };
   /** Ids de los servicios que se muestran destacados en el inicio */
@@ -337,6 +342,7 @@ export const businesses: Business[] = [
     description:
       "Reservá tratamientos de belleza y bienestar de forma simple, sin esperar respuesta por WhatsApp.",
     whatsapp: "+5491100000001",
+    accent: { main: "#9d174d", to: "#7e22ce", soft: "#fce7f3" },
     heroImage: "/demo/hero.jpg",
     badge: { title: "+500 clientas", text: "Belleza y bienestar en Villa Lugano" },
     featuredServiceIds: [101, 102, 303],
@@ -361,6 +367,7 @@ export const businesses: Business[] = [
     description:
       "Un lugar tranquilo para cuidar tus manos y tus pies. Elegí tu turno online en un minuto.",
     whatsapp: "+5491100000002",
+    accent: { main: "#be123c", to: "#a21caf", soft: "#ffe4e6" },
     heroImage: "/demo/manos-de-seda/hero.svg",
     badge: { title: "Turnos todos los días", text: "Manicura y pedicura en Palermo" },
     featuredServiceIds: [102, 103, 202],
@@ -385,6 +392,7 @@ export const businesses: Business[] = [
     description:
       "Masajes para soltar la tensión del día. Reservá el horario que mejor te quede.",
     whatsapp: "+5491100000003",
+    accent: { main: "#115e59", to: "#0f766e", soft: "#ccfbf1" },
     heroImage: "/demo/calma-masajes/hero.svg",
     badge: { title: "Sala privada", text: "Masajes en Caballito" },
     featuredServiceIds: [101, 102, 201],
@@ -409,6 +417,7 @@ export const businesses: Business[] = [
     description:
       "Depilación y cuidado de la piel con turnos online. Sin esperas ni mensajes de ida y vuelta.",
     whatsapp: "+5491100000004",
+    accent: { main: "#9a3412", to: "#b45309", soft: "#ffedd5" },
     heroImage: "/demo/piel-suave/hero.svg",
     badge: { title: "Equipo profesional", text: "Depilación en Belgrano" },
     featuredServiceIds: [101, 103, 201],
@@ -433,6 +442,7 @@ export const businesses: Business[] = [
     description:
       "Tratamientos faciales y rituales de relax para desconectar. Reservá tu momento online.",
     whatsapp: "+5491100000005",
+    accent: { main: "#1d4ed8", to: "#0e7490", soft: "#dbeafe" },
     heroImage: "/demo/brisa-spa/hero.svg",
     badge: { title: "Rituales de relax", text: "Spa en Núñez" },
     featuredServiceIds: [101, 102, 201],

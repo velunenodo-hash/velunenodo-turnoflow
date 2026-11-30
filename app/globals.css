@@ -72,7 +72,7 @@
   --ui-gradient: linear-gradient(135deg, var(--biz-accent) 0%, var(--biz-accent-to) 100%);
   --ui-gradient-text: var(--ui-gradient);
   --ui-shadow-button: var(--shadow-card);
-  --ui-focus: #b45309;
+  --ui-focus: #d97706;
 }
 
 .theme-dark {
@@ -109,7 +109,7 @@ body {
 
 /* Foco visible al navegar con teclado (se ve sobre fondos claros y oscuros). */
 :focus-visible {
-  outline: 3px solid var(--ui-focus, #b45309);
+  outline: 3px solid var(--ui-focus, #d97706);
   outline-offset: 2px;
 }
 

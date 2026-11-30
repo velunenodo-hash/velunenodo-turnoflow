@@ -1,58 +1,65 @@
-import Link from "next/link";
 import BusinessDirectory from "./components/BusinessDirectory";
+import ButtonLink from "./components/ButtonLink";
+import SiteFooter from "./components/SiteFooter";
+import SiteHeader from "./components/SiteHeader";
 import { businesses } from "../data/businesses";
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-[#faf8f4] text-[#1f1f1f]">
-      <header className="border-b border-black/5 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3 md:px-10">
-          <p className="text-lg font-bold tracking-tight">Velune Nodo</p>
+    <div className="theme-dark min-h-screen overflow-x-clip">
+      <SiteHeader brand="Velune Nodo">
+        <ButtonLink href="/ingresar" variant="outline" size="sm">
+          Soy un negocio
+        </ButtonLink>
+      </SiteHeader>
 
-          <Link
-            href="/ingresar"
-            className="shrink-0 rounded-full bg-[#1f1f1f] px-5 py-3 text-sm font-semibold text-white hover:bg-black"
-          >
-            Soy un negocio
-          </Link>
+      <main>
+        <div className="relative">
+          <div className="ui-glow" />
+
+          <section className="ui-container relative pb-8 pt-10 md:pb-10 md:pt-20">
+            <p className="ui-eyebrow">Cuidado personal</p>
+
+            <h1 className="ui-hero-title mt-4 max-w-3xl">
+              Encontrá tu lugar y reservá <span className="ui-gradient-text">tu turno online</span>
+            </h1>
+
+            <p className="ui-lead mt-5 max-w-2xl">
+              Estética, masajes, manicura, depilación y más. Elegí un negocio,
+              mirá sus servicios y reservá sin esperar respuesta por WhatsApp.
+            </p>
+          </section>
+
+          <BusinessDirectory businesses={businesses} />
         </div>
-      </header>
 
-      <section className="mx-auto w-full max-w-6xl px-5 pb-4 pt-8 md:px-10 md:pb-6 md:pt-14">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#6f6457]">
-          Cuidado personal
-        </p>
+        <section className="ui-container pb-14">
+          <div className="ui-card-glass relative overflow-hidden p-6 md:flex md:items-center md:justify-between md:gap-8 md:p-10">
+            <div className="ui-glow" />
 
-        <h1 className="mt-3 max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl md:text-6xl">
-          Encontrá tu lugar y reservá tu turno online
-        </h1>
+            <div className="relative">
+              <p className="ui-eyebrow">Para negocios</p>
 
-        <p className="mt-4 max-w-2xl text-base leading-7 text-[#5c5c5c] md:text-lg">
-          Estética, masajes, manicura, depilación y más. Elegí un negocio,
-          mirá sus servicios y reservá sin esperar respuesta por WhatsApp.
-        </p>
-      </section>
+              <h2 className="mt-3 max-w-xl text-2xl font-bold md:text-3xl">
+                ¿Tenés un negocio? Organizá tus turnos con TurnoFlow
+              </h2>
+            </div>
 
-      <BusinessDirectory businesses={businesses} />
+            <ButtonLink href="/negocios" className="relative mt-6 shrink-0 md:mt-0">
+              Conocer TurnoFlow
+            </ButtonLink>
+          </div>
+        </section>
+      </main>
 
-      <footer className="mx-auto w-full max-w-6xl px-5 py-10 md:px-10 md:py-12">
-        <div className="rounded-[2rem] bg-[#1f1f1f] p-6 text-white md:p-8">
-          <p className="text-sm uppercase tracking-[0.25em] text-[#d9cfc1]">
-            Para negocios
-          </p>
-
-          <h2 className="mt-3 text-2xl font-bold md:text-3xl">
-            ¿Tenés un negocio? Organizá tus turnos con TurnoFlow
-          </h2>
-
-          <Link
-            href="/negocios"
-            className="mt-6 inline-block rounded-2xl bg-white px-6 py-3 font-semibold text-[#1f1f1f]"
-          >
-            Conocer TurnoFlow
-          </Link>
-        </div>
-      </footer>
-    </main>
+      <SiteFooter
+        links={[
+          { href: "/negocios", label: "Para negocios" },
+          { href: "/ingresar", label: "Ingresar al panel" },
+        ]}
+      >
+        Velune Nodo · Turnos online de cuidado personal
+      </SiteFooter>
+    </div>
   );
 }
