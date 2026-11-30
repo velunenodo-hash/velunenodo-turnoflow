@@ -809,6 +809,51 @@ async function scenarioA(browser) {
   });
   await resetMock();
 
+  // Los 7 días (lunes a domingo) de la semana de hoy
+  const weekOffset = -((new Date().getDay() + 6) % 7);
+  const week = Array.from({ length: 7 }, (_, i) => isoDay(weekOffset + i));
+  await addAppointments([
+    { customer: "Lunes Uno QA", date: week[0], time: "07:00" },
+    { customer: "Lunes Dos QA", date: week[0], time: "07:30", status: "pending" },
+    { customer: "Lunes Cancelada QA", date: week[0], time: "08:00", status: "cancelled" },
+    { customer: "Domingo QA", date: week[6], time: "08:30" },
+    { customer: "Semana Que Viene QA", date: isoDay(weekOffset + 7), time: "07:00" },
+  ]);
+  const weekRows = await (await fetch(`http://localhost:${MOCK_PORT}/rest/v1/appointments?business_id=eq.1`)).json();
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en ${viewport.width}px: "Esta semana" cuenta los turnos activos y al tocar un día salta a ese día`, async (page) => {
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      const section = page.getByTestId("week-view");
+      await section.getByRole("heading", { name: "Esta semana" }).waitFor();
+      const days = section.locator("button[data-date]");
+      const shown = await days.evaluateAll((els) => els.map((e) => [e.dataset.date, Number(e.querySelectorAll("span")[1].textContent)]));
+      const expected = week.map((date) => [date, weekRows.filter((a) => a.date === date && a.status !== "cancelled").length]);
+      if (JSON.stringify(shown) !== JSON.stringify(expected)) throw new Error(`Conteos: se esperaba ${JSON.stringify(expected)} y hay ${JSON.stringify(shown)}`);
+      await assertFits(page);
+      for (const [date, name] of [[week[6], "Domingo QA"], [week[0], "Lunes Uno QA"]]) {
+        const day = section.locator(`button[data-date="${date}"]`);
+        await day.click();
+        await page.getByTestId("date-nav").getByText(date).waitFor();
+        await page.getByTestId("appointment-card").filter({ hasText: name }).waitFor();
+        if ((await day.getAttribute("aria-pressed")) !== "true") throw new Error("El día tocado no queda marcado");
+      }
+    }, { viewport });
+  }
+  await resetMock();
+
+  await check(browser, '"Esta semana" va de lunes a domingo, también un domingo a la noche', async (page) => {
+    await page.clock.setFixedTime(new Date("2026-12-07T01:30:00Z")); // domingo 6/12/2026 22:30 en Buenos Aires
+    await go(page, "/dashboard/glowesthetic");
+    const days = page.getByTestId("week-view").locator("button[data-date]");
+    await days.first().waitFor();
+    const dates = await days.evaluateAll((els) => els.map((e) => e.dataset.date));
+    const expected = ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"];
+    if (dates.join() !== expected.join()) throw new Error(`Días incorrectos: ${dates}`);
+    if ((await days.last().getAttribute("aria-current")) !== "date") throw new Error("No marca el día de hoy");
+  }, { timezoneId: "America/Argentina/Buenos_Aires" });
+
   checkPhones();
   await resetMock();
   await addAppointments([
@@ -1005,7 +1050,8 @@ async function scenarioD(browser) {
     if ((await page.getByText("Datos reales de Supabase").count()) > 0) throw new Error("Dice 'Datos reales' aunque Supabase falló");
   });
   await check(browser, "Con la base fallando, confirmar/cancelar/eliminar/editar avisan y el turno no cambia", async (page) => {
-    await go(page, "/dashboard/glowesthetic");
+    // Manos de Seda porque sus turnos de ejemplo son de hoy (los de Glow tienen fechas viejas)
+    await go(page, "/dashboard/manos-de-seda");
     await page.getByText(/MODO EJEMPLO/).waitFor();
     const cards = page.getByTestId("appointment-card");
     await cards.first().waitFor();
@@ -1025,7 +1071,7 @@ async function scenarioD(browser) {
     await page.getByRole("button", { name: "Guardar cambios" }).click();
     await page.getByTestId("save-error").getByText(/No se pudo guardar/).waitFor();
     if (!page.url().includes("/edit-appointment/")) throw new Error("Salió de la pantalla aunque no se guardó");
-  });
+  }, { session: "manos-de-seda" });
   await checkKeepalive("Keepalive con error de permisos: avisa sin romper", { ok: false, reason: /permission denied/ });
 }
 

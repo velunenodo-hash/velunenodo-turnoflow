@@ -5,6 +5,7 @@ import SignOutButton from "./SignOutButton";
 import { useEffect, useState } from "react";
 import { Appointment } from "../../data/appointments";
 import StatsPanel from "./StatsPanel";
+import WeekView from "./WeekView";
 import { getBusinessBySlug } from "../../data/businesses";
 import { toLocalISODate } from "../../lib/dates";
 import { businessDbId } from "../../lib/dbIds";
@@ -460,6 +461,12 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
 
         </div>
          
+        <WeekView
+          appointments={dashboardAppointments}
+          selectedDate={selectedDate}
+          onSelectDate={setSelectedDate}
+        />
+
         {scheduleConflicts.length > 0 && (
           <section className="mt-8 rounded-2xl border border-red-400/20 bg-red-400/10 p-6">
             <h2 className="text-xl font-semibold text-red-300">

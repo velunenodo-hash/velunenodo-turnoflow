@@ -51,11 +51,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
-### [ ] 27. Panel: vista de la semana
-- **Qué hacer:** una sección "Esta semana" en el panel con los 7 días (fecha local, `toLocalISODate`) y, por día, cuántos turnos activos hay; al tocar un día, el panel salta a ese día. Reutilizar los datos ya cargados, sin consultas nuevas.
-- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/components/WeekView.tsx` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la QA comprueba los conteos con la base simulada y que tocar un día cambia la fecha mostrada; tsc, lint y qa pasan.
-
 ### [ ] 28. Panel: exportar turnos a CSV
 - **Qué hacer:** botón "Descargar turnos (CSV)" en el panel que genera, en el navegador, un CSV con fecha, hora, clienta, teléfono, servicio, profesional y estado de todos los turnos cargados (con comillas bien escapadas y acentos correctos).
 - **Archivos permitidos:** `lib/csv.ts` (nuevo), `app/components/BusinessDashboard.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -89,6 +84,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 27. Panel: vista de la semana (PR #29)
+- **Qué hacer:** una sección "Esta semana" en el panel con los 7 días (fecha local, `toLocalISODate`) y, por día, cuántos turnos activos hay; al tocar un día, el panel salta a ese día. Reutilizar los datos ya cargados, sin consultas nuevas.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/components/WeekView.tsx` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA comprueba los conteos con la base simulada y que tocar un día cambia la fecha mostrada; tsc, lint y qa pasan.
+- **Hecho (PR #29):** sección "Esta semana" en el panel (`app/components/WeekView.tsx`) con los 7 días de lunes a domingo, en fecha local, y la cantidad de turnos no cancelados; al tocar un día el panel pasa a ese día. Usa los turnos ya cargados, sin consultas nuevas.
 
 ### [x] 26. Panel: buscar turnos y filtrar por estado (PR #29)
 - **Qué hacer:** en `BusinessDashboard.tsx`, arriba de la lista de turnos del día: un buscador por nombre de la clienta y botones de filtro (Todos, Pendientes, Confirmados, Cancelados). Sin resultados: "No hay turnos con ese filtro". No cambiar los `data-testid` existentes.
