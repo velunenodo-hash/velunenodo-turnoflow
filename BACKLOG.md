@@ -77,6 +77,41 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/alta-de-negocios.md`, `BACKLOG.md`.
 - **Listo cuando:** el documento existe, es entendible sin saber programar y termina con las preguntas para Matias.
 
+### [ ] 23. Quitar los horarios inventados del sitio y arreglar el botón Instagram
+- **Qué hacer:** en `app/site/[slug]/page.tsx`, la sección "Próximos turnos disponibles" muestra horarios fijos inventados (Hoy 16:30, Mañana 10:00...). Reemplazarla por un botón claro "Ver horarios y reservar" (o mostrar horarios reales con `getTakenSlots` si es simple). El botón "Instagram" no lleva a ningún lado: agregar `instagram` (usuario ficticio) en `data/businesses.ts` y enlazarlo, o quitarlo si el negocio no lo tiene.
+- **Archivos permitidos:** `app/site/[slug]/page.tsx`, `data/businesses.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** ningún sitio muestra horarios inventados; el botón de Instagram abre un link real o no existe; tsc, lint y qa pasan.
+
+### [ ] 24. Indicador de pasos también en la lista de servicios
+- **Qué hacer:** agregar el paso "1 Servicio" al indicador de pasos en `app/site/[slug]/services/**`, igual que en las otras pantallas de la reserva.
+- **Archivos permitidos:** `app/site/[slug]/services/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** las 3 pantallas de reserva muestran el mismo indicador con el paso actual resaltado; tsc, lint y qa pasan.
+
+### [ ] 25. Cambiar clave pidiendo la clave actual
+- **Qué hacer:** en `/dashboard/<negocio>/settings/account` pedir también la "Clave actual" y verificarla (volver a iniciar sesión con el email de la sesión y esa clave) antes de cambiarla. Clave actual incorrecta: mostrar error y no cambiar nada. Ajustar el mock de la QA si hace falta.
+- **Archivos permitidos:** `app/dashboard/[slug]/settings/**`, `lib/auth.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA comprueba que con clave actual incorrecta no se cambia y con la correcta sí; tsc, lint y qa pasan.
+
+### [ ] 26. Panel: buscar turnos y filtrar por estado
+- **Qué hacer:** en `BusinessDashboard.tsx`, arriba de la lista de turnos del día: un buscador por nombre de la clienta y botones de filtro (Todos, Pendientes, Confirmados, Cancelados). Sin resultados: "No hay turnos con ese filtro". No cambiar los `data-testid` existentes.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA comprueba que filtrar por estado y buscar por nombre muestran solo lo correcto; tsc, lint y qa pasan.
+
+### [ ] 27. Panel: vista de la semana
+- **Qué hacer:** una sección "Esta semana" en el panel con los 7 días (fecha local, `toLocalISODate`) y, por día, cuántos turnos activos hay; al tocar un día, el panel salta a ese día. Reutilizar los datos ya cargados, sin consultas nuevas.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/components/WeekView.tsx` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA comprueba los conteos con la base simulada y que tocar un día cambia la fecha mostrada; tsc, lint y qa pasan.
+
+### [ ] 28. Panel: exportar turnos a CSV
+- **Qué hacer:** botón "Descargar turnos (CSV)" en el panel que genera, en el navegador, un CSV con fecha, hora, clienta, teléfono, servicio, profesional y estado de todos los turnos cargados (con comillas bien escapadas y acentos correctos).
+- **Archivos permitidos:** `lib/csv.ts` (nuevo), `app/components/BusinessDashboard.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA descarga el archivo y verifica encabezados y una fila con coma y acento; tsc, lint y qa pasan.
+
+### [ ] 29. Páginas de error y carga amigables
+- **Qué hacer:** `app/not-found.tsx` global con link a la portada, `app/error.tsx` con botón "Reintentar" y mensaje simple, y un `loading.tsx` donde falte (panel y sitio). Mismo estilo que el resto.
+- **Archivos permitidos:** `app/not-found.tsx`, `app/error.tsx`, `app/**/loading.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** una ruta inexistente muestra la página amigable con link al inicio (verificado en QA); tsc, lint y qa pasan.
+
 ---
 
 ## Tareas terminadas
