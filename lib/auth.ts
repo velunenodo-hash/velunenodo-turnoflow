@@ -60,3 +60,35 @@ export async function signOutOwner() {
     await supabase.auth.signOut({ scope: "local" }).catch(() => {});
   }
 }
+
+export const MIN_PASSWORD_LENGTH = 8;
+
+export type ChangePasswordResult = { ok: true } | { ok: false; message: string };
+
+const PASSWORD_ERRORS: Record<string, string> = {
+  same_password: "La clave nueva tiene que ser distinta de la actual.",
+  weak_password: "Esa clave es demasiado fácil de adivinar. Probá con una más larga o más variada.",
+  reauthentication_needed: "Por seguridad, cerrá sesión, volvé a ingresar y probá de nuevo.",
+  session_not_found: "Tu sesión venció. Cerrá sesión y volvé a ingresar.",
+};
+
+// Cambia la clave del dueño que tiene la sesión iniciada.
+export async function changeOwnerPassword(password: string): Promise<ChangePasswordResult> {
+  if (!isSupabaseConfigured) {
+    return { ok: false, message: "No se puede cambiar la clave en este momento (falta conectar la base de datos)." };
+  }
+
+  try {
+    const { error } = await withTimeout(supabase.auth.updateUser({ password }), 10000);
+    if (!error) return { ok: true };
+    return {
+      ok: false,
+      message: PASSWORD_ERRORS[error.code ?? ""] ?? "No se pudo cambiar la clave. Probá de nuevo en un momento.",
+    };
+  } catch {
+    return {
+      ok: false,
+      message: "El servidor no respondió y no sabemos si la clave cambió. Probá ingresar con la nueva antes de intentar otra vez.",
+    };
+  }
+}

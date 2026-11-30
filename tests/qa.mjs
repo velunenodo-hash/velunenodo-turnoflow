@@ -63,7 +63,8 @@ async function startApp(env) {
   for (const route of ["/", "/negocios", "/ingresar", "/site/glowesthetic", "/site/glowesthetic/services",
     "/site/glowesthetic/booking", "/site/glowesthetic/booking/confirmation", "/dashboard",
     "/dashboard/glowesthetic/settings", "/dashboard/glowesthetic/settings/services", "/dashboard/glowesthetic/settings/staff",
-    "/dashboard/glowesthetic/new-appointment", "/dashboard/glowesthetic/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes"]) {
+    "/dashboard/glowesthetic/new-appointment", "/dashboard/glowesthetic/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes", "/api/keepalive",
+    "/dashboard/glowesthetic/settings/account"]) {
     try { await fetch(BASE + route); } catch {}
   }
   return () => { try { process.kill(-child.pid, "SIGTERM"); } catch {} };
@@ -104,6 +105,24 @@ async function check(browser, name, fn, { session = "glowesthetic", ...contextOp
 
 const go = (page, route) => page.goto(BASE + route, { waitUntil: "load", timeout: 60000 });
 
+// La ruta que usa el cron diario de Vercel para que Supabase no se pause.
+// No es una pantalla: se pide directo, sin navegador.
+async function checkKeepalive(name, { ok, reason }) {
+  try {
+    const res = await fetch(`${BASE}/api/keepalive`, { signal: AbortSignal.timeout(60000) });
+    const body = await res.json();
+    if (body.ok !== ok) throw new Error(`Se esperaba ok=${ok} y respondió ${JSON.stringify(body)}`);
+    if (res.status !== (ok ? 200 : 503)) throw new Error(`Código inesperado: ${res.status}`);
+    if (reason && !reason.test(body.reason || "")) throw new Error(`Motivo inesperado: ${body.reason}`);
+    results.push({ name, ok: true });
+    console.log(`  ✔ ${name}`);
+  } catch (e) {
+    const detail = String(e.message || e).split("\n")[0].slice(0, 300);
+    results.push({ name, ok: false, detail, url: `${BASE}/api/keepalive` });
+    console.log(`  ✘ ${name}\n      → ${detail}`);
+  }
+}
+
 async function reservar(page, { slug, serviceId, staffId, date, time, name = "", phone = "" }) {
   await go(page, `/site/${slug}/booking/confirmation?serviceId=${serviceId}&staffId=${staffId}&date=${date}&time=${time}`);
   if (name) await page.locator('input[name="customer"]').fill(name);
@@ -114,6 +133,29 @@ async function reservar(page, { slug, serviceId, staffId, date, time, name = "",
 // Cambia de usuario en medio de una prueba (sin pasar por el formulario)
 const setSession = (page, slug) =>
   page.evaluate(([key, value]) => localStorage.setItem(key, value), [SESSION_KEY, JSON.stringify(qaSession(slug))]);
+
+// Falla si la pantalla tiene scroll horizontal o algún texto cortado.
+async function assertFits(page) {
+  await page.waitForLoadState("networkidle");
+  const problem = await page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    if (document.documentElement.scrollWidth > width) return `scroll horizontal (${document.documentElement.scrollWidth}px en ${width}px)`;
+    for (const el of document.body.querySelectorAll("*")) {
+      if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+      const box = el.getBoundingClientRect();
+      if (box.width <= 1 || el.closest("nextjs-portal, script, style, select")) continue;
+      const style = getComputedStyle(el);
+      const clipped =
+        (style.overflowX !== "visible" && el.scrollWidth > el.clientWidth + 1) ||
+        (style.overflowY !== "visible" && el.scrollHeight > el.clientHeight + 1);
+      if (clipped || box.left < -1 || box.right > width + 1) return `texto cortado: "${el.textContent.trim().slice(0, 60)}"`;
+    }
+    return null;
+  });
+  if (problem) throw new Error(`En ${page.viewportSize().width}px hay ${problem}`);
+}
+
+const VIEWPORTS = [{ width: 390, height: 844 }, { width: 1280, height: 800 }];
 
 async function resetMock() {
   await fetch(`http://localhost:${MOCK_PORT}/__reset`);
@@ -143,6 +185,32 @@ async function scenarioA(browser) {
     if ((await links.count()) !== 1) throw new Error("Buscar 'Palermo' no dejó 1 negocio");
   });
 
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Portada en ${viewport.width}px: sin scroll horizontal ni texto cortado, tarjetas parejas`, async (page) => {
+      await go(page, "/");
+      await assertFits(page);
+      // Las tarjetas de una misma fila miden lo mismo
+      const boxes = await page.locator('a[href^="/site/"]').evaluateAll((els) =>
+        els.map((e) => e.getBoundingClientRect()).map((b) => [Math.round(b.top), Math.round(b.height)]));
+      for (const [top, height] of boxes) {
+        if (boxes.some(([t, h]) => t === top && Math.abs(h - height) > 1)) throw new Error("Hay tarjetas de distinta altura en la misma fila");
+      }
+    }, { viewport });
+  }
+
+  await check(browser, "Portada: búsqueda sin resultados avisa y permite volver a ver todo", async (page) => {
+    await go(page, "/");
+    await page.waitForLoadState("networkidle");
+    const search = page.getByPlaceholder(/Buscar/);
+    await search.fill("zzzz");
+    await page.getByText("No encontramos negocios").waitFor();
+    await assertFits(page);
+    await page.getByRole("button", { name: "Ver todos los negocios" }).click();
+    if ((await page.locator('a[href^="/site/"]').count()) !== 5) throw new Error("No volvió a mostrar los 5 negocios");
+    await search.fill("depilacion"); // sin tilde también encuentra
+    if ((await page.locator('a[href^="/site/"]').count()) < 1) throw new Error("Buscar sin tilde no encontró nada");
+  });
+
   await check(browser, "Portada: 'Soy un negocio' lleva a /ingresar", async (page) => {
     await go(page, "/");
     await page.getByRole("link", { name: "Soy un negocio" }).click();
@@ -160,6 +228,9 @@ async function scenarioA(browser) {
       await page.waitForURL("**/services");
       await page.locator("article").first().click();
       await page.waitForURL("**/booking?serviceId=*");
+      const currentStep = (label) => page.locator('[aria-current="step"]', { hasText: label }).waitFor();
+      await currentStep("2. Fecha y hora");
+      const serviceName = (await page.locator("h2").first().innerText()).trim();
       await page.locator('a[href*="staffId="]').first().click();
       await page.waitForURL("**staffId=*");
       await page.locator('input[type="date"]').fill(isoDay(3));
@@ -169,17 +240,61 @@ async function scenarioA(browser) {
       await page.waitForURL("**time=*");
       await page.getByRole("link", { name: /Confirmar reserva/ }).click();
       await page.waitForURL("**/confirmation*");
+      await currentStep("3. Tus datos");
+      await assertFits(page);
+      const time = new URL(page.url()).searchParams.get("time");
       await page.locator('input[name="customer"]').fill("Cliente QA");
       await page.locator('input[name="phone"]').fill("11 2345 6789");
       await page.getByRole("button", { name: "Confirmar reserva" }).click();
       await page.getByText("Reserva confirmada").waitFor();
+      const summary = await page.getByTestId("booking-summary").innerText();
+      const year = isoDay(3).slice(0, 4);
+      for (const expected of [serviceName, "Profesional", " de " + year, time, "Cliente QA"]) {
+        if (!summary.includes(expected)) throw new Error(`La confirmación no muestra "${expected}"`);
+      }
+      await assertFits(page);
     });
   }
+
+  for (const slug of toTest) {
+    await check(browser, `Sitio ${slug} en 390px: sin cortes y con "Reservar turno" siempre visible`, async (page) => {
+      await go(page, `/site/${slug}`);
+      await assertFits(page);
+      const button = page.getByTestId("book-bar").getByRole("link", { name: "Reservar turno" });
+      for (const y of [0, 1200, 100000]) {
+        await page.evaluate((top) => window.scrollTo(0, top), y);
+        const box = await button.boundingBox();
+        if (!box || box.y < 0 || box.y + box.height > 844) throw new Error("El botón fijo no está a la vista");
+      }
+      // La barra no tapa el final de la página
+      await page.getByRole("link", { name: /Soy el dueño/ }).click({ trial: true });
+      await button.click();
+      await page.waitForURL(`**/site/${slug}/services`);
+      await page.locator("article").first().waitFor();
+      await assertFits(page);
+    });
+  }
+
+  await check(browser, "Sitio de un negocio en 1280px: sin cortes y sin barra fija", async (page) => {
+    await go(page, "/site/glowesthetic");
+    await assertFits(page);
+    if (await page.getByTestId("book-bar").isVisible()) throw new Error("La barra del celular se ve en la compu");
+    await page.getByRole("link", { name: "Reservar turno" }).first().click();
+    await page.waitForURL("**/services");
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[1] });
 
   await check(browser, "Reserva sin nombre ni teléfono no se guarda y avisa", async (page) => {
     await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(5), time: "09:00" });
     await page.getByText("Escribí tu nombre").waitFor();
     if ((await page.getByText("Reserva confirmada").count()) > 0) throw new Error("Confirmó una reserva sin datos");
+  });
+
+  await check(browser, "Reserva con fecha pasada: lo explica y no ofrece horarios", async (page) => {
+    await go(page, `/site/glowesthetic/booking?serviceId=101&staffId=1&date=${isoDay(-3)}`);
+    await page.getByTestId("past-date").waitFor();
+    if ((await page.locator('a[href*="time="]').count()) > 0) throw new Error("Ofrece horarios de un día que ya pasó");
+    await assertFits(page);
   });
 
   await check(browser, "Reserva en un horario ya tomado es rechazada", async (page) => {
@@ -206,6 +321,15 @@ async function scenarioA(browser) {
     const res = await go(page, "/site/no-existe");
     if (res.status() !== 404) throw new Error(`Devolvió ${res.status()} en vez de 404`);
     await page.getByText("Negocio no encontrado").waitFor();
+  });
+
+  await checkKeepalive("Keepalive: responde ok con la base disponible", { ok: true });
+
+  await check(browser, "vercel.json llama a /api/keepalive una vez por día", async (page) => {
+    const { crons = [] } = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
+    const cron = crons.find((c) => c.path === "/api/keepalive");
+    if (!cron || !/^\d+ \d+ \* \* \*$/.test(cron.schedule)) throw new Error("Falta el cron diario en vercel.json");
+    await go(page, "/");
   });
 
   await check(browser, "/negocios: página de venta de TurnoFlow", async (page) => {
@@ -353,6 +477,45 @@ async function scenarioA(browser) {
     if (res.status() !== 404) throw new Error(`Devolvió ${res.status()} en vez de 404`);
   });
 
+  async function cambiarClave(page, password, repeat = password) {
+    await page.locator('input[name="new-password"]').fill(password);
+    await page.locator('input[name="repeat-password"]').fill(repeat);
+    await page.getByRole("button", { name: "Cambiar clave" }).click();
+  }
+
+  await check(browser, "Cambiar clave: claves cortas o distintas muestran error", async (page) => {
+    await go(page, "/dashboard/glowesthetic/settings");
+    await page.getByRole("link", { name: /Mi cuenta/ }).click();
+    await page.waitForURL("**/settings/account");
+    const error = page.getByTestId("password-error");
+    await cambiarClave(page, "corta");
+    await error.getByText(/al menos 8 caracteres/).waitFor();
+    await cambiarClave(page, "clave-larga-1", "clave-larga-2");
+    await error.getByText(/no coinciden/).waitFor();
+    if ((await page.getByTestId("password-success").count()) > 0) throw new Error("Dice que cambió la clave");
+  });
+
+  await check(browser, "Cambiar clave: se cambia y sirve para volver a ingresar", async (page) => {
+    await go(page, "/dashboard/glowesthetic/settings/account");
+    await cambiarClave(page, "clave-nueva-qa");
+    await page.getByTestId("password-success").waitFor();
+    await cambiarClave(page, "clave-nueva-qa");
+    await page.getByTestId("password-error").getByText(/distinta de la actual/).waitFor();
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByRole("button", { name: "Cerrar sesión" }).click();
+    await page.waitForURL(BASE + "/");
+    await ingresar(page, ...login("glowesthetic")); // la clave vieja ya no sirve
+    await page.getByTestId("signin-error").getByText(/Email o clave incorrectos/).waitFor();
+    await ingresar(page, QA_USERS.glowesthetic.email, "clave-nueva-qa");
+    await page.waitForURL("**/dashboard/glowesthetic");
+  });
+  await resetMock();
+
+  await check(browser, "Cambiar clave sin iniciar sesión manda a /ingresar", async (page) => {
+    await go(page, "/dashboard/glowesthetic/settings/account");
+    await page.waitForURL("**/ingresar?negocio=glowesthetic");
+  }, { session: null });
+
   const panelPages = [
     ["/dashboard/glowesthetic/settings", "Configuración"],
     ["/dashboard/glowesthetic/settings/services", "Kapping gel"],
@@ -402,6 +565,11 @@ async function scenarioB(browser) {
     await page.getByTestId("booking-error").waitFor();
     if ((await page.getByText("Reserva confirmada").count()) > 0) throw new Error("Confirmó una reserva que no se guardó");
   });
+  await checkKeepalive("Keepalive sin base de datos: avisa sin romper", { ok: false, reason: /no está configurado/ });
+  await check(browser, "Cambiar clave sin base de datos avisa que no está disponible", async (page) => {
+    await go(page, "/dashboard/glowesthetic/settings/account");
+    await page.getByTestId("password-unavailable").waitFor();
+  });
   await check(browser, "Sitio público sin base de datos sigue funcionando", async (page) => {
     await go(page, "/site/glowesthetic");
     await page.getByRole("heading", { level: 1 }).first().waitFor();
@@ -424,6 +592,15 @@ async function scenarioC(browser) {
     await go(page, "/dashboard/glowesthetic/edit-appointment/1");
     await page.getByText("Cargando turno...").waitFor({ state: "detached", timeout: 20000 });
   });
+  await check(browser, "Cambiar clave con Supabase colgado: avisa y no dice que cambió", async (page) => {
+    await go(page, "/dashboard/glowesthetic/settings/account");
+    await page.locator('input[name="new-password"]').fill("clave-nueva-qa");
+    await page.locator('input[name="repeat-password"]').fill("clave-nueva-qa");
+    await page.getByRole("button", { name: "Cambiar clave" }).click();
+    await page.getByTestId("password-error").getByText(/no respondió/).waitFor({ timeout: 20000 });
+    if ((await page.getByTestId("password-success").count()) > 0) throw new Error("Dice que cambió la clave");
+  });
+  await checkKeepalive("Keepalive con Supabase colgado: avisa sin romper", { ok: false, reason: /tardó demasiado/ });
 }
 
 async function scenarioD(browser) {
@@ -434,6 +611,7 @@ async function scenarioD(browser) {
     await page.getByText(/permission denied/).waitFor();
     if ((await page.getByText("Datos reales de Supabase").count()) > 0) throw new Error("Dice 'Datos reales' aunque Supabase falló");
   });
+  await checkKeepalive("Keepalive con error de permisos: avisa sin romper", { ok: false, reason: /permission denied/ });
 }
 
 async function main() {

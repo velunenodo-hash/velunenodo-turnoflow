@@ -53,6 +53,10 @@ Ver `.env.example`. Los valores van en `.env.local` (no se sube a GitHub) y en *
 
 La clave `anon` es pública: la seguridad real depende de las políticas RLS de las tablas.
 
+## Mantener Supabase despierto
+
+El proyecto gratis de Supabase se pausa tras 7 días sin actividad. Para evitarlo, `vercel.json` programa un cron que una vez por día llama a `/api/keepalive`, que lee un negocio de la base. Responde `{ "ok": true }`, o `{ "ok": false, "reason": "..." }` si no hay base o falló. Los crons de Vercel solo corren en producción (no en las vistas previas). Si el proyecto ya está pausado, hay que reanudarlo a mano desde supabase.com/dashboard.
+
 ## Mapa de carpetas
 
 | Carpeta | Qué hay |

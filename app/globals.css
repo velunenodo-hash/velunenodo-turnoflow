@@ -17,3 +17,9 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Foco visible al navegar con teclado (se ve sobre fondos claros y oscuros). */
+:focus-visible {
+  outline: 3px solid #d97706;
+  outline-offset: 2px;
+}

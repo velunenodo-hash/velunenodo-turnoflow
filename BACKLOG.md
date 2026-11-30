@@ -44,38 +44,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ## Tareas (en orden)
 
-### [ ] 13. Mantener Supabase despierto (evitar que se pause)
-- **Por qué:** el proyecto gratis de Supabase se pausa tras 7 días sin actividad (ya pasó una vez y el panel quedó en modo ejemplo).
-- **Qué hacer:** ruta `app/api/keepalive/route.ts` que hace una consulta mínima a Supabase (por ejemplo, leer 1 negocio) y responde `{ ok: true }`; si Supabase no está configurado o falla, responde `{ ok: false }` con el motivo, sin romper. Agregar `vercel.json` con un cron diario que la llame.
-- **Archivos permitidos:** `app/api/keepalive/route.ts`, `vercel.json`, `tests/qa.mjs`, `README.md`, `BACKLOG.md`.
-- **Listo cuando:** la ruta responde ok con la base simulada de la QA y avisa sin romper cuando no hay base; `vercel.json` tiene el cron; tsc, lint y qa pasan.
-
-### [ ] 14. El dueño puede cambiar su propia clave
-- **Qué hacer:** pantalla `/dashboard/<negocio>/settings/account` (con link desde Configuración) con un formulario "Nueva clave" + "Repetir clave" (mínimo 8 caracteres) que usa `supabase.auth.updateUser({ password })`. Mensaje claro de éxito o error. Sumar en `tests/mock-supabase.mjs` el endpoint simulado de cambio de clave.
-- **Archivos permitidos:** `app/dashboard/[slug]/settings/**`, `lib/auth.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** con sesión iniciada se puede cambiar la clave en la base simulada; claves distintas o cortas muestran error; tsc, lint y qa pasan.
-
 ### [x] 11. Login real con Supabase Auth (PR #16, mergeado)
 - **Requiere okey de Matias:** no mergear sin su aprobación (seguridad).
 - Ingreso con email + clave (Supabase Auth) en `/ingresar`; el panel `/dashboard/<negocio>` pide sesión y solo deja entrar al dueño de ese negocio (`businesses.owner_id`). Botón "Cerrar sesión" en el panel.
 - Sin variables de Supabase (vista previa mal configurada) el panel sigue en modo ejemplo, sin login.
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
-
-### [ ] 15. Pulido visual de la portada
-- **Qué hacer:** mejorar `app/page.tsx` y sus componentes: encabezado claro, tarjetas de negocios parejas (misma altura, rubro, ciudad), buen espaciado en celular (390px) y compu, estados vacíos del buscador ("No encontramos negocios"), foco visible y contraste legible. Sin cambiar textos clave que usa `tests/qa.mjs` (o actualizar la prueba en el mismo PR).
-- **Archivos permitidos:** `app/page.tsx`, `app/components/**` (solo los de la portada), `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390px y 1280px no hay texto cortado ni scroll horizontal (la QA lo verifica); tsc, lint y qa pasan.
-
-### [ ] 16. Pulido visual del sitio público de cada negocio
-- **Qué hacer:** `app/site/[slug]/page.tsx` y `services`: portada del negocio con nombre, rubro y ciudad bien destacados, botón "Reservar turno" siempre visible en celular (barra fija abajo), servicios con precio y duración legibles, mismo estilo en los 5 negocios.
-- **Archivos permitidos:** `app/site/[slug]/page.tsx`, `app/site/[slug]/services/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** los 5 sitios se ven bien en 390px (sin scroll horizontal, verificado en QA) y se puede llegar a reservar desde cualquiera; tsc, lint y qa pasan.
-
-### [ ] 17. Pulido visual del flujo de reserva
-- **Qué hacer:** `app/site/[slug]/booking/**`: indicador de pasos (1 Servicio, 2 Fecha y hora, 3 Tus datos), resumen del turno elegido en la pantalla de confirmación, mensajes de error claros y pantalla de "Reserva confirmada" con los datos del turno.
-- **Archivos permitidos:** `app/site/[slug]/booking/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se ve el paso actual en cada pantalla, la confirmación muestra servicio, profesional, fecha y hora; tsc, lint y qa pasan.
 
 ### [ ] 18. Pulido visual del panel en el celular
 - **Qué hacer:** `app/components/BusinessDashboard.tsx` y `StatsPanel.tsx`: que los turnos se lean bien en 390px (tarjetas en vez de tabla si hace falta), botones táctiles de buen tamaño, los datos de arriba (fecha, nuevo turno, configuración, cerrar sesión) ordenados sin amontonarse. No cambiar la lógica ni los `data-testid`.
@@ -106,6 +80,37 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 17. Pulido visual del flujo de reserva (PR #20)
+- **Qué hacer:** `app/site/[slug]/booking/**`: indicador de pasos (1 Servicio, 2 Fecha y hora, 3 Tus datos), resumen del turno elegido en la pantalla de confirmación, mensajes de error claros y pantalla de "Reserva confirmada" con los datos del turno.
+- **Archivos permitidos:** `app/site/[slug]/booking/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se ve el paso actual en cada pantalla, la confirmación muestra servicio, profesional, fecha y hora; tsc, lint y qa pasan.
+- **Hecho (PR #20):** indicador de pasos en horarios y confirmación (el paso 1 es la pantalla de servicios, que quedaba fuera de los archivos permitidos), fecha escrita en palabras, resumen del turno antes y después de confirmar, link para cambiar fecha u horario, aviso cuando la fecha ya pasó (según la hora de Argentina).
+
+### [x] 16. Pulido visual del sitio público de cada negocio (PR #20)
+- **Qué hacer:** `app/site/[slug]/page.tsx` y `services`: portada del negocio con nombre, rubro y ciudad bien destacados, botón "Reservar turno" siempre visible en celular (barra fija abajo), servicios con precio y duración legibles, mismo estilo en los 5 negocios.
+- **Archivos permitidos:** `app/site/[slug]/page.tsx`, `app/site/[slug]/services/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los 5 sitios se ven bien en 390px (sin scroll horizontal, verificado en QA) y se puede llegar a reservar desde cualquiera; tsc, lint y qa pasan.
+- **Hecho (PR #20):** nombre, rubro y ciudad destacados; barra fija "Reservar turno" en el celular; servicios con duración y precio más legibles (y ahora se pueden elegir con teclado); mismo estilo en los 5 negocios. La QA revisa los 5 sitios en 390px.
+
+### [x] 15. Pulido visual de la portada (PR #20)
+- **Qué hacer:** mejorar `app/page.tsx` y sus componentes: encabezado claro, tarjetas de negocios parejas (misma altura, rubro, ciudad), buen espaciado en celular (390px) y compu, estados vacíos del buscador ("No encontramos negocios"), foco visible y contraste legible. Sin cambiar textos clave que usa `tests/qa.mjs` (o actualizar la prueba en el mismo PR).
+- **Archivos permitidos:** `app/page.tsx`, `app/components/**` (solo los de la portada), `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390px y 1280px no hay texto cortado ni scroll horizontal (la QA lo verifica); tsc, lint y qa pasan.
+- **Hecho (PR #20):** encabezado propio, tarjetas parejas por fila, textos con más contraste, borde de foco visible con teclado, contador de resultados, botón "Ver todos los negocios" cuando la búsqueda no encuentra nada y búsqueda que ignora tildes. La QA revisa 390px y 1280px.
+
+### [x] 14. El dueño puede cambiar su propia clave (PR #20)
+- **Qué hacer:** pantalla `/dashboard/<negocio>/settings/account` (con link desde Configuración) con un formulario "Nueva clave" + "Repetir clave" (mínimo 8 caracteres) que usa `supabase.auth.updateUser({ password })`. Mensaje claro de éxito o error. Sumar en `tests/mock-supabase.mjs` el endpoint simulado de cambio de clave.
+- **Archivos permitidos:** `app/dashboard/[slug]/settings/**`, `lib/auth.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** con sesión iniciada se puede cambiar la clave en la base simulada; claves distintas o cortas muestran error; tsc, lint y qa pasan.
+- **Hecho (PR #20):** pantalla `/dashboard/<negocio>/settings/account` (link "Mi cuenta" en Configuración) con "Nueva clave" y "Repetir clave" (mínimo 8), mensajes de éxito y error, y endpoint simulado en la base de prueba. Sin Supabase avisa que no está disponible. No pide la clave actual (no lo pedía la tarea); si Supabase exige volver a ingresar, el mensaje lo explica.
+
+### [x] 13. Mantener Supabase despierto (evitar que se pause) (PR #20)
+- **Por qué:** el proyecto gratis de Supabase se pausa tras 7 días sin actividad (ya pasó una vez y el panel quedó en modo ejemplo).
+- **Qué hacer:** ruta `app/api/keepalive/route.ts` que hace una consulta mínima a Supabase (por ejemplo, leer 1 negocio) y responde `{ ok: true }`; si Supabase no está configurado o falla, responde `{ ok: false }` con el motivo, sin romper. Agregar `vercel.json` con un cron diario que la llame.
+- **Archivos permitidos:** `app/api/keepalive/route.ts`, `vercel.json`, `tests/qa.mjs`, `README.md`, `BACKLOG.md`.
+- **Listo cuando:** la ruta responde ok con la base simulada de la QA y avisa sin romper cuando no hay base; `vercel.json` tiene el cron; tsc, lint y qa pasan.
+- **Hecho (PR #20):** ruta `/api/keepalive` (lee un negocio; responde `{ ok: true }`, o `{ ok: false, reason }` con código 503 para que la falla se vea en los registros de Vercel) y cron diario en `vercel.json` (12:17 UTC). Los crons de Vercel solo corren en producción.
 
 ### [x] 10. Dashboard multi-negocio sobre Supabase (PR #14, mergeado)
 - **Hecho:** el panel completo (turnos, estadísticas, configuración, servicios, personal, nuevo turno y editar turno) vive en `/dashboard/<negocio>/...` y lee y escribe en Supabase filtrando por `business_id` (`lib/dbIds.ts`). `/dashboard` redirige a Glow. Si no se puede usar la base, cada negocio muestra sus propios datos de ejemplo (`lib/exampleData.ts`) con el cartel MODO EJEMPLO. Se eliminó `DemoDashboard`.

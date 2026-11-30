@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { createPublicBooking } from "../../../../../lib/bookings";
+import BookingSteps from "../BookingSteps";
 
 type ConfirmBookingProps = {
   slug: string;
@@ -11,13 +12,14 @@ type ConfirmBookingProps = {
   serviceName: string;
   staffName: string;
   date: string;
+  dateLabel: string;
   time: string;
   price: number;
   deposit: number;
 };
 
 export default function ConfirmBooking(props: ConfirmBookingProps) {
-  const { slug, serviceId, staffId, serviceName, staffName, date, time, price, deposit } = props;
+  const { slug, serviceId, staffId, serviceName, staffName, date, dateLabel, time, price, deposit } = props;
   const [customer, setCustomer] = useState("");
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
@@ -35,6 +37,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
 
     if (result.ok) {
       setSaved(true);
+      window.scrollTo(0, 0);
     } else {
       setError(result.message);
     }
@@ -42,12 +45,14 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
 
   return (
     <>
-      <div className="text-center">
+      <BookingSteps current={saved ? 4 : 3} />
+
+      <div className="mt-8 text-center">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#efe5d5] text-3xl">
           {saved ? "✓" : "📅"}
         </div>
 
-        <p className="mt-6 text-sm uppercase tracking-[0.25em] text-[#867b6d]">
+        <p className="mt-6 text-sm uppercase tracking-[0.25em] text-[#6f6457]">
           {saved ? "Reserva confirmada" : "Último paso"}
         </p>
 
@@ -55,38 +60,50 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
           {saved ? "¡Tu turno está listo!" : "Confirmá tu reserva"}
         </h1>
 
-        <p className="mt-3 text-[#6d6d6d]">
+        <p className="mt-3 text-[#5c5c5c]">
           {saved
             ? `Gracias, ${customer.trim()}. El negocio va a confirmar tu turno. Guardá los datos de tu reserva.`
             : "Dejanos tu nombre y teléfono para reservar el turno."}
         </p>
       </div>
 
-      <div className="mt-8 rounded-2xl bg-white p-6 shadow-sm">
-        <h2 className="text-xl font-bold">{serviceName}</h2>
+      <div data-testid="booking-summary" className="mt-8 rounded-2xl bg-white p-6 shadow-sm">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#6f6457]">
+          {saved ? "Datos de tu turno" : "Tu turno elegido"}
+        </p>
 
-        <div className="mt-5 space-y-4 text-sm">
-          <div>
-            <p className="text-[#867b6d]">Profesional</p>
-            <p className="mt-1 font-semibold">{staffName}</p>
-          </div>
-          <div>
-            <p className="text-[#867b6d]">Fecha</p>
-            <p className="mt-1 font-semibold">{date}</p>
-          </div>
-          <div>
-            <p className="text-[#867b6d]">Horario</p>
-            <p className="mt-1 font-semibold">{time}</p>
-          </div>
-          <div>
-            <p className="text-[#867b6d]">Precio</p>
-            <p className="mt-1 font-semibold">${price.toLocaleString("es-AR")}</p>
-          </div>
-          <div>
-            <p className="text-[#867b6d]">Seña</p>
-            <p className="mt-1 font-semibold">${deposit.toLocaleString("es-AR")}</p>
-          </div>
-        </div>
+        <h2 className="mt-2 text-xl font-bold">{serviceName}</h2>
+
+        <dl className="mt-5 grid grid-cols-2 gap-4 text-sm">
+          {[
+            ["Profesional", staffName],
+            ["Fecha", dateLabel],
+            ["Horario", time],
+            ["Precio", `$${price.toLocaleString("es-AR")}`],
+            ["Seña", `$${deposit.toLocaleString("es-AR")}`],
+            ...(saved
+              ? [
+                  ["A nombre de", customer.trim()],
+                  ["Teléfono", phone.trim()],
+                  ["Estado", "Pendiente de que el negocio lo confirme"],
+                ]
+              : []),
+          ].map(([label, value]) => (
+            <div key={label} className="min-w-0">
+              <dt className="text-[#6f6457]">{label}</dt>
+              <dd className="mt-1 break-words font-semibold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        {!saved && (
+          <Link
+            href={`/site/${slug}/booking?serviceId=${serviceId}&staffId=${staffId}&date=${date}`}
+            className="mt-5 inline-block text-sm font-semibold underline"
+          >
+            Cambiar fecha u horario
+          </Link>
+        )}
       </div>
 
       {!saved && (
@@ -117,7 +134,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
           </label>
 
           {error && (
-            <p data-testid="booking-error" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">
+            <p role="alert" data-testid="booking-error" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">
               {error}
             </p>
           )}
