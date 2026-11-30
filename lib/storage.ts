@@ -18,6 +18,33 @@ export function withTimeout<T>(promise: Promise<T>, ms = SUPABASE_TIMEOUT_MS): P
 
 const NOT_CONFIGURED = new Error("Supabase no está configurado");
 
+type SaveError = { message: string; code?: string };
+
+// Si la base no deja tocar un turno (permisos, sesión vencida o turno borrado) no devuelve error:
+// simplemente no cambia ninguna fila. Por eso se pide la fila afectada y se trata como falla.
+const NO_ROWS: SaveError = { code: "no_rows", message: "No se modificó ningún turno" };
+
+function saveFailureReason(error: SaveError) {
+  if (error.code === "23505") return "ese profesional ya tiene otro turno en ese horario.";
+  if (error.code === "42501" || error.code === NO_ROWS.code) {
+    return "la base no aceptó el cambio. Recargá la página; si sigue igual, cerrá sesión y volvé a ingresar.";
+  }
+  if (/fetch|network|load failed/i.test(error.message)) {
+    return "no hay conexión con el servidor. Revisá tu internet y probá de nuevo.";
+  }
+  return error.message;
+}
+
+// Espera el resultado de un cambio: devuelve null si se guardó, o el mensaje para mostrar si no.
+export async function getSaveFailure(request: Promise<{ error: SaveError | null }>): Promise<string | null> {
+  try {
+    const { error } = await withTimeout(request);
+    return error ? `No se pudo guardar: ${saveFailureReason(error)}` : null;
+  } catch {
+    return "No se pudo guardar: el servidor no respondió a tiempo. Recargá la página para ver cómo quedó antes de probar otra vez.";
+  }
+}
+
 
 const APPOINTMENTS_KEY = "turnoflow-appointments";
 const SERVICES_KEY = "turnoflow-services";
@@ -112,12 +139,13 @@ export async function updateAppointmentInSupabase(appointment: Appointment) {
       service_id: appointment.serviceId,
       staff_id: appointment.staffId,
     })
-    .eq("id", appointment.id);
+    .eq("id", appointment.id)
+    .select("id");
 
   console.log("SUPABASE APPOINTMENT UPDATE:", data);
   console.log("SUPABASE APPOINTMENT UPDATE ERROR:", error);
 
-  return { data, error };
+  return { data, error: error ?? (data?.length ? null : NO_ROWS) };
 }
 
 export async function getAppointmentsFromSupabase(businessId: number): Promise<Appointment[]> {
@@ -249,12 +277,13 @@ export async function deleteAppointmentInSupabase(appointmentId: number) {
   const { data, error } = await supabase
     .from("appointments")
     .delete()
-    .eq("id", appointmentId);
+    .eq("id", appointmentId)
+    .select("id");
 
   console.log("SUPABASE APPOINTMENT DELETE:", data);
   console.log("SUPABASE APPOINTMENT DELETE ERROR:", error);
 
-  return { data, error };
+  return { data, error: error ?? (data?.length ? null : NO_ROWS) };
 }
 
 // Carga para el panel: a diferencia de los getters de arriba, NO cae en datos de ejemplo

@@ -681,6 +681,76 @@ async function scenarioA(browser) {
     }, { viewport });
   }
 
+  await resetMock();
+  // Hace fallar solo los cambios (la carga sigue bien), como si se cortara justo al guardar.
+  const breakWrites = (page, failure) =>
+    page.route("**/rest/v1/appointments*", (route) => {
+      if (!["PATCH", "DELETE"].includes(route.request().method())) return route.fallback();
+      if (failure === "sin conexión") return route.abort();
+      const [status, body] = failure === "sin permisos"
+        ? [401, { code: "42501", message: "permission denied for table appointments" }]
+        : [200, []]; // la base responde bien pero no cambió ninguna fila
+      return route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) });
+    });
+
+  await check(browser, "Panel: si falla guardar, confirmar/cancelar/eliminar avisan y el turno no cambia", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    const card = (name) => page.getByTestId("appointment-card").filter({ hasText: name });
+    const expectFailure = async (name, reason, status) => {
+      await card(name).getByTestId("save-error").getByText(reason).waitFor();
+      if (!(await card(name).getByTestId("save-error").innerText()).startsWith("No se pudo guardar:")) throw new Error("El aviso no dice 'No se pudo guardar'");
+      if ((await card(name).getByText(status, { exact: true }).count()) !== 1) throw new Error(`El turno de ${name} dejó de estar ${status}`);
+      if ((await page.getByText(/correctamente/).count()) > 0) throw new Error("Dice que se hizo aunque falló");
+      if ((await page.getByTestId("stat-cancelled").innerText()).trim() !== "1") throw new Error("Cambiaron las estadísticas aunque no se guardó");
+    };
+    for (const [failure, reason] of [["sin permisos", /no aceptó el cambio/], ["sin conexión", /no hay conexión/], ["ninguna fila", /no aceptó el cambio/]]) {
+      await breakWrites(page, failure);
+      await card("María López").getByRole("button", { name: "Cancelar", exact: true }).click();
+      await expectFailure("María López", reason, "Confirmado");
+      await card("Camila Pérez").getByRole("button", { name: "Confirmar" }).click();
+      await expectFailure("Camila Pérez", reason, "Pendiente");
+      await card("María López").getByRole("button", { name: "Eliminar" }).click();
+      await page.getByRole("button", { name: "Sí, eliminar" }).click();
+      await expectFailure("María López", reason, "Confirmado");
+      await assertFits(page);
+      await page.unroute("**/rest/v1/appointments*");
+      await page.reload();
+      await card("María López").waitFor();
+    }
+    // Con la base bien, todo sigue igual y queda guardado
+    await card("Camila Pérez").getByRole("button", { name: "Confirmar" }).click();
+    await page.getByText("Turno confirmado correctamente.").waitFor();
+    await card("María López").getByRole("button", { name: "Eliminar" }).click();
+    await page.getByRole("button", { name: "Sí, eliminar" }).click();
+    await page.getByText("Turno eliminado correctamente.").waitFor();
+    await page.reload();
+    await card("Camila Pérez").getByText("Confirmado", { exact: true }).waitFor();
+    if ((await card("María López").count()) > 0) throw new Error("El turno eliminado volvió a aparecer");
+  });
+  await resetMock();
+
+  await check(browser, "Editar turno: si falla guardar, avisa, no sale de la pantalla y no cambia", async (page) => {
+    await go(page, "/dashboard/glowesthetic/edit-appointment/1");
+    const customer = page.locator('input[type="text"]');
+    await page.waitForFunction(() => document.querySelector('input[type="text"]')?.value === "María López");
+    await customer.fill("Nombre Cambiado QA");
+    for (const [failure, reason] of [["sin permisos", /no aceptó el cambio/], ["sin conexión", /no hay conexión/]]) {
+      await breakWrites(page, failure);
+      await page.getByRole("button", { name: "Guardar cambios" }).click();
+      await page.getByTestId("save-error").getByText(reason).waitFor();
+      if (!page.url().includes("/edit-appointment/1")) throw new Error("Salió de la pantalla aunque no se guardó");
+      if ((await customer.inputValue()) !== "Nombre Cambiado QA") throw new Error("Se perdió lo escrito");
+      await page.unroute("**/rest/v1/appointments*");
+    }
+    const saved = await (await fetch(`http://localhost:${MOCK_PORT}/rest/v1/appointments?id=eq.1`)).json();
+    if (saved[0].customer !== "María López") throw new Error("El turno cambió en la base");
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await page.waitForURL("**/dashboard/glowesthetic");
+    await page.getByTestId("appointment-card").filter({ hasText: "Nombre Cambiado QA" }).waitFor();
+  });
+  await resetMock();
+
   checkPhones();
   await resetMock();
   await addAppointments([
@@ -874,6 +944,28 @@ async function scenarioD(browser) {
     await page.getByText(/MODO EJEMPLO/).waitFor();
     await page.getByText(/permission denied/).waitFor();
     if ((await page.getByText("Datos reales de Supabase").count()) > 0) throw new Error("Dice 'Datos reales' aunque Supabase falló");
+  });
+  await check(browser, "Con la base fallando, confirmar/cancelar/eliminar/editar avisan y el turno no cambia", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText(/MODO EJEMPLO/).waitFor();
+    const cards = page.getByTestId("appointment-card");
+    await cards.first().waitFor();
+    const snapshot = () => cards.evaluateAll((els) => els.map((e) => e.querySelector("span").textContent + "|" + e.querySelector("p").textContent));
+    const before = await snapshot();
+    for (const action of ["Confirmar", "Cancelar", "Eliminar"]) {
+      await page.reload();
+      await cards.first().waitFor();
+      const card = cards.filter({ has: page.getByRole("button", { name: action, exact: true }) }).first();
+      await card.getByRole("button", { name: action, exact: true }).click();
+      if (action === "Eliminar") await page.getByRole("button", { name: "Sí, eliminar" }).click();
+      await page.getByTestId("save-error").getByText(/No se pudo guardar/).waitFor();
+      const after = await snapshot();
+      if (after.join() !== before.join()) throw new Error(`${action} cambió los turnos: ${after.join(", ")}`);
+    }
+    await cards.first().getByRole("link", { name: "Editar" }).click();
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await page.getByTestId("save-error").getByText(/No se pudo guardar/).waitFor();
+    if (!page.url().includes("/edit-appointment/")) throw new Error("Salió de la pantalla aunque no se guardó");
   });
   await checkKeepalive("Keepalive con error de permisos: avisa sin romper", { ok: false, reason: /permission denied/ });
 }

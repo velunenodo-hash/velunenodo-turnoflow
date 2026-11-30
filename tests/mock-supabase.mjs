@@ -207,17 +207,22 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
         return res.end();
       }
 
+      // Con "Prefer: return=representation" (supabase-js .select()) devuelve las filas afectadas
+      const reply = (rows) => {
+        const wantsRows = /return=representation/.test(req.headers.prefer || "");
+        res.writeHead(wantsRows ? 200 : 204, wantsRows ? { "content-type": "application/json" } : {});
+        res.end(wantsRows ? JSON.stringify(rows) : undefined);
+      };
+
       if (req.method === "PATCH") {
-        table.filter((row) => row.id === wantedId).forEach((row) => Object.assign(row, body));
-        res.writeHead(204);
-        return res.end();
+        const rows = table.filter((row) => row.id === wantedId);
+        rows.forEach((row) => Object.assign(row, body));
+        return reply(rows);
       }
 
       if (req.method === "DELETE") {
         const index = table.findIndex((row) => row.id === wantedId);
-        if (index >= 0) table.splice(index, 1);
-        res.writeHead(204);
-        return res.end();
+        return reply(index >= 0 ? table.splice(index, 1) : []);
       }
 
       res.writeHead(405);
