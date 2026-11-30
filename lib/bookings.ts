@@ -1,3 +1,4 @@
+import { toLocalISODate } from "./dates";
 import { businessDbId, serviceDbId, staffDbId } from "./dbIds";
 import { isSupabaseConfigured, supabase } from "./supabase";
 import { withTimeout } from "./storage";
@@ -25,7 +26,7 @@ export async function createPublicBooking(input: BookingInput): Promise<BookingR
   const detailsError = validateBookingDetails(input.customer, input.phone);
   if (detailsError) return { ok: false, message: detailsError };
 
-  const today = new Date().toLocaleDateString("en-CA"); // AAAA-MM-DD en hora local
+  const today = toLocalISODate();
   if (input.date < today) return { ok: false, message: "Esa fecha ya pasó. Volvé atrás y elegí otra." };
 
   const businessId = businessDbId(input.slug);

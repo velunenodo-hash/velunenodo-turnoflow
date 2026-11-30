@@ -17,8 +17,6 @@ export function withTimeout<T>(promise: Promise<T>, ms = SUPABASE_TIMEOUT_MS): P
 
 const NOT_CONFIGURED = new Error("Supabase no está configurado");
 
-// El panel real todavía es solo de Glow Esthetic (negocio 1 en Supabase). La tarea 10 lo hace multi-negocio.
-const GLOW_BUSINESS_ID = 1;
 
 const APPOINTMENTS_KEY = "turnoflow-appointments";
 const SERVICES_KEY = "turnoflow-services";
@@ -76,13 +74,14 @@ export async function testSupabaseConnection() {
   console.log("ERROR:", error);
 }
 
-export async function createAppointmentInSupabase(appointment: Appointment) {
+export async function createAppointmentInSupabase(appointment: Appointment, businessId: number) {
   if (!isSupabaseConfigured) {
     return { data: null, error: NOT_CONFIGURED };
   }
 
+  // El id lo genera la base solo.
   const { data, error } = await supabase.from("appointments").insert({
-    id: appointment.id,
+    business_id: businessId,
     customer: appointment.customer,
     date: appointment.date,
     time: appointment.time,
@@ -120,22 +119,21 @@ export async function updateAppointmentInSupabase(appointment: Appointment) {
   return { data, error };
 }
 
-export async function getAppointmentsFromSupabase(): Promise<Appointment[]> {
+export async function getAppointmentsFromSupabase(businessId: number): Promise<Appointment[]> {
   if (!isSupabaseConfigured) {
-    return getAppointments();
+    throw NOT_CONFIGURED;
   }
 
   const { data, error } = await supabase
     .from("appointments")
     .select("*")
-    .eq("business_id", GLOW_BUSINESS_ID);
+    .eq("business_id", businessId);
 
   if (error) {
-    console.log("SUPABASE SELECT ERROR:", error);
-    return getAppointments();
+    throw new Error(`Supabase respondió con error en "appointments": ${error.message}`);
   }
 
-  return data.map((appointment) => ({
+  return (data ?? []).map((appointment) => ({
     id: appointment.id,
     customer: appointment.customer,
     customerPhone: appointment.customer_phone ?? undefined,
@@ -147,22 +145,21 @@ export async function getAppointmentsFromSupabase(): Promise<Appointment[]> {
   }));
 }
 
-export async function getServicesFromSupabase() {
+export async function getServicesFromSupabase(businessId: number) {
   if (!isSupabaseConfigured) {
-    return getServices();
+    throw NOT_CONFIGURED;
   }
 
   const { data, error } = await supabase
     .from("services")
     .select("*")
-    .eq("business_id", GLOW_BUSINESS_ID);
+    .eq("business_id", businessId);
 
   if (error) {
-    console.log("SUPABASE SERVICES SELECT ERROR:", error);
-    return getServices();
+    throw new Error(`Supabase respondió con error en "services": ${error.message}`);
   }
 
-  return data.map((service) => ({
+  return (data ?? []).map((service) => ({
     id: service.id,
     name: service.name,
     duration: service.duration,
@@ -193,22 +190,21 @@ export async function updateServiceInSupabase(
   return { data, error };
 }
 
-export async function getStaffFromSupabase() {
+export async function getStaffFromSupabase(businessId: number) {
   if (!isSupabaseConfigured) {
-    return getStaff();
+    throw NOT_CONFIGURED;
   }
 
   const { data, error } = await supabase
     .from("staff")
     .select("*")
-    .eq("business_id", GLOW_BUSINESS_ID);
+    .eq("business_id", businessId);
 
   if (error) {
-    console.log("SUPABASE STAFF SELECT ERROR:", error);
-    return getStaff();
+    throw new Error(`Supabase respondió con error en "staff": ${error.message}`);
   }
 
-  return data.map((employee) => ({
+  return (data ?? []).map((employee) => ({
     id: employee.id,
     name: employee.name,
     workingHours: {
@@ -262,15 +258,15 @@ export async function deleteAppointmentInSupabase(appointmentId: number) {
 
 // Carga para el panel: a diferencia de los getters de arriba, NO cae en datos de ejemplo
 // en silencio. Si algo falla, lanza un error con el motivo para que el panel lo muestre.
-export async function loadDashboardDataFromSupabase() {
+export async function loadDashboardDataFromSupabase(businessId: number) {
   if (!isSupabaseConfigured) {
     throw new Error("Faltan las claves de Supabase en este entorno");
   }
 
   const [appointments, services, staff] = await Promise.all([
-    supabase.from("appointments").select("*").eq("business_id", GLOW_BUSINESS_ID),
-    supabase.from("services").select("*").eq("business_id", GLOW_BUSINESS_ID),
-    supabase.from("staff").select("*").eq("business_id", GLOW_BUSINESS_ID),
+    supabase.from("appointments").select("*").eq("business_id", businessId),
+    supabase.from("services").select("*").eq("business_id", businessId),
+    supabase.from("staff").select("*").eq("business_id", businessId),
   ]);
 
   const failed = [

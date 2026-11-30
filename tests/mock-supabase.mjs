@@ -5,7 +5,9 @@ import http from "node:http";
 function isoDay(offset = 0) {
   const d = new Date();
   d.setDate(d.getDate() + offset);
-  return d.toISOString().split("T")[0];
+  // hora local (no UTC), igual que la app
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 export function startMockSupabase(port, { hang = false, fail = false } = {}) {
@@ -53,6 +55,21 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
       db = makeDb();
       res.writeHead(200);
       return res.end("ok");
+    }
+
+    // Función de la base: horarios ocupados (hora + duración), sin datos de clientas
+    if (url.pathname === "/rest/v1/rpc/taken_slots") {
+      let raw = "";
+      req.on("data", (chunk) => (raw += chunk));
+      req.on("end", () => {
+        const { p_business, p_staff, p_date } = JSON.parse(raw || "{}");
+        const rows = db.appointments
+          .filter((a) => (a.business_id ?? 1) === p_business && a.staff_id === p_staff && a.date === p_date && a.status !== "cancelled")
+          .map((a) => ({ slot_time: a.time, duration: db.services.find((s) => s.id === a.service_id)?.duration ?? 60 }));
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify(rows));
+      });
+      return;
     }
 
     const match = url.pathname.match(/^\/rest\/v1\/(\w+)$/);

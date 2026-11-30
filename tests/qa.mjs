@@ -33,7 +33,9 @@ function findChromium() {
 function isoDay(offset) {
   const d = new Date();
   d.setDate(d.getDate() + offset);
-  return d.toISOString().split("T")[0];
+  // hora local (no UTC), igual que la app
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 async function waitForServer(url, ms = 120000) {
@@ -58,15 +60,15 @@ async function startApp(env) {
   // calienta las rutas principales para que la primera compilación no frene las pruebas
   for (const route of ["/", "/negocios", "/ingresar", "/site/glowesthetic", "/site/glowesthetic/services",
     "/site/glowesthetic/booking", "/site/glowesthetic/booking/confirmation", "/dashboard",
-    "/dashboard/settings", "/dashboard/settings/services", "/dashboard/settings/staff",
-    "/dashboard/new-appointment", "/dashboard/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes"]) {
+    "/dashboard/glowesthetic/settings", "/dashboard/glowesthetic/settings/services", "/dashboard/glowesthetic/settings/staff",
+    "/dashboard/glowesthetic/new-appointment", "/dashboard/glowesthetic/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes"]) {
     try { await fetch(BASE + route); } catch {}
   }
   return () => { try { process.kill(-child.pid, "SIGTERM"); } catch {} };
 }
 
-async function check(browser, name, fn) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+async function check(browser, name, fn, contextOptions = {}) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, ...contextOptions });
   const page = await context.newPage();
   page.setDefaultTimeout(25000);
   const problems = [];
@@ -215,7 +217,7 @@ async function scenarioA(browser) {
 
   await check(browser, "Ingreso Glow → panel real con turnos de Supabase", async (page) => {
     await ingresar(page, "glowesthetic", "demo");
-    await page.waitForURL("**/dashboard");
+    await page.waitForURL("**/dashboard/glowesthetic");
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
     await page.getByText("María López").first().waitFor();
     await page.getByText("Datos reales de Supabase").waitFor();
@@ -237,25 +239,55 @@ async function scenarioA(browser) {
     await page.waitForFunction(() => document.querySelector('[data-testid="stat-cancelled"]')?.textContent?.trim() === "2");
   });
 
-  await check(browser, "Estadísticas en un panel de ejemplo", async (page) => {
-    await go(page, "/dashboard/manos-de-seda");
-    await page.getByTestId("stats-panel").waitFor();
-    if ((await page.getByTestId("stat-week").innerText()).trim() !== "4") throw new Error("Turnos de la semana: se esperaba 4");
-    if ((await page.getByTestId("stat-cancelled").innerText()).trim() !== "1") throw new Error("Cancelados: se esperaba 1");
-  });
-
-  await check(browser, "Ingreso Manos de Seda → su panel con datos propios de ejemplo", async (page) => {
+  await check(browser, "Ingreso Manos de Seda → su propio panel sobre Supabase (sin datos de Glow)", async (page) => {
     await ingresar(page, "manos-de-seda", "demo");
     await page.waitForURL("**/dashboard/manos-de-seda");
-    await page.getByText("DATOS DE EJEMPLO").waitFor();
-    await page.getByText("Valentina Ríos").first().waitFor();
+    await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
+    await page.getByText("Datos reales de Supabase").waitFor();
+    if ((await page.getByText(/MODO EJEMPLO/).count()) > 0) throw new Error("Muestra 'MODO EJEMPLO' aunque hay base de datos");
     if ((await page.getByText("María López").count()) > 0) throw new Error("Se mezclaron datos de Glow en otro negocio");
+    if ((await page.getByTestId("stat-week").innerText()).trim() !== "0") throw new Error("Manos de Seda debería empezar sin turnos");
   });
 
-  await check(browser, "Calma Masajes muestra datos distintos a Manos de Seda", async (page) => {
+  await check(browser, "Una reserva de Manos de Seda aparece en SU panel y no en el de Calma Masajes", async (page) => {
+    await reservar(page, { slug: "manos-de-seda", serviceId: 101, staffId: 1, date: isoDay(0), time: "11:00", name: "Clienta Manos QA", phone: "11 7777 0000" });
+    await page.getByText("Reserva confirmada").waitFor();
+    await go(page, "/dashboard/manos-de-seda");
+    await page.getByText("Clienta Manos QA").first().waitFor();
+    await page.getByText("Tel: 11 7777 0000").waitFor();
     await go(page, "/dashboard/calma-masajes");
-    await page.getByText("Martín Duarte").first().waitFor();
-    if ((await page.getByText("Valentina Ríos").count()) > 0) throw new Error("Se mezclaron datos entre negocios");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    if ((await page.getByText("Clienta Manos QA").count()) > 0) throw new Error("Se mezclaron datos entre negocios");
+  });
+
+  await check(browser, "Horarios ya ocupados no se ofrecen al reservar", async (page) => {
+    const slot = { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(7), time: "09:00", name: "Clienta Ocupa Horario", phone: "11 8888 0000" };
+    await reservar(page, slot);
+    await page.getByText("Reserva confirmada").waitFor();
+    await go(page, `/site/glowesthetic/booking?serviceId=101&staffId=1&date=${isoDay(7)}`);
+    await page.locator('a[href*="time=10:00"]').first().waitFor();
+    if ((await page.locator('a[href*="time=09:00"]').count()) > 0) throw new Error("Ofrece las 09:00, que ya están ocupadas");
+    if ((await page.locator('a[href*="time=09:30"]').count()) > 0) throw new Error("Ofrece las 09:30, que se pisan con el turno de 09:00");
+  });
+
+  await check(browser, "A las 22:30 de Argentina el panel muestra el día de hoy (no el de mañana en UTC)", async (page) => {
+    await page.clock.setFixedTime(new Date("2026-12-01T01:30:00Z")); // 30/11/2026 22:30 en Buenos Aires
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
+    await page.getByText("2026-11-30").first().waitFor();
+    if ((await page.getByText("2026-12-01").count()) > 0) throw new Error("Muestra el día siguiente por usar hora UTC");
+  }, { timezoneId: "America/Argentina/Buenos_Aires" });
+
+  await check(browser, "Crear un turno desde el panel lo guarda en Supabase", async (page) => {
+    await go(page, "/dashboard/glowesthetic/new-appointment");
+    await page.locator('input[placeholder^="Ej:"]').fill("Alta Panel QA");
+    await page.locator("select").nth(0).selectOption("1");
+    await page.locator("select").nth(1).selectOption("1");
+    await page.getByText("Horarios disponibles").waitFor();
+    await page.locator("button", { hasText: /^\d\d:\d\d$/ }).first().click();
+    await page.getByRole("button", { name: "Crear turno" }).click();
+    await page.waitForURL("**/dashboard/glowesthetic");
+    await page.getByText("Alta Panel QA").first().waitFor();
   });
 
   await check(browser, "Acceso discreto desde el sitio público preselecciona el negocio", async (page) => {
@@ -271,11 +303,11 @@ async function scenarioA(browser) {
   });
 
   const panelPages = [
-    ["/dashboard/settings", "Configuración"],
-    ["/dashboard/settings/services", "Kapping gel"],
-    ["/dashboard/settings/staff", "Sofía"],
-    ["/dashboard/new-appointment", null],
-    ["/dashboard/edit-appointment/1", null],
+    ["/dashboard/glowesthetic/settings", "Configuración"],
+    ["/dashboard/glowesthetic/settings/services", "Kapping gel"],
+    ["/dashboard/glowesthetic/settings/staff", "Sofía"],
+    ["/dashboard/glowesthetic/new-appointment", null],
+    ["/dashboard/glowesthetic/edit-appointment/1", null],
   ];
   for (const [route, expectedText] of panelPages) {
     await check(browser, `Panel ${route} carga con datos`, async (page) => {
@@ -292,6 +324,20 @@ async function scenarioB(browser) {
     await go(page, "/dashboard");
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
     await page.getByText(/MODO EJEMPLO/).waitFor();
+  });
+  await check(browser, "Otro negocio sin base de datos: modo ejemplo con sus propios datos y estadísticas", async (page) => {
+    await go(page, "/dashboard/manos-de-seda");
+    await page.getByText(/MODO EJEMPLO/).waitFor();
+    await page.getByText("Valentina Ríos").first().waitFor();
+    if ((await page.getByText("María López").count()) > 0) throw new Error("Se mezclaron datos de Glow en otro negocio");
+    await page.getByTestId("stats-panel").waitFor();
+    if ((await page.getByTestId("stat-week").innerText()).trim() !== "4") throw new Error("Turnos de la semana: se esperaba 4");
+    if ((await page.getByTestId("stat-cancelled").innerText()).trim() !== "1") throw new Error("Cancelados: se esperaba 1");
+  });
+  await check(browser, "Calma Masajes sin base de datos muestra datos distintos a Manos de Seda", async (page) => {
+    await go(page, "/dashboard/calma-masajes");
+    await page.getByText("Martín Duarte").first().waitFor();
+    if ((await page.getByText("Valentina Ríos").count()) > 0) throw new Error("Se mezclaron datos entre negocios");
   });
   await check(browser, "Reservar sin base de datos avisa y no confirma en falso", async (page) => {
     await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(5), time: "09:00", name: "Cliente QA", phone: "11 2345 6789" });
@@ -317,7 +363,7 @@ async function scenarioC(browser) {
     if ((await page.getByText("Reserva confirmada").count()) > 0) throw new Error("Confirmó una reserva que no se guardó");
   });
   await check(browser, "Editar turno con Supabase colgado: no queda cargando", async (page) => {
-    await go(page, "/dashboard/edit-appointment/1");
+    await go(page, "/dashboard/glowesthetic/edit-appointment/1");
     await page.getByText("Cargando turno...").waitFor({ state: "detached", timeout: 20000 });
   });
 }

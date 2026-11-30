@@ -44,10 +44,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ## Tareas (en orden)
 
-### [ ] 10. Dashboard multi-negocio sobre Supabase (BLOQUEADA)
-- **Requiere okey de Matias:** no mergear sin su aprobación (toca datos reales).
-- **Depende de:** tarea 9 mergeada. Incluye: paneles de los otros 4 negocios leyendo de Supabase (hoy usan datos de ejemplo de `data/demoAppointments.ts`), ocultar horarios ocupados en la reserva y sacar el valor por defecto `business_id = 1` de las tablas.
-
 ### [ ] 11. Login real con Supabase Auth (BLOQUEADA)
 - **Requiere okey de Matias:** no mergear sin su aprobación (seguridad).
 - **Depende de:** tarea 10 terminada. No empezar hasta que Claude o Matias quiten este aviso. Con esta tarea se activan las políticas RLS por dueño y se cierra la escritura pública.
@@ -55,6 +51,15 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 10. Dashboard multi-negocio sobre Supabase (PR #14, espera el okey de Matias)
+- **Hecho:** el panel completo (turnos, estadísticas, configuración, servicios, personal, nuevo turno y editar turno) vive en `/dashboard/<negocio>/...` y lee y escribe en Supabase filtrando por `business_id` (`lib/dbIds.ts`). `/dashboard` redirige a Glow. Si no se puede usar la base, cada negocio muestra sus propios datos de ejemplo (`lib/exampleData.ts`) con el cartel MODO EJEMPLO. Se eliminó `DemoDashboard`.
+- La reserva del sitio oculta los horarios ocupados, considerando la duración del servicio (`lib/availability.ts` + función `taken_slots` en Supabase, ya aplicada: `docs/supabase-tarea-10.sql`).
+- **Error corregido:** el panel calculaba "hoy" en hora UTC; en Argentina, desde las 21:00 mostraba el día siguiente. Ahora usa hora local (`lib/dates.ts`) y hay una prueba que simula las 22:30 de Buenos Aires.
+- Crear un turno desde el panel ya no inventa ids ni usa datos locales: se guarda en Supabase con su `business_id`.
+- **Pendiente tras mergear (lo aplica Claude):** quitar el valor por defecto `business_id = 1` de las 3 tablas (comandos al final de `docs/supabase-tarea-10.sql`).
+- **Limitación conocida:** dos reservas con horarios que se pisan (por ejemplo, 10:00 de 90 min y 10:30) solo se bloquean por la pantalla; la base rechaza únicamente el mismo horario exacto.
+- **Requiere okey de Matias:** no mergear sin su aprobación (toca datos reales).
 
 ### [x] 9. Guardar las reservas del sitio público (PR #13, espera el okey de Matias)
 - **Hecho:** al reservar en el sitio se piden nombre y teléfono y el turno se guarda en Supabase como `pending` con su `business_id` (`lib/bookings.ts`, `app/site/[slug]/booking/confirmation/ConfirmBooking.tsx`). Si no se pudo guardar, se avisa y NO se confirma en falso. Un horario ya tomado se rechaza (índice único en la base). El panel de Glow filtra por `business_id = 1` y muestra el teléfono.
