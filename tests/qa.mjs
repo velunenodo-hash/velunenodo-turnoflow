@@ -629,6 +629,45 @@ async function scenarioA(browser) {
   });
   await resetMock();
 
+  await addAppointments([
+    { customer: "Manana Tarde QA", customer_phone: "11 4444 0000", date: isoDay(1), time: "17:00", status: "pending" },
+    { customer: "Manana Temprano QA", customer_phone: "+54 9 11 3333 0000", date: isoDay(1), time: "09:00" },
+    { customer: "Manana Cancelada QA", customer_phone: "11 2222 0000", date: isoDay(1), time: "13:00", status: "cancelled" },
+    { customer: "Hoy QA", customer_phone: "11 1111 0000", date: isoDay(0), time: "09:00" },
+    { customer: "Pasado Manana QA", customer_phone: "11 9999 0000", date: isoDay(2), time: "09:00" },
+  ]);
+
+  await check(browser, "Panel: recordatorios solo de los turnos de mañana, sin cancelados y con su link", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    const section = page.getByTestId("reminders");
+    await section.getByRole("heading", { name: "Recordatorios para mañana" }).waitFor();
+    const rows = await section.locator("li").allInnerTexts();
+    // 09:00 y 17:00 recién cargados, y Sofía Ruiz (11:00, sin teléfono) que ya estaba en la base
+    const names = ["Manana Temprano QA", "Sofía Ruiz", "Manana Tarde QA"];
+    if (rows.length !== 3 || !names.every((name, i) => rows[i].includes(name))) throw new Error(`Turnos de mañana incorrectos: ${rows.join(" / ")}`);
+    if ((await section.getByRole("link", { name: "Recordar por WhatsApp" }).count()) !== 2) throw new Error("El botón tiene que aparecer solo con teléfono");
+    const link = section.locator("li", { hasText: "Manana Temprano QA" }).getByRole("link");
+    const { number, text } = readWhatsApp(await link.getAttribute("href"));
+    if (number !== "5491133330000") throw new Error(`Número incorrecto: ${number}`);
+    for (const expected of ["te recordamos", "Manana Temprano QA", "Glow Esthetic", "Uñas semipermanentes", "mañana", "09:00"]) {
+      if (!text.includes(expected)) throw new Error(`El recordatorio no dice "${expected}": ${text}`);
+    }
+    if (text.includes("pendiente")) throw new Error("Dice pendiente en un turno confirmado");
+    const pending = readWhatsApp(await section.locator("li", { hasText: "Manana Tarde QA" }).getByRole("link").getAttribute("href"));
+    if (!pending.text.includes("pendiente de confirmación")) throw new Error("No aclara que el turno está pendiente");
+    // Mirar otro día no cambia los recordatorios
+    await page.getByRole("button", { name: "Día siguiente →" }).click();
+    await page.getByRole("button", { name: "Día siguiente →" }).click();
+    if ((await section.locator("li").count()) !== 3) throw new Error("Los recordatorios cambiaron al mirar otro día");
+    await assertFits(page);
+  });
+
+  await check(browser, "Panel sin turnos para mañana: lo dice", async (page) => {
+    await go(page, "/dashboard/brisa-spa");
+    await page.getByTestId("reminders").getByText("No hay turnos para mañana").waitFor();
+  }, { session: "brisa-spa" });
+  await resetMock();
+
   const panelPages = [
     ["/dashboard/glowesthetic/settings", "Configuración"],
     ["/dashboard/glowesthetic/settings/services", "Kapping gel"],

@@ -9,7 +9,7 @@ import { getBusinessBySlug } from "../../data/businesses";
 import { toLocalISODate } from "../../lib/dates";
 import { businessDbId } from "../../lib/dbIds";
 import { getExampleDashboardData } from "../../lib/exampleData";
-import { appointmentMessage, buildWhatsAppLink } from "../../lib/whatsapp";
+import { appointmentMessage, buildWhatsAppLink, reminderMessage } from "../../lib/whatsapp";
 import { formatBookingDate } from "../site/[slug]/booking/dates";
 
 import {
@@ -213,6 +213,15 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
 
     return dateA.getTime() - dateB.getTime();
   });
+
+  // Siempre "mañana" de verdad, aunque en el panel se esté mirando otro día.
+  const tomorrow = addDays(getTodayDate(), 1);
+  const tomorrowAppointments = dashboardAppointments
+    .filter(
+      (appointment) =>
+        appointment.date === tomorrow && appointment.status !== "cancelled"
+    )
+    .sort((a, b) => a.time.localeCompare(b.time));
 
   const scheduleConflicts = dashboardAppointments.filter(
     (appointment, index) => {
@@ -449,6 +458,79 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
             </div>
           </section>
         )}
+
+        <section
+          data-testid="reminders"
+          className="mt-8 rounded-2xl bg-slate-900 p-4 sm:p-6"
+        >
+          <h2 className="text-xl font-semibold">Recordatorios para mañana</h2>
+
+          <p className="mt-1 text-sm text-slate-400">
+            {formatBookingDate(tomorrow)}
+          </p>
+
+          {tomorrowAppointments.length === 0 ? (
+            <p className="mt-4 rounded-xl bg-slate-800 p-4 text-slate-400">
+              No hay turnos para mañana
+            </p>
+          ) : (
+            <ul className="mt-4 space-y-3">
+              {tomorrowAppointments.map((appointment) => {
+                const serviceName =
+                  dashboardServices.find(
+                    (service) => service.id === appointment.serviceId
+                  )?.name ?? "tu servicio";
+
+                const reminderLink = appointment.customerPhone
+                  ? buildWhatsAppLink(
+                      appointment.customerPhone,
+                      reminderMessage({
+                        customer: appointment.customer,
+                        service: serviceName,
+                        date: dateForMessage(tomorrow),
+                        time: appointment.time,
+                        business: site?.name ?? "el negocio",
+                        status: appointment.status,
+                      })
+                    )
+                  : null;
+
+                return (
+                  <li
+                    key={appointment.id}
+                    className="flex flex-col gap-3 rounded-xl bg-slate-800 p-4 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0">
+                      <p className="break-words font-semibold">
+                        {appointment.time} - {appointment.customer}
+                      </p>
+
+                      <p className="text-sm text-slate-400">
+                        {serviceName}
+                        {appointment.status === "pending" && " · Pendiente"}
+                      </p>
+                    </div>
+
+                    {reminderLink ? (
+                      <a
+                        href={reminderLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`${actionClass} shrink-0 bg-emerald-400 font-semibold text-slate-950 hover:bg-emerald-300`}
+                      >
+                        Recordar por WhatsApp
+                      </a>
+                    ) : (
+                      <p className="text-sm text-yellow-300">
+                        Sin un teléfono válido para avisar
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
 
         <StatsPanel
           appointments={dashboardAppointments.map((appointment) => {

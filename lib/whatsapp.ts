@@ -62,3 +62,10 @@ export function appointmentMessage({ customer, service, date, time, business, st
 
   return `Hola ${customer}, te escribimos de ${business}. ${text}`;
 }
+
+// Recordatorio del turno de mañana. Si todavía está pendiente, lo aclara.
+export function reminderMessage({ customer, service, date, time, business, status }: AppointmentMessage) {
+  const pending = status === "pending" ? " Todavía está pendiente de confirmación." : "";
+
+  return `Hola ${customer}, te recordamos desde ${business} tu turno de ${service} mañana, ${date}, a las ${time}.${pending} Si no podés venir, avisanos. ¡Gracias!`;
+}
