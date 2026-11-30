@@ -51,12 +51,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
-### [ ] 23c. Aviso en el código sobre los números de WhatsApp de ejemplo
-- **Problema:** los números de `whatsapp` en `data/businesses.ts` son inventados y podrían ser de una persona real.
-- **Qué hacer:** reemplazarlos por números claramente de prueba que no pertenezcan a nadie (por ejemplo `+5491100000001` a `+5491100000005`) y dejar un comentario en `data/businesses.ts` que diga que son de ejemplo y deben cambiarse por los reales de cada negocio. Actualizar la QA si compara números.
-- **Archivos permitidos:** `data/businesses.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** ningún número de ejemplo parece real; tsc, lint y qa pasan.
-
 ### [ ] 23. Quitar los horarios inventados del sitio y arreglar el botón Instagram
 - **Qué hacer:** en `app/site/[slug]/page.tsx`, la sección "Próximos turnos disponibles" muestra horarios fijos inventados (Hoy 16:30, Mañana 10:00...). Reemplazarla por un botón claro "Ver horarios y reservar" (o mostrar horarios reales con `getTakenSlots` si es simple). El botón "Instagram" no lleva a ningún lado: agregar `instagram` (usuario ficticio) en `data/businesses.ts` y enlazarlo, o quitarlo si el negocio no lo tiene.
 - **Archivos permitidos:** `app/site/[slug]/page.tsx`, `data/businesses.ts`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -95,6 +89,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 23c. Aviso en el código sobre los números de WhatsApp de ejemplo (PR #25)
+- **Problema:** los números de `whatsapp` en `data/businesses.ts` son inventados y podrían ser de una persona real.
+- **Qué hacer:** reemplazarlos por números claramente de prueba que no pertenezcan a nadie (por ejemplo `+5491100000001` a `+5491100000005`) y dejar un comentario en `data/businesses.ts` que diga que son de ejemplo y deben cambiarse por los reales de cada negocio. Actualizar la QA si compara números.
+- **Archivos permitidos:** `data/businesses.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** ningún número de ejemplo parece real; tsc, lint y qa pasan.
+- **Hecho (PR #25):** los 5 sitios usan `+5491100000001` a `+5491100000005`, con un comentario en `data/businesses.ts` que avisa que son de ejemplo. Quedan fuera de los archivos permitidos otros dos usos del número viejo `+5491112345678`: el botón de contacto de `app/negocios/page.tsx` (visible) y `data/business.ts` (sin uso).
 
 ### [x] 23b. Quitar el "+15% que ayer" inventado del panel (PR #25)
 - **Problema:** `BusinessDashboard.tsx` (línea ~387) muestra siempre "+15% que ayer", sin calcularlo.

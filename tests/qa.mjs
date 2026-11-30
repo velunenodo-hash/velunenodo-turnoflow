@@ -208,11 +208,11 @@ function checkPhones() {
 
 // Números de ejemplo que tiene que usar cada sitio.
 const BUSINESS_WHATSAPP = {
-  glowesthetic: "5491112345678",
-  "manos-de-seda": "5491111111111",
-  "calma-masajes": "5491122222222",
-  "piel-suave": "5491133333333",
-  "brisa-spa": "5491144444444",
+  glowesthetic: "5491100000001",
+  "manos-de-seda": "5491100000002",
+  "calma-masajes": "5491100000003",
+  "piel-suave": "5491100000004",
+  "brisa-spa": "5491100000005",
 };
 
 async function checkBusinessWhatsApp(page, slug, expectedTexts) {
