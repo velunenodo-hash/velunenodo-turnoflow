@@ -95,6 +95,17 @@ async function check(browser, name, fn) {
 
 const go = (page, route) => page.goto(BASE + route, { waitUntil: "load", timeout: 60000 });
 
+async function reservar(page, { slug, serviceId, staffId, date, time, name = "", phone = "" }) {
+  await go(page, `/site/${slug}/booking/confirmation?serviceId=${serviceId}&staffId=${staffId}&date=${date}&time=${time}`);
+  if (name) await page.locator('input[name="customer"]').fill(name);
+  if (phone) await page.locator('input[name="phone"]').fill(phone);
+  await page.getByRole("button", { name: "Confirmar reserva" }).click();
+}
+
+async function resetMock() {
+  await fetch(`http://localhost:${MOCK_PORT}/__reset`);
+}
+
 async function scenarioA(browser) {
   console.log("\nEscenario A: con base de datos simulada");
   const slugs = [];
@@ -145,9 +156,38 @@ async function scenarioA(browser) {
       await page.waitForURL("**time=*");
       await page.getByRole("link", { name: /Confirmar reserva/ }).click();
       await page.waitForURL("**/confirmation*");
+      await page.locator('input[name="customer"]').fill("Cliente QA");
+      await page.locator('input[name="phone"]').fill("11 2345 6789");
+      await page.getByRole("button", { name: "Confirmar reserva" }).click();
       await page.getByText("Reserva confirmada").waitFor();
     });
   }
+
+  await check(browser, "Reserva sin nombre ni teléfono no se guarda y avisa", async (page) => {
+    await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(5), time: "09:00" });
+    await page.getByText("Escribí tu nombre").waitFor();
+    if ((await page.getByText("Reserva confirmada").count()) > 0) throw new Error("Confirmó una reserva sin datos");
+  });
+
+  await check(browser, "Reserva en un horario ya tomado es rechazada", async (page) => {
+    const slot = { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(6), time: "09:00", name: "Primera Clienta", phone: "11 2222 3333" };
+    await reservar(page, slot);
+    await page.getByText("Reserva confirmada").waitFor();
+    await reservar(page, { ...slot, name: "Segunda Clienta" });
+    await page.getByTestId("booking-error").waitFor();
+    if (!(await page.getByTestId("booking-error").innerText()).includes("ya fue reservado")) throw new Error("No explicó que el horario ya fue reservado");
+  });
+
+  await check(browser, "Reserva del sitio aparece en el panel de Glow con su teléfono, y no se mezcla con otros negocios", async (page) => {
+    await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(0), time: "16:00", name: "Clienta Panel QA", phone: "11 5555 0000" });
+    await page.getByText("Reserva confirmada").waitFor();
+    await reservar(page, { slug: "manos-de-seda", serviceId: 101, staffId: 1, date: isoDay(0), time: "11:00", name: "Clienta Otro Negocio", phone: "11 6666 0000" });
+    await page.getByText("Reserva confirmada").waitFor();
+    await go(page, "/dashboard");
+    await page.getByText("Clienta Panel QA").first().waitFor();
+    await page.getByText("Tel: 11 5555 0000").waitFor();
+    if ((await page.getByText("Clienta Otro Negocio").count()) > 0) throw new Error("El panel de Glow muestra un turno de otro negocio");
+  });
 
   await check(browser, "Negocio que no existe muestra 'Negocio no encontrado'", async (page) => {
     const res = await go(page, "/site/no-existe");
@@ -181,6 +221,8 @@ async function scenarioA(browser) {
     await page.getByText("Datos reales de Supabase").waitFor();
     if ((await page.getByText(/MODO EJEMPLO/).count()) > 0) throw new Error("Muestra 'MODO EJEMPLO' aunque hay base de datos");
   });
+
+  await resetMock();
 
   await check(browser, "Estadísticas de Glow: números correctos y cambian al cancelar un turno", async (page) => {
     await go(page, "/dashboard");
@@ -251,6 +293,11 @@ async function scenarioB(browser) {
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
     await page.getByText(/MODO EJEMPLO/).waitFor();
   });
+  await check(browser, "Reservar sin base de datos avisa y no confirma en falso", async (page) => {
+    await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(5), time: "09:00", name: "Cliente QA", phone: "11 2345 6789" });
+    await page.getByTestId("booking-error").waitFor();
+    if ((await page.getByText("Reserva confirmada").count()) > 0) throw new Error("Confirmó una reserva que no se guardó");
+  });
   await check(browser, "Sitio público sin base de datos sigue funcionando", async (page) => {
     await go(page, "/site/glowesthetic");
     await page.getByRole("heading", { level: 1 }).first().waitFor();
@@ -263,6 +310,11 @@ async function scenarioC(browser) {
     await go(page, "/dashboard");
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor({ timeout: 20000 });
     await page.getByText(/MODO EJEMPLO/).waitFor();
+  });
+  await check(browser, "Reservar con Supabase colgado avisa y no confirma en falso", async (page) => {
+    await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(5), time: "09:00", name: "Cliente QA", phone: "11 2345 6789" });
+    await page.getByTestId("booking-error").waitFor({ timeout: 20000 });
+    if ((await page.getByText("Reserva confirmada").count()) > 0) throw new Error("Confirmó una reserva que no se guardó");
   });
   await check(browser, "Editar turno con Supabase colgado: no queda cargando", async (page) => {
     await go(page, "/dashboard/edit-appointment/1");

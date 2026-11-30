@@ -502,6 +502,12 @@ export default function Dashboard() {
                         {appointment.customer}
                       </p>
 
+                      {appointment.customerPhone && (
+                        <p className="text-sm text-slate-400">
+                          Tel: {appointment.customerPhone}
+                        </p>
+                      )}
+
                       <div className="mt-1">
                         <p className="text-sm text-slate-400">
                           {service?.name}

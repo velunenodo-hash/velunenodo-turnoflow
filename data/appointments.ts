@@ -1,6 +1,7 @@
 export type Appointment = {
   id: number;
   customer: string;
+  customerPhone?: string;
   serviceId: number;
   staffId: number;
   date: string;

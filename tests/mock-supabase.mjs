@@ -9,7 +9,7 @@ function isoDay(offset = 0) {
 }
 
 export function startMockSupabase(port, { hang = false, fail = false } = {}) {
-  const db = {
+  const makeDb = () => ({
     appointments: [
       { id: 1, customer: "María López", date: isoDay(0), time: "10:00", status: "confirmed", service_id: 1, staff_id: 1 },
       { id: 2, customer: "Camila Pérez", date: isoDay(0), time: "12:30", status: "pending", service_id: 2, staff_id: 2 },
@@ -25,7 +25,8 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
       { id: 1, name: "Sofía", start_hour: "09:00", end_hour: "18:00" },
       { id: 2, name: "Camila", start_hour: "10:00", end_hour: "19:00" },
     ],
-  };
+  });
+  let db = makeDb();
 
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, `http://localhost:${port}`);
@@ -47,6 +48,13 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
       return res.end(JSON.stringify({ code: "42501", message: "permission denied for table appointments" }));
     }
 
+    // Reinicia los datos de prueba (solo para tests/qa.mjs)
+    if (url.pathname === "/__reset") {
+      db = makeDb();
+      res.writeHead(200);
+      return res.end("ok");
+    }
+
     const match = url.pathname.match(/^\/rest\/v1\/(\w+)$/);
     const table = match && db[match[1]];
 
@@ -55,6 +63,10 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
       return res.end(JSON.stringify({ message: "tabla desconocida" }));
     }
 
+    // Filtros tipo PostgREST: ?columna=eq.valor (los datos sin business_id cuentan como negocio 1)
+    const filters = [...url.searchParams.entries()].filter(([key, value]) => key !== "select" && value.startsWith("eq."));
+    const matches = (row) =>
+      filters.every(([key, value]) => String(key === "business_id" ? row.business_id ?? 1 : row[key]) === value.slice(3));
     const idFilter = url.searchParams.get("id");
     const wantedId = idFilter && idFilter.startsWith("eq.") ? Number(idFilter.slice(3)) : null;
 
@@ -64,13 +76,31 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
       const body = raw ? JSON.parse(raw) : null;
 
       if (req.method === "GET") {
-        const rows = wantedId === null ? table : table.filter((row) => row.id === wantedId);
+        const rows = table.filter(matches);
         res.writeHead(200, { "content-type": "application/json" });
         return res.end(JSON.stringify(rows));
       }
 
       if (req.method === "POST") {
-        for (const row of Array.isArray(body) ? body : [body]) table.push(row);
+        for (const row of Array.isArray(body) ? body : [body]) {
+          // Igual que el índice único de la base: un profesional no puede tener dos turnos activos a la misma hora
+          const duplicated =
+            match[1] === "appointments" &&
+            row.status !== "cancelled" &&
+            table.some(
+              (other) =>
+                other.status !== "cancelled" &&
+                (other.business_id ?? 1) === (row.business_id ?? 1) &&
+                other.staff_id === row.staff_id &&
+                other.date === row.date &&
+                other.time === row.time
+            );
+          if (duplicated) {
+            res.writeHead(409, { "content-type": "application/json" });
+            return res.end(JSON.stringify({ code: "23505", message: "duplicate key value violates unique constraint" }));
+          }
+          table.push({ id: row.id ?? Math.max(0, ...table.map((r) => r.id)) + 1, ...row });
+        }
         res.writeHead(201);
         return res.end();
       }
