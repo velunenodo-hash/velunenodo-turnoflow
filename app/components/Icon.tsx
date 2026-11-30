@@ -1,0 +1,31 @@
+import type { ReactNode } from "react";
+
+// Íconos de línea propios (SVG), sin librerías. Son decorativos: el texto de al lado dice qué son.
+const paths = {
+  calendar: <><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
+  inbox: <><path d="M4 13l2.2-7.2A2 2 0 018.1 4.4h7.8a2 2 0 011.9 1.4L20 13v5a2 2 0 01-2 2H6a2 2 0 01-2-2z" /><path d="M4 13h4.5l1.5 2.5h4l1.5-2.5H20" /></>,
+  chat: <><path d="M21 11.5a8.5 8.5 0 01-12.6 7.4L3 20.5l1.6-5.3A8.5 8.5 0 1121 11.5z" /><path d="M8.5 11.5l2.4 2.4 4.6-4.6" /></>,
+  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" /></>,
+  panel: <><rect x="3" y="3" width="8" height="10" rx="2" /><rect x="13" y="3" width="8" height="6" rx="2" /><rect x="13" y="12" width="8" height="9" rx="2" /><rect x="3" y="16" width="8" height="5" rx="2" /></>,
+  shield: <><path d="M12 3l8 3v5.5c0 4.7-3.3 8.1-8 9.5-4.7-1.4-8-4.8-8-9.5V6z" /><path d="M8.5 12l2.5 2.5 4.5-4.5" /></>,
+  phone: <><rect x="6.5" y="2.5" width="11" height="19" rx="3" /><path d="M10.5 18h3" /></>,
+} satisfies Record<string, ReactNode>;
+
+export type IconName = keyof typeof paths;
+
+export default function Icon({ name, className = "h-6 w-6" }: { name: IconName; className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`shrink-0 ${className}`}
+    >
+      {paths[name]}
+    </svg>
+  );
+}
