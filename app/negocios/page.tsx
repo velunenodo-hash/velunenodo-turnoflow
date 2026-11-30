@@ -18,7 +18,7 @@ export default function Home() {
 
         <div className="mt-10 flex flex-col gap-4 sm:flex-row">
           <a
-            href="https://wa.me/5491112345678?text=Hola%2C%20quiero%20probar%20TurnoFlow"
+            href="https://wa.me/5491157501801?text=Hola%2C%20quiero%20probar%20TurnoFlow"
             className="rounded-xl bg-emerald-400 px-6 py-3 font-semibold text-slate-950 transition hover:bg-emerald-300"
           >
             Solicitar acceso beta
