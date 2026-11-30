@@ -206,6 +206,24 @@ function checkPhones() {
   console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
 }
 
+// Números de ejemplo que tiene que usar cada sitio.
+const BUSINESS_WHATSAPP = {
+  glowesthetic: "5491112345678",
+  "manos-de-seda": "5491111111111",
+  "calma-masajes": "5491122222222",
+  "piel-suave": "5491133333333",
+  "brisa-spa": "5491144444444",
+};
+
+async function checkBusinessWhatsApp(page, slug, expectedTexts) {
+  const link = page.getByRole("link", { name: "Escribinos por WhatsApp" });
+  const { number, text } = readWhatsApp(await link.getAttribute("href"));
+  if (number !== BUSINESS_WHATSAPP[slug]) throw new Error(`WhatsApp de ${slug}: número incorrecto ${number}`);
+  for (const expected of expectedTexts) {
+    if (!text.includes(expected)) throw new Error(`El mensaje de WhatsApp no dice "${expected}": ${text}`);
+  }
+}
+
 async function scenarioA(browser) {
   console.log("\nEscenario A: con base de datos simulada");
   const slugs = [];
@@ -290,8 +308,10 @@ async function scenarioA(browser) {
       const time = new URL(page.url()).searchParams.get("time");
       await page.locator('input[name="customer"]').fill("Cliente QA");
       await page.locator('input[name="phone"]').fill("11 2345 6789");
+      if ((await page.getByRole("link", { name: "Escribinos por WhatsApp" }).count()) > 0) throw new Error("Muestra WhatsApp antes de confirmar");
       await page.getByRole("button", { name: "Confirmar reserva" }).click();
       await page.getByText("Reserva confirmada").waitFor();
+      await checkBusinessWhatsApp(page, slug, ["Cliente QA", serviceName, time]);
       const summary = await page.getByTestId("booking-summary").innerText();
       const year = isoDay(3).slice(0, 4);
       for (const expected of [serviceName, "Profesional", " de " + year, time, "Cliente QA"]) {
@@ -305,6 +325,7 @@ async function scenarioA(browser) {
     await check(browser, `Sitio ${slug} en 390px: sin cortes y con "Reservar turno" siempre visible`, async (page) => {
       await go(page, `/site/${slug}`);
       await assertFits(page);
+      await checkBusinessWhatsApp(page, slug, ["Hola", "consulta"]);
       const button = page.getByTestId("book-bar").getByRole("link", { name: "Reservar turno" });
       for (const y of [0, 1200, 100000]) {
         await page.evaluate((top) => window.scrollTo(0, top), y);

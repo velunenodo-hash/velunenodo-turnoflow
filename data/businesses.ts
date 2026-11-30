@@ -41,7 +41,8 @@ export type Business = {
   /** Línea corta debajo del nombre */
   category: string;
   description: string;
-  whatsapp: string;
+  /** Número de WhatsApp (de ejemplo). Sin número, el sitio no muestra el botón. */
+  whatsapp?: string;
   heroImage: string;
   badge: { title: string; text: string };
   /** Ids de los servicios que se muestran destacados en el inicio */

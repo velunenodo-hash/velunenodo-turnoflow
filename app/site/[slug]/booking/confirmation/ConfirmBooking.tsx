@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { createPublicBooking } from "../../../../../lib/bookings";
+import { buildWhatsAppLink } from "../../../../../lib/whatsapp";
 import BookingSteps from "../BookingSteps";
 
 type ConfirmBookingProps = {
   slug: string;
+  businessName: string;
+  whatsapp?: string;
   serviceId: number;
   staffId: number;
   serviceName: string;
@@ -25,6 +28,14 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+
+  // Solo después de guardar el turno, y si el negocio tiene número.
+  const whatsappLink = saved
+    ? buildWhatsAppLink(
+        props.whatsapp ?? "",
+        `Hola ${props.businessName}, soy ${customer.trim()}. Reservé ${serviceName} con ${staffName} el ${dateLabel.toLowerCase()} a las ${time}.`
+      )
+    : null;
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -149,9 +160,20 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
         </form>
       )}
 
+      {whatsappLink && (
+        <a
+          href={whatsappLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-6 block w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-center font-semibold"
+        >
+          Escribinos por WhatsApp
+        </a>
+      )}
+
       <Link
         href={`/site/${slug}`}
-        className={`mt-6 block w-full rounded-xl px-4 py-3 text-center font-semibold ${
+        className={`mt-3 block w-full rounded-xl px-4 py-3 text-center font-semibold ${
           saved ? "bg-[#1f1f1f] text-white" : "border border-black/10 text-[#1f1f1f]"
         }`}
       >

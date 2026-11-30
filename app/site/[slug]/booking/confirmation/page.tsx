@@ -48,6 +48,8 @@ export default async function ConfirmationPage({
         {completeBooking ? (
           <ConfirmBooking
             slug={slug}
+            businessName={business.name}
+            whatsapp={business.whatsapp}
             serviceId={selectedService.id}
             staffId={selectedStaff.id}
             serviceName={selectedService.name}
