@@ -51,6 +51,32 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
+### [ ] 34. Estética 1: sistema de diseño compartido (base de todo lo demás)
+- **Dirección (leer antes `docs/direccion-visual.md`):** dos capas de una misma familia. (A) Páginas de TurnoFlow (`/` y `/negocios`): moderno y premium, fondo oscuro profundo, acento de gradiente (violeta a coral), detalles translúcidos, titulares grandes, rejilla "bento". (B) Sitios de cada negocio: claros, aireados, con serif elegante y color de acento propio.
+- **Qué hacer:** definir en `app/globals.css` variables CSS para ambas capas (colores, radios, sombras, espaciados, gradiente de acento), clases reutilizables (botón principal con gradiente, botón de contorno, tarjeta, tarjeta de vidrio, chip, título de sección, contenedor) y cargar la tipografía con `next/font` (la misma técnica que ya usa el proyecto): una sans moderna para TurnoFlow y una serif elegante para los sitios de negocios. Sin instalar dependencias. Respetar `prefers-reduced-motion`. Contraste de texto mínimo 4.5:1.
+- **Archivos permitidos:** `app/globals.css`, `app/layout.tsx`, `app/components/**` (encabezado, pie y botones), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** existen las clases y variables, la portada y `/negocios` ya usan botón principal y tarjeta compartidos, sin cambiar textos que usa la QA (o actualizando la prueba); tsc, lint y qa pasan.
+
+### [ ] 35. Estética 2: `/negocios` como página de venta profesional
+- **Qué hacer:** rehacer `app/negocios/page.tsx` (capa A, oscura y moderna) pensando en el dueño de un negocio que decide si nos contrata: (1) hero con frase fuerte en lenguaje simple ("Tu agenda llena, sin vivir pegada al celular"), un solo botón principal (hablar por WhatsApp) y uno de contorno (ver un negocio de ejemplo), con la maqueta del panel visible desde el primer pantallazo en celular y compu; (2) "Cómo funciona" en 3 pasos con íconos SVG; (3) beneficios en rejilla bento (reservas 24/7, panel, avisos por WhatsApp, sin doble reserva, funciona desde el celular); (4) la maqueta ilustrada del panel hecha con HTML/CSS (sin capturas ni datos reales) con detalle de vidrio; (5) preguntas frecuentes; (6) cierre con botón de WhatsApp. **No inventar testimonios, cifras, logos de clientes ni precios.** Usar las clases de la tarea 34.
+- **Archivos permitidos:** `app/negocios/page.tsx`, `app/components/**` (los nuevos), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se ven las 6 secciones, sin scroll horizontal en 390px y 1280px (verificado en QA), y el botón de WhatsApp abre el link correcto; tsc, lint y qa pasan.
+
+### [ ] 36. Estética 3: portada del directorio
+- **Qué hacer:** en `app/page.tsx` (capa A, oscura y moderna): hero amplio con titular y buscador destacado, chips de rubros con ícono, y tarjetas de negocios más ricas: cada una con una "portada" generada con gradiente de color propio del rubro y la inicial/ícono (sin fotos externas), nombre, rubro, ciudad y botón "Ver y reservar". Pie con links a términos, privacidad y `/negocios`. Mantener filtros y buscador funcionando.
+- **Archivos permitidos:** `app/page.tsx`, `app/components/**`, `app/globals.css`, `data/businesses.ts` (solo para agregar un campo de color/acento por negocio), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la portada se ve pareja y elegante en 390px y 1280px, filtros y buscador siguen pasando las pruebas; tsc, lint y qa pasan.
+
+### [ ] 37. Estética 4: sitios de cada negocio con identidad propia
+- **Qué hacer:** (capa B, clara y aireada) que `app/site/[slug]/**` use el color de acento del negocio (campo de la tarea 36) en botones, detalles y portada con gradiente, con encabezado de negocio elegante (nombre en serif, rubro, ciudad), sección de servicios en tarjetas con precio y duración, y bloque de contacto/WhatsApp. Cada negocio se tiene que sentir distinto pero parte de la misma familia.
+- **Archivos permitidos:** `app/site/[slug]/**`, `app/globals.css`, `data/businesses.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los 5 sitios muestran su acento propio, legibles (contraste suficiente) y sin scroll horizontal en 390px; tsc, lint y qa pasan.
+
+### [ ] 38. Estética 5: fluidez y detalles de movimiento
+- **Qué hacer:** transiciones suaves (hover, foco, apertura de menús), aparición progresiva de secciones al hacer scroll con CSS puro (sin librerías), esqueletos de carga (skeleton) en lugar de "Cargando..." en el panel y la reserva, botones con estado de "cargando", y todo desactivado con `prefers-reduced-motion`. Que nada se mueva de más ni retrase la interacción.
+- **Archivos permitidos:** `app/globals.css`, `app/components/**`, `app/site/[slug]/**`, `app/dashboard/**` (solo estados de carga), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA verifica que con `prefers-reduced-motion` no hay animaciones y que los estados de carga no dejan la pantalla en blanco; tsc, lint y qa pasan.
+
 ### [ ] 28. Panel: exportar turnos a CSV
 - **Qué hacer:** botón "Descargar turnos (CSV)" en el panel que genera, en el navegador, un CSV con fecha, hora, clienta, teléfono, servicio, profesional y estado de todos los turnos cargados (con comillas bien escapadas y acentos correctos).
 - **Archivos permitidos:** `lib/csv.ts` (nuevo), `app/components/BusinessDashboard.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
