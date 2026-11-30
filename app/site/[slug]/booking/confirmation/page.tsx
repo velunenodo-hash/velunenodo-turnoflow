@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ConfirmBooking from "./ConfirmBooking";
+import BookingSteps from "../BookingSteps";
+import { formatBookingDate } from "../dates";
 import {
   getAllServices,
   getBusinessBySlug,
@@ -51,16 +53,21 @@ export default async function ConfirmationPage({
             serviceName={selectedService.name}
             staffName={selectedStaff.name}
             date={date}
+            dateLabel={formatBookingDate(date)}
             time={time}
             price={selectedService.price}
             deposit={selectedService.deposit}
           />
         ) : (
           <div className="rounded-2xl bg-white p-6 shadow-sm">
+            <div className="mb-6">
+              <BookingSteps current={selectedService ? 2 : 1} />
+            </div>
+
             <h1 className="text-2xl font-bold">Reserva incompleta</h1>
 
-            <p className="mt-2 text-[#6d6d6d]">
-              Faltan datos para confirmar el turno.
+            <p className="mt-2 text-[#5c5c5c]">
+              Faltan datos para confirmar el turno. Elegí el servicio, la profesional, la fecha y la hora.
             </p>
 
             <Link

@@ -228,6 +228,9 @@ async function scenarioA(browser) {
       await page.waitForURL("**/services");
       await page.locator("article").first().click();
       await page.waitForURL("**/booking?serviceId=*");
+      const currentStep = (label) => page.locator('[aria-current="step"]', { hasText: label }).waitFor();
+      await currentStep("2. Fecha y hora");
+      const serviceName = (await page.locator("h2").first().innerText()).trim();
       await page.locator('a[href*="staffId="]').first().click();
       await page.waitForURL("**staffId=*");
       await page.locator('input[type="date"]').fill(isoDay(3));
@@ -237,10 +240,19 @@ async function scenarioA(browser) {
       await page.waitForURL("**time=*");
       await page.getByRole("link", { name: /Confirmar reserva/ }).click();
       await page.waitForURL("**/confirmation*");
+      await currentStep("3. Tus datos");
+      await assertFits(page);
+      const time = new URL(page.url()).searchParams.get("time");
       await page.locator('input[name="customer"]').fill("Cliente QA");
       await page.locator('input[name="phone"]').fill("11 2345 6789");
       await page.getByRole("button", { name: "Confirmar reserva" }).click();
       await page.getByText("Reserva confirmada").waitFor();
+      const summary = await page.getByTestId("booking-summary").innerText();
+      const year = isoDay(3).slice(0, 4);
+      for (const expected of [serviceName, "Profesional", " de " + year, time, "Cliente QA"]) {
+        if (!summary.includes(expected)) throw new Error(`La confirmación no muestra "${expected}"`);
+      }
+      await assertFits(page);
     });
   }
 
@@ -276,6 +288,13 @@ async function scenarioA(browser) {
     await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(5), time: "09:00" });
     await page.getByText("Escribí tu nombre").waitFor();
     if ((await page.getByText("Reserva confirmada").count()) > 0) throw new Error("Confirmó una reserva sin datos");
+  });
+
+  await check(browser, "Reserva con fecha pasada: lo explica y no ofrece horarios", async (page) => {
+    await go(page, `/site/glowesthetic/booking?serviceId=101&staffId=1&date=${isoDay(-3)}`);
+    await page.getByTestId("past-date").waitFor();
+    if ((await page.locator('a[href*="time="]').count()) > 0) throw new Error("Ofrece horarios de un día que ya pasó");
+    await assertFits(page);
   });
 
   await check(browser, "Reserva en un horario ya tomado es rechazada", async (page) => {

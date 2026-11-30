@@ -51,11 +51,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
-### [ ] 17. Pulido visual del flujo de reserva
-- **Qué hacer:** `app/site/[slug]/booking/**`: indicador de pasos (1 Servicio, 2 Fecha y hora, 3 Tus datos), resumen del turno elegido en la pantalla de confirmación, mensajes de error claros y pantalla de "Reserva confirmada" con los datos del turno.
-- **Archivos permitidos:** `app/site/[slug]/booking/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se ve el paso actual en cada pantalla, la confirmación muestra servicio, profesional, fecha y hora; tsc, lint y qa pasan.
-
 ### [ ] 18. Pulido visual del panel en el celular
 - **Qué hacer:** `app/components/BusinessDashboard.tsx` y `StatsPanel.tsx`: que los turnos se lean bien en 390px (tarjetas en vez de tabla si hace falta), botones táctiles de buen tamaño, los datos de arriba (fecha, nuevo turno, configuración, cerrar sesión) ordenados sin amontonarse. No cambiar la lógica ni los `data-testid`.
 - **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/components/StatsPanel.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -85,6 +80,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 17. Pulido visual del flujo de reserva (PR #20)
+- **Qué hacer:** `app/site/[slug]/booking/**`: indicador de pasos (1 Servicio, 2 Fecha y hora, 3 Tus datos), resumen del turno elegido en la pantalla de confirmación, mensajes de error claros y pantalla de "Reserva confirmada" con los datos del turno.
+- **Archivos permitidos:** `app/site/[slug]/booking/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se ve el paso actual en cada pantalla, la confirmación muestra servicio, profesional, fecha y hora; tsc, lint y qa pasan.
+- **Hecho (PR #20):** indicador de pasos en horarios y confirmación (el paso 1 es la pantalla de servicios, que quedaba fuera de los archivos permitidos), fecha escrita en palabras, resumen del turno antes y después de confirmar, link para cambiar fecha u horario, aviso cuando la fecha ya pasó (según la hora de Argentina).
 
 ### [x] 16. Pulido visual del sitio público de cada negocio (PR #20)
 - **Qué hacer:** `app/site/[slug]/page.tsx` y `services`: portada del negocio con nombre, rubro y ciudad bien destacados, botón "Reservar turno" siempre visible en celular (barra fija abajo), servicios con precio y duración legibles, mismo estilo en los 5 negocios.
