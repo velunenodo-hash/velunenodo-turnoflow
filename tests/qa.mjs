@@ -134,6 +134,29 @@ async function reservar(page, { slug, serviceId, staffId, date, time, name = "",
 const setSession = (page, slug) =>
   page.evaluate(([key, value]) => localStorage.setItem(key, value), [SESSION_KEY, JSON.stringify(qaSession(slug))]);
 
+// Falla si la pantalla tiene scroll horizontal o algún texto cortado.
+async function assertFits(page) {
+  await page.waitForLoadState("networkidle");
+  const problem = await page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    if (document.documentElement.scrollWidth > width) return `scroll horizontal (${document.documentElement.scrollWidth}px en ${width}px)`;
+    for (const el of document.body.querySelectorAll("*")) {
+      if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+      const box = el.getBoundingClientRect();
+      if (box.width <= 1 || el.closest("nextjs-portal, script, style, select")) continue;
+      const style = getComputedStyle(el);
+      const clipped =
+        (style.overflowX !== "visible" && el.scrollWidth > el.clientWidth + 1) ||
+        (style.overflowY !== "visible" && el.scrollHeight > el.clientHeight + 1);
+      if (clipped || box.left < -1 || box.right > width + 1) return `texto cortado: "${el.textContent.trim().slice(0, 60)}"`;
+    }
+    return null;
+  });
+  if (problem) throw new Error(`En ${page.viewportSize().width}px hay ${problem}`);
+}
+
+const VIEWPORTS = [{ width: 390, height: 844 }, { width: 1280, height: 800 }];
+
 async function resetMock() {
   await fetch(`http://localhost:${MOCK_PORT}/__reset`);
 }
@@ -160,6 +183,32 @@ async function scenarioA(browser) {
     if ((await links.count()) !== 5) throw new Error("El filtro Todos no volvió a mostrar 5");
     await page.getByPlaceholder(/Buscar/).fill("Palermo");
     if ((await links.count()) !== 1) throw new Error("Buscar 'Palermo' no dejó 1 negocio");
+  });
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Portada en ${viewport.width}px: sin scroll horizontal ni texto cortado, tarjetas parejas`, async (page) => {
+      await go(page, "/");
+      await assertFits(page);
+      // Las tarjetas de una misma fila miden lo mismo
+      const boxes = await page.locator('a[href^="/site/"]').evaluateAll((els) =>
+        els.map((e) => e.getBoundingClientRect()).map((b) => [Math.round(b.top), Math.round(b.height)]));
+      for (const [top, height] of boxes) {
+        if (boxes.some(([t, h]) => t === top && Math.abs(h - height) > 1)) throw new Error("Hay tarjetas de distinta altura en la misma fila");
+      }
+    }, { viewport });
+  }
+
+  await check(browser, "Portada: búsqueda sin resultados avisa y permite volver a ver todo", async (page) => {
+    await go(page, "/");
+    await page.waitForLoadState("networkidle");
+    const search = page.getByPlaceholder(/Buscar/);
+    await search.fill("zzzz");
+    await page.getByText("No encontramos negocios").waitFor();
+    await assertFits(page);
+    await page.getByRole("button", { name: "Ver todos los negocios" }).click();
+    if ((await page.locator('a[href^="/site/"]').count()) !== 5) throw new Error("No volvió a mostrar los 5 negocios");
+    await search.fill("depilacion"); // sin tilde también encuentra
+    if ((await page.locator('a[href^="/site/"]').count()) < 1) throw new Error("Buscar sin tilde no encontró nada");
   });
 
   await check(browser, "Portada: 'Soy un negocio' lleva a /ingresar", async (page) => {

@@ -51,11 +51,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
-### [ ] 15. Pulido visual de la portada
-- **Qué hacer:** mejorar `app/page.tsx` y sus componentes: encabezado claro, tarjetas de negocios parejas (misma altura, rubro, ciudad), buen espaciado en celular (390px) y compu, estados vacíos del buscador ("No encontramos negocios"), foco visible y contraste legible. Sin cambiar textos clave que usa `tests/qa.mjs` (o actualizar la prueba en el mismo PR).
-- **Archivos permitidos:** `app/page.tsx`, `app/components/**` (solo los de la portada), `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390px y 1280px no hay texto cortado ni scroll horizontal (la QA lo verifica); tsc, lint y qa pasan.
-
 ### [ ] 16. Pulido visual del sitio público de cada negocio
 - **Qué hacer:** `app/site/[slug]/page.tsx` y `services`: portada del negocio con nombre, rubro y ciudad bien destacados, botón "Reservar turno" siempre visible en celular (barra fija abajo), servicios con precio y duración legibles, mismo estilo en los 5 negocios.
 - **Archivos permitidos:** `app/site/[slug]/page.tsx`, `app/site/[slug]/services/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -95,6 +90,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 15. Pulido visual de la portada (PR #20)
+- **Qué hacer:** mejorar `app/page.tsx` y sus componentes: encabezado claro, tarjetas de negocios parejas (misma altura, rubro, ciudad), buen espaciado en celular (390px) y compu, estados vacíos del buscador ("No encontramos negocios"), foco visible y contraste legible. Sin cambiar textos clave que usa `tests/qa.mjs` (o actualizar la prueba en el mismo PR).
+- **Archivos permitidos:** `app/page.tsx`, `app/components/**` (solo los de la portada), `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390px y 1280px no hay texto cortado ni scroll horizontal (la QA lo verifica); tsc, lint y qa pasan.
+- **Hecho (PR #20):** encabezado propio, tarjetas parejas por fila, textos con más contraste, borde de foco visible con teclado, contador de resultados, botón "Ver todos los negocios" cuando la búsqueda no encuentra nada y búsqueda que ignora tildes. La QA revisa 390px y 1280px.
 
 ### [x] 14. El dueño puede cambiar su propia clave (PR #20)
 - **Qué hacer:** pantalla `/dashboard/<negocio>/settings/account` (con link desde Configuración) con un formulario "Nueva clave" + "Repetir clave" (mínimo 8 caracteres) que usa `supabase.auth.updateUser({ password })`. Mensaje claro de éxito o error. Sumar en `tests/mock-supabase.mjs` el endpoint simulado de cambio de clave.
