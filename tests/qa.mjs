@@ -63,7 +63,8 @@ async function startApp(env) {
   for (const route of ["/", "/negocios", "/ingresar", "/site/glowesthetic", "/site/glowesthetic/services",
     "/site/glowesthetic/booking", "/site/glowesthetic/booking/confirmation", "/dashboard",
     "/dashboard/glowesthetic/settings", "/dashboard/glowesthetic/settings/services", "/dashboard/glowesthetic/settings/staff",
-    "/dashboard/glowesthetic/new-appointment", "/dashboard/glowesthetic/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes"]) {
+    "/dashboard/glowesthetic/new-appointment", "/dashboard/glowesthetic/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes", "/api/keepalive",
+    "/dashboard/glowesthetic/settings/account"]) {
     try { await fetch(BASE + route); } catch {}
   }
   return () => { try { process.kill(-child.pid, "SIGTERM"); } catch {} };
@@ -103,6 +104,24 @@ async function check(browser, name, fn, { session = "glowesthetic", ...contextOp
 }
 
 const go = (page, route) => page.goto(BASE + route, { waitUntil: "load", timeout: 60000 });
+
+// La ruta que usa el cron diario de Vercel para que Supabase no se pause.
+// No es una pantalla: se pide directo, sin navegador.
+async function checkKeepalive(name, { ok, reason }) {
+  try {
+    const res = await fetch(`${BASE}/api/keepalive`, { signal: AbortSignal.timeout(60000) });
+    const body = await res.json();
+    if (body.ok !== ok) throw new Error(`Se esperaba ok=${ok} y respondió ${JSON.stringify(body)}`);
+    if (res.status !== (ok ? 200 : 503)) throw new Error(`Código inesperado: ${res.status}`);
+    if (reason && !reason.test(body.reason || "")) throw new Error(`Motivo inesperado: ${body.reason}`);
+    results.push({ name, ok: true });
+    console.log(`  ✔ ${name}`);
+  } catch (e) {
+    const detail = String(e.message || e).split("\n")[0].slice(0, 300);
+    results.push({ name, ok: false, detail, url: `${BASE}/api/keepalive` });
+    console.log(`  ✘ ${name}\n      → ${detail}`);
+  }
+}
 
 async function reservar(page, { slug, serviceId, staffId, date, time, name = "", phone = "" }) {
   await go(page, `/site/${slug}/booking/confirmation?serviceId=${serviceId}&staffId=${staffId}&date=${date}&time=${time}`);
@@ -206,6 +225,15 @@ async function scenarioA(browser) {
     const res = await go(page, "/site/no-existe");
     if (res.status() !== 404) throw new Error(`Devolvió ${res.status()} en vez de 404`);
     await page.getByText("Negocio no encontrado").waitFor();
+  });
+
+  await checkKeepalive("Keepalive: responde ok con la base disponible", { ok: true });
+
+  await check(browser, "vercel.json llama a /api/keepalive una vez por día", async (page) => {
+    const { crons = [] } = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
+    const cron = crons.find((c) => c.path === "/api/keepalive");
+    if (!cron || !/^\d+ \d+ \* \* \*$/.test(cron.schedule)) throw new Error("Falta el cron diario en vercel.json");
+    await go(page, "/");
   });
 
   await check(browser, "/negocios: página de venta de TurnoFlow", async (page) => {
@@ -402,6 +430,7 @@ async function scenarioB(browser) {
     await page.getByTestId("booking-error").waitFor();
     if ((await page.getByText("Reserva confirmada").count()) > 0) throw new Error("Confirmó una reserva que no se guardó");
   });
+  await checkKeepalive("Keepalive sin base de datos: avisa sin romper", { ok: false, reason: /no está configurado/ });
   await check(browser, "Sitio público sin base de datos sigue funcionando", async (page) => {
     await go(page, "/site/glowesthetic");
     await page.getByRole("heading", { level: 1 }).first().waitFor();
@@ -424,6 +453,7 @@ async function scenarioC(browser) {
     await go(page, "/dashboard/glowesthetic/edit-appointment/1");
     await page.getByText("Cargando turno...").waitFor({ state: "detached", timeout: 20000 });
   });
+  await checkKeepalive("Keepalive con Supabase colgado: avisa sin romper", { ok: false, reason: /tardó demasiado/ });
 }
 
 async function scenarioD(browser) {
@@ -434,6 +464,7 @@ async function scenarioD(browser) {
     await page.getByText(/permission denied/).waitFor();
     if ((await page.getByText("Datos reales de Supabase").count()) > 0) throw new Error("Dice 'Datos reales' aunque Supabase falló");
   });
+  await checkKeepalive("Keepalive con error de permisos: avisa sin romper", { ok: false, reason: /permission denied/ });
 }
 
 async function main() {

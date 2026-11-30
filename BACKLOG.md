@@ -44,12 +44,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ## Tareas (en orden)
 
-### [ ] 13. Mantener Supabase despierto (evitar que se pause)
-- **Por qué:** el proyecto gratis de Supabase se pausa tras 7 días sin actividad (ya pasó una vez y el panel quedó en modo ejemplo).
-- **Qué hacer:** ruta `app/api/keepalive/route.ts` que hace una consulta mínima a Supabase (por ejemplo, leer 1 negocio) y responde `{ ok: true }`; si Supabase no está configurado o falla, responde `{ ok: false }` con el motivo, sin romper. Agregar `vercel.json` con un cron diario que la llame.
-- **Archivos permitidos:** `app/api/keepalive/route.ts`, `vercel.json`, `tests/qa.mjs`, `README.md`, `BACKLOG.md`.
-- **Listo cuando:** la ruta responde ok con la base simulada de la QA y avisa sin romper cuando no hay base; `vercel.json` tiene el cron; tsc, lint y qa pasan.
-
 ### [ ] 14. El dueño puede cambiar su propia clave
 - **Qué hacer:** pantalla `/dashboard/<negocio>/settings/account` (con link desde Configuración) con un formulario "Nueva clave" + "Repetir clave" (mínimo 8 caracteres) que usa `supabase.auth.updateUser({ password })`. Mensaje claro de éxito o error. Sumar en `tests/mock-supabase.mjs` el endpoint simulado de cambio de clave.
 - **Archivos permitidos:** `app/dashboard/[slug]/settings/**`, `lib/auth.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -106,6 +100,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 13. Mantener Supabase despierto (evitar que se pause) (PR #20)
+- **Por qué:** el proyecto gratis de Supabase se pausa tras 7 días sin actividad (ya pasó una vez y el panel quedó en modo ejemplo).
+- **Qué hacer:** ruta `app/api/keepalive/route.ts` que hace una consulta mínima a Supabase (por ejemplo, leer 1 negocio) y responde `{ ok: true }`; si Supabase no está configurado o falla, responde `{ ok: false }` con el motivo, sin romper. Agregar `vercel.json` con un cron diario que la llame.
+- **Archivos permitidos:** `app/api/keepalive/route.ts`, `vercel.json`, `tests/qa.mjs`, `README.md`, `BACKLOG.md`.
+- **Listo cuando:** la ruta responde ok con la base simulada de la QA y avisa sin romper cuando no hay base; `vercel.json` tiene el cron; tsc, lint y qa pasan.
+- **Hecho (PR #20):** ruta `/api/keepalive` (lee un negocio; responde `{ ok: true }`, o `{ ok: false, reason }` con código 503 para que la falla se vea en los registros de Vercel) y cron diario en `vercel.json` (12:17 UTC). Los crons de Vercel solo corren en producción.
 
 ### [x] 10. Dashboard multi-negocio sobre Supabase (PR #14, mergeado)
 - **Hecho:** el panel completo (turnos, estadísticas, configuración, servicios, personal, nuevo turno y editar turno) vive en `/dashboard/<negocio>/...` y lee y escribe en Supabase filtrando por `business_id` (`lib/dbIds.ts`). `/dashboard` redirige a Glow. Si no se puede usar la base, cada negocio muestra sus propios datos de ejemplo (`lib/exampleData.ts`) con el cartel MODO EJEMPLO. Se eliminó `DemoDashboard`.
