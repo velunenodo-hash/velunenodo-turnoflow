@@ -722,6 +722,39 @@ async function scenarioA(browser) {
   }, { session: "brisa-spa" });
   await resetMock();
 
+  await check(browser, "Panel: la comparación con ayer es real y no aparece si ayer no hubo turnos", async (page) => {
+    const change = page.getByTestId("revenue-change");
+    const open = async () => {
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+    };
+    const expectChange = async (text) => {
+      await open();
+      const found = (await change.innerText()).trim();
+      if (found !== text) throw new Error(`Se esperaba "${text}" y dice "${found}"`);
+    };
+    await open(); // hoy $30.000 y ayer nada
+    if ((await change.count()) > 0 || (await page.getByText(/que ayer/).count()) > 0) throw new Error("Compara con un ayer sin turnos");
+    // ayer $12.000 (el cancelado no cuenta)
+    await addAppointments([
+      { customer: "Ayer QA", date: isoDay(-1), time: "09:00" },
+      { customer: "Ayer Cancelada QA", date: isoDay(-1), time: "11:00", status: "cancelled" },
+    ]);
+    await expectChange("+150% que ayer");
+    await page.getByRole("button", { name: "← Día anterior" }).click(); // anteayer no hubo turnos
+    if ((await change.count()) > 0) throw new Error("Compara con un día sin turnos");
+    await page.getByRole("button", { name: "Día siguiente →" }).click();
+    await page.getByRole("button", { name: "Día siguiente →" }).click(); // mañana ($12.000) contra hoy ($30.000)
+    if ((await change.innerText()).trim() !== "-60% que el día anterior") throw new Error(`Mirando mañana dice "${await change.innerText()}"`);
+    await resetMock();
+    await addAppointments([
+      { customer: "Ayer Uno QA", date: isoDay(-1), time: "09:00", service_id: 1 },
+      { customer: "Ayer Dos QA", date: isoDay(-1), time: "12:00", service_id: 2 },
+    ]);
+    await expectChange("Igual que ayer");
+  });
+  await resetMock();
+
   const panelPages = [
     ["/dashboard/glowesthetic/settings", "Configuración"],
     ["/dashboard/glowesthetic/settings/services", "Kapping gel"],

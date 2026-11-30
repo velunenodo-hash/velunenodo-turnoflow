@@ -51,12 +51,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
-### [ ] 23b. Quitar el "+15% que ayer" inventado del panel
-- **Problema:** `BusinessDashboard.tsx` (línea ~387) muestra siempre "+15% que ayer", sin calcularlo.
-- **Qué hacer:** calcular la comparación real con los turnos de hoy contra los de ayer (fecha local, `toLocalISODate`), o quitar el texto si ayer no tuvo turnos. No cambiar los `data-testid`.
-- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/components/StatsPanel.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la QA comprueba el texto con datos conocidos (y que no aparece cuando no hay turnos ayer); tsc, lint y qa pasan.
-
 ### [ ] 23c. Aviso en el código sobre los números de WhatsApp de ejemplo
 - **Problema:** los números de `whatsapp` en `data/businesses.ts` son inventados y podrían ser de una persona real.
 - **Qué hacer:** reemplazarlos por números claramente de prueba que no pertenezcan a nadie (por ejemplo `+5491100000001` a `+5491100000005`) y dejar un comentario en `data/businesses.ts` que diga que son de ejemplo y deben cambiarse por los reales de cada negocio. Actualizar la QA si compara números.
@@ -101,6 +95,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 23b. Quitar el "+15% que ayer" inventado del panel (PR #25)
+- **Problema:** `BusinessDashboard.tsx` (línea ~387) muestra siempre "+15% que ayer", sin calcularlo.
+- **Qué hacer:** calcular la comparación real con los turnos de hoy contra los de ayer (fecha local, `toLocalISODate`), o quitar el texto si ayer no tuvo turnos. No cambiar los `data-testid`.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/components/StatsPanel.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA comprueba el texto con datos conocidos (y que no aparece cuando no hay turnos ayer); tsc, lint y qa pasan.
+- **Hecho (PR #25):** el panel calcula la diferencia de facturación entre el día que se mira y el anterior ("que ayer" / "que el día anterior"); si el día anterior no facturó, no muestra nada.
 
 ### [x] 23a. URGENTE: "Nuevo turno" y "Editar turno" no muestran profesionales en algunos negocios (PR #25)
 - **Problema (lo encontró el agente, reproducido con Manos de Seda):** en `app/dashboard/[slug]/new-appointment/page.tsx` y en `edit-appointment/[id]/page.tsx`, el filtro `employee.services.includes(selectedServiceId)` supone que cada profesional hace solo los servicios 1, 2 y 3. Con los servicios de otros negocios (ids 1001, 1002, ... en la base) la lista "Personal" queda vacía y no se puede crear el turno.

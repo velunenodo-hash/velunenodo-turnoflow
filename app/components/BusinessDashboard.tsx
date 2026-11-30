@@ -183,13 +183,27 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
     (appointment) => appointment.date === selectedDate
   );
 
-  const todayRevenue = todayAppointments.reduce((total, appointment) => {
-    const service = dashboardServices.find(
-      (service) => service.id === appointment.serviceId
-    );
+  function revenueOf(appointmentList: Appointment[]) {
+    return appointmentList.reduce((total, appointment) => {
+      const service = dashboardServices.find(
+        (service) => service.id === appointment.serviceId
+      );
 
-    return total + (service?.price ?? 0);
-  }, 0);
+      return total + (service?.price ?? 0);
+    }, 0);
+  }
+
+  const todayRevenue = revenueOf(todayAppointments);
+
+  // Comparación real con el día anterior al que se mira. Si ese día no facturó, no se muestra.
+  const previousDate = addDays(selectedDate, -1);
+  const previousRevenue = revenueOf(
+    activeAppointments.filter((appointment) => appointment.date === previousDate)
+  );
+  const revenueChange = previousRevenue
+    ? Math.round(((todayRevenue - previousRevenue) / previousRevenue) * 100)
+    : null;
+  const comparedWith = selectedDate === getTodayDate() ? "ayer" : "el día anterior";
 
   const uniqueTodayCustomers = new Set(
     todayAppointments.map((appointment) => appointment.customer)
@@ -384,7 +398,16 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
               ${todayRevenue.toLocaleString("es-AR")}
             </h2>
 
-            <p className="mt-2 text-sm text-emerald-300">+15% que ayer</p>
+            {revenueChange !== null && (
+              <p
+                data-testid="revenue-change"
+                className={`mt-2 text-sm ${revenueChange < 0 ? "text-amber-300" : "text-emerald-300"}`}
+              >
+                {revenueChange === 0
+                  ? `Igual que ${comparedWith}`
+                  : `${revenueChange > 0 ? "+" : ""}${revenueChange}% que ${comparedWith}`}
+              </p>
+            )}
           </div>
 
           <div className="min-w-0 rounded-2xl bg-slate-900 p-4 sm:p-6">
