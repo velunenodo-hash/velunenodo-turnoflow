@@ -516,6 +516,26 @@ async function scenarioA(browser) {
     await page.waitForURL("**/ingresar?negocio=glowesthetic");
   }, { session: null });
 
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en ${viewport.width}px: sin scroll horizontal ni texto cortado, botones grandes`, async (page) => {
+      // Un turno con nombre y teléfono largos no tiene que romper la pantalla
+      await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(0), time: viewport.width < 500 ? "17:00" : "17:30",
+        name: "Maximiliana Fernández de la Santísima Trinidad Rodríguez", phone: "+54 9 11 5555 0000" });
+      await page.getByText("Reserva confirmada").waitFor();
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByTestId("appointment-card").first().waitFor();
+      await assertFits(page);
+      const controls = page.locator('[data-testid="appointment-card"] a, [data-testid="appointment-card"] button, [data-testid="date-nav"] button, nav[aria-label="Acciones del panel"] a, nav[aria-label="Acciones del panel"] button');
+      const small = await controls.evaluateAll((els) => els
+        .filter((e) => { const b = e.getBoundingClientRect(); return b.height < 43.5 || b.width < 43.5; })
+        .map((e) => e.textContent.trim()));
+      if (small.length) throw new Error(`Botones demasiado chicos: ${small.join(", ")}`);
+      await page.getByRole("button", { name: "Eliminar" }).first().click();
+      await page.getByText("¿Eliminar este turno?").waitFor();
+      await assertFits(page);
+    }, { viewport });
+  }
+
   const panelPages = [
     ["/dashboard/glowesthetic/settings", "Configuración"],
     ["/dashboard/glowesthetic/settings/services", "Kapping gel"],

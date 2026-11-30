@@ -51,32 +51,32 @@ export default function StatsPanel({ appointments }: { appointments: StatsAppoin
   const maxCount = Math.max(1, ...stats.perDay.map((d) => d.count));
 
   return (
-    <section className="mt-8 rounded-2xl bg-slate-900 p-6" data-testid="stats-panel">
+    <section className="mt-8 rounded-2xl bg-slate-900 p-4 sm:p-6" data-testid="stats-panel">
       <h2 className="text-xl font-semibold">Estadísticas de los próximos 7 días</h2>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-xl bg-white/5 p-4">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <div className="min-w-0 rounded-xl bg-white/5 p-3 sm:p-4">
           <p className="text-sm text-slate-400">Turnos de la semana</p>
-          <p className="mt-1 text-3xl font-bold text-emerald-400" data-testid="stat-week">{stats.weekCount}</p>
+          <p className="mt-1 text-2xl font-bold text-emerald-400 sm:text-3xl" data-testid="stat-week">{stats.weekCount}</p>
         </div>
-        <div className="rounded-xl bg-white/5 p-4">
+        <div className="min-w-0 rounded-xl bg-white/5 p-3 sm:p-4">
           <p className="text-sm text-slate-400">Ingresos estimados</p>
-          <p className="mt-1 text-3xl font-bold" data-testid="stat-revenue">${stats.revenue.toLocaleString("es-AR")}</p>
+          <p className="mt-1 break-words text-2xl font-bold sm:text-3xl" data-testid="stat-revenue">${stats.revenue.toLocaleString("es-AR")}</p>
         </div>
-        <div className="rounded-xl bg-white/5 p-4">
+        <div className="min-w-0 rounded-xl bg-white/5 p-3 sm:p-4">
           <p className="text-sm text-slate-400">Servicio más pedido</p>
-          <p className="mt-1 text-lg font-bold" data-testid="stat-top">
+          <p className="mt-1 break-words text-base font-bold sm:text-lg" data-testid="stat-top">
             {stats.topService ? `${stats.topService.name} (${stats.topService.count})` : "Sin turnos todavía"}
           </p>
         </div>
-        <div className="rounded-xl bg-white/5 p-4">
+        <div className="min-w-0 rounded-xl bg-white/5 p-3 sm:p-4">
           <p className="text-sm text-slate-400">Turnos cancelados</p>
-          <p className="mt-1 text-3xl font-bold text-red-300" data-testid="stat-cancelled">{stats.cancelledCount}</p>
+          <p className="mt-1 text-2xl font-bold text-red-300 sm:text-3xl" data-testid="stat-cancelled">{stats.cancelledCount}</p>
         </div>
       </div>
 
       <p className="mt-8 text-sm text-slate-400">Turnos por día</p>
-      <div className="mt-3 flex h-32 items-end gap-2">
+      <div className="mt-3 flex h-32 items-end gap-1 sm:gap-2">
         {stats.perDay.map((day) => (
           <div key={day.date} className="flex flex-1 flex-col items-center justify-end gap-1">
             <span className="text-xs text-slate-300">{day.count}</span>
