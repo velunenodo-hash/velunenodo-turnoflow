@@ -37,19 +37,19 @@ Desde la portada hay un botón "Soy un negocio" para que el dueño ingrese a su 
 Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase con el conector) → 9 → 10 → 11.
 - Las tareas 6, 7 y 8 las hace el agente de forma normal (6 y 7 son solo código; 8 es solo un documento).
 - **Claude (planificador)** revisa `docs/supabase-schema.md`, lo aplica en Supabase con el conector y recién ahí quita el cartel BLOQUEADA de la tarea 9. El agente sigue sin tocar Supabase.
-- La seguridad (RLS) hoy está desactivada en las 3 tablas (avisos de Supabase). OJO: las tablas NO están vacías: tienen datos reales de Glow (3 servicios, 2 profesionales y 8 turnos de junio de 2026; el listado de Supabase mostraba 0 por ser una estimación). Se resuelve de verdad con la tarea 8 (políticas) y la 11 (login). No cargar más datos reales antes de eso.
+- (Resuelto el 2026-11-29: RLS activada, ver tarea 11.) Antes: la seguridad (RLS) estaba desactivada en las 3 tablas (avisos de Supabase). OJO: las tablas NO están vacías: tienen datos reales de Glow (3 servicios, 2 profesionales y 8 turnos de junio de 2026; el listado de Supabase mostraba 0 por ser una estimación). Se resuelve de verdad con la tarea 8 (políticas) y la 11 (login). No cargar más datos reales antes de eso.
 - Proyecto Supabase gratis: se pausa tras 7 días sin actividad. Si el panel muestra "MODO EJEMPLO / tardó demasiado", reanudarlo desde supabase.com/dashboard.
 
 ---
 
 ## Tareas (en orden)
 
-### [x] 11. Login real con Supabase Auth (PR #16, espera el okey de Matias)
+### [x] 11. Login real con Supabase Auth (PR #16, mergeado)
 - **Requiere okey de Matias:** no mergear sin su aprobación (seguridad).
 - Ingreso con email + clave (Supabase Auth) en `/ingresar`; el panel `/dashboard/<negocio>` pide sesión y solo deja entrar al dueño de ese negocio (`businesses.owner_id`). Botón "Cerrar sesión" en el panel.
 - Sin variables de Supabase (vista previa mal configurada) el panel sigue en modo ejemplo, sin login.
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
-- **Falta (lo aplica Claude después de mergear):** Paso B de `docs/supabase-schema.md` (activar RLS y políticas). No activarlo antes de que el login esté en producción: rompería el panel actual.
+- **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 ---
 

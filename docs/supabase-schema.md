@@ -141,4 +141,4 @@ select business_id, count(*) from public.appointments group by business_id; -- d
 ## Orden con el resto del backlog
 1. Paso A: ahora. El panel de Glow sigue igual.
 2. Tareas 9 y 10: guardar reservas con `business_id`, nombre y teléfono; panel por negocio sobre Supabase.
-3. Tarea 11: login real, asignar `owner_id` y aplicar el paso B.
+3. Tarea 11: login real, asignar `owner_id` y aplicar el paso B. **HECHO el 2026-11-29 (paso B aplicado).**
