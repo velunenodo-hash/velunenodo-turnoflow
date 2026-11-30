@@ -7,6 +7,7 @@ import { isSupabaseConfigured } from "../../../../../lib/supabase";
 const INPUT = "mt-2 w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-white";
 
 export default function ChangePasswordForm() {
+  const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
   const [error, setError] = useState("");
@@ -33,6 +34,10 @@ export default function ChangePasswordForm() {
     setError("");
     setDone(false);
 
+    if (!current) {
+      setError("Escribí tu clave actual.");
+      return;
+    }
     if (password.length < MIN_PASSWORD_LENGTH) {
       setError(`La clave tiene que tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`);
       return;
@@ -43,7 +48,7 @@ export default function ChangePasswordForm() {
     }
 
     setSaving(true);
-    const result = await changeOwnerPassword(password);
+    const result = await changeOwnerPassword(current, password);
     setSaving(false);
 
     if (!result.ok) {
@@ -51,6 +56,7 @@ export default function ChangePasswordForm() {
       return;
     }
 
+    setCurrent("");
     setPassword("");
     setRepeat("");
     setDone(true);
@@ -58,6 +64,18 @@ export default function ChangePasswordForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-4">
+      <label className="block">
+        <span className="text-sm font-semibold">Clave actual</span>
+        <input
+          type="password"
+          name="current-password"
+          autoComplete="current-password"
+          value={current}
+          onChange={(event) => edit(setCurrent, event.target.value)}
+          className={INPUT}
+        />
+      </label>
+
       <label className="block">
         <span className="text-sm font-semibold">Nueva clave</span>
         <input

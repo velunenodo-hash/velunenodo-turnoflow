@@ -622,7 +622,8 @@ async function scenarioA(browser) {
     if (res.status() !== 404) throw new Error(`Devolvió ${res.status()} en vez de 404`);
   });
 
-  async function cambiarClave(page, password, repeat = password) {
+  async function cambiarClave(page, password, { repeat = password, current = QA_PASSWORD } = {}) {
+    await page.locator('input[name="current-password"]').fill(current);
     await page.locator('input[name="new-password"]').fill(password);
     await page.locator('input[name="repeat-password"]').fill(repeat);
     await page.getByRole("button", { name: "Cambiar clave" }).click();
@@ -633,18 +634,37 @@ async function scenarioA(browser) {
     await page.getByRole("link", { name: /Mi cuenta/ }).click();
     await page.waitForURL("**/settings/account");
     const error = page.getByTestId("password-error");
+    await cambiarClave(page, "clave-larga-1", { current: "" });
+    await error.getByText(/Escribí tu clave actual/).waitFor();
     await cambiarClave(page, "corta");
     await error.getByText(/al menos 8 caracteres/).waitFor();
-    await cambiarClave(page, "clave-larga-1", "clave-larga-2");
+    await cambiarClave(page, "clave-larga-1", { repeat: "clave-larga-2" });
     await error.getByText(/no coinciden/).waitFor();
     if ((await page.getByTestId("password-success").count()) > 0) throw new Error("Dice que cambió la clave");
+  });
+
+  await check(browser, "Cambiar clave: con la clave actual incorrecta avisa y no cambia nada", async (page) => {
+    await go(page, "/dashboard/glowesthetic/settings/account");
+    await cambiarClave(page, "clave-nueva-qa", { current: "no-es-mi-clave" });
+    await page.getByTestId("password-error").getByText(/La clave actual no es correcta/).waitFor();
+    if ((await page.getByTestId("password-success").count()) > 0) throw new Error("Dice que cambió la clave");
+    await assertFits(page);
+    // La clave nueva no sirve para ingresar y la sesión sigue abierta
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    await page.getByRole("button", { name: "Cerrar sesión" }).click();
+    await page.waitForURL(BASE + "/");
+    await ingresar(page, QA_USERS.glowesthetic.email, "clave-nueva-qa");
+    await page.getByTestId("signin-error").getByText(/Email o clave incorrectos/).waitFor();
+    await ingresar(page, ...login("glowesthetic")); // la de siempre sigue sirviendo
+    await page.waitForURL("**/dashboard/glowesthetic");
   });
 
   await check(browser, "Cambiar clave: se cambia y sirve para volver a ingresar", async (page) => {
     await go(page, "/dashboard/glowesthetic/settings/account");
     await cambiarClave(page, "clave-nueva-qa");
     await page.getByTestId("password-success").waitFor();
-    await cambiarClave(page, "clave-nueva-qa");
+    await cambiarClave(page, "clave-nueva-qa", { current: "clave-nueva-qa" });
     await page.getByTestId("password-error").getByText(/distinta de la actual/).waitFor();
     await go(page, "/dashboard/glowesthetic");
     await page.getByRole("button", { name: "Cerrar sesión" }).click();
@@ -928,6 +948,7 @@ async function scenarioC(browser) {
   });
   await check(browser, "Cambiar clave con Supabase colgado: avisa y no dice que cambió", async (page) => {
     await go(page, "/dashboard/glowesthetic/settings/account");
+    await page.locator('input[name="current-password"]').fill(QA_PASSWORD);
     await page.locator('input[name="new-password"]').fill("clave-nueva-qa");
     await page.locator('input[name="repeat-password"]').fill("clave-nueva-qa");
     await page.getByRole("button", { name: "Cambiar clave" }).click();

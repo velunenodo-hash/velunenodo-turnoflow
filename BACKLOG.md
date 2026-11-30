@@ -51,11 +51,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
-### [ ] 25. Cambiar clave pidiendo la clave actual
-- **Qué hacer:** en `/dashboard/<negocio>/settings/account` pedir también la "Clave actual" y verificarla (volver a iniciar sesión con el email de la sesión y esa clave) antes de cambiarla. Clave actual incorrecta: mostrar error y no cambiar nada. Ajustar el mock de la QA si hace falta.
-- **Archivos permitidos:** `app/dashboard/[slug]/settings/**`, `lib/auth.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la QA comprueba que con clave actual incorrecta no se cambia y con la correcta sí; tsc, lint y qa pasan.
-
 ### [ ] 26. Panel: buscar turnos y filtrar por estado
 - **Qué hacer:** en `BusinessDashboard.tsx`, arriba de la lista de turnos del día: un buscador por nombre de la clienta y botones de filtro (Todos, Pendientes, Confirmados, Cancelados). Sin resultados: "No hay turnos con ese filtro". No cambiar los `data-testid` existentes.
 - **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -99,6 +94,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 25. Cambiar clave pidiendo la clave actual (PR #29)
+- **Qué hacer:** en `/dashboard/<negocio>/settings/account` pedir también la "Clave actual" y verificarla (volver a iniciar sesión con el email de la sesión y esa clave) antes de cambiarla. Clave actual incorrecta: mostrar error y no cambiar nada. Ajustar el mock de la QA si hace falta.
+- **Archivos permitidos:** `app/dashboard/[slug]/settings/**`, `lib/auth.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA comprueba que con clave actual incorrecta no se cambia y con la correcta sí; tsc, lint y qa pasan.
+- **Hecho (PR #29):** "Mi cuenta" ahora pide la clave actual y la comprueba (volviendo a ingresar con el email de la sesión) antes de cambiarla; si está mal, o no se puede comprobar, lo dice y no cambia nada. No hizo falta tocar la base simulada.
 
 ### [x] 25a. URGENTE: avisar cuando falla guardar un cambio en el panel (PR #29)
 - **Problema (lo encontró el agente):** "Editar turno" y los botones del panel (confirmar, cancelar, eliminar) muestran el cambio como hecho aunque el guardado en Supabase falle (por ejemplo, sin conexión o sin permisos).
