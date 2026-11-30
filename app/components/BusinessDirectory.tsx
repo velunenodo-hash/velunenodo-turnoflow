@@ -50,7 +50,7 @@ export default function BusinessDirectory({
         value={searchTerm}
         onChange={(event) => setSearchTerm(event.target.value)}
         placeholder="Buscar por nombre, barrio o servicio..."
-        className="w-full rounded-xl border border-[#d8ccba] bg-white px-4 py-3 text-base shadow-sm placeholder:text-[#6d6d6d]"
+        className="ui-field"
       />
 
       <div className="mt-4 flex flex-wrap gap-2">
@@ -60,11 +60,7 @@ export default function BusinessDirectory({
             type="button"
             aria-pressed={selectedRubro === rubro}
             onClick={() => setSelectedRubro(rubro)}
-            className={`min-h-11 rounded-full border px-4 py-2 text-sm font-semibold transition ${
-              selectedRubro === rubro
-                ? "border-[#1f1f1f] bg-[#1f1f1f] text-white"
-                : "border-[#d8ccba] bg-white text-[#1f1f1f] hover:bg-[#f0e7da]"
-            }`}
+            className="ui-chip"
           >
             {rubro}
           </button>
@@ -78,7 +74,7 @@ export default function BusinessDirectory({
       </p>
 
       {visibleBusinesses.length === 0 ? (
-        <div className="mt-3 rounded-3xl bg-white p-8 text-center shadow-sm">
+        <div className="ui-card mt-3 p-8 text-center">
           <p className="text-lg font-semibold">No encontramos negocios</p>
 
           <p className="mt-2 text-sm text-[#5c5c5c]">
@@ -91,7 +87,7 @@ export default function BusinessDirectory({
               setSearchTerm("");
               setSelectedRubro(ALL);
             }}
-            className="mt-5 rounded-2xl bg-[#1f1f1f] px-6 py-3 text-sm font-semibold text-white"
+            className="ui-btn ui-btn-primary mt-5 text-sm"
           >
             Ver todos los negocios
           </button>
@@ -102,7 +98,7 @@ export default function BusinessDirectory({
             <Link
               key={item.slug}
               href={`/site/${item.slug}`}
-              className="group flex h-full flex-col rounded-3xl bg-white shadow-sm transition hover:shadow-md"
+              className="ui-card ui-card-hover group flex h-full flex-col"
             >
               <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-t-3xl">
                 <Image
