@@ -4,8 +4,6 @@ import { notFound } from "next/navigation";
 import { getAllServices, getBusinessBySlug } from "../../../data/businesses";
 import { buildWhatsAppLink } from "../../../lib/whatsapp";
 
-const availableSlots = ["Hoy 16:30", "Mañana 10:00", "Mañana 14:30"];
-
 type PublicBusinessPageProps = {
   params: Promise<{ slug: string }>;
 };
@@ -35,6 +33,11 @@ export default async function PublicBusinessPage({
     business.whatsapp ?? "",
     `Hola ${business.name}, vi su página y quiero hacer una consulta.`,
   );
+
+  // Sin usuario cargado no hay botón: nada de links que no llevan a ningún lado.
+  const instagramLink = business.instagram
+    ? `https://www.instagram.com/${encodeURIComponent(business.instagram)}/`
+    : null;
 
   return (
     <main className="min-h-screen bg-[#faf8f4] pb-28 text-[#1f1f1f] md:pb-0">
@@ -75,32 +78,15 @@ export default async function PublicBusinessPage({
               {business.description}
             </p>
 
-            <div className="mt-6 rounded-3xl bg-white p-4 shadow-sm">
-              <p className="text-sm font-semibold text-[#6f6457]">
-                Próximos turnos disponibles
-              </p>
-
-              <div className="mt-3 flex flex-wrap gap-2">
-                {availableSlots.map((slot) => (
-                  <span
-                    key={slot}
-                    className="rounded-full bg-[#f0e7da] px-4 py-2 text-sm font-semibold"
-                  >
-                    {slot}
-                  </span>
-                ))}
-              </div>
-            </div>
-
             <div className="mt-7 grid gap-3">
               <Link
                 href={`/site/${slug}/services`}
                 className="rounded-2xl bg-[#1f1f1f] px-6 py-4 text-center font-semibold text-white"
               >
-                Ver servicios
+                Ver horarios y reservar
               </Link>
 
-              <div className={whatsappLink ? "grid gap-3 sm:grid-cols-2" : "grid gap-3"}>
+              <div className={whatsappLink && instagramLink ? "grid gap-3 sm:grid-cols-2" : "grid gap-3"}>
                 {whatsappLink && (
                   <a
                     href={whatsappLink}
@@ -112,12 +98,16 @@ export default async function PublicBusinessPage({
                   </a>
                 )}
 
-                <a
-                  href="#"
-                  className="rounded-2xl bg-white px-6 py-4 text-center font-semibold shadow-sm"
-                >
-                  Instagram
-                </a>
+                {instagramLink && (
+                  <a
+                    href={instagramLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-2xl bg-white px-6 py-4 text-center font-semibold shadow-sm"
+                  >
+                    Instagram
+                  </a>
+                )}
               </div>
             </div>
           </div>

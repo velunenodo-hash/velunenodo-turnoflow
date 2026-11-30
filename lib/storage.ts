@@ -1,5 +1,6 @@
 import { Appointment, appointments } from "../data/appointments";
 import { business } from "../data/business";
+import { staffServiceIds } from "./staffServices";
 import { isSupabaseConfigured, supabase } from "./supabase";
 
 export const SUPABASE_TIMEOUT_MS = 6000;
@@ -211,7 +212,7 @@ export async function getStaffFromSupabase(businessId: number) {
       start: employee.start_hour,
       end: employee.end_hour,
     },
-    services: [1, 2, 3],
+    services: staffServiceIds(businessId, employee.id),
   }));
 }
 
@@ -300,7 +301,10 @@ export async function loadDashboardDataFromSupabase(businessId: number) {
       id: employee.id,
       name: employee.name,
       workingHours: { start: employee.start_hour, end: employee.end_hour },
-      services: [1, 2, 3],
+      // Solo los servicios que existen en la base, para mostrar sus nombres en el panel.
+      services: staffServiceIds(businessId, employee.id).filter((id) =>
+        (services.data ?? []).some((service) => service.id === id)
+      ),
     })),
   };
 }

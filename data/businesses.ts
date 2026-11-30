@@ -41,8 +41,17 @@ export type Business = {
   /** Línea corta debajo del nombre */
   category: string;
   description: string;
-  /** Número de WhatsApp (de ejemplo). Sin número, el sitio no muestra el botón. */
+  /**
+   * Número de WhatsApp. Los de acá son DE EJEMPLO (+54 9 11 0000-000X, de relleno): antes de
+   * mostrar un sitio a clientes hay que cambiarlos por el número real de cada negocio.
+   * Sin número, el sitio no muestra el botón.
+   */
   whatsapp?: string;
+  /**
+   * Usuario de Instagram, sin @. Solo cuentas reales del negocio: un usuario inventado podría ser
+   * de otra persona. Sin usuario, el sitio no muestra el botón (hoy ninguno de ejemplo lo tiene).
+   */
+  instagram?: string;
   heroImage: string;
   badge: { title: string; text: string };
   /** Ids de los servicios que se muestran destacados en el inicio */
@@ -327,7 +336,7 @@ export const businesses: Business[] = [
     category: "Uñas • Pestañas • Cejas • Facial",
     description:
       "Reservá tratamientos de belleza y bienestar de forma simple, sin esperar respuesta por WhatsApp.",
-    whatsapp: "+5491112345678",
+    whatsapp: "+5491100000001",
     heroImage: "/demo/hero.jpg",
     badge: { title: "+500 clientas", text: "Belleza y bienestar en Villa Lugano" },
     featuredServiceIds: [101, 102, 303],
@@ -351,7 +360,7 @@ export const businesses: Business[] = [
     category: "Manicura • Pedicura • Spa de manos",
     description:
       "Un lugar tranquilo para cuidar tus manos y tus pies. Elegí tu turno online en un minuto.",
-    whatsapp: "+5491111111111",
+    whatsapp: "+5491100000002",
     heroImage: "/demo/manos-de-seda/hero.svg",
     badge: { title: "Turnos todos los días", text: "Manicura y pedicura en Palermo" },
     featuredServiceIds: [102, 103, 202],
@@ -375,7 +384,7 @@ export const businesses: Business[] = [
     category: "Descontracturantes • Relajantes • Reflexología",
     description:
       "Masajes para soltar la tensión del día. Reservá el horario que mejor te quede.",
-    whatsapp: "+5491122222222",
+    whatsapp: "+5491100000003",
     heroImage: "/demo/calma-masajes/hero.svg",
     badge: { title: "Sala privada", text: "Masajes en Caballito" },
     featuredServiceIds: [101, 102, 201],
@@ -399,7 +408,7 @@ export const businesses: Business[] = [
     category: "Depilación láser • Cera • Cuidado de la piel",
     description:
       "Depilación y cuidado de la piel con turnos online. Sin esperas ni mensajes de ida y vuelta.",
-    whatsapp: "+5491133333333",
+    whatsapp: "+5491100000004",
     heroImage: "/demo/piel-suave/hero.svg",
     badge: { title: "Equipo profesional", text: "Depilación en Belgrano" },
     featuredServiceIds: [101, 103, 201],
@@ -423,7 +432,7 @@ export const businesses: Business[] = [
     category: "Faciales • Rituales de relax • Exfoliación",
     description:
       "Tratamientos faciales y rituales de relax para desconectar. Reservá tu momento online.",
-    whatsapp: "+5491144444444",
+    whatsapp: "+5491100000005",
     heroImage: "/demo/brisa-spa/hero.svg",
     badge: { title: "Rituales de relax", text: "Spa en Núñez" },
     featuredServiceIds: [101, 102, 201],

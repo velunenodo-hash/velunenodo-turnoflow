@@ -8,6 +8,7 @@ import { getBusinessBySlug } from "../../../../data/businesses";
 import { toLocalISODate } from "../../../../lib/dates";
 import { businessDbId } from "../../../../lib/dbIds";
 import { getExampleDashboardData } from "../../../../lib/exampleData";
+import { staffForService } from "../../../../lib/staffServices";
 
 import {
   createAppointmentInSupabase,
@@ -77,11 +78,7 @@ export default function NewAppointment() {
   const [showSummary, setShowSummary] = useState(false);
   const [savedMessage, setSavedMessage] = useState("");
 
-  const availableEmployees = selectedServiceId
-    ? staff.filter((employee) =>
-        employee.services.includes(selectedServiceId)
-      )
-    : staff;
+  const availableEmployees = staffForService(staff, selectedServiceId);
 
   const selectedService = services.find(
     (service) => service.id === selectedServiceId

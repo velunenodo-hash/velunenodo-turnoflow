@@ -54,10 +54,16 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
       { id: 1, name: "Uñas semipermanentes", duration: 90, price: 12000 },
       { id: 2, name: "Kapping gel", duration: 120, price: 18000 },
       { id: 3, name: "Nail Art", duration: 60, price: 10000 },
+      // Ids reales de la base: Glow usa los del sitio; los demás, negocio×1000+id (docs/supabase-datos-negocios.sql)
+      { id: 103, name: "Esculpidas N° 1", duration: 120, price: 24000 },
+      { id: 2101, name: "Manicura clásica", duration: 45, price: 12000, business_id: 2 },
+      { id: 2201, name: "Pedicura clásica", duration: 60, price: 16000, business_id: 2 },
     ],
     staff: [
       { id: 1, name: "Sofía", start_hour: "09:00", end_hour: "18:00" },
       { id: 2, name: "Camila", start_hour: "10:00", end_hour: "19:00" },
+      { id: 201, name: "Lucía", start_hour: "09:00", end_hour: "18:00", business_id: 2 },
+      { id: 202, name: "Marina", start_hour: "11:00", end_hour: "20:00", business_id: 2 },
     ],
   });
   let db = makeDb();

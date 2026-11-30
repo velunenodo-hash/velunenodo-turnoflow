@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { getBusinessBySlug } from "../../../../data/businesses";
+import BookingSteps from "../booking/BookingSteps";
 
 
 export default function ServicesPage() {
@@ -87,6 +88,10 @@ export default function ServicesPage() {
             </p>
           </div>
         </header>
+
+        <div className="mt-6">
+          <BookingSteps current={1} />
+        </div>
 
         <div className="mt-8">
           <p className="text-xs uppercase tracking-[0.25em] text-[#6f6457]">

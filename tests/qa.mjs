@@ -65,7 +65,7 @@ async function startApp(env) {
     "/site/glowesthetic/booking", "/site/glowesthetic/booking/confirmation", "/dashboard",
     "/dashboard/glowesthetic/settings", "/dashboard/glowesthetic/settings/services", "/dashboard/glowesthetic/settings/staff",
     "/dashboard/glowesthetic/new-appointment", "/dashboard/glowesthetic/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes", "/api/keepalive",
-    "/dashboard/glowesthetic/settings/account"]) {
+    "/dashboard/glowesthetic/settings/account", "/dashboard/manos-de-seda/new-appointment", "/dashboard/manos-de-seda/edit-appointment/1"]) {
     try { await fetch(BASE + route); } catch {}
   }
   return () => { try { process.kill(-child.pid, "SIGTERM"); } catch {} };
@@ -208,11 +208,11 @@ function checkPhones() {
 
 // Números de ejemplo que tiene que usar cada sitio.
 const BUSINESS_WHATSAPP = {
-  glowesthetic: "5491112345678",
-  "manos-de-seda": "5491111111111",
-  "calma-masajes": "5491122222222",
-  "piel-suave": "5491133333333",
-  "brisa-spa": "5491144444444",
+  glowesthetic: "5491100000001",
+  "manos-de-seda": "5491100000002",
+  "calma-masajes": "5491100000003",
+  "piel-suave": "5491100000004",
+  "brisa-spa": "5491100000005",
 };
 
 async function checkBusinessWhatsApp(page, slug, expectedTexts) {
@@ -289,9 +289,11 @@ async function scenarioA(browser) {
       if (!(await page.locator("h1").first().innerText()).trim()) throw new Error("El negocio no muestra su nombre");
       await page.getByRole("link", { name: "Ver servicios" }).first().click();
       await page.waitForURL("**/services");
+      const currentStep = (label) => page.locator('[aria-current="step"]', { hasText: label }).waitFor();
+      await currentStep("1. Servicio");
+      await assertFits(page);
       await page.locator("article").first().click();
       await page.waitForURL("**/booking?serviceId=*");
-      const currentStep = (label) => page.locator('[aria-current="step"]', { hasText: label }).waitFor();
       await currentStep("2. Fecha y hora");
       const serviceName = (await page.locator("h2").first().innerText()).trim();
       await page.locator('a[href*="staffId="]').first().click();
@@ -326,6 +328,13 @@ async function scenarioA(browser) {
       await go(page, `/site/${slug}`);
       await assertFits(page);
       await checkBusinessWhatsApp(page, slug, ["Hola", "consulta"]);
+      // Sin horarios inventados ni botones que no llevan a ningún lado
+      if ((await page.getByText(/Próximos turnos disponibles|(Hoy|Mañana) \d\d:\d\d/).count()) > 0) throw new Error("Muestra horarios inventados");
+      if ((await page.locator('a[href="#"]').count()) > 0) throw new Error("Hay un link que no lleva a ningún lado");
+      for (const href of await page.getByRole("link", { name: "Instagram" }).evaluateAll((els) => els.map((e) => e.href))) {
+        if (!/^https:\/\/www\.instagram\.com\/[^/]+\/$/.test(href)) throw new Error(`Link de Instagram inválido: ${href}`);
+      }
+      if ((await page.getByRole("link", { name: "Ver horarios y reservar" }).getAttribute("href")) !== `/site/${slug}/services`) throw new Error("'Ver horarios y reservar' no lleva a los servicios");
       const button = page.getByTestId("book-bar").getByRole("link", { name: "Reservar turno" });
       for (const y of [0, 1200, 100000]) {
         await page.evaluate((top) => window.scrollTo(0, top), y);
@@ -524,6 +533,60 @@ async function scenarioA(browser) {
     await page.getByText("Alta Panel QA").first().waitFor();
   });
 
+  // Profesionales que ofrece la lista "Personal" / "Empleado" (sin la opción vacía).
+  const staffOptions = (page) =>
+    page.locator("select").nth(1).locator("option:not([value=''])").evaluateAll((els) => els.map((e) => e.textContent.trim().split(" (")[0]));
+  const expectStaff = async (page, serviceId, names) => {
+    await page.locator("select").nth(0).locator(`option[value="${serviceId}"]`).waitFor({ state: "attached" });
+    await page.locator("select").nth(0).selectOption(String(serviceId));
+    const found = await staffOptions(page);
+    if (found.join(",") !== names.join(",")) throw new Error(`Para el servicio ${serviceId} se esperaba ${names} y se ofrece ${found}`);
+  };
+
+  await check(browser, "Nuevo turno en Glow: ofrece a quien hace cada servicio (y a todos si no se sabe)", async (page) => {
+    await go(page, "/dashboard/glowesthetic/new-appointment");
+    await expectStaff(page, 1, ["Sofía", "Camila"]); // servicio viejo, solo está en la base
+    await expectStaff(page, 103, ["Sofía"]);
+    await page.locator('input[placeholder^="Ej:"]').fill("Alta Glow 103 QA");
+    await page.locator("select").nth(1).selectOption("1");
+    await page.locator('input[type="date"]').fill(isoDay(0));
+    await page.locator("button", { hasText: /^\d\d:\d\d$/ }).last().click();
+    await page.getByRole("button", { name: "Crear turno" }).click();
+    await page.waitForURL("**/dashboard/glowesthetic");
+    await page.getByText("Alta Glow 103 QA").first().waitFor();
+  });
+
+  await check(browser, "Nuevo turno en Manos de Seda: muestra profesionales y guarda el turno", async (page) => {
+    await go(page, "/dashboard/manos-de-seda/new-appointment");
+    await expectStaff(page, 2201, ["Marina"]);
+    await expectStaff(page, 2101, ["Lucía"]);
+    await page.locator('input[placeholder^="Ej:"]').fill("Alta Manos QA");
+    await page.locator("select").nth(1).selectOption("201");
+    await page.getByText("Horarios disponibles").waitFor();
+    await page.locator("button", { hasText: /^\d\d:\d\d$/ }).first().click();
+    await page.getByRole("button", { name: "Crear turno" }).click();
+    await page.waitForURL("**/dashboard/manos-de-seda");
+    await page.getByText("Alta Manos QA").first().waitFor();
+    await page.getByText("Datos reales de Supabase").waitFor();
+  }, { session: "manos-de-seda" });
+
+  await check(browser, "Editar turno en Manos de Seda: muestra profesionales y guarda quien se ve en la lista", async (page) => {
+    await go(page, "/dashboard/manos-de-seda");
+    const card = page.getByTestId("appointment-card").filter({ hasText: "Alta Manos QA" });
+    await card.getByRole("link", { name: "Editar" }).click();
+    await page.waitForURL("**/edit-appointment/*");
+    const staffSelect = page.locator("select").nth(1);
+    await page.waitForFunction(() => document.querySelectorAll("select")[1]?.value === "201");
+    if ((await staffOptions(page)).join(",") !== "Lucía") throw new Error(`Se ofrece ${await staffOptions(page)}`);
+    await expectStaff(page, 2201, ["Marina"]);
+    if ((await staffSelect.inputValue()) !== "202") throw new Error("Cambió el servicio y no pasó a quien lo hace");
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await page.waitForURL("**/dashboard/manos-de-seda");
+    await card.getByText("Pedicura clásica").first().waitFor();
+    await card.getByText("Marina").first().waitFor();
+  }, { session: "manos-de-seda" });
+  await resetMock();
+
   await check(browser, "Acceso discreto desde el sitio público preselecciona el negocio", async (page) => {
     await go(page, "/site/piel-suave");
     await page.getByRole("link", { name: /Soy el dueño/ }).click();
@@ -666,6 +729,39 @@ async function scenarioA(browser) {
     await go(page, "/dashboard/brisa-spa");
     await page.getByTestId("reminders").getByText("No hay turnos para mañana").waitFor();
   }, { session: "brisa-spa" });
+  await resetMock();
+
+  await check(browser, "Panel: la comparación con ayer es real y no aparece si ayer no hubo turnos", async (page) => {
+    const change = page.getByTestId("revenue-change");
+    const open = async () => {
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+    };
+    const expectChange = async (text) => {
+      await open();
+      const found = (await change.innerText()).trim();
+      if (found !== text) throw new Error(`Se esperaba "${text}" y dice "${found}"`);
+    };
+    await open(); // hoy $30.000 y ayer nada
+    if ((await change.count()) > 0 || (await page.getByText(/que ayer/).count()) > 0) throw new Error("Compara con un ayer sin turnos");
+    // ayer $12.000 (el cancelado no cuenta)
+    await addAppointments([
+      { customer: "Ayer QA", date: isoDay(-1), time: "09:00" },
+      { customer: "Ayer Cancelada QA", date: isoDay(-1), time: "11:00", status: "cancelled" },
+    ]);
+    await expectChange("+150% que ayer");
+    await page.getByRole("button", { name: "← Día anterior" }).click(); // anteayer no hubo turnos
+    if ((await change.count()) > 0) throw new Error("Compara con un día sin turnos");
+    await page.getByRole("button", { name: "Día siguiente →" }).click();
+    await page.getByRole("button", { name: "Día siguiente →" }).click(); // mañana ($12.000) contra hoy ($30.000)
+    if ((await change.innerText()).trim() !== "-60% que el día anterior") throw new Error(`Mirando mañana dice "${await change.innerText()}"`);
+    await resetMock();
+    await addAppointments([
+      { customer: "Ayer Uno QA", date: isoDay(-1), time: "09:00", service_id: 1 },
+      { customer: "Ayer Dos QA", date: isoDay(-1), time: "12:00", service_id: 2 },
+    ]);
+    await expectChange("Igual que ayer");
+  });
   await resetMock();
 
   const panelPages = [
