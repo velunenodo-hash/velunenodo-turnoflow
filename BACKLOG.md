@@ -51,11 +51,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
-### [ ] 37. Estética 4: sitios de cada negocio con identidad propia
-- **Qué hacer:** (capa B, clara y aireada) que `app/site/[slug]/**` use el color de acento del negocio (campo de la tarea 36) en botones, detalles y portada con gradiente, con encabezado de negocio elegante (nombre en serif, rubro, ciudad), sección de servicios en tarjetas con precio y duración, y bloque de contacto/WhatsApp. Cada negocio se tiene que sentir distinto pero parte de la misma familia.
-- **Archivos permitidos:** `app/site/[slug]/**`, `app/globals.css`, `data/businesses.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** los 5 sitios muestran su acento propio, legibles (contraste suficiente) y sin scroll horizontal en 390px; tsc, lint y qa pasan.
-
 ### [ ] 38. Estética 5: fluidez y detalles de movimiento
 - **Qué hacer:** transiciones suaves (hover, foco, apertura de menús), aparición progresiva de secciones al hacer scroll con CSS puro (sin librerías), esqueletos de carga (skeleton) en lugar de "Cargando..." en el panel y la reserva, botones con estado de "cargando", y todo desactivado con `prefers-reduced-motion`. Que nada se mueva de más ni retrase la interacción.
 - **Archivos permitidos:** `app/globals.css`, `app/components/**`, `app/site/[slug]/**`, `app/dashboard/**` (solo estados de carga), `tests/qa.mjs`, `BACKLOG.md`.
@@ -94,6 +89,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 37. Estética 4: sitios de cada negocio con identidad propia (PR #32)
+- **Qué hacer:** (capa B, clara y aireada) que `app/site/[slug]/**` use el color de acento del negocio (campo de la tarea 36) en botones, detalles y portada con gradiente, con encabezado de negocio elegante (nombre en serif, rubro, ciudad), sección de servicios en tarjetas con precio y duración, y bloque de contacto/WhatsApp. Cada negocio se tiene que sentir distinto pero parte de la misma familia.
+- **Archivos permitidos:** `app/site/[slug]/**`, `app/globals.css`, `data/businesses.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los 5 sitios muestran su acento propio, legibles (contraste suficiente) y sin scroll horizontal en 390px; tsc, lint y qa pasan.
+- **Hecho (PR #32):** cada sitio (inicio, servicios, reserva, confirmación y "no encontrado") usa el color del negocio (`app/site/[slug]/layout.tsx`), portada con gradiente y nombre en serif, servicios en tarjetas con precio y duración, y bloque de contacto (hay dos botones de WhatsApp en el inicio: portada y contacto). Se cambió el cartel inventado "+500 clientas" de Glow por "Uñas y estética".
 
 ### [x] 36. Estética 3: portada del directorio (PR #31)
 - **Qué hacer:** en `app/page.tsx` (capa A, oscura y moderna): hero amplio con titular y buscador destacado, chips de rubros con ícono, y tarjetas de negocios más ricas: cada una con una "portada" generada con gradiente de color propio del rubro y la inicial/ícono (sin fotos externas), nombre, rubro, ciudad y botón "Ver y reservar". Pie con links a términos, privacidad y `/negocios`. Mantener filtros y buscador funcionando.
