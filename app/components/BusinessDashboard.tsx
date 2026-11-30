@@ -9,6 +9,8 @@ import { getBusinessBySlug } from "../../data/businesses";
 import { toLocalISODate } from "../../lib/dates";
 import { businessDbId } from "../../lib/dbIds";
 import { getExampleDashboardData } from "../../lib/exampleData";
+import { appointmentMessage, buildWhatsAppLink, reminderMessage } from "../../lib/whatsapp";
+import { formatBookingDate } from "../site/[slug]/booking/dates";
 
 import {
   deleteAppointmentInSupabase,
@@ -30,6 +32,15 @@ function minutesToTime(totalMinutes: number) {
     2,
     "0"
   )}`;
+}
+
+// Botones de cada turno: grandes para tocarlos con el dedo.
+const actionClass =
+  "flex min-h-11 items-center justify-center rounded-full px-4 py-2 text-sm transition";
+
+// "2026-12-01" → "martes 1 de diciembre de 2026", para escribirla dentro de un mensaje.
+function dateForMessage(date: string) {
+  return formatBookingDate(date).toLowerCase();
 }
 
 function getTodayDate() {
@@ -203,6 +214,15 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
     return dateA.getTime() - dateB.getTime();
   });
 
+  // Siempre "mañana" de verdad, aunque en el panel se esté mirando otro día.
+  const tomorrow = addDays(getTodayDate(), 1);
+  const tomorrowAppointments = dashboardAppointments
+    .filter(
+      (appointment) =>
+        appointment.date === tomorrow && appointment.status !== "cancelled"
+    )
+    .sort((a, b) => a.time.localeCompare(b.time));
+
   const scheduleConflicts = dashboardAppointments.filter(
     (appointment, index) => {
       return dashboardAppointments.some((otherAppointment, otherIndex) => {
@@ -218,17 +238,17 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
 
   if (!isLoaded) {
     return (
-      <main className="min-h-screen bg-slate-950 px-6 py-8 text-white">
+      <main className="min-h-screen bg-slate-950 px-4 py-6 text-white sm:px-6 sm:py-8">
         <p className="text-slate-400">Cargando panel...</p>
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 px-6 py-8 text-white">
+    <main className="min-h-screen bg-slate-950 px-4 py-6 text-white sm:px-6 sm:py-8">
       {appointmentToDelete && (
         <div className="fixed left-0 top-0 z-50 flex h-screen w-screen items-center justify-center bg-black/60 px-6">
-          <div className="w-full max-w-md rounded-2xl bg-slate-900 p-6 shadow-xl">
+          <div className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-slate-900 p-6 shadow-xl">
             <h2 className="text-xl font-bold text-white">
               ¿Eliminar este turno?
             </h2>
@@ -241,11 +261,11 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
               . Esta acción no se puede deshacer.
             </p>
 
-            <div className="mt-6 flex justify-end gap-3">
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:flex sm:justify-end">
               <button
                 type="button"
                 onClick={() => setAppointmentToDelete(null)}
-                className="rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300 transition hover:bg-white/10"
+                className="min-h-11 rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300 transition hover:bg-white/10"
               >
                 Cancelar
               </button>
@@ -253,7 +273,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
               <button
                 type="button"
                 onClick={() => handleDeleteAppointment(appointmentToDelete.id)}
-                className="rounded-xl bg-red-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-red-300"
+                className="min-h-11 rounded-xl bg-red-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-red-300"
               >
                 Sí, eliminar
               </button>
@@ -280,63 +300,75 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
           </div>
         )}
 
-        <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <p className="text-sm text-emerald-300">{site?.name}</p>
+        <header className="mb-8">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div className="min-w-0">
+              <p className="text-sm text-emerald-300">{site?.name}</p>
 
-            <h1 className="text-3xl font-bold">Panel del negocio</h1>
+              <h1 className="text-3xl font-bold">Panel del negocio</h1>
 
-            <p className="mt-2 text-slate-400">
-              Resumen de turnos, clientes y facturación del día {selectedDate}.
-            </p>
-            
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setSelectedDate(addDays(selectedDate, -1))}
-                className="rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300 transition hover:bg-white/10"
-              >
-                ← Día anterior
-              </button>
-
-              <span className="rounded-xl bg-slate-900 px-4 py-2 text-sm text-emerald-300">
-                {selectedDate}
-              </span>
-
-              <button
-                type="button"
-                onClick={() => setSelectedDate(addDays(selectedDate, 1))}
-                className="rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300 transition hover:bg-white/10"
-              >
-                Día siguiente →
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setSelectedDate(getTodayDate())}
-                className="rounded-xl bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:opacity-90"
-              >
-                Hoy
-              </button>
+              <p className="mt-2 text-slate-400">
+                Resumen de turnos, clientes y facturación del día {selectedDate}.
+              </p>
             </div>
+
+            <nav
+              aria-label="Acciones del panel"
+              className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap lg:shrink-0"
+            >
+              <Link
+                href={`/dashboard/${slug}/new-appointment`}
+                className="col-span-2 flex min-h-12 items-center justify-center rounded-xl bg-emerald-400 px-5 py-3 text-center font-semibold text-slate-950"
+              >
+                + Nuevo turno
+              </Link>
+
+              <Link
+                href={`/dashboard/${slug}/settings`}
+                className="flex min-h-12 items-center justify-center rounded-xl border border-white/10 px-4 py-3 text-center font-semibold text-white transition hover:bg-white/10"
+              >
+                Configuración
+              </Link>
+
+              <div className="flex empty:hidden [&>button]:min-h-12 [&>button]:w-full [&>button]:px-4">
+                <SignOutButton />
+              </div>
+            </nav>
           </div>
 
-          <Link
-            href={`/dashboard/${slug}/settings`}
-            className="rounded-xl border border-white/10 px-5 py-3 text-center font-semibold text-white transition hover:bg-white/10"
+          <div
+            data-testid="date-nav"
+            className="mt-5 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center"
           >
-            Configuración
-          </Link>
+            <button
+              type="button"
+              onClick={() => setSelectedDate(addDays(selectedDate, -1))}
+              className="order-1 min-h-11 rounded-xl border border-white/10 px-3 py-2 text-sm text-slate-300 transition hover:bg-white/10 sm:px-4"
+            >
+              ← Día anterior
+            </button>
 
-          <Link
-            href={`/dashboard/${slug}/new-appointment`}
-            className="rounded-xl bg-emerald-400 px-5 py-3 text-center font-semibold text-slate-950"
-          >
-            + Nuevo turno
-          </Link>
+            <span className="order-3 flex min-h-11 items-center justify-center rounded-xl bg-slate-900 px-4 py-2 text-sm text-emerald-300 sm:order-2">
+              {selectedDate}
+            </span>
 
-          <SignOutButton />
-        </div>
+            <button
+              type="button"
+              onClick={() => setSelectedDate(addDays(selectedDate, 1))}
+              className="order-2 min-h-11 rounded-xl border border-white/10 px-3 py-2 text-sm text-slate-300 transition hover:bg-white/10 sm:order-3 sm:px-4"
+            >
+              Día siguiente →
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSelectedDate(getTodayDate())}
+              className="order-4 min-h-11 rounded-xl bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:opacity-90"
+            >
+              Hoy
+            </button>
+          </div>
+        </header>
 
         {message && (
           <div className="mb-6 rounded-2xl bg-emerald-400/10 p-4 text-emerald-300">
@@ -344,18 +376,18 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
           </div>
         )}
 
-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-2xl bg-slate-900 p-6">
+        <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-4">
+          <div className="min-w-0 rounded-2xl bg-slate-900 p-4 sm:p-6">
             <p className="text-sm text-slate-400">Facturación hoy</p>
 
-            <h2 className="mt-2 text-3xl font-bold text-emerald-400">
+            <h2 className="mt-2 break-words text-2xl font-bold text-emerald-400 sm:text-3xl">
               ${todayRevenue.toLocaleString("es-AR")}
             </h2>
 
             <p className="mt-2 text-sm text-emerald-300">+15% que ayer</p>
           </div>
 
-          <div className="rounded-2xl bg-slate-900 p-6">
+          <div className="min-w-0 rounded-2xl bg-slate-900 p-4 sm:p-6">
             <p className="text-sm text-slate-400">Turnos de hoy</p>
 
             <h2 className="mt-2 text-3xl font-bold">
@@ -367,7 +399,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
             </p>
           </div>
 
-          <div className="rounded-2xl bg-slate-900 p-6">
+          <div className="min-w-0 rounded-2xl bg-slate-900 p-4 sm:p-6">
             <p className="text-sm text-slate-400">Clientes atendidos</p>
 
             <h2 className="mt-2 text-3xl font-bold">
@@ -379,7 +411,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
             </p>
           </div>
 
-          <div className="rounded-2xl bg-slate-900 p-6">
+          <div className="min-w-0 rounded-2xl bg-slate-900 p-4 sm:p-6">
             <p className="text-sm text-slate-400">
               Cancelados hoy
             </p>
@@ -427,6 +459,79 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
           </section>
         )}
 
+        <section
+          data-testid="reminders"
+          className="mt-8 rounded-2xl bg-slate-900 p-4 sm:p-6"
+        >
+          <h2 className="text-xl font-semibold">Recordatorios para mañana</h2>
+
+          <p className="mt-1 text-sm text-slate-400">
+            {formatBookingDate(tomorrow)}
+          </p>
+
+          {tomorrowAppointments.length === 0 ? (
+            <p className="mt-4 rounded-xl bg-slate-800 p-4 text-slate-400">
+              No hay turnos para mañana
+            </p>
+          ) : (
+            <ul className="mt-4 space-y-3">
+              {tomorrowAppointments.map((appointment) => {
+                const serviceName =
+                  dashboardServices.find(
+                    (service) => service.id === appointment.serviceId
+                  )?.name ?? "tu servicio";
+
+                const reminderLink = appointment.customerPhone
+                  ? buildWhatsAppLink(
+                      appointment.customerPhone,
+                      reminderMessage({
+                        customer: appointment.customer,
+                        service: serviceName,
+                        date: dateForMessage(tomorrow),
+                        time: appointment.time,
+                        business: site?.name ?? "el negocio",
+                        status: appointment.status,
+                      })
+                    )
+                  : null;
+
+                return (
+                  <li
+                    key={appointment.id}
+                    className="flex flex-col gap-3 rounded-xl bg-slate-800 p-4 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0">
+                      <p className="break-words font-semibold">
+                        {appointment.time} - {appointment.customer}
+                      </p>
+
+                      <p className="text-sm text-slate-400">
+                        {serviceName}
+                        {appointment.status === "pending" && " · Pendiente"}
+                      </p>
+                    </div>
+
+                    {reminderLink ? (
+                      <a
+                        href={reminderLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`${actionClass} shrink-0 bg-emerald-400 font-semibold text-slate-950 hover:bg-emerald-300`}
+                      >
+                        Recordar por WhatsApp
+                      </a>
+                    ) : (
+                      <p className="text-sm text-yellow-300">
+                        Sin un teléfono válido para avisar
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
         <StatsPanel
           appointments={dashboardAppointments.map((appointment) => {
             const service = dashboardServices.find((item) => item.id === appointment.serviceId);
@@ -440,7 +545,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
         />
 
         <div className="mt-8 grid gap-6 lg:grid-cols-3">
-          <div className="rounded-2xl bg-slate-900 p-6 lg:col-span-2">
+          <div className="min-w-0 rounded-2xl bg-slate-900 p-4 sm:p-6 lg:col-span-2">
             <h2 className="text-xl font-semibold">
               Turnos registrados
             </h2>
@@ -474,6 +579,20 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                   (staff) => staff.id === appointment.staffId
                 );
 
+                const whatsappLink = appointment.customerPhone
+                  ? buildWhatsAppLink(
+                      appointment.customerPhone,
+                      appointmentMessage({
+                        customer: appointment.customer,
+                        service: service?.name ?? "tu servicio",
+                        date: dateForMessage(appointment.date),
+                        time: appointment.time,
+                        business: site?.name ?? "el negocio",
+                        status: appointment.status,
+                      })
+                    )
+                  : null;
+
                 const start = timeToMinutes(appointment.time);
                 const end = start + (service?.duration ?? 0);
                 const endTime = minutesToTime(end);
@@ -498,18 +617,25 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                         : "bg-slate-800";
 
                 return (
-                  <div
+                  <article
                     key={appointment.id}
-                    className={`flex flex-col gap-3 rounded-xl p-4 md:flex-row md:items-center md:justify-between ${cardClass}`}
+                    data-testid="appointment-card"
+                    className={`flex flex-col gap-4 rounded-xl p-4 ${cardClass}`}
                   >
-                    <div>
-                      <p className="font-semibold">
-                        {appointment.date} - {appointment.time} -{" "}
-                        {appointment.customer}
-                      </p>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <p className="min-w-0 break-words font-semibold">
+                          {appointment.date} - {appointment.time} -{" "}
+                          {appointment.customer}
+                        </p>
+
+                        <span className={`rounded-full px-3 py-1 text-sm ${statusClass}`}>
+                          {statusText}
+                        </span>
+                      </div>
 
                       {appointment.customerPhone && (
-                        <p className="text-sm text-slate-400">
+                        <p className="mt-1 break-words text-sm text-slate-400">
                           Tel: {appointment.customerPhone}
                         </p>
                       )}
@@ -523,20 +649,27 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                           Termina: {endTime}
                         </p>
 
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-slate-400">
                           Atiende: {employee?.name}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      <span className={`rounded-full px-3 py-1 text-sm ${statusClass}`}>
-                        {statusText}
-                      </span>
+                    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                      {whatsappLink && (
+                        <a
+                          href={whatsappLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`${actionClass} col-span-2 bg-emerald-400 font-semibold text-slate-950 hover:bg-emerald-300`}
+                        >
+                          Avisar por WhatsApp
+                        </a>
+                      )}
 
                       <Link
                         href={`/dashboard/${slug}/edit-appointment/${appointment.id}`}
-                        className="rounded-full bg-sky-400/10 px-3 py-1 text-sm text-sky-300 transition hover:bg-sky-400/20"
+                        className={`${actionClass} bg-sky-400/10 text-sky-300 hover:bg-sky-400/20`}
                       >
                         Editar
                       </Link>
@@ -545,7 +678,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                         <button
                           type="button"
                           onClick={() => handlePendingAppointment(appointment.id)}
-                          className="rounded-full bg-yellow-400/10 px-3 py-1 text-sm text-yellow-300 transition hover:bg-yellow-400/20"
+                          className={`${actionClass} bg-yellow-400/10 text-yellow-300 hover:bg-yellow-400/20`}
                         >
                           Pendiente
                         </button>
@@ -555,38 +688,38 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                         <button
                           type="button"
                           onClick={() => handleConfirmAppointment(appointment.id)}
-                          className="rounded-full bg-emerald-400/10 px-3 py-1 text-sm text-emerald-300 transition hover:bg-emerald-400/20"
+                          className={`${actionClass} bg-emerald-400/10 text-emerald-300 hover:bg-emerald-400/20`}
                         >
                           Confirmar
                         </button>
                       )}
 
                       {appointment.status !== "cancelled" && (
-                      <button
-                        type="button"
-                        onClick={() => handleCancelAppointment(appointment.id)}
-                        className="rounded-full bg-yellow-400/10 px-3 py-1 text-sm text-yellow-300 transition hover:bg-yellow-400/20"
-                      >
-                        Cancelar
-                      </button>
-                    )}
+                        <button
+                          type="button"
+                          onClick={() => handleCancelAppointment(appointment.id)}
+                          className={`${actionClass} bg-yellow-400/10 text-yellow-300 hover:bg-yellow-400/20`}
+                        >
+                          Cancelar
+                        </button>
+                      )}
 
                       <button
                         type="button"
                         onClick={() => setAppointmentToDelete(appointment)}
-                        className="rounded-full bg-red-400/10 px-3 py-1 text-sm text-red-300 transition hover:bg-red-400/20"
+                        className={`${actionClass} bg-red-400/10 text-red-300 hover:bg-red-400/20`}
                       >
                         Eliminar
                       </button>
                     </div>
-                  </div>
+                  </article>
                 );
               })
             )}
             </div>
           </div>
 
-          <div className="rounded-2xl bg-slate-900 p-6">
+          <div className="min-w-0 rounded-2xl bg-slate-900 p-4 sm:p-6">
             <h2 className="text-xl font-semibold">Servicios más pedidos</h2>
 
             <div className="mt-6 space-y-4">
@@ -600,7 +733,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
 
                 return (
                   <div key={service.id}>
-                    <div className="mb-2 flex justify-between text-sm">
+                    <div className="mb-2 flex justify-between gap-3 text-sm">
                       <span>{service.name}</span>
                       <span>{count}</span>
                     </div>
@@ -620,7 +753,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
           </div>
         </div>
 
-        <section className="mt-8 rounded-2xl bg-slate-900 p-6">
+        <section className="mt-8 rounded-2xl bg-slate-900 p-4 sm:p-6">
           <h2 className="text-xl font-semibold">Servicios configurados</h2>
 
           <div className="mt-6 grid gap-4 md:grid-cols-3">
@@ -638,7 +771,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
           </div>
         </section>
 
-        <section className="mt-8 rounded-2xl bg-slate-900 p-6">
+        <section className="mt-8 rounded-2xl bg-slate-900 p-4 sm:p-6">
           <h2 className="text-xl font-semibold">Personal</h2>
 
           <div className="mt-6 grid gap-4 md:grid-cols-2">
@@ -678,7 +811,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
           </div>
         </section>
 
-        <section className="mt-8 rounded-2xl bg-slate-900 p-6">
+        <section className="mt-8 rounded-2xl bg-slate-900 p-4 sm:p-6">
           <h2 className="text-xl font-semibold">Agenda por personal</h2>
 
           <div className="mt-6 grid gap-4 md:grid-cols-2">
@@ -691,7 +824,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                 );
 
               return (
-                <div key={employee.id} className="rounded-xl bg-slate-800 p-4">
+                <div key={employee.id} className="min-w-0 rounded-xl bg-slate-800 p-4">
                   <h3 className="font-semibold">{employee.name}</h3>
 
                   <p className="mt-1 text-sm text-slate-400">
@@ -708,9 +841,9 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                       return (
                         <div
                           key={appointment.id}
-                          className="rounded-lg bg-slate-900 p-3"
+                          className="min-w-0 rounded-lg bg-slate-900 p-3"
                         >
-                          <p className="font-medium">
+                          <p className="break-words font-medium">
                             {appointment.date} - {appointment.time} -{" "}
                             {appointment.customer}
                           </p>

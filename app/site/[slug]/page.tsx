@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getAllServices, getBusinessBySlug } from "../../../data/businesses";
+import { buildWhatsAppLink } from "../../../lib/whatsapp";
 
 const availableSlots = ["Hoy 16:30", "Mañana 10:00", "Mañana 14:30"];
 
@@ -30,7 +31,10 @@ export default async function PublicBusinessPage({
     return service && category ? [{ ...service, detail: category.name }] : [];
   });
 
-  const whatsappLink = `https://wa.me/${business.whatsapp.replace(/\D/g, "")}`;
+  const whatsappLink = buildWhatsAppLink(
+    business.whatsapp ?? "",
+    `Hola ${business.name}, vi su página y quiero hacer una consulta.`,
+  );
 
   return (
     <main className="min-h-screen bg-[#faf8f4] pb-28 text-[#1f1f1f] md:pb-0">
@@ -96,15 +100,17 @@ export default async function PublicBusinessPage({
                 Ver servicios
               </Link>
 
-              <div className="grid grid-cols-2 gap-3">
-                <a
-                  href={whatsappLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="rounded-2xl bg-white px-6 py-4 text-center font-semibold shadow-sm"
-                >
-                  WhatsApp
-                </a>
+              <div className={whatsappLink ? "grid gap-3 sm:grid-cols-2" : "grid gap-3"}>
+                {whatsappLink && (
+                  <a
+                    href={whatsappLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-2xl bg-white px-6 py-4 text-center font-semibold shadow-sm"
+                  >
+                    Escribinos por WhatsApp
+                  </a>
+                )}
 
                 <a
                   href="#"

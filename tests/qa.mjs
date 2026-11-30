@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright-core";
 import { startMockSupabase, QA_USERS, QA_PASSWORD, qaSession } from "./mock-supabase.mjs";
+import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
 const MOCK_PORT = Number(process.env.QA_MOCK_PORT || 54399);
@@ -161,6 +162,68 @@ async function resetMock() {
   await fetch(`http://localhost:${MOCK_PORT}/__reset`);
 }
 
+// Carga turnos directo en la base simulada (para armar casos puntuales).
+async function addAppointments(rows) {
+  const res = await fetch(`http://localhost:${MOCK_PORT}/rest/v1/appointments`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(rows.map((row, index) => ({ id: 900 + index, business_id: 1, service_id: 1, staff_id: 1, status: "confirmed", ...row }))),
+  });
+  if (!res.ok) throw new Error(`No se pudieron cargar los turnos de prueba (${res.status})`);
+}
+
+// Número y mensaje de un link de WhatsApp.
+function readWhatsApp(href) {
+  const url = new URL(href);
+  if (url.origin !== "https://wa.me") throw new Error(`No es un link de WhatsApp: ${href}`);
+  return { number: url.pathname.slice(1), text: url.searchParams.get("text") ?? "" };
+}
+
+function checkPhones() {
+  const cases = [
+    ["11 5555-0000", "5491155550000"],
+    ["+54 9 11 5555 0000", "5491155550000"],
+    ["011 15 5555 0000", "5491155550000"],
+    ["15 5555-0000", null], // sin código de área no se puede
+    ["54 11 5555 0000", "5491155550000"],
+    ["0054 9 11 5555 0000", "5491155550000"],
+    ["+54 9 011 15 5555-0000", "5491155550000"],
+    ["1155550000", "5491155550000"],
+    ["0351 15 555 0000", "5493515550000"],
+    ["(02966) 15-55-0000", "5492966550000"],
+    ["5555-0000", null],
+    ["+598 99 123 456", null],
+    ["11 5555 0000 / 11 4444 0000", null],
+    ["no tengo", null],
+    ["", null],
+  ];
+  const name = "WhatsApp: los teléfonos argentinos se convierten al mismo formato";
+  const wrong = cases.filter(([input, expected]) => normalizeArPhone(input) !== expected)
+    .map(([input, expected]) => `"${input}" dio ${normalizeArPhone(input)} y se esperaba ${expected}`);
+  if (buildWhatsAppLink("11 5555-0000", "Hola Ñandú & co") !== "https://wa.me/5491155550000?text=Hola%20%C3%91and%C3%BA%20%26%20co") wrong.push("El link no codifica bien el mensaje");
+  if (buildWhatsAppLink("123", "Hola") !== null) wrong.push("Arma un link con un teléfono inválido");
+  results.push({ name, ok: !wrong.length, detail: wrong.join(" | "), url: "lib/whatsapp.ts" });
+  console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
+}
+
+// Números de ejemplo que tiene que usar cada sitio.
+const BUSINESS_WHATSAPP = {
+  glowesthetic: "5491112345678",
+  "manos-de-seda": "5491111111111",
+  "calma-masajes": "5491122222222",
+  "piel-suave": "5491133333333",
+  "brisa-spa": "5491144444444",
+};
+
+async function checkBusinessWhatsApp(page, slug, expectedTexts) {
+  const link = page.getByRole("link", { name: "Escribinos por WhatsApp" });
+  const { number, text } = readWhatsApp(await link.getAttribute("href"));
+  if (number !== BUSINESS_WHATSAPP[slug]) throw new Error(`WhatsApp de ${slug}: número incorrecto ${number}`);
+  for (const expected of expectedTexts) {
+    if (!text.includes(expected)) throw new Error(`El mensaje de WhatsApp no dice "${expected}": ${text}`);
+  }
+}
+
 async function scenarioA(browser) {
   console.log("\nEscenario A: con base de datos simulada");
   const slugs = [];
@@ -245,8 +308,10 @@ async function scenarioA(browser) {
       const time = new URL(page.url()).searchParams.get("time");
       await page.locator('input[name="customer"]').fill("Cliente QA");
       await page.locator('input[name="phone"]').fill("11 2345 6789");
+      if ((await page.getByRole("link", { name: "Escribinos por WhatsApp" }).count()) > 0) throw new Error("Muestra WhatsApp antes de confirmar");
       await page.getByRole("button", { name: "Confirmar reserva" }).click();
       await page.getByText("Reserva confirmada").waitFor();
+      await checkBusinessWhatsApp(page, slug, ["Cliente QA", serviceName, time]);
       const summary = await page.getByTestId("booking-summary").innerText();
       const year = isoDay(3).slice(0, 4);
       for (const expected of [serviceName, "Profesional", " de " + year, time, "Cliente QA"]) {
@@ -260,6 +325,7 @@ async function scenarioA(browser) {
     await check(browser, `Sitio ${slug} en 390px: sin cortes y con "Reservar turno" siempre visible`, async (page) => {
       await go(page, `/site/${slug}`);
       await assertFits(page);
+      await checkBusinessWhatsApp(page, slug, ["Hola", "consulta"]);
       const button = page.getByTestId("book-bar").getByRole("link", { name: "Reservar turno" });
       for (const y of [0, 1200, 100000]) {
         await page.evaluate((top) => window.scrollTo(0, top), y);
@@ -515,6 +581,92 @@ async function scenarioA(browser) {
     await go(page, "/dashboard/glowesthetic/settings/account");
     await page.waitForURL("**/ingresar?negocio=glowesthetic");
   }, { session: null });
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en ${viewport.width}px: sin scroll horizontal ni texto cortado, botones grandes`, async (page) => {
+      // Un turno con nombre y teléfono largos no tiene que romper la pantalla
+      await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(0), time: viewport.width < 500 ? "17:00" : "17:30",
+        name: "Maximiliana Fernández de la Santísima Trinidad Rodríguez", phone: "+54 9 11 5555 0000" });
+      await page.getByText("Reserva confirmada").waitFor();
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByTestId("appointment-card").first().waitFor();
+      await assertFits(page);
+      const controls = page.locator('[data-testid="appointment-card"] a, [data-testid="appointment-card"] button, [data-testid="date-nav"] button, nav[aria-label="Acciones del panel"] a, nav[aria-label="Acciones del panel"] button');
+      const small = await controls.evaluateAll((els) => els
+        .filter((e) => { const b = e.getBoundingClientRect(); return b.height < 43.5 || b.width < 43.5; })
+        .map((e) => e.textContent.trim()));
+      if (small.length) throw new Error(`Botones demasiado chicos: ${small.join(", ")}`);
+      await page.getByRole("button", { name: "Eliminar" }).first().click();
+      await page.getByText("¿Eliminar este turno?").waitFor();
+      await assertFits(page);
+    }, { viewport });
+  }
+
+  checkPhones();
+  await resetMock();
+  await addAppointments([
+    { customer: "Con Telefono QA", customer_phone: "011 15 5555 0000", date: isoDay(0), time: "09:00" },
+    { customer: "Telefono Incompleto QA", customer_phone: "5555 0000", date: isoDay(0), time: "09:30" },
+  ]);
+
+  await check(browser, "Panel: 'Avisar por WhatsApp' solo con teléfono válido y con el mensaje armado", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    const card = (name) => page.getByTestId("appointment-card").filter({ hasText: name });
+    const link = card("Con Telefono QA").getByRole("link", { name: "Avisar por WhatsApp" });
+    const { number, text } = readWhatsApp(await link.getAttribute("href"));
+    if (number !== "5491155550000") throw new Error(`Número incorrecto: ${number}`);
+    for (const expected of ["Con Telefono QA", "Uñas semipermanentes", "Glow Esthetic", "09:00", ` de ${isoDay(0).slice(0, 4)}`, "está confirmado"]) {
+      if (!text.includes(expected)) throw new Error(`El mensaje no dice "${expected}": ${text}`);
+    }
+    for (const name of ["María López", "Telefono Incompleto QA"]) {
+      await card(name).waitFor();
+      if ((await card(name).getByRole("link", { name: "Avisar por WhatsApp" }).count()) > 0) throw new Error(`Muestra el botón para ${name}`);
+    }
+    // Si cambia el estado, el mensaje deja de decir "confirmado"
+    await card("Con Telefono QA").getByRole("button", { name: "Cancelar", exact: true }).click();
+    await page.waitForFunction(() => [...document.querySelectorAll('a[href^="https://wa.me/"]')].some((a) => decodeURIComponent(a.href).includes("quedó cancelado")));
+    await assertFits(page);
+  });
+  await resetMock();
+
+  await addAppointments([
+    { customer: "Manana Tarde QA", customer_phone: "11 4444 0000", date: isoDay(1), time: "17:00", status: "pending" },
+    { customer: "Manana Temprano QA", customer_phone: "+54 9 11 3333 0000", date: isoDay(1), time: "09:00" },
+    { customer: "Manana Cancelada QA", customer_phone: "11 2222 0000", date: isoDay(1), time: "13:00", status: "cancelled" },
+    { customer: "Hoy QA", customer_phone: "11 1111 0000", date: isoDay(0), time: "09:00" },
+    { customer: "Pasado Manana QA", customer_phone: "11 9999 0000", date: isoDay(2), time: "09:00" },
+  ]);
+
+  await check(browser, "Panel: recordatorios solo de los turnos de mañana, sin cancelados y con su link", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    const section = page.getByTestId("reminders");
+    await section.getByRole("heading", { name: "Recordatorios para mañana" }).waitFor();
+    const rows = await section.locator("li").allInnerTexts();
+    // 09:00 y 17:00 recién cargados, y Sofía Ruiz (11:00, sin teléfono) que ya estaba en la base
+    const names = ["Manana Temprano QA", "Sofía Ruiz", "Manana Tarde QA"];
+    if (rows.length !== 3 || !names.every((name, i) => rows[i].includes(name))) throw new Error(`Turnos de mañana incorrectos: ${rows.join(" / ")}`);
+    if ((await section.getByRole("link", { name: "Recordar por WhatsApp" }).count()) !== 2) throw new Error("El botón tiene que aparecer solo con teléfono");
+    const link = section.locator("li", { hasText: "Manana Temprano QA" }).getByRole("link");
+    const { number, text } = readWhatsApp(await link.getAttribute("href"));
+    if (number !== "5491133330000") throw new Error(`Número incorrecto: ${number}`);
+    for (const expected of ["te recordamos", "Manana Temprano QA", "Glow Esthetic", "Uñas semipermanentes", "mañana", "09:00"]) {
+      if (!text.includes(expected)) throw new Error(`El recordatorio no dice "${expected}": ${text}`);
+    }
+    if (text.includes("pendiente")) throw new Error("Dice pendiente en un turno confirmado");
+    const pending = readWhatsApp(await section.locator("li", { hasText: "Manana Tarde QA" }).getByRole("link").getAttribute("href"));
+    if (!pending.text.includes("pendiente de confirmación")) throw new Error("No aclara que el turno está pendiente");
+    // Mirar otro día no cambia los recordatorios
+    await page.getByRole("button", { name: "Día siguiente →" }).click();
+    await page.getByRole("button", { name: "Día siguiente →" }).click();
+    if ((await section.locator("li").count()) !== 3) throw new Error("Los recordatorios cambiaron al mirar otro día");
+    await assertFits(page);
+  });
+
+  await check(browser, "Panel sin turnos para mañana: lo dice", async (page) => {
+    await go(page, "/dashboard/brisa-spa");
+    await page.getByTestId("reminders").getByText("No hay turnos para mañana").waitFor();
+  }, { session: "brisa-spa" });
+  await resetMock();
 
   const panelPages = [
     ["/dashboard/glowesthetic/settings", "Configuración"],

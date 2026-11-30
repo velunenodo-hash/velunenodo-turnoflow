@@ -51,26 +51,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
-### [ ] 18. Pulido visual del panel en el celular
-- **Qué hacer:** `app/components/BusinessDashboard.tsx` y `StatsPanel.tsx`: que los turnos se lean bien en 390px (tarjetas en vez de tabla si hace falta), botones táctiles de buen tamaño, los datos de arriba (fecha, nuevo turno, configuración, cerrar sesión) ordenados sin amontonarse. No cambiar la lógica ni los `data-testid`.
-- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/components/StatsPanel.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** sin scroll horizontal en 390px (verificado en QA); tsc, lint y qa pasan.
-
-### [ ] 19. WhatsApp 1: avisar a la clienta desde el panel (sin API, gratis)
-- **Qué hacer:** crear `lib/whatsapp.ts` con (a) `normalizeArPhone(phone)` que convierte teléfonos argentinos escritos de cualquier forma ("11 5555-0000", "+54 9 11 5555 0000", "011 15 5555 0000") al formato internacional de WhatsApp (`5491155550000`), devolviendo `null` si no se puede, y (b) `buildWhatsAppLink(phone, message)` → `https://wa.me/<número>?text=<mensaje codificado>`. En cada turno del panel que tenga teléfono, un botón "Avisar por WhatsApp" que abre ese link con un mensaje armado (nombre de la clienta, servicio, día, hora y nombre del negocio). Sin teléfono, no muestra el botón.
-- **Archivos permitidos:** `lib/whatsapp.ts`, `app/components/BusinessDashboard.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la QA comprueba que "11 5555-0000" y "+54 9 11 5555 0000" dan el mismo número, que el botón aparece solo con teléfono y que el link tiene el mensaje esperado; tsc, lint y qa pasan.
-
-### [ ] 20. WhatsApp 2: botón para hablar con el negocio
-- **Qué hacer:** agregar el campo `whatsapp` (número ficticio) a cada negocio en `data/businesses.ts` y mostrar un botón "Escribinos por WhatsApp" en el sitio público y en la pantalla "Reserva confirmada", usando `buildWhatsAppLink`. Si el negocio no tiene número, no se muestra.
-- **Archivos permitidos:** `data/businesses.ts`, `app/site/[slug]/page.tsx`, `app/site/[slug]/booking/confirmation/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el botón aparece en los 5 sitios y en la confirmación con el link correcto (verificado en QA); tsc, lint y qa pasan.
-
-### [ ] 21. WhatsApp 3: recordatorios de los turnos de mañana
-- **Qué hacer:** en el panel, una sección "Recordatorios para mañana" que lista los turnos no cancelados de mañana (fecha local, `toLocalISODate`) con su botón "Recordar por WhatsApp" (mensaje de recordatorio distinto al de confirmación). Si no hay turnos, mostrar "No hay turnos para mañana".
-- **Archivos permitidos:** `lib/whatsapp.ts`, `app/components/BusinessDashboard.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la QA comprueba que solo aparecen turnos de mañana, sin cancelados, con su link; tsc, lint y qa pasan.
-
 ### [ ] 22. Alta de negocios: documento de diseño (solo documento, sin código)
 - **Requiere okey de Matias:** solo se escribe el documento; no se implementa nada hasta que él y Claude lo revisen.
 - **Qué hacer:** escribir `docs/alta-de-negocios.md` explicando, en lenguaje simple: (1) cómo pasar los sitios de `data/businesses.ts` (escritos a mano) a la base de datos; (2) pantalla de registro de un negocio nuevo (email, clave, nombre, rubro, ciudad, servicios, equipo, horarios); (3) cambios de seguridad (RLS) necesarios, con el SQL propuesto en el documento, sin ejecutarlo; (4) cómo evitar que dos negocios tengan el mismo `slug`; (5) lista de tareas chicas para implementarlo, en orden; (6) riesgos y preguntas para Matias.
@@ -115,6 +95,30 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 21. WhatsApp 3: recordatorios de los turnos de mañana (PR #22)
+- **Qué hacer:** en el panel, una sección "Recordatorios para mañana" que lista los turnos no cancelados de mañana (fecha local, `toLocalISODate`) con su botón "Recordar por WhatsApp" (mensaje de recordatorio distinto al de confirmación). Si no hay turnos, mostrar "No hay turnos para mañana".
+- **Archivos permitidos:** `lib/whatsapp.ts`, `app/components/BusinessDashboard.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA comprueba que solo aparecen turnos de mañana, sin cancelados, con su link; tsc, lint y qa pasan.
+- **Hecho (PR #22):** sección "Recordatorios para mañana" en el panel, ordenada por hora, sin cancelados; si un turno está pendiente, el mensaje lo aclara, y si no tiene teléfono válido se avisa.
+
+### [x] 20. WhatsApp 2: botón para hablar con el negocio (PR #22)
+- **Qué hacer:** agregar el campo `whatsapp` (número ficticio) a cada negocio en `data/businesses.ts` y mostrar un botón "Escribinos por WhatsApp" en el sitio público y en la pantalla "Reserva confirmada", usando `buildWhatsAppLink`. Si el negocio no tiene número, no se muestra.
+- **Archivos permitidos:** `data/businesses.ts`, `app/site/[slug]/page.tsx`, `app/site/[slug]/booking/confirmation/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el botón aparece en los 5 sitios y en la confirmación con el link correcto (verificado en QA); tsc, lint y qa pasan.
+- **Hecho (PR #22):** botón "Escribinos por WhatsApp" en los 5 sitios y en "Reserva confirmada". El campo `whatsapp` ya existía; ahora es opcional (sin número no hay botón). **Los números son inventados** y podrían pertenecer a alguien: cambiarlos por reales antes de mostrar el sitio a clientes.
+
+### [x] 19. WhatsApp 1: avisar a la clienta desde el panel (sin API, gratis) (PR #22)
+- **Qué hacer:** crear `lib/whatsapp.ts` con (a) `normalizeArPhone(phone)` que convierte teléfonos argentinos escritos de cualquier forma ("11 5555-0000", "+54 9 11 5555 0000", "011 15 5555 0000") al formato internacional de WhatsApp (`5491155550000`), devolviendo `null` si no se puede, y (b) `buildWhatsAppLink(phone, message)` → `https://wa.me/<número>?text=<mensaje codificado>`. En cada turno del panel que tenga teléfono, un botón "Avisar por WhatsApp" que abre ese link con un mensaje armado (nombre de la clienta, servicio, día, hora y nombre del negocio). Sin teléfono, no muestra el botón.
+- **Archivos permitidos:** `lib/whatsapp.ts`, `app/components/BusinessDashboard.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA comprueba que "11 5555-0000" y "+54 9 11 5555 0000" dan el mismo número, que el botón aparece solo con teléfono y que el link tiene el mensaje esperado; tsc, lint y qa pasan.
+- **Hecho (PR #22):** `lib/whatsapp.ts` (convierte teléfonos argentinos y arma el link) y botón "Avisar por WhatsApp" en cada turno con teléfono válido; el mensaje cambia según esté confirmado, pendiente o cancelado. Sin teléfono, o si no se puede interpretar (falta el código de área), no se muestra.
+
+### [x] 18. Pulido visual del panel en el celular (PR #22)
+- **Qué hacer:** `app/components/BusinessDashboard.tsx` y `StatsPanel.tsx`: que los turnos se lean bien en 390px (tarjetas en vez de tabla si hace falta), botones táctiles de buen tamaño, los datos de arriba (fecha, nuevo turno, configuración, cerrar sesión) ordenados sin amontonarse. No cambiar la lógica ni los `data-testid`.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/components/StatsPanel.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** sin scroll horizontal en 390px (verificado en QA); tsc, lint y qa pasan.
+- **Hecho (PR #22):** en el celular los turnos se ven como tarjetas con botones grandes, el encabezado quedó ordenado (Nuevo turno, Configuración, Cerrar sesión y fechas) y los resúmenes van de a dos. Se quitó el desborde de los botones. La QA revisa 390px y 1280px.
 
 ### [x] 17. Pulido visual del flujo de reserva (PR #20)
 - **Qué hacer:** `app/site/[slug]/booking/**`: indicador de pasos (1 Servicio, 2 Fecha y hora, 3 Tus datos), resumen del turno elegido en la pantalla de confirmación, mensajes de error claros y pantalla de "Reserva confirmada" con los datos del turno.
