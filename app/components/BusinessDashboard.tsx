@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import SignOutButton from "./SignOutButton";
 import { useEffect, useState } from "react";
 import { Appointment } from "../../data/appointments";
 import StatsPanel from "./StatsPanel";
@@ -333,6 +334,8 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
           >
             + Nuevo turno
           </Link>
+
+          <SignOutButton />
         </div>
 
         {message && (

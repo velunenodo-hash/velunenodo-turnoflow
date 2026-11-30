@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-// Atajo: el panel de cada negocio vive en /dashboard/<negocio>. Por defecto, Glow Esthetic.
+// Atajo: cada negocio tiene su panel en /dashboard/<negocio>; para llegar hay que ingresar.
 export default function DashboardIndex() {
-  redirect("/dashboard/glowesthetic");
+  redirect("/ingresar");
 }

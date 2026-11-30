@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getBusinessBySlug } from "../../../data/businesses";
+import AuthGate from "./AuthGate";
 
 // Valida el negocio una sola vez para todas las pantallas del panel (/dashboard/<negocio>/...).
 export default async function DashboardLayout({
@@ -15,5 +16,5 @@ export default async function DashboardLayout({
     notFound();
   }
 
-  return children;
+  return <AuthGate slug={slug}>{children}</AuthGate>;
 }
