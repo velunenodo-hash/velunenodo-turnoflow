@@ -47,6 +47,11 @@ export type Business = {
    * Sin número, el sitio no muestra el botón.
    */
   whatsapp?: string;
+  /**
+   * Usuario de Instagram, sin @. Solo cuentas reales del negocio: un usuario inventado podría ser
+   * de otra persona. Sin usuario, el sitio no muestra el botón (hoy ninguno de ejemplo lo tiene).
+   */
+  instagram?: string;
   heroImage: string;
   badge: { title: string; text: string };
   /** Ids de los servicios que se muestran destacados en el inicio */

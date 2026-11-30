@@ -51,11 +51,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
-### [ ] 23. Quitar los horarios inventados del sitio y arreglar el botón Instagram
-- **Qué hacer:** en `app/site/[slug]/page.tsx`, la sección "Próximos turnos disponibles" muestra horarios fijos inventados (Hoy 16:30, Mañana 10:00...). Reemplazarla por un botón claro "Ver horarios y reservar" (o mostrar horarios reales con `getTakenSlots` si es simple). El botón "Instagram" no lleva a ningún lado: agregar `instagram` (usuario ficticio) en `data/businesses.ts` y enlazarlo, o quitarlo si el negocio no lo tiene.
-- **Archivos permitidos:** `app/site/[slug]/page.tsx`, `data/businesses.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** ningún sitio muestra horarios inventados; el botón de Instagram abre un link real o no existe; tsc, lint y qa pasan.
-
 ### [ ] 24. Indicador de pasos también en la lista de servicios
 - **Qué hacer:** agregar el paso "1 Servicio" al indicador de pasos en `app/site/[slug]/services/**`, igual que en las otras pantallas de la reserva.
 - **Archivos permitidos:** `app/site/[slug]/services/**`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -89,6 +84,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 23. Quitar los horarios inventados del sitio y arreglar el botón Instagram (PR #25)
+- **Qué hacer:** en `app/site/[slug]/page.tsx`, la sección "Próximos turnos disponibles" muestra horarios fijos inventados (Hoy 16:30, Mañana 10:00...). Reemplazarla por un botón claro "Ver horarios y reservar" (o mostrar horarios reales con `getTakenSlots` si es simple). El botón "Instagram" no lleva a ningún lado: agregar `instagram` (usuario ficticio) en `data/businesses.ts` y enlazarlo, o quitarlo si el negocio no lo tiene.
+- **Archivos permitidos:** `app/site/[slug]/page.tsx`, `data/businesses.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** ningún sitio muestra horarios inventados; el botón de Instagram abre un link real o no existe; tsc, lint y qa pasan.
+- **Hecho (PR #25):** se quitaron los horarios inventados y arriba queda un solo botón, "Ver horarios y reservar" (reemplaza también al "Ver servicios" de arriba; el de abajo sigue). El botón de Instagram solo aparece si el negocio tiene `instagram` en `data/businesses.ts`; no se cargaron usuarios inventados porque podrían ser de otra persona, así que hoy ninguno lo muestra.
 
 ### [x] 23c. Aviso en el código sobre los números de WhatsApp de ejemplo (PR #25)
 - **Problema:** los números de `whatsapp` en `data/businesses.ts` son inventados y podrían ser de una persona real.

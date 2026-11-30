@@ -326,6 +326,13 @@ async function scenarioA(browser) {
       await go(page, `/site/${slug}`);
       await assertFits(page);
       await checkBusinessWhatsApp(page, slug, ["Hola", "consulta"]);
+      // Sin horarios inventados ni botones que no llevan a ningún lado
+      if ((await page.getByText(/Próximos turnos disponibles|(Hoy|Mañana) \d\d:\d\d/).count()) > 0) throw new Error("Muestra horarios inventados");
+      if ((await page.locator('a[href="#"]').count()) > 0) throw new Error("Hay un link que no lleva a ningún lado");
+      for (const href of await page.getByRole("link", { name: "Instagram" }).evaluateAll((els) => els.map((e) => e.href))) {
+        if (!/^https:\/\/www\.instagram\.com\/[^/]+\/$/.test(href)) throw new Error(`Link de Instagram inválido: ${href}`);
+      }
+      if ((await page.getByRole("link", { name: "Ver horarios y reservar" }).getAttribute("href")) !== `/site/${slug}/services`) throw new Error("'Ver horarios y reservar' no lleva a los servicios");
       const button = page.getByTestId("book-bar").getByRole("link", { name: "Reservar turno" });
       for (const y of [0, 1200, 100000]) {
         await page.evaluate((top) => window.scrollTo(0, top), y);
