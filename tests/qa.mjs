@@ -218,13 +218,29 @@ const BUSINESS_WHATSAPP = {
   "brisa-spa": "5491100000005",
 };
 
-async function checkBusinessWhatsApp(page, slug, expectedTexts) {
-  const link = page.getByRole("link", { name: "Escribinos por WhatsApp" });
-  const { number, text } = readWhatsApp(await link.getAttribute("href"));
-  if (number !== BUSINESS_WHATSAPP[slug]) throw new Error(`WhatsApp de ${slug}: número incorrecto ${number}`);
-  for (const expected of expectedTexts) {
-    if (!text.includes(expected)) throw new Error(`El mensaje de WhatsApp no dice "${expected}": ${text}`);
+async function checkBusinessWhatsApp(page, slug, expectedTexts, expectedLinks = 1) {
+  const links = page.getByRole("link", { name: "Escribinos por WhatsApp" });
+  await links.first().waitFor();
+  const hrefs = await links.evaluateAll((els) => els.map((e) => e.getAttribute("href")));
+  if (hrefs.length !== expectedLinks) throw new Error(`${slug}: se esperaban ${expectedLinks} botones de WhatsApp y hay ${hrefs.length}`);
+  for (const href of hrefs) {
+    const { number, text } = readWhatsApp(href);
+    if (number !== BUSINESS_WHATSAPP[slug]) throw new Error(`WhatsApp de ${slug}: número incorrecto ${number}`);
+    for (const expected of expectedTexts) {
+      if (!text.includes(expected)) throw new Error(`El mensaje de WhatsApp no dice "${expected}": ${text}`);
+    }
   }
+}
+
+// El elemento está pintado con el color propio del negocio.
+async function expectAccent(locator, slug, what) {
+  const { accent } = businesses.find((b) => b.slug === slug);
+  const rgb = `rgb(${[1, 3, 5].map((i) => parseInt(accent.main.slice(i, i + 2), 16)).join(", ")})`;
+  const painted = await locator.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return `${style.backgroundImage} ${style.color}`;
+  });
+  if (!painted.includes(rgb)) throw new Error(`${what} de ${slug} no usa su color ${accent.main}: ${painted}`);
 }
 
 // Contraste (WCAG) entre un color "#rrggbb" y el texto que va encima.
@@ -335,6 +351,7 @@ async function scenarioA(browser) {
       await page.waitForURL("**/services");
       const currentStep = (label) => page.locator('[aria-current="step"]', { hasText: label }).waitFor();
       await currentStep("1. Servicio");
+      await expectAccent(page.locator('[aria-current="step"]'), slug, "El paso actual");
       await assertFits(page);
       await page.locator("article").first().click();
       await page.waitForURL("**/booking?serviceId=*");
@@ -347,6 +364,8 @@ async function scenarioA(browser) {
       await page.waitForURL("**date=*");
       await page.locator('a[href*="time="]').first().click();
       await page.waitForURL("**time=*");
+      await expectAccent(page.locator('a[aria-current="true"][href*="time="]'), slug, "El horario elegido");
+      await assertFits(page);
       await page.getByRole("link", { name: /Confirmar reserva/ }).click();
       await page.waitForURL("**/confirmation*");
       await currentStep("3. Tus datos");
@@ -358,6 +377,7 @@ async function scenarioA(browser) {
       await page.getByRole("button", { name: "Confirmar reserva" }).click();
       await page.getByText("Reserva confirmada").waitFor();
       await checkBusinessWhatsApp(page, slug, ["Cliente QA", serviceName, time]);
+      await expectAccent(page.getByRole("link", { name: "Volver al negocio" }), slug, "El botón final");
       const summary = await page.getByTestId("booking-summary").innerText();
       const year = isoDay(3).slice(0, 4);
       for (const expected of [serviceName, "Profesional", " de " + year, time, "Cliente QA"]) {
@@ -371,7 +391,22 @@ async function scenarioA(browser) {
     await check(browser, `Sitio ${slug} en 390px: sin cortes y con "Reservar turno" siempre visible`, async (page) => {
       await go(page, `/site/${slug}`);
       await assertFits(page);
-      await checkBusinessWhatsApp(page, slug, ["Hola", "consulta"]);
+      await checkBusinessWhatsApp(page, slug, ["Hola", "consulta"], 2); // portada y bloque de contacto
+      // Identidad propia: color, nombre en serif, rubro, ciudad, precios y duración, contacto
+      const business = businesses.find((b) => b.slug === slug);
+      const h1 = page.locator("h1");
+      if ((await h1.innerText()).trim() !== business.name) throw new Error("El título no es el nombre del negocio");
+      if (!/fraunces|georgia/i.test(await h1.evaluate((el) => getComputedStyle(el).fontFamily))) throw new Error("El nombre no usa la tipografía serif");
+      const cover = page.locator(".ui-accent-panel").first();
+      await expectAccent(cover, slug, "La portada");
+      const coverText = await cover.innerText();
+      for (const expected of [business.rubro, business.city]) {
+        if (!coverText.includes(expected)) throw new Error(`La portada no muestra "${expected}"`);
+      }
+      const cards = await page.getByTestId("featured-service").allInnerTexts();
+      if (!cards.length || cards.some((t) => !/\$\s?\d/.test(t) || !/\d\s?(h|min)/.test(t))) throw new Error("Hay un servicio sin precio o duración");
+      if ((await page.getByTestId("business-contact").getByRole("link", { name: "Escribinos por WhatsApp" }).count()) !== 1) throw new Error("Falta el bloque de contacto");
+      if ((await page.getByText(/\+\s?\d+ client/i).count()) > 0) throw new Error("Muestra una cantidad de clientas inventada");
       // Sin horarios inventados ni botones que no llevan a ningún lado
       if ((await page.getByText(/Próximos turnos disponibles|(Hoy|Mañana) \d\d:\d\d/).count()) > 0) throw new Error("Muestra horarios inventados");
       if ((await page.locator('a[href="#"]').count()) > 0) throw new Error("Hay un link que no lleva a ningún lado");
@@ -380,6 +415,7 @@ async function scenarioA(browser) {
       }
       if ((await page.getByRole("link", { name: "Ver horarios y reservar" }).getAttribute("href")) !== `/site/${slug}/services`) throw new Error("'Ver horarios y reservar' no lleva a los servicios");
       const button = page.getByTestId("book-bar").getByRole("link", { name: "Reservar turno" });
+      await expectAccent(button, slug, "El botón fijo");
       for (const y of [0, 1200, 100000]) {
         await page.evaluate((top) => window.scrollTo(0, top), y);
         const box = await button.boundingBox();

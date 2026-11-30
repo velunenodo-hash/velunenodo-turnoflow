@@ -40,141 +40,84 @@ export default async function PublicBusinessPage({
     : null;
 
   return (
-    <main className="min-h-screen bg-[#faf8f4] pb-28 text-[#1f1f1f] md:pb-0">
-      <section className="mx-auto max-w-6xl px-5 py-6 md:px-10">
-        <header className="flex items-center justify-between">
-          <Link href="/" className="text-sm font-semibold tracking-tight">
-            Velune Nodo
-          </Link>
+    <main className="min-h-screen pb-28 md:pb-0">
+      <header className="ui-container flex items-center justify-between gap-3 py-3">
+        <Link href="/" className="flex min-h-11 items-center text-sm font-semibold tracking-tight">
+          ← Velune Nodo
+        </Link>
 
-          <Link
-            href={`/site/${slug}/services`}
-            className="hidden rounded-full bg-[#1f1f1f] px-5 py-3 text-sm font-semibold text-white md:inline-block"
-          >
-            Reservar turno
-          </Link>
-        </header>
+        <Link href={`/site/${slug}/services`} className="ui-btn ui-btn-primary ui-btn-sm max-md:hidden">
+          Reservar turno
+        </Link>
+      </header>
 
-        <section className="grid gap-6 py-8 md:grid-cols-2 md:items-center md:py-12">
-          <div className="order-2 md:order-1">
+      {/* Portada con el color propio del negocio */}
+      <section className="ui-container pb-4">
+        <div className="ui-accent-panel grid gap-8 p-5 sm:p-8 md:grid-cols-[1.15fr_0.85fr] md:items-center md:p-12">
+          <span aria-hidden="true" className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/10" />
+          <span aria-hidden="true" className="absolute -bottom-24 -left-16 h-56 w-56 rounded-full border border-white/20" />
+
+          <div className="relative order-2 min-w-0 md:order-1">
             <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-              <span className="rounded-full bg-[#1f1f1f] px-3 py-1 text-white">
-                {business.rubro}
-              </span>
-              <span className="rounded-full bg-[#f0e7da] px-3 py-1">
-                {business.city}
-              </span>
+              <span className="rounded-full bg-black/30 px-3 py-1">{business.rubro}</span>
+              <span className="rounded-full border border-white/60 px-3 py-1">{business.city}</span>
             </p>
 
-            <h1 className="mt-3 break-words text-4xl font-bold tracking-tight sm:text-5xl md:text-7xl">
-              {business.name}
-            </h1>
+            <h1 className="ui-serif-title mt-4 text-5xl md:text-7xl">{business.name}</h1>
 
-            <p className="mt-4 text-lg text-[#5c5c5c]">
-              {business.category}
-            </p>
+            <p className="mt-4 text-lg font-semibold">{business.category}</p>
 
-            <p className="mt-5 max-w-xl text-base leading-8 text-[#5c5c5c]">
-              {business.description}
-            </p>
+            <p className="mt-3 max-w-xl leading-7">{business.description}</p>
 
-            <div className="mt-7 grid gap-3">
-              <Link
-                href={`/site/${slug}/services`}
-                className="rounded-2xl bg-[#1f1f1f] px-6 py-4 text-center font-semibold text-white"
-              >
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <Link href={`/site/${slug}/services`} className="ui-btn ui-btn-light">
                 Ver horarios y reservar
               </Link>
 
-              <div className={whatsappLink && instagramLink ? "grid gap-3 sm:grid-cols-2" : "grid gap-3"}>
-                {whatsappLink && (
-                  <a
-                    href={whatsappLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="rounded-2xl bg-white px-6 py-4 text-center font-semibold shadow-sm"
-                  >
-                    Escribinos por WhatsApp
-                  </a>
-                )}
-
-                {instagramLink && (
-                  <a
-                    href={instagramLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="rounded-2xl bg-white px-6 py-4 text-center font-semibold shadow-sm"
-                  >
-                    Instagram
-                  </a>
-                )}
-              </div>
+              {whatsappLink && (
+                <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="ui-btn ui-btn-on-accent">
+                  Escribinos por WhatsApp
+                </a>
+              )}
             </div>
           </div>
 
-          <div className="order-1 md:order-2">
-            <div className="relative aspect-[16/10] overflow-hidden rounded-[2rem] shadow-sm md:aspect-[4/5]">
+          <div className="relative order-1 md:order-2">
+            <div className="relative aspect-[16/10] overflow-hidden rounded-3xl border-4 border-white/25 md:aspect-[4/5]">
               <Image
                 src={business.heroImage}
                 alt={business.name}
                 fill
                 priority
-                sizes="(max-width: 768px) 100vw, 50vw"
+                sizes="(max-width: 768px) 100vw, 40vw"
                 className="object-cover"
               />
 
-              <div className="absolute inset-0 bg-black/10" />
-
-              <div className="absolute bottom-4 left-4 rounded-2xl bg-white/90 px-4 py-3 backdrop-blur">
-                <p className="text-sm font-semibold">{business.badge.title}</p>
-                <p className="text-xs text-[#5c5c5c]">
-                  {business.badge.text}
-                </p>
+              <div className="absolute bottom-3 left-3 right-3 w-fit rounded-2xl bg-white/95 px-4 py-3 text-[var(--ui-text)] backdrop-blur">
+                <p className="text-sm font-semibold text-[var(--ui-accent)]">{business.badge.title}</p>
+                <p className="text-xs text-[var(--ui-muted)]">{business.badge.text}</p>
               </div>
             </div>
           </div>
-        </section>
+        </div>
       </section>
 
-      <section id="services" className="mx-auto max-w-6xl px-5 py-6 md:px-10">
-        <div className="mb-5">
-          <p className="text-sm uppercase tracking-[0.25em] text-[#6f6457]">
-            Servicios
-          </p>
+      <section id="services" className="ui-container py-10 md:py-16">
+        <p className="ui-accent-eyebrow">Servicios</p>
+        <h2 className="ui-serif-title mt-3 text-3xl md:text-5xl">Elegí tu próximo turno</h2>
 
-          <h2 className="mt-2 text-3xl font-bold md:text-5xl">
-            Elegí tu próximo turno
-          </h2>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="mt-8 grid gap-4 md:grid-cols-3">
           {featuredServices.map((service) => (
-            <article
-              key={service.id}
-              className="flex flex-col rounded-3xl bg-white p-5 shadow-sm"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <h3 className="text-xl font-bold md:text-2xl">{service.name}</h3>
+            <article key={service.id} data-testid="featured-service" className="ui-card ui-card-hover flex flex-col p-6">
+              <p className="text-sm text-[var(--ui-muted)]">{service.detail}</p>
+              <h3 className="ui-serif-title mt-2 text-2xl">{service.name}</h3>
 
-                  <p className="mt-2 text-sm text-[#5c5c5c]">
-                    {service.detail}
-                  </p>
-                </div>
-
-                <span className="shrink-0 whitespace-nowrap rounded-full bg-[#f0e7da] px-3 py-2 text-xs font-semibold">
-                  {service.duration}
-                </span>
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-6">
+                <p className="text-3xl font-bold">${service.price.toLocaleString("es-AR")}</p>
+                <span className="ui-accent-chip">{service.duration}</span>
               </div>
 
-              <p className="mt-auto pt-5 text-3xl font-bold">
-                ${service.price.toLocaleString("es-AR")}
-              </p>
-
-              <Link
-                href={`/site/${slug}/booking?serviceId=${service.id}`}
-                className="mt-5 block rounded-2xl bg-[#1f1f1f] px-5 py-3 text-center font-semibold text-white"
-              >
+              <Link href={`/site/${slug}/booking?serviceId=${service.id}`} className="ui-btn ui-btn-soft mt-5">
                 Reservar
               </Link>
             </article>
@@ -182,23 +125,13 @@ export default async function PublicBusinessPage({
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 py-10 md:px-10">
-        <div className="mb-5">
-          <p className="text-sm uppercase tracking-[0.25em] text-[#6f6457]">
-            Galería
-          </p>
+      <section className="ui-container py-10 md:py-16">
+        <p className="ui-accent-eyebrow">Galería</p>
+        <h2 className="ui-serif-title mt-3 text-3xl md:text-5xl">Trabajos recientes</h2>
 
-          <h2 className="mt-2 text-3xl font-bold md:text-5xl">
-            Trabajos recientes
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
           {business.gallery.map((item) => (
-            <div
-              key={item.title}
-              className="relative aspect-square overflow-hidden rounded-3xl"
-            >
+            <div key={item.title} className="relative aspect-square overflow-hidden rounded-3xl">
               <Image
                 src={item.image}
                 alt={item.title}
@@ -207,9 +140,7 @@ export default async function PublicBusinessPage({
                 className="object-cover"
               />
 
-              <div className="absolute inset-0 bg-black/20" />
-
-              <div className="absolute bottom-2 left-2 right-2 w-fit rounded-xl bg-white px-3 py-1.5 text-xs font-semibold md:bottom-3 md:left-3 md:text-sm">
+              <div className="absolute bottom-2 left-2 right-2 w-fit rounded-xl bg-white/95 px-3 py-1.5 text-xs font-semibold md:bottom-3 md:left-3 md:text-sm">
                 {item.title}
               </div>
             </div>
@@ -217,23 +148,13 @@ export default async function PublicBusinessPage({
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 py-10 md:px-10">
-        <div className="mb-5">
-          <p className="text-sm uppercase tracking-[0.25em] text-[#6f6457]">
-            Equipo
-          </p>
+      <section className="ui-container py-10 md:py-16">
+        <p className="ui-accent-eyebrow">Equipo</p>
+        <h2 className="ui-serif-title mt-3 text-3xl md:text-5xl">Profesionales</h2>
 
-          <h2 className="mt-2 text-3xl font-bold md:text-5xl">
-            Profesionales
-          </h2>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="mt-8 grid gap-4 md:grid-cols-3">
           {business.staff.map((member) => (
-            <article
-              key={member.id}
-              className="overflow-hidden rounded-[2rem] bg-white shadow-sm"
-            >
+            <article key={member.id} className="ui-card overflow-hidden">
               <div className="relative h-44 w-full">
                 <Image
                   src={member.image}
@@ -244,41 +165,66 @@ export default async function PublicBusinessPage({
                 />
               </div>
 
-              <div className="p-4">
-                <h3 className="text-2xl font-bold">{member.name}</h3>
-
-                <p className="mt-1 text-[#5c5c5c]">{member.role}</p>
+              <div className="border-t-4 border-[var(--ui-accent)] p-5">
+                <h3 className="ui-serif-title text-2xl">{member.name}</h3>
+                <p className="mt-1 text-[var(--ui-muted)]">{member.role}</p>
               </div>
             </article>
           ))}
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 py-10 md:px-10">
-        <div className="rounded-[2rem] bg-[#1f1f1f] p-6 text-white md:p-8">
-          <p className="text-sm uppercase tracking-[0.25em] text-[#d9cfc1]">
-            Reserva online
-          </p>
+      <section className="ui-container py-6">
+        <div className="ui-accent-panel p-6 md:p-12">
+          <p className="text-sm font-bold uppercase tracking-[0.18em]">Reserva online</p>
 
-          <h2 className="mt-3 text-3xl font-bold md:text-4xl">
+          <h2 className="ui-serif-title mt-3 max-w-2xl text-3xl md:text-4xl">
             Reservá sin esperar respuesta por WhatsApp
           </h2>
 
-          <p className="mt-4 text-white/70">
-            Elegí servicio, profesional y horario disponible desde un solo lugar.
-          </p>
+          <p className="mt-4">Elegí servicio, profesional y horario disponible desde un solo lugar.</p>
 
-          <Link
-            href={`/site/${slug}/services`}
-            className="mt-6 block rounded-2xl bg-white px-6 py-4 text-center font-semibold text-[#1f1f1f]"
-          >
+          <Link href={`/site/${slug}/services`} className="ui-btn ui-btn-light mt-6 w-full sm:w-auto">
             Ver servicios
           </Link>
         </div>
       </section>
 
-      <footer className="px-5 pb-10 text-center">
-        <Link href={`/ingresar?negocio=${slug}`} className="text-sm text-[#6f6457] underline">
+      {(whatsappLink || instagramLink) && (
+        <section aria-labelledby="contacto" data-testid="business-contact" className="ui-container py-6">
+          <div className="ui-card flex flex-col gap-5 p-6 md:flex-row md:items-center md:justify-between md:p-8">
+            <div className="min-w-0">
+              <p className="ui-accent-eyebrow">Contacto</p>
+              <h2 id="contacto" className="ui-serif-title mt-2 text-2xl md:text-3xl">
+                ¿Tenés una consulta?
+              </h2>
+              <p className="mt-2 text-[var(--ui-muted)]">
+                {business.name} · {business.city}
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-3 sm:flex-row">
+              {whatsappLink && (
+                <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="ui-btn ui-btn-primary">
+                  Escribinos por WhatsApp
+                </a>
+              )}
+
+              {instagramLink && (
+                <a href={instagramLink} target="_blank" rel="noopener noreferrer" className="ui-btn ui-btn-outline">
+                  Instagram
+                </a>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <footer className="px-5 pb-10 pt-4 text-center">
+        <Link
+          href={`/ingresar?negocio=${slug}`}
+          className="inline-flex min-h-11 items-center text-sm text-[var(--ui-muted)] underline"
+        >
           Soy el dueño: ingresar al panel
         </Link>
       </footer>
@@ -286,12 +232,9 @@ export default async function PublicBusinessPage({
       {/* En el celular, el botón de reservar queda siempre a mano */}
       <div
         data-testid="book-bar"
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-black/10 bg-white/95 px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--ui-border)] bg-white/95 px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur md:hidden"
       >
-        <Link
-          href={`/site/${slug}/services`}
-          className="block rounded-2xl bg-[#1f1f1f] px-6 py-4 text-center font-semibold text-white"
-        >
+        <Link href={`/site/${slug}/services`} className="ui-btn ui-btn-primary w-full">
           Reservar turno
         </Link>
       </div>

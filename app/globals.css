@@ -75,6 +75,12 @@
   --ui-focus: #d97706;
 }
 
+/* En los sitios de negocios, el foco y el brillo de los botones usan el color del negocio. */
+.theme-light {
+  --ui-focus: var(--biz-accent);
+  --ui-shadow-button: 0 10px 24px color-mix(in srgb, var(--biz-accent) 26%, transparent);
+}
+
 .theme-dark {
   --ui-bg: var(--tf-bg);
   --ui-surface: var(--tf-surface);
@@ -117,6 +123,7 @@ body {
   .theme-light {
     background-color: var(--ui-bg);
     color: var(--ui-text);
+    font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   }
 
   .theme-dark {
@@ -301,6 +308,73 @@ body {
     color: transparent;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
+  }
+
+  /* Sitios de negocios: botón suave, botones para poner sobre el color, y piezas con acento */
+  .ui-btn-soft {
+    background-color: var(--biz-accent-soft);
+    color: var(--ui-accent);
+  }
+
+  .ui-btn-soft:hover {
+    filter: brightness(0.96);
+  }
+
+  .ui-btn-light {
+    background-color: #ffffff;
+    color: var(--ui-accent);
+  }
+
+  .ui-btn-light:hover {
+    background-color: var(--biz-accent-soft);
+  }
+
+  .ui-btn-on-accent {
+    border-color: rgb(255 255 255 / 0.75);
+    color: #ffffff;
+  }
+
+  .ui-btn-on-accent:hover {
+    background-color: rgb(0 0 0 / 0.18);
+  }
+
+  /* Bloque pintado con el gradiente del negocio (texto blanco) */
+  .ui-accent-panel {
+    --ui-focus: #ffffff;
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-panel);
+    background-image: var(--ui-gradient);
+    color: #ffffff;
+  }
+
+  .ui-accent-chip {
+    display: inline-block;
+    padding: 0.35rem 0.75rem;
+    border-radius: var(--radius-control);
+    background-color: var(--biz-accent-soft);
+    color: var(--ui-accent);
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .ui-accent-eyebrow {
+    color: var(--ui-accent);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  /* Serif elegante para el nombre y los títulos de cada negocio */
+  .ui-serif-title {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
   }
 
   /* Resplandor de fondo, solo decorativo. El padre necesita position: relative. */

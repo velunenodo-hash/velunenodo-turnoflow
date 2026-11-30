@@ -100,11 +100,11 @@ export default async function BookingPage({
   });
 
   return (
-    <main className="min-h-screen bg-[#faf8f4] px-5 py-6 text-[#1f1f1f]">
+    <main className="min-h-screen px-5 py-6">
       <section className="mx-auto max-w-xl">
         <Link
           href={`/site/${slug}/services`}
-          className="text-sm font-semibold"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--ui-accent)]"
         >
           ← Volver a servicios
         </Link>
@@ -114,29 +114,29 @@ export default async function BookingPage({
         </div>
 
         <div className="mt-8">
-          <p className="text-sm uppercase tracking-[0.25em] text-[#6f6457]">
-            Reserva
+          <p className="ui-accent-eyebrow">
+            Reserva · {business.name}
           </p>
 
-          <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
+          <h1 className="ui-serif-title mt-2 text-4xl">
             {selectedStaff ? "Elegí fecha y hora" : "Elegí una profesional"}
           </h1>
 
           {selectedService ? (
-            <div className="mt-6 rounded-2xl bg-white p-5 shadow-sm">
+            <div className="ui-card mt-6 border-t-4 border-t-[var(--ui-accent)] p-5">
                 <div className="flex items-start justify-between gap-4">
                 <div>
-                    <h2 className="text-xl font-bold">
+                    <h2 className="ui-serif-title text-2xl">
                     {selectedService.name}
                     </h2>
 
-                    <p className="mt-2 text-sm text-[#5c5c5c]">
+                    <p className="mt-2 text-sm text-[var(--ui-muted)]">
                     Presencial • {selectedService.duration} • Seña $
                     {selectedService.deposit.toLocaleString("es-AR")}
                     </p>
                 </div>
 
-                <p className="shrink-0 text-lg font-bold">
+                <p className="shrink-0 text-lg font-bold text-[var(--ui-accent)]">
                     ${selectedService.price.toLocaleString("es-AR")}
                 </p>
                 </div>
@@ -151,7 +151,7 @@ export default async function BookingPage({
             )}
             {selectedService && (
             <div className="mt-8">
-                <h2 className="text-xl font-bold">
+                <h2 className="ui-serif-title text-2xl">
                 Profesionales disponibles
                 </h2>
 
@@ -161,25 +161,26 @@ export default async function BookingPage({
                     <Link
                         key={employee.id}
                         href={`/site/${slug}/booking?serviceId=${serviceId}&staffId=${employee.id}`}
-                        className="flex w-full items-center justify-between rounded-2xl bg-white p-5 text-left shadow-sm transition hover:shadow-md active:scale-[0.99]"
+                        aria-current={selectedStaff?.id === employee.id ? "true" : undefined}
+                        className="ui-card ui-card-hover flex w-full items-center justify-between p-5 text-left aria-[current=true]:border-[var(--ui-accent)] aria-[current=true]:bg-[var(--biz-accent-soft)]"
                         >
                         <div>
                         <p className="font-bold">
                             {employee.name}
                         </p>
 
-                        <p className="mt-1 text-sm text-[#5c5c5c]">
+                        <p className="mt-1 text-sm text-[var(--ui-muted)]">
                             Horario: {employee.workingHours.start}–{employee.workingHours.end}
                         </p>
                         </div>
 
-                        <span className="text-xl text-[#9a9a9a]">
+                        <span aria-hidden="true" className="text-xl text-[var(--ui-accent)]">
                         ›
                         </span>
                     </Link>
                     ))
                 ) : (
-                    <p className="rounded-xl bg-white p-4 text-[#5c5c5c] shadow-sm">
+                    <p className="ui-card p-4 text-[var(--ui-muted)]">
                     No hay profesionales asignadas a este servicio.
                     </p>
                 )}
@@ -187,16 +188,16 @@ export default async function BookingPage({
             </div>
             )}
             {selectedService && selectedStaff && (
-                <div className="mt-8 rounded-2xl bg-white p-5 shadow-sm">
-                    <p className="text-sm uppercase tracking-[0.2em] text-[#6f6457]">
+                <div className="ui-card mt-8 p-5">
+                    <p className="ui-accent-eyebrow">
                     Siguiente paso
                     </p>
 
-                    <h2 className="mt-2 text-2xl font-bold">
+                    <h2 className="ui-serif-title mt-2 text-2xl">
                     Elegí una fecha
                     </h2>
 
-                    <p className="mt-2 text-sm text-[#5c5c5c]">
+                    <p className="mt-2 text-sm text-[var(--ui-muted)]">
                     Profesional seleccionada: {selectedStaff.name}
                     </p>
 
@@ -221,23 +222,23 @@ export default async function BookingPage({
                         defaultValue={date}
                         min={today}
                         required
-                        className="w-full rounded-xl border border-black/10 bg-[#faf8f4] px-4 py-3"
+                        className="ui-field"
                     />
 
                     <button
                         type="submit"
-                        className="mt-4 w-full rounded-xl bg-[#1f1f1f] px-4 py-3 font-semibold text-white"
+                        className="ui-btn ui-btn-primary mt-4 w-full"
                     >
                         Continuar
                     </button>
                     </form>
                     {date && (
                         <div className="mt-6">
-                            <p className="text-sm uppercase tracking-[0.2em] text-[#6f6457]">
+                            <p className="ui-accent-eyebrow">
                             Fecha seleccionada: {formatBookingDate(date)}
                             </p>
 
-                            <h2 className="mt-2 text-2xl font-bold">
+                            <h2 className="ui-serif-title mt-2 text-2xl">
                             Elegí un horario
                             </h2>
 
@@ -248,7 +249,7 @@ export default async function BookingPage({
                             )}
 
                             {!isPastDate && availableTimes.length === 0 && (
-                              <p className="mt-4 rounded-xl bg-white p-4 text-[#5c5c5c] shadow-sm">
+                              <p className="mt-4 rounded-xl bg-[var(--biz-accent-soft)] p-4">
                                 No quedan horarios disponibles ese día. Probá con otra fecha.
                               </p>
                             )}
@@ -259,10 +260,10 @@ export default async function BookingPage({
                                     key={availableTime}
                                     href={`/site/${slug}/booking?serviceId=${selectedService.id}&staffId=${selectedStaff.id}&date=${date}&time=${availableTime}`}
                                     aria-current={time === availableTime ? "true" : undefined}
-                                    className={`rounded-xl border px-3 py-3 text-center font-semibold transition active:scale-[0.98] ${
+                                    className={`rounded-full border px-3 py-3 text-center font-semibold transition active:scale-[0.98] ${
                                     time === availableTime
-                                        ? "border-[#1f1f1f] bg-[#1f1f1f] text-white"
-                                        : "border-black/10 bg-[#faf8f4] hover:bg-[#efe5d5]"
+                                        ? "border-transparent bg-[image:var(--ui-gradient)] text-white"
+                                        : "border-[var(--ui-border-strong)] bg-white hover:bg-[var(--biz-accent-soft)]"
                                     }`}
                                 >
                                     {availableTime}
@@ -272,12 +273,12 @@ export default async function BookingPage({
                         </div>
 )}
                     {date && !isPastDate && time && selectedService && selectedStaff && (
-                    <div className="mt-6 rounded-2xl bg-[#1f1f1f] p-5 text-white">
-                        <p className="text-sm uppercase tracking-[0.2em] text-[#cfc5b7]">
+                    <div className="ui-accent-panel mt-6 p-5">
+                        <p className="text-sm font-bold uppercase tracking-[0.18em]">
                         Resumen
                         </p>
 
-                        <h2 className="mt-2 text-2xl font-bold">
+                        <h2 className="ui-serif-title mt-2 text-2xl">
                         Confirmá tu turno
                         </h2>
 
@@ -289,7 +290,7 @@ export default async function BookingPage({
                         </div>
                         <Link
                             href={`/site/${slug}/booking/confirmation?serviceId=${selectedService.id}&staffId=${selectedStaff.id}&date=${date}&time=${time}`}
-                            className="mt-5 block w-full rounded-xl bg-white px-4 py-3 text-center font-semibold text-[#1f1f1f] transition active:scale-[0.98]"
+                            className="ui-btn ui-btn-light mt-5 w-full"
                             >
                             Confirmar reserva
                             </Link>

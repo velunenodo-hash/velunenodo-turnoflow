@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { createPublicBooking } from "../../../../../lib/bookings";
 import { buildWhatsAppLink } from "../../../../../lib/whatsapp";
+import Icon from "../../../../components/Icon";
 import BookingSteps from "../BookingSteps";
 
 type ConfirmBookingProps = {
@@ -59,31 +60,31 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
       <BookingSteps current={saved ? 4 : 3} />
 
       <div className="mt-8 text-center">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#efe5d5] text-3xl">
-          {saved ? "✓" : "📅"}
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[image:var(--ui-gradient)] text-3xl text-white">
+          {saved ? <span aria-hidden="true">✓</span> : <Icon name="calendar" className="h-8 w-8" />}
         </div>
 
-        <p className="mt-6 text-sm uppercase tracking-[0.25em] text-[#6f6457]">
+        <p className="ui-accent-eyebrow mt-6">
           {saved ? "Reserva confirmada" : "Último paso"}
         </p>
 
-        <h1 className="mt-2 text-4xl font-bold">
+        <h1 className="ui-serif-title mt-2 text-4xl">
           {saved ? "¡Tu turno está listo!" : "Confirmá tu reserva"}
         </h1>
 
-        <p className="mt-3 text-[#5c5c5c]">
+        <p className="mt-3 text-[var(--ui-muted)]">
           {saved
             ? `Gracias, ${customer.trim()}. El negocio va a confirmar tu turno. Guardá los datos de tu reserva.`
             : "Dejanos tu nombre y teléfono para reservar el turno."}
         </p>
       </div>
 
-      <div data-testid="booking-summary" className="mt-8 rounded-2xl bg-white p-6 shadow-sm">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#6f6457]">
+      <div data-testid="booking-summary" className="ui-card mt-8 border-t-4 border-t-[var(--ui-accent)] p-6">
+        <p className="ui-accent-eyebrow">
           {saved ? "Datos de tu turno" : "Tu turno elegido"}
         </p>
 
-        <h2 className="mt-2 text-xl font-bold">{serviceName}</h2>
+        <h2 className="ui-serif-title mt-2 text-2xl">{serviceName}</h2>
 
         <dl className="mt-5 grid grid-cols-2 gap-4 text-sm">
           {[
@@ -101,7 +102,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
               : []),
           ].map(([label, value]) => (
             <div key={label} className="min-w-0">
-              <dt className="text-[#6f6457]">{label}</dt>
+              <dt className="text-[var(--ui-muted)]">{label}</dt>
               <dd className="mt-1 break-words font-semibold">{value}</dd>
             </div>
           ))}
@@ -110,7 +111,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
         {!saved && (
           <Link
             href={`/site/${slug}/booking?serviceId=${serviceId}&staffId=${staffId}&date=${date}`}
-            className="mt-5 inline-block text-sm font-semibold underline"
+            className="mt-5 inline-block text-sm font-semibold text-[var(--ui-accent)] underline"
           >
             Cambiar fecha u horario
           </Link>
@@ -127,7 +128,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
               value={customer}
               onChange={(event) => setCustomer(event.target.value)}
               autoComplete="name"
-              className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3"
+              className="ui-field mt-2"
             />
           </label>
 
@@ -140,7 +141,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
               onChange={(event) => setPhone(event.target.value)}
               autoComplete="tel"
               placeholder="Ej: 11 2345 6789"
-              className="mt-2 w-full rounded-xl border border-black/10 bg-white px-4 py-3"
+              className="ui-field mt-2"
             />
           </label>
 
@@ -153,7 +154,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
           <button
             type="submit"
             disabled={saving}
-            className="block w-full rounded-xl bg-[#1f1f1f] px-4 py-3 text-center font-semibold text-white disabled:opacity-60"
+            className="ui-btn ui-btn-primary w-full disabled:cursor-wait disabled:opacity-60"
           >
             {saving ? "Guardando..." : "Confirmar reserva"}
           </button>
@@ -165,7 +166,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
           href={whatsappLink}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-6 block w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-center font-semibold"
+          className="ui-btn ui-btn-outline mt-6 w-full bg-white"
         >
           Escribinos por WhatsApp
         </a>
@@ -173,9 +174,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
 
       <Link
         href={`/site/${slug}`}
-        className={`mt-3 block w-full rounded-xl px-4 py-3 text-center font-semibold ${
-          saved ? "bg-[#1f1f1f] text-white" : "border border-black/10 text-[#1f1f1f]"
-        }`}
+        className={`ui-btn mt-3 w-full ${saved ? "ui-btn-primary" : "ui-btn-outline"}`}
       >
         Volver al negocio
       </Link>
