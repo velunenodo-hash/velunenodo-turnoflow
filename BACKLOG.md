@@ -52,12 +52,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ## Tareas terminadas
 
-### [x] 10. Dashboard multi-negocio sobre Supabase (PR #14, espera el okey de Matias)
+### [x] 10. Dashboard multi-negocio sobre Supabase (PR #14, mergeado)
 - **Hecho:** el panel completo (turnos, estadísticas, configuración, servicios, personal, nuevo turno y editar turno) vive en `/dashboard/<negocio>/...` y lee y escribe en Supabase filtrando por `business_id` (`lib/dbIds.ts`). `/dashboard` redirige a Glow. Si no se puede usar la base, cada negocio muestra sus propios datos de ejemplo (`lib/exampleData.ts`) con el cartel MODO EJEMPLO. Se eliminó `DemoDashboard`.
 - La reserva del sitio oculta los horarios ocupados, considerando la duración del servicio (`lib/availability.ts` + función `taken_slots` en Supabase, ya aplicada: `docs/supabase-tarea-10.sql`).
 - **Error corregido:** el panel calculaba "hoy" en hora UTC; en Argentina, desde las 21:00 mostraba el día siguiente. Ahora usa hora local (`lib/dates.ts`) y hay una prueba que simula las 22:30 de Buenos Aires.
 - Crear un turno desde el panel ya no inventa ids ni usa datos locales: se guarda en Supabase con su `business_id`.
-- **Pendiente tras mergear (lo aplica Claude):** quitar el valor por defecto `business_id = 1` de las 3 tablas (comandos al final de `docs/supabase-tarea-10.sql`).
+- **Hecho (2026-11-29, aplicado por Claude):** se quitó el valor por defecto `business_id = 1` de las 3 tablas (`docs/supabase-tarea-10.sql`). Ahora toda fila nueva tiene que indicar su negocio.
 - **Limitación conocida:** dos reservas con horarios que se pisan (por ejemplo, 10:00 de 90 min y 10:30) solo se bloquean por la pantalla; la base rechaza únicamente el mismo horario exacto.
 - **Requiere okey de Matias:** no mergear sin su aprobación (toca datos reales).
 

@@ -16,7 +16,7 @@ $$;
 
 grant execute on function public.taken_slots(bigint, bigint, text) to anon, authenticated;
 
--- PENDIENTE (se aplica DESPUÉS de mergear la tarea 10, cuando todo el código ya manda business_id):
--- alter table public.services     alter column business_id drop default;
--- alter table public.staff        alter column business_id drop default;
--- alter table public.appointments alter column business_id drop default;
+-- APLICADO el 2026-11-29 (tarea 10 ya en producción, el código siempre manda business_id):
+alter table public.services     alter column business_id drop default;
+alter table public.staff        alter column business_id drop default;
+alter table public.appointments alter column business_id drop default;
