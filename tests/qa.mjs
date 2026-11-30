@@ -65,7 +65,7 @@ async function startApp(env) {
     "/site/glowesthetic/booking", "/site/glowesthetic/booking/confirmation", "/dashboard",
     "/dashboard/glowesthetic/settings", "/dashboard/glowesthetic/settings/services", "/dashboard/glowesthetic/settings/staff",
     "/dashboard/glowesthetic/new-appointment", "/dashboard/glowesthetic/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes", "/api/keepalive",
-    "/dashboard/glowesthetic/settings/account"]) {
+    "/dashboard/glowesthetic/settings/account", "/dashboard/manos-de-seda/new-appointment", "/dashboard/manos-de-seda/edit-appointment/1"]) {
     try { await fetch(BASE + route); } catch {}
   }
   return () => { try { process.kill(-child.pid, "SIGTERM"); } catch {} };
@@ -523,6 +523,60 @@ async function scenarioA(browser) {
     await page.waitForURL("**/dashboard/glowesthetic");
     await page.getByText("Alta Panel QA").first().waitFor();
   });
+
+  // Profesionales que ofrece la lista "Personal" / "Empleado" (sin la opción vacía).
+  const staffOptions = (page) =>
+    page.locator("select").nth(1).locator("option:not([value=''])").evaluateAll((els) => els.map((e) => e.textContent.trim().split(" (")[0]));
+  const expectStaff = async (page, serviceId, names) => {
+    await page.locator("select").nth(0).locator(`option[value="${serviceId}"]`).waitFor({ state: "attached" });
+    await page.locator("select").nth(0).selectOption(String(serviceId));
+    const found = await staffOptions(page);
+    if (found.join(",") !== names.join(",")) throw new Error(`Para el servicio ${serviceId} se esperaba ${names} y se ofrece ${found}`);
+  };
+
+  await check(browser, "Nuevo turno en Glow: ofrece a quien hace cada servicio (y a todos si no se sabe)", async (page) => {
+    await go(page, "/dashboard/glowesthetic/new-appointment");
+    await expectStaff(page, 1, ["Sofía", "Camila"]); // servicio viejo, solo está en la base
+    await expectStaff(page, 103, ["Sofía"]);
+    await page.locator('input[placeholder^="Ej:"]').fill("Alta Glow 103 QA");
+    await page.locator("select").nth(1).selectOption("1");
+    await page.locator('input[type="date"]').fill(isoDay(0));
+    await page.locator("button", { hasText: /^\d\d:\d\d$/ }).last().click();
+    await page.getByRole("button", { name: "Crear turno" }).click();
+    await page.waitForURL("**/dashboard/glowesthetic");
+    await page.getByText("Alta Glow 103 QA").first().waitFor();
+  });
+
+  await check(browser, "Nuevo turno en Manos de Seda: muestra profesionales y guarda el turno", async (page) => {
+    await go(page, "/dashboard/manos-de-seda/new-appointment");
+    await expectStaff(page, 2201, ["Marina"]);
+    await expectStaff(page, 2101, ["Lucía"]);
+    await page.locator('input[placeholder^="Ej:"]').fill("Alta Manos QA");
+    await page.locator("select").nth(1).selectOption("201");
+    await page.getByText("Horarios disponibles").waitFor();
+    await page.locator("button", { hasText: /^\d\d:\d\d$/ }).first().click();
+    await page.getByRole("button", { name: "Crear turno" }).click();
+    await page.waitForURL("**/dashboard/manos-de-seda");
+    await page.getByText("Alta Manos QA").first().waitFor();
+    await page.getByText("Datos reales de Supabase").waitFor();
+  }, { session: "manos-de-seda" });
+
+  await check(browser, "Editar turno en Manos de Seda: muestra profesionales y guarda quien se ve en la lista", async (page) => {
+    await go(page, "/dashboard/manos-de-seda");
+    const card = page.getByTestId("appointment-card").filter({ hasText: "Alta Manos QA" });
+    await card.getByRole("link", { name: "Editar" }).click();
+    await page.waitForURL("**/edit-appointment/*");
+    const staffSelect = page.locator("select").nth(1);
+    await page.waitForFunction(() => document.querySelectorAll("select")[1]?.value === "201");
+    if ((await staffOptions(page)).join(",") !== "Lucía") throw new Error(`Se ofrece ${await staffOptions(page)}`);
+    await expectStaff(page, 2201, ["Marina"]);
+    if ((await staffSelect.inputValue()) !== "202") throw new Error("Cambió el servicio y no pasó a quien lo hace");
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await page.waitForURL("**/dashboard/manos-de-seda");
+    await card.getByText("Pedicura clásica").first().waitFor();
+    await card.getByText("Marina").first().waitFor();
+  }, { session: "manos-de-seda" });
+  await resetMock();
 
   await check(browser, "Acceso discreto desde el sitio público preselecciona el negocio", async (page) => {
     await go(page, "/site/piel-suave");

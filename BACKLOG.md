@@ -51,12 +51,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
-### [ ] 23a. URGENTE: "Nuevo turno" y "Editar turno" no muestran profesionales en algunos negocios
-- **Problema (lo encontró el agente, reproducido con Manos de Seda):** en `app/dashboard/[slug]/new-appointment/page.tsx` y en `edit-appointment/[id]/page.tsx`, el filtro `employee.services.includes(selectedServiceId)` supone que cada profesional hace solo los servicios 1, 2 y 3. Con los servicios de otros negocios (ids 1001, 1002, ... en la base) la lista "Personal" queda vacía y no se puede crear el turno.
-- **Qué hacer:** que el filtro funcione con los servicios reales de cada negocio (por ejemplo, si el profesional no tiene la lista de servicios cargada, o ninguno coincide, mostrar todos los profesionales del negocio). Mismo arreglo en "Editar turno". Agregar a `tests/mock-supabase.mjs` un negocio con servicios 1001+ y a `tests/qa.mjs` una prueba que cree un turno desde el panel de Manos de Seda.
-- **Archivos permitidos:** `app/dashboard/[slug]/new-appointment/page.tsx`, `app/dashboard/[slug]/edit-appointment/**`, `lib/**` (solo si hace falta), `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la QA crea un turno desde el panel de Manos de Seda y de Glow; tsc, lint y qa pasan.
-
 ### [ ] 23b. Quitar el "+15% que ayer" inventado del panel
 - **Problema:** `BusinessDashboard.tsx` (línea ~387) muestra siempre "+15% que ayer", sin calcularlo.
 - **Qué hacer:** calcular la comparación real con los turnos de hoy contra los de ayer (fecha local, `toLocalISODate`), o quitar el texto si ayer no tuvo turnos. No cambiar los `data-testid`.
@@ -107,6 +101,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 23a. URGENTE: "Nuevo turno" y "Editar turno" no muestran profesionales en algunos negocios (PR #25)
+- **Problema (lo encontró el agente, reproducido con Manos de Seda):** en `app/dashboard/[slug]/new-appointment/page.tsx` y en `edit-appointment/[id]/page.tsx`, el filtro `employee.services.includes(selectedServiceId)` supone que cada profesional hace solo los servicios 1, 2 y 3. Con los servicios de otros negocios (ids 1001, 1002, ... en la base) la lista "Personal" queda vacía y no se puede crear el turno.
+- **Qué hacer:** que el filtro funcione con los servicios reales de cada negocio (por ejemplo, si el profesional no tiene la lista de servicios cargada, o ninguno coincide, mostrar todos los profesionales del negocio). Mismo arreglo en "Editar turno". Agregar a `tests/mock-supabase.mjs` un negocio con servicios 1001+ y a `tests/qa.mjs` una prueba que cree un turno desde el panel de Manos de Seda.
+- **Archivos permitidos:** `app/dashboard/[slug]/new-appointment/page.tsx`, `app/dashboard/[slug]/edit-appointment/**`, `lib/**` (solo si hace falta), `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA crea un turno desde el panel de Manos de Seda y de Glow; tsc, lint y qa pasan.
+- **Hecho (PR #25):** "Nuevo turno" y "Editar turno" ofrecen a quien hace cada servicio según `data/businesses.ts` (`lib/staffServices.ts`); si nadie coincide (servicios viejos o cargados solo en la base) se ofrecen todos. Al editar, si se cambia el servicio, la persona pasa a una que lo haga. De paso, "Personal" en el panel muestra los servicios reales en vez de los 1 a 3 fijos.
 
 ### [x] 22. Alta de negocios: documento de diseño (solo documento, sin código) (PR #23, espera el okey de Matias)
 - **Requiere okey de Matias:** solo se escribe el documento; no se implementa nada hasta que él y Claude lo revisen.

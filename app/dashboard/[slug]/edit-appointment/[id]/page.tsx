@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Appointment } from "../../../../../data/appointments";
 import { businessDbId } from "../../../../../lib/dbIds";
 import { getExampleDashboardData } from "../../../../../lib/exampleData";
+import { staffForService } from "../../../../../lib/staffServices";
 
 import {
   getAppointmentsFromSupabase,
@@ -184,11 +185,26 @@ router.push(`/dashboard/${slug}`);
       ? minutesToTime(timeToMinutes(time) + selectedService.duration)
       : "";
 
-  const availableEmployees = serviceId
-    ? staff.filter((employee) =>
-        employee.services.includes(serviceId)
-      )
-    : staff;
+  // Mientras no cambie el servicio, quien ya tiene el turno sigue en la lista.
+  const matchingEmployees = staffForService(staff, serviceId);
+  const availableEmployees = staff.filter(
+    (employee) =>
+      matchingEmployees.includes(employee) ||
+      (employee.id === appointment?.staffId && serviceId === appointment.serviceId)
+  );
+
+  // Al cambiar de servicio, si la persona elegida no lo hace, pasa a la primera que sí:
+  // así lo que se ve en la lista es lo que se guarda.
+  function handleServiceChange(nextServiceId: number) {
+    const options = staffForService(staff, nextServiceId);
+    const keepsAppointment = nextServiceId === appointment?.serviceId && staffId === appointment.staffId;
+
+    setServiceId(nextServiceId);
+
+    if (!keepsAppointment && !options.some((employee) => employee.id === staffId)) {
+      setStaffId(options[0]?.id ?? staffId);
+    }
+  }
 
   if (!isLoaded) {
     return (
@@ -228,7 +244,7 @@ router.push(`/dashboard/${slug}`);
 
                 <select
                   value={serviceId ?? ""}
-                  onChange={(event) => setServiceId(Number(event.target.value))}
+                  onChange={(event) => handleServiceChange(Number(event.target.value))}
                   className="mt-2 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white"
                 >
                   {services.map((service) => (
