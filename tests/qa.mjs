@@ -223,6 +223,10 @@ async function focusProblems(page) {
   return found;
 }
 
+// El panel tiene tres pestañas: "Hoy" (la que abre), "Semana" y "Mi negocio".
+const PANEL_TABS = ["Hoy", "Semana", "Mi negocio"];
+const openTab = (page, name) => page.getByRole("tab", { name, exact: true }).click();
+
 const VIEWPORTS = [{ width: 390, height: 844 }, { width: 1280, height: 800 }];
 
 // Frena los pedidos que coinciden hasta llamar a la función que devuelve (para ver qué se muestra mientras carga).
@@ -751,6 +755,12 @@ async function scenarioA(browser) {
         }
         // La ventana de "¿Eliminar?" del panel
         if (route === "/dashboard/glowesthetic") {
+          for (const tab of PANEL_TABS.slice(1)) {
+            await openTab(page, tab);
+            problems.push(...(await accessibilityProblems(page)));
+            problems.push(...(await focusProblems(page)));
+          }
+          await openTab(page, "Hoy");
           await page.getByRole("button", { name: "Eliminar" }).first().click();
           await page.getByText(/¿Eliminar/).first().waitFor();
           problems.push(...(await accessibilityProblems(page)));
@@ -825,13 +835,17 @@ async function scenarioA(browser) {
 
   await check(browser, "Estadísticas de Glow: números correctos y cambian al cancelar un turno", async (page) => {
     await go(page, "/dashboard/glowesthetic");
+    await openTab(page, "Semana");
     await page.getByTestId("stats-panel").waitFor();
     const txt = (id) => page.getByTestId(id).innerText();
     if ((await txt("stat-week")).trim() !== "3") throw new Error(`Turnos de la semana: se esperaba 3 y hay ${await txt("stat-week")}`);
     if (!(await txt("stat-revenue")).includes("42.000")) throw new Error(`Ingresos: se esperaba $42.000 y hay ${await txt("stat-revenue")}`);
     if (!(await txt("stat-top")).includes("Uñas semipermanentes (2)")) throw new Error(`Servicio más pedido incorrecto: ${await txt("stat-top")}`);
     if ((await txt("stat-cancelled")).trim() !== "1") throw new Error("Cancelados: se esperaba 1");
+    await openTab(page, "Hoy");
     await page.getByRole("button", { name: "Cancelar", exact: true }).first().click();
+    await page.getByText("Turno cancelado correctamente.").waitFor();
+    await openTab(page, "Semana");
     await page.waitForFunction(() => document.querySelector('[data-testid="stat-week"]')?.textContent?.trim() === "2");
     await page.waitForFunction(() => document.querySelector('[data-testid="stat-cancelled"]')?.textContent?.trim() === "2");
   });
@@ -843,6 +857,7 @@ async function scenarioA(browser) {
     await page.getByText("Datos reales de Supabase").waitFor();
     if ((await page.getByText(/MODO EJEMPLO/).count()) > 0) throw new Error("Muestra 'MODO EJEMPLO' aunque hay base de datos");
     if ((await page.getByText("María López").count()) > 0) throw new Error("Se mezclaron datos de Glow en otro negocio");
+    await openTab(page, "Semana");
     if ((await page.getByTestId("stat-week").innerText()).trim() !== "0") throw new Error("Manos de Seda debería empezar sin turnos");
   }, { session: null });
 
@@ -872,7 +887,7 @@ async function scenarioA(browser) {
     await page.clock.setFixedTime(new Date("2026-12-01T01:30:00Z")); // 30/11/2026 22:30 en Buenos Aires
     await go(page, "/dashboard/glowesthetic");
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
-    await page.getByText("2026-11-30").first().waitFor();
+    await page.getByTestId("date-nav").getByText("2026-11-30").waitFor();
     if ((await page.getByText("2026-12-01").count()) > 0) throw new Error("Muestra el día siguiente por usar hora UTC");
   }, { timezoneId: "America/Argentina/Buenos_Aires" });
 
@@ -1048,6 +1063,11 @@ async function scenarioA(browser) {
         .filter((e) => { const b = e.getBoundingClientRect(); return b.height < 43.5 || b.width < 43.5; })
         .map((e) => e.textContent.trim()));
       if (small.length) throw new Error(`Botones demasiado chicos: ${small.join(", ")}`);
+      for (const tab of PANEL_TABS.slice(1)) {
+        await openTab(page, tab);
+        await assertFits(page);
+      }
+      await openTab(page, "Hoy");
       await page.getByRole("button", { name: "Eliminar" }).first().click();
       await page.getByText("¿Eliminar este turno?").waitFor();
       await assertFits(page);
@@ -1055,6 +1075,51 @@ async function scenarioA(browser) {
   }
 
   await resetMock();
+
+  await check(browser, "Panel en 390px: 'Hoy' con 3 turnos entra en unas dos pantallas y cada pestaña muestra lo suyo", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    const heading = (name) => page.getByRole("heading", { name, exact: true });
+    const content = {
+      "Hoy": ["Turnos registrados", "Recordatorios para mañana"],
+      "Semana": ["Esta semana", "Estadísticas de los próximos 7 días", "Servicios más pedidos"],
+      "Mi negocio": ["Servicios configurados", "Personal", "Agenda por personal"],
+    };
+    const expectOnly = async (tab) => {
+      for (const [name, headings] of Object.entries(content)) {
+        for (const title of headings) {
+          const shown = await heading(title).count();
+          if (shown !== (name === tab ? 1 : 0)) throw new Error(`En la pestaña "${tab}" ${shown ? "se ve" : "falta"} "${title}"`);
+        }
+      }
+      if ((await page.getByRole("tab", { selected: true }).innerText()).trim() !== tab) throw new Error(`"${tab}" no queda marcada`);
+    };
+    await expectOnly("Hoy");
+    if ((await page.getByTestId("appointment-card").count()) !== 3) throw new Error("Se esperaban 3 turnos hoy");
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    console.log(`      (alto de "Hoy" con 3 turnos en 390px: ${height}px)`);
+    if (height > 1850) throw new Error(`La pestaña "Hoy" mide ${height}px (máximo ~1800)`);
+    await openTab(page, "Semana");
+    await expectOnly("Semana");
+    await openTab(page, "Mi negocio");
+    await expectOnly("Mi negocio");
+    // La agenda por personal deja cambiar de día desde la misma pestaña
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Día siguiente →" }).click();
+    await page.getByText("Sin turnos ese día").first().waitFor();
+    // Se recuerda la pestaña al ir a otra pantalla del panel y volver
+    await page.getByRole("link", { name: "Configuración" }).click();
+    await page.waitForURL("**/settings");
+    await page.goBack();
+    await page.getByRole("heading", { name: "Agenda por personal" }).waitFor();
+    await expectOnly("Mi negocio");
+    // Con el teclado, las flechas cambian de pestaña
+    await page.getByRole("tab", { name: "Mi negocio" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expectOnly("Hoy");
+    await page.keyboard.press("ArrowLeft");
+    await expectOnly("Mi negocio");
+  });
+
   // Hace fallar solo los cambios (la carga sigue bien), como si se cortara justo al guardar.
   const breakWrites = (page, failure) =>
     page.route("**/rest/v1/appointments*", (route) => {
@@ -1075,7 +1140,7 @@ async function scenarioA(browser) {
       if (!(await card(name).getByTestId("save-error").innerText()).startsWith("No se pudo guardar:")) throw new Error("El aviso no dice 'No se pudo guardar'");
       if ((await card(name).getByText(status, { exact: true }).count()) !== 1) throw new Error(`El turno de ${name} dejó de estar ${status}`);
       if ((await page.getByText(/correctamente/).count()) > 0) throw new Error("Dice que se hizo aunque falló");
-      if ((await page.getByTestId("stat-cancelled").innerText()).trim() !== "1") throw new Error("Cambiaron las estadísticas aunque no se guardó");
+      if ((await page.getByTestId("today-cancelled").innerText()).trim() !== "1") throw new Error("Cambiaron las estadísticas aunque no se guardó");
     };
     for (const [failure, reason] of [["sin permisos", /no aceptó el cambio/], ["sin conexión", /no hay conexión/], ["ninguna fila", /no aceptó el cambio/]]) {
       await breakWrites(page, failure);
@@ -1178,6 +1243,7 @@ async function scenarioA(browser) {
     await check(browser, `Panel en ${viewport.width}px: "Esta semana" cuenta los turnos activos y al tocar un día salta a ese día`, async (page) => {
       await go(page, "/dashboard/glowesthetic");
       await page.getByText("Datos reales de Supabase").waitFor();
+      await openTab(page, "Semana");
       const section = page.getByTestId("week-view");
       await section.getByRole("heading", { name: "Esta semana" }).waitFor();
       const days = section.locator("button[data-date]");
@@ -1190,6 +1256,8 @@ async function scenarioA(browser) {
         await day.click();
         await page.getByTestId("date-nav").getByText(date).waitFor();
         await page.getByTestId("appointment-card").filter({ hasText: name }).waitFor();
+        if ((await page.getByRole("tab", { name: "Hoy" }).getAttribute("aria-selected")) !== "true") throw new Error("Tocar un día no abre la pestaña con sus turnos");
+        await openTab(page, "Semana");
         if ((await day.getAttribute("aria-pressed")) !== "true") throw new Error("El día tocado no queda marcado");
       }
     }, { viewport });
@@ -1199,6 +1267,7 @@ async function scenarioA(browser) {
   await check(browser, '"Esta semana" va de lunes a domingo, también un domingo a la noche', async (page) => {
     await page.clock.setFixedTime(new Date("2026-12-07T01:30:00Z")); // domingo 6/12/2026 22:30 en Buenos Aires
     await go(page, "/dashboard/glowesthetic");
+    await openTab(page, "Semana");
     const days = page.getByTestId("week-view").locator("button[data-date]");
     await days.first().waitFor();
     const dates = await days.evaluateAll((els) => els.map((e) => e.dataset.date));
@@ -1406,7 +1475,7 @@ async function scenarioA(browser) {
     await assertFits(page);
     const [download] = await Promise.all([
       page.waitForEvent("download"),
-      page.getByRole("button", { name: "Descargar turnos (CSV)" }).click(),
+      page.getByRole("button", { name: "Descargar CSV" }).click(),
     ]);
     if (download.suggestedFilename() !== `turnos-glowesthetic-${isoDay(0)}.csv`) throw new Error(`Nombre de archivo: ${download.suggestedFilename()}`);
     const text = fs.readFileSync(await download.path(), "utf8");
@@ -1431,7 +1500,7 @@ async function scenarioA(browser) {
     await page.getByText(/MODO EJEMPLO/).waitFor();
     const [download] = await Promise.all([
       page.waitForEvent("download"),
-      page.getByRole("button", { name: "Descargar turnos (CSV)" }).click(),
+      page.getByRole("button", { name: "Descargar CSV" }).click(),
     ]);
     if (!download.suggestedFilename().startsWith("turnos-de-ejemplo-glowesthetic-")) throw new Error(`Nombre de archivo: ${download.suggestedFilename()}`);
   });
@@ -1471,6 +1540,7 @@ async function scenarioB(browser) {
     await page.getByText(/MODO EJEMPLO/).waitFor();
     await page.getByText("Valentina Ríos").first().waitFor();
     if ((await page.getByText("María López").count()) > 0) throw new Error("Se mezclaron datos de Glow en otro negocio");
+    await openTab(page, "Semana");
     await page.getByTestId("stats-panel").waitFor();
     if ((await page.getByTestId("stat-week").innerText()).trim() !== "4") throw new Error("Turnos de la semana: se esperaba 4");
     if ((await page.getByTestId("stat-cancelled").innerText()).trim() !== "1") throw new Error("Cancelados: se esperaba 1");

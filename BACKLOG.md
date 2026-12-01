@@ -52,12 +52,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 39. Panel: ordenar en pestañas (Hoy / Semana / Mi negocio)
-- **Problema (visto en capturas a 390px):** el panel mide casi 4.800 px de alto: estadísticas, recordatorios, gráfico, turnos, servicios, personal y agenda por personal, todo en una sola columna. Lo principal (los turnos del día) queda lejos.
-- **Qué hacer:** en `BusinessDashboard.tsx`, pestañas arriba con tres vistas: **Hoy** (resumen de números + lista de turnos + recordatorios de mañana), **Semana** (vista de la semana, estadísticas de 7 días, servicios más pedidos) y **Mi negocio** (servicios configurados, personal y agenda por personal). Que recuerde la pestaña elegida mientras la página esté abierta. No cambiar los `data-testid` ni las funciones; si alguna prueba de la QA busca algo en una pestaña oculta, ajustar la prueba para abrir la pestaña primero.
-- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/components/StatsPanel.tsx`, `app/components/WeekView.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390px la pestaña "Hoy" muestra los turnos sin pasar de ~1.800 px de alto con 3 turnos y las otras dos pestañas muestran el resto; tsc, lint y qa pasan.
-
 ### [ ] 40. Formato único de fechas y precios (panel y sitios)
 - **Problema:** el panel muestra fechas técnicas ("2026-11-30 - 10:00", "Resumen... del día 2026-11-30") y precios sin separador ("$12000", "$18000"), mientras los sitios muestran "$14.000". Se ve poco profesional.
 - **Qué hacer:** crear `lib/format.ts` con `formatPrice(n)` ("$14.000", separador de miles argentino) y `formatDateLong/Short(isoLocal)` ("lun 30/11", "Lunes 30 de noviembre"), sin usar `toISOString` (fechas locales). Usarlas en el panel, "Editar/Nuevo turno", recordatorios, CSV (el CSV puede seguir con fecha ISO) y los sitios. Que el panel muestre siempre la hora como "10:00".
@@ -123,6 +117,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 39. Panel: ordenar en pestañas (Hoy / Semana / Mi negocio) (PR #PRNUM)
+- **Problema (visto en capturas a 390px):** el panel mide casi 4.800 px de alto: estadísticas, recordatorios, gráfico, turnos, servicios, personal y agenda por personal, todo en una sola columna. Lo principal (los turnos del día) queda lejos.
+- **Qué hacer:** en `BusinessDashboard.tsx`, pestañas arriba con tres vistas: **Hoy** (resumen de números + lista de turnos + recordatorios de mañana), **Semana** (vista de la semana, estadísticas de 7 días, servicios más pedidos) y **Mi negocio** (servicios configurados, personal y agenda por personal). Que recuerde la pestaña elegida mientras la página esté abierta. No cambiar los `data-testid` ni las funciones; si alguna prueba de la QA busca algo en una pestaña oculta, ajustar la prueba para abrir la pestaña primero.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/components/StatsPanel.tsx`, `app/components/WeekView.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390px la pestaña "Hoy" muestra los turnos sin pasar de ~1.800 px de alto con 3 turnos y las otras dos pestañas muestran el resto; tsc, lint y qa pasan.
+- **Hecho (PR #PRNUM):** el panel tiene tres pestañas. "Hoy": cambio de día, números del día, avisos de choques, turnos y recordatorios (1.778 px en 390px con 3 turnos, medido por la QA). "Semana": semana, estadísticas de 7 días y servicios más pedidos (tocar un día abre "Hoy" en ese día). "Mi negocio": servicios, personal y agenda por personal (con su propio cambio de día). La pestaña se recuerda mientras la página esté abierta y se cambia también con las flechas del teclado. Para ganar lugar en el celular: la hora va sola en cada turno (la fecha está arriba), el botón de fecha ahora dice "Ir a hoy" y el de descarga "Descargar CSV".
 
 ### [x] 33. Página /negocios más completa (PR #34)
 - **Qué hacer:** en `app/negocios/page.tsx`: qué incluye TurnoFlow (reservas online, panel, avisos por WhatsApp), una sección de preguntas frecuentes (4 a 6, texto simple, sin precios inventados), y el botón de WhatsApp de contacto. Diseño consistente con la portada y legible en 390px.

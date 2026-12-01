@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import SignOutButton from "./SignOutButton";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Appointment } from "../../data/appointments";
 import StatsPanel from "./StatsPanel";
 import WeekView from "./WeekView";
@@ -66,6 +66,18 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: "cancelled", label: "Cancelados" },
 ];
 
+type Tab = "today" | "week" | "business";
+
+const TABS: { value: Tab; label: string }[] = [
+  { value: "today", label: "Hoy" },
+  { value: "week", label: "Semana" },
+  { value: "business", label: "Mi negocio" },
+];
+
+// La pestaña elegida de cada negocio se recuerda mientras la página esté abierta
+// (también al ir a "Editar turno" y volver). Solo se escribe en el navegador, al tocarla.
+const rememberedTabs = new Map<string, Tab>();
+
 // Para buscar sin que importen las mayúsculas ni las tildes ("maria" encuentra "María").
 function normalizeText(text: string) {
   return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
@@ -102,6 +114,8 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
   const [savingIds, setSavingIds] = useState<number[]>([]);
   const [saveErrors, setSaveErrors] = useState<Record<number, string>>({});
   const [selectedDate, setSelectedDate] = useState(getTodayDate());
+  const [tab, setTab] = useState<Tab>(() => rememberedTabs.get(slug) ?? "today");
+  const tabButtons = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
 
   const [dashboardAppointments, setDashboardAppointments] =
     useState<Appointment[]>(example.appointments);
@@ -142,6 +156,35 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
 
     return () => clearTimeout(timer);
   }, [message]);
+
+  function chooseTab(next: Tab) {
+    rememberedTabs.set(slug, next);
+    setTab(next);
+  }
+
+  // Con el teclado, las flechas cambian de pestaña.
+  function handleTabKey(event: KeyboardEvent<HTMLDivElement>) {
+    const current = TABS.findIndex((item) => item.value === tab);
+    const target = {
+      ArrowLeft: (current + TABS.length - 1) % TABS.length,
+      ArrowRight: (current + 1) % TABS.length,
+      Home: 0,
+      End: TABS.length - 1,
+    }[event.key];
+
+    if (target === undefined) return;
+
+    event.preventDefault();
+    chooseTab(TABS[target].value);
+    tabButtons.current[TABS[target].value]?.focus();
+  }
+
+  // Al tocar un día de la semana se abre "Hoy" con los turnos de ese día.
+  function openDay(date: string) {
+    setSelectedDate(date);
+    chooseTab("today");
+    tabButtons.current.today?.focus();
+  }
 
   // La pantalla solo cambia cuando la base confirma que guardó.
   // En modo ejemplo no se escribe nada: los turnos de ejemplo podrían pisar turnos reales.
@@ -292,6 +335,41 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
     }
   );
 
+  const dateNav = (
+    <div
+      data-testid="date-nav"
+      className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center"
+    >
+      <button
+        type="button"
+        onClick={() => setSelectedDate(addDays(selectedDate, -1))}
+        className="order-1 min-h-11 rounded-xl border border-white/10 px-3 py-2 text-sm text-slate-300 transition hover:bg-white/10 sm:px-4"
+      >
+        ← Día anterior
+      </button>
+
+      <span className="order-3 flex min-h-11 items-center justify-center rounded-xl bg-slate-900 px-4 py-2 text-sm text-emerald-300 sm:order-2">
+        {selectedDate}
+      </span>
+
+      <button
+        type="button"
+        onClick={() => setSelectedDate(addDays(selectedDate, 1))}
+        className="order-2 min-h-11 rounded-xl border border-white/10 px-3 py-2 text-sm text-slate-300 transition hover:bg-white/10 sm:order-3 sm:px-4"
+      >
+        Día siguiente →
+      </button>
+
+      <button
+        type="button"
+        onClick={() => setSelectedDate(getTodayDate())}
+        className="order-4 min-h-11 rounded-xl bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:opacity-90"
+      >
+        Ir a hoy
+      </button>
+    </div>
+  );
+
   if (!isLoaded) {
     return (
       <main className="min-h-screen bg-slate-950 px-4 py-6 text-white sm:px-6 sm:py-8">
@@ -339,7 +417,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
       )}
       <section className="mx-auto max-w-6xl">
         {loadFailed ? (
-          <div className="mb-6 rounded-xl border border-amber-300/40 bg-amber-300/10 px-4 py-3 text-sm text-amber-200">
+          <div className="mb-4 rounded-xl border border-amber-300/40 bg-amber-300/10 px-4 py-3 text-sm text-amber-200">
             <p className="font-semibold">
               ⚠ MODO EJEMPLO: no se está usando Supabase
             </p>
@@ -351,19 +429,19 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
             </p>
           </div>
         ) : (
-          <div className="mb-6 rounded-xl border border-emerald-300/30 bg-emerald-300/10 px-4 py-2 text-sm text-emerald-200">
+          <div className="mb-4 rounded-xl border border-emerald-300/30 bg-emerald-300/10 px-4 py-2 text-sm text-emerald-200">
             ✔ Datos reales de Supabase
           </div>
         )}
 
-        <header className="mb-8">
+        <header>
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="min-w-0">
               <p className="text-sm text-emerald-300">{site?.name}</p>
 
               <h1 className="text-3xl font-bold">Panel del negocio</h1>
 
-              <p className="mt-2 text-slate-400">
+              <p className="mt-2 hidden text-slate-400 sm:block">
                 Resumen de turnos, clientes y facturación del día {selectedDate}.
               </p>
             </div>
@@ -392,39 +470,37 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
             </nav>
           </div>
 
-          <div
-            data-testid="date-nav"
-            className="mt-5 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center"
-          >
-            <button
-              type="button"
-              onClick={() => setSelectedDate(addDays(selectedDate, -1))}
-              className="order-1 min-h-11 rounded-xl border border-white/10 px-3 py-2 text-sm text-slate-300 transition hover:bg-white/10 sm:px-4"
-            >
-              ← Día anterior
-            </button>
-
-            <span className="order-3 flex min-h-11 items-center justify-center rounded-xl bg-slate-900 px-4 py-2 text-sm text-emerald-300 sm:order-2">
-              {selectedDate}
-            </span>
-
-            <button
-              type="button"
-              onClick={() => setSelectedDate(addDays(selectedDate, 1))}
-              className="order-2 min-h-11 rounded-xl border border-white/10 px-3 py-2 text-sm text-slate-300 transition hover:bg-white/10 sm:order-3 sm:px-4"
-            >
-              Día siguiente →
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSelectedDate(getTodayDate())}
-              className="order-4 min-h-11 rounded-xl bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:opacity-90"
-            >
-              Hoy
-            </button>
-          </div>
         </header>
+
+        <div
+          role="tablist"
+          aria-label="Vistas del panel"
+          onKeyDown={handleTabKey}
+          className="mt-4 grid grid-cols-3 gap-1 rounded-2xl bg-slate-900 p-1 sm:inline-grid sm:min-w-96"
+        >
+          {TABS.map((item) => (
+            <button
+              key={item.value}
+              ref={(element) => {
+                tabButtons.current[item.value] = element;
+              }}
+              type="button"
+              role="tab"
+              id={`tab-${item.value}`}
+              aria-selected={tab === item.value}
+              aria-controls={tab === item.value ? `panel-${item.value}` : undefined}
+              tabIndex={tab === item.value ? 0 : -1}
+              onClick={() => chooseTab(item.value)}
+              className={`min-h-11 rounded-xl px-2 py-2 text-sm font-semibold transition ${
+                tab === item.value
+                  ? "bg-emerald-400 text-slate-950"
+                  : "text-slate-300 hover:bg-white/10"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
 
         {message && (
           <div className="ui-appear mb-6 rounded-2xl bg-emerald-400/10 p-4 text-emerald-300">
@@ -432,561 +508,583 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-4">
-          <div className="min-w-0 rounded-2xl bg-slate-900 p-4 sm:p-6">
-            <p className="text-sm text-slate-400">Facturación hoy</p>
-
-            <h2 className="mt-2 break-words text-2xl font-bold text-emerald-400 sm:text-3xl">
-              ${todayRevenue.toLocaleString("es-AR")}
-            </h2>
-
-            {revenueChange !== null && (
-              <p
-                data-testid="revenue-change"
-                className={`mt-2 text-sm ${revenueChange < 0 ? "text-amber-300" : "text-emerald-300"}`}
-              >
-                {revenueChange === 0
-                  ? `Igual que ${comparedWith}`
-                  : `${revenueChange > 0 ? "+" : ""}${revenueChange}% que ${comparedWith}`}
-              </p>
-            )}
-          </div>
-
-          <div className="min-w-0 rounded-2xl bg-slate-900 p-4 sm:p-6">
-            <p className="text-sm text-slate-400">Turnos de hoy</p>
-
-            <h2 className="mt-2 text-3xl font-bold">
-              {todayAppointments.length}
-            </h2>
-
-            <p className="mt-2 text-sm text-slate-400">
-              Turnos registrados
-            </p>
-          </div>
-
-          <div className="min-w-0 rounded-2xl bg-slate-900 p-4 sm:p-6">
-            <p className="text-sm text-slate-400">Clientes atendidos</p>
-
-            <h2 className="mt-2 text-3xl font-bold">
-              {uniqueTodayCustomers}
-            </h2>
-
-            <p className="mt-2 text-sm text-slate-400">
-              Clientes únicos
-            </p>
-          </div>
-
-          <div className="min-w-0 rounded-2xl bg-slate-900 p-4 sm:p-6">
-            <p className="text-sm text-slate-400">
-              Cancelados hoy
-            </p>
-
-            <h2 className="mt-2 text-3xl font-bold text-yellow-300">
-              {cancelledTodayAppointments.length}
-            </h2>
-
-            <p className="mt-2 text-sm text-slate-400">
-              Turnos cancelados
-            </p>
-         </div>
-
-        </div>
-         
-        <WeekView
-          appointments={dashboardAppointments}
-          selectedDate={selectedDate}
-          onSelectDate={setSelectedDate}
-        />
-
-        {scheduleConflicts.length > 0 && (
-          <section className="mt-8 rounded-2xl border border-red-400/20 bg-red-400/10 p-6">
-            <h2 className="text-xl font-semibold text-red-300">
-              Alertas de agenda
-            </h2>
-
-            <div className="mt-4 space-y-3">
-              {scheduleConflicts.map((conflict) => {
-                const employee = dashboardStaff.find(
-                  (staff) => staff.id === conflict.staffId
-                );
-
-                return (
-                  <div
-                    key={conflict.id}
-                    className="rounded-xl bg-slate-950/60 p-4"
-                  >
-                    <p className="font-semibold text-red-200">
-                      Conflicto de horario
-                    </p>
-
-                    <p className="mt-1 text-sm text-slate-300">
-                      {employee?.name} tiene más de un turno el día{" "}
-                      {conflict.date} a las {conflict.time}.
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        <section
-          data-testid="reminders"
-          className="mt-8 rounded-2xl bg-slate-900 p-4 sm:p-6"
+        <div
+          role="tabpanel"
+          id={`panel-${tab}`}
+          aria-labelledby={`tab-${tab}`}
+          className="mt-4 sm:mt-6"
         >
-          <h2 className="text-xl font-semibold">Recordatorios para mañana</h2>
+          {tab === "today" && (
+            <>
+              {dateNav}
 
-          <p className="mt-1 text-sm text-slate-400">
-            {formatBookingDate(tomorrow)}
-          </p>
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:mt-6 sm:gap-6 xl:grid-cols-4">
+                <div className="min-w-0 rounded-2xl bg-slate-900 p-3 sm:p-6">
+                  <p className="text-sm text-slate-400">Facturación hoy</p>
 
-          {tomorrowAppointments.length === 0 ? (
-            <p className="mt-4 rounded-xl bg-slate-800 p-4 text-slate-400">
-              No hay turnos para mañana
-            </p>
-          ) : (
-            <ul className="mt-4 space-y-3">
-              {tomorrowAppointments.map((appointment) => {
-                const serviceName =
-                  dashboardServices.find(
-                    (service) => service.id === appointment.serviceId
-                  )?.name ?? "tu servicio";
+                  <h2 className="mt-1 break-words text-2xl font-bold text-emerald-400 sm:mt-2 sm:text-3xl">
+                    ${todayRevenue.toLocaleString("es-AR")}
+                  </h2>
 
-                const reminderLink = appointment.customerPhone
-                  ? buildWhatsAppLink(
-                      appointment.customerPhone,
-                      reminderMessage({
-                        customer: appointment.customer,
-                        service: serviceName,
-                        date: dateForMessage(tomorrow),
-                        time: appointment.time,
-                        business: site?.name ?? "el negocio",
-                        status: appointment.status,
-                      })
-                    )
-                  : null;
+                  {revenueChange !== null && (
+                    <p
+                      data-testid="revenue-change"
+                      className={`mt-2 text-sm ${revenueChange < 0 ? "text-amber-300" : "text-emerald-300"}`}
+                    >
+                      {revenueChange === 0
+                        ? `Igual que ${comparedWith}`
+                        : `${revenueChange > 0 ? "+" : ""}${revenueChange}% que ${comparedWith}`}
+                    </p>
+                  )}
+                </div>
 
-                return (
-                  <li
-                    key={appointment.id}
-                    className="flex flex-col gap-3 rounded-xl bg-slate-800 p-4 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div className="min-w-0">
-                      <p className="break-words font-semibold">
-                        {appointment.time} - {appointment.customer}
-                      </p>
+                <div className="min-w-0 rounded-2xl bg-slate-900 p-3 sm:p-6">
+                  <p className="text-sm text-slate-400">Turnos de hoy</p>
 
-                      <p className="text-sm text-slate-400">
-                        {serviceName}
-                        {appointment.status === "pending" && " · Pendiente"}
-                      </p>
-                    </div>
+                  <h2 className="mt-1 text-2xl font-bold sm:mt-2 sm:text-3xl">
+                    {todayAppointments.length}
+                  </h2>
 
-                    {reminderLink ? (
-                      <a
-                        href={reminderLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`${actionClass} shrink-0 bg-emerald-400 font-semibold text-slate-950 hover:bg-emerald-300`}
-                      >
-                        Recordar por WhatsApp
-                      </a>
-                    ) : (
-                      <p className="text-sm text-yellow-300">
-                        Sin un teléfono válido para avisar
-                      </p>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-
-        <StatsPanel
-          appointments={dashboardAppointments.map((appointment) => {
-            const service = dashboardServices.find((item) => item.id === appointment.serviceId);
-            return {
-              date: appointment.date,
-              status: appointment.status,
-              serviceName: service?.name ?? "Servicio",
-              price: service?.price ?? 0,
-            };
-          })}
-        />
-
-        <div className="mt-8 grid gap-6 lg:grid-cols-3">
-          <div className="min-w-0 rounded-2xl bg-slate-900 p-4 sm:p-6 lg:col-span-2">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <h2 className="text-xl font-semibold">
-                Turnos registrados
-              </h2>
-
-              <button
-                type="button"
-                onClick={handleDownloadCsv}
-                disabled={dashboardAppointments.length === 0}
-                className="flex min-h-11 items-center justify-center rounded-full border border-white/10 px-4 py-2 text-sm text-slate-300 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                Descargar turnos (CSV)
-              </button>
-            </div>
-
-            <input
-              type="text"
-              placeholder="Buscar cliente..."
-              aria-label="Buscar turnos por nombre de la clienta"
-              value={searchTerm}
-              onChange={(event) =>
-                setSearchTerm(event.target.value)
-              }
-              className="mt-4 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white outline-none placeholder:text-slate-500 focus-visible:border-emerald-300"
-            />
-
-            <div
-              role="group"
-              aria-label="Filtrar por estado"
-              className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
-            >
-              {STATUS_FILTERS.map((filter) => (
-                <button
-                  key={filter.value}
-                  type="button"
-                  aria-pressed={statusFilter === filter.value}
-                  onClick={() => setStatusFilter(filter.value)}
-                  className={`${actionClass} ${
-                    statusFilter === filter.value
-                      ? "bg-emerald-400 font-semibold text-slate-950"
-                      : "border border-white/10 text-slate-300 hover:bg-white/10"
-                  }`}
-                >
-                  {filter.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-6 space-y-4">
-              {sortedAppointments.length === 0 ? (
-                <div className="rounded-2xl bg-slate-800 p-6 text-center">
-                  <p className="text-slate-400">
-                    {dayAppointments.length === 0
-                      ? "No hay turnos para esta fecha"
-                      : "No hay turnos con ese filtro"}
+                  <p className="mt-2 hidden text-sm text-slate-400 sm:block">
+                    Turnos registrados
                   </p>
                 </div>
-              ) : (
-                sortedAppointments.map((appointment) => {
 
-                
-                const service = dashboardServices.find(
-                  (service) => service.id === appointment.serviceId
-                );
+                <div className="min-w-0 rounded-2xl bg-slate-900 p-3 sm:p-6">
+                  <p className="text-sm text-slate-400">Clientes atendidos</p>
 
-                const employee = dashboardStaff.find(
-                  (staff) => staff.id === appointment.staffId
-                );
+                  <h2 className="mt-1 text-2xl font-bold sm:mt-2 sm:text-3xl">
+                    {uniqueTodayCustomers}
+                  </h2>
 
-                const whatsappLink = appointment.customerPhone
-                  ? buildWhatsAppLink(
-                      appointment.customerPhone,
-                      appointmentMessage({
-                        customer: appointment.customer,
-                        service: service?.name ?? "tu servicio",
-                        date: dateForMessage(appointment.date),
-                        time: appointment.time,
-                        business: site?.name ?? "el negocio",
-                        status: appointment.status,
-                      })
-                    )
-                  : null;
-
-                const isSaving = savingIds.includes(appointment.id);
-
-                const start = timeToMinutes(appointment.time);
-                const end = start + (service?.duration ?? 0);
-                const endTime = minutesToTime(end);
-
-                const statusText = STATUS_NAMES[appointment.status];
-
-                    const statusClass =
-                      appointment.status === "confirmed"
-                        ? "bg-emerald-400/10 text-emerald-300"
-                        : appointment.status === "cancelled"
-                        ? "bg-red-400/10 text-red-300"
-                        : "bg-yellow-400/10 text-yellow-300";
-
-                    const cardClass =
-                      appointment.status === "cancelled"
-                        ? "bg-slate-800/50 opacity-70"
-                        : "bg-slate-800";
-
-                return (
-                  <article
-                    key={appointment.id}
-                    data-testid="appointment-card"
-                    className={`flex flex-col gap-4 rounded-xl p-4 ${cardClass}`}
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <p className="min-w-0 break-words font-semibold">
-                          {appointment.date} - {appointment.time} -{" "}
-                          {appointment.customer}
-                        </p>
-
-                        <span className={`rounded-full px-3 py-1 text-sm ${statusClass}`}>
-                          {statusText}
-                        </span>
-                      </div>
-
-                      {appointment.customerPhone && (
-                        <p className="mt-1 break-words text-sm text-slate-400">
-                          Tel: {appointment.customerPhone}
-                        </p>
-                      )}
-
-                      <div className="mt-1">
-                        <p className="text-sm text-slate-400">
-                          {service?.name}
-                        </p>
-
-                        <p className="text-xs text-emerald-300">
-                          Termina: {endTime}
-                        </p>
-
-                        <p className="text-xs text-slate-400">
-                          Atiende: {employee?.name}
-                        </p>
-                      </div>
-                    </div>
-
-                    {saveErrors[appointment.id] && (
-                      <p
-                        role="alert"
-                        data-testid="save-error"
-                        className="rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm font-semibold text-red-300"
-                      >
-                        {saveErrors[appointment.id]}
-                      </p>
-                    )}
-
-                    {isSaving && (
-                      <p role="status" className="text-sm text-slate-400">
-                        <Spinner />
-                        Guardando...
-                      </p>
-                    )}
-
-                    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-                      {whatsappLink && (
-                        <a
-                          href={whatsappLink}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={`${actionClass} col-span-2 bg-emerald-400 font-semibold text-slate-950 hover:bg-emerald-300`}
-                        >
-                          Avisar por WhatsApp
-                        </a>
-                      )}
-
-                      <Link
-                        href={`/dashboard/${slug}/edit-appointment/${appointment.id}`}
-                        className={`${actionClass} bg-sky-400/10 text-sky-300 hover:bg-sky-400/20`}
-                      >
-                        Editar
-                      </Link>
-
-                      {appointment.status === "confirmed" && (
-                        <button
-                          type="button"
-                          onClick={() => handleStatusChange(appointment, "pending")}
-                          disabled={isSaving}
-                          className={`${actionClass} bg-yellow-400/10 text-yellow-300 hover:bg-yellow-400/20`}
-                        >
-                          Pendiente
-                        </button>
-                      )}
-
-                      {appointment.status === "pending" && (
-                        <button
-                          type="button"
-                          onClick={() => handleStatusChange(appointment, "confirmed")}
-                          disabled={isSaving}
-                          className={`${actionClass} bg-emerald-400/10 text-emerald-300 hover:bg-emerald-400/20`}
-                        >
-                          Confirmar
-                        </button>
-                      )}
-
-                      {appointment.status !== "cancelled" && (
-                        <button
-                          type="button"
-                          onClick={() => handleStatusChange(appointment, "cancelled")}
-                          disabled={isSaving}
-                          className={`${actionClass} bg-yellow-400/10 text-yellow-300 hover:bg-yellow-400/20`}
-                        >
-                          Cancelar
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => setAppointmentToDelete(appointment)}
-                        disabled={isSaving}
-                        className={`${actionClass} bg-red-400/10 text-red-300 hover:bg-red-400/20`}
-                      >
-                        Eliminar
-                      </button>
-                    </div>
-                  </article>
-                );
-              })
-            )}
-            </div>
-          </div>
-
-          <div className="min-w-0 rounded-2xl bg-slate-900 p-4 sm:p-6">
-            <h2 className="text-xl font-semibold">Servicios más pedidos</h2>
-
-            <div className="mt-6 space-y-4">
-              {dashboardServices.map((service) => {
-                const count = dashboardAppointments.filter(
-                  (appointment) =>
-                    appointment.serviceId === service.id &&
-                    appointment.date === selectedDate &&
-                    appointment.status !== "cancelled"
-                ).length;
-
-                return (
-                  <div key={service.id}>
-                    <div className="mb-2 flex justify-between gap-3 text-sm">
-                      <span>{service.name}</span>
-                      <span>{count}</span>
-                    </div>
-
-                    <div className="h-2 rounded-full bg-slate-800">
-                      <div
-                        className="h-2 rounded-full bg-emerald-400"
-                        style={{
-                          width: `${Math.min(count * 20, 100)}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        <section className="mt-8 rounded-2xl bg-slate-900 p-4 sm:p-6">
-          <h2 className="text-xl font-semibold">Servicios configurados</h2>
-
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            {dashboardServices.map((service) => (
-              <div key={service.id} className="rounded-xl bg-slate-800 p-4">
-                <h3 className="font-semibold">{service.name}</h3>
-
-                <p className="mt-2 text-sm text-slate-400">
-                  Duración: {service.duration} min
-                </p>
-
-                <p className="text-sm text-emerald-300">${service.price}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="mt-8 rounded-2xl bg-slate-900 p-4 sm:p-6">
-          <h2 className="text-xl font-semibold">Personal</h2>
-
-          <div className="mt-6 grid gap-4 md:grid-cols-2">
-            {dashboardStaff.map((employee) => (
-              <div key={employee.id} className="rounded-xl bg-slate-800 p-4">
-                <h3 className="font-semibold">{employee.name}</h3>
-
-                <p className="mt-2 text-sm text-slate-400">
-                  Horario: {employee.workingHours.start} -{" "}
-                  {employee.workingHours.end}
-                </p>
-
-                <div className="mt-3">
-                  <p className="mb-2 text-xs uppercase text-slate-500">
-                    Servicios
+                  <p className="mt-2 hidden text-sm text-slate-400 sm:block">
+                    Clientes únicos
                   </p>
-
-                  <div className="flex flex-wrap gap-2">
-                    {employee.services.map((serviceId) => {
-                      const service = dashboardServices.find(
-                        (service) => service.id === serviceId
-                      );
-
-                      return (
-                        <span
-                          key={serviceId}
-                          className="rounded-full bg-emerald-400/10 px-2 py-1 text-xs text-emerald-300"
-                        >
-                          {service?.name}
-                        </span>
-                      );
-                    })}
-                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        </section>
 
-        <section className="mt-8 rounded-2xl bg-slate-900 p-4 sm:p-6">
-          <h2 className="text-xl font-semibold">Agenda por personal</h2>
-
-          <div className="mt-6 grid gap-4 md:grid-cols-2">
-            {dashboardStaff.map((employee) => {
-              const employeeAppointments = dashboardAppointments
-                .filter(
-                  (appointment) =>
-                    appointment.staffId === employee.id &&
-                    appointment.date === selectedDate
-                );
-
-              return (
-                <div key={employee.id} className="min-w-0 rounded-xl bg-slate-800 p-4">
-                  <h3 className="font-semibold">{employee.name}</h3>
-
-                  <p className="mt-1 text-sm text-slate-400">
-                    Horario: {employee.workingHours.start} -{" "}
-                    {employee.workingHours.end}
+                <div className="min-w-0 rounded-2xl bg-slate-900 p-3 sm:p-6">
+                  <p className="text-sm text-slate-400">
+                    Cancelados hoy
                   </p>
+
+                  <h2 data-testid="today-cancelled" className="mt-1 text-2xl font-bold text-yellow-300 sm:mt-2 sm:text-3xl">
+                    {cancelledTodayAppointments.length}
+                  </h2>
+
+                  <p className="mt-2 hidden text-sm text-slate-400 sm:block">
+                    Turnos cancelados
+                  </p>
+               </div>
+
+              </div>
+
+              {scheduleConflicts.length > 0 && (
+                <section className="mt-8 rounded-2xl border border-red-400/20 bg-red-400/10 p-6">
+                  <h2 className="text-xl font-semibold text-red-300">
+                    Alertas de agenda
+                  </h2>
 
                   <div className="mt-4 space-y-3">
-                    {employeeAppointments.map((appointment) => {
-                      const service = dashboardServices.find(
-                        (service) => service.id === appointment.serviceId
+                    {scheduleConflicts.map((conflict) => {
+                      const employee = dashboardStaff.find(
+                        (staff) => staff.id === conflict.staffId
                       );
 
                       return (
                         <div
-                          key={appointment.id}
-                          className="min-w-0 rounded-lg bg-slate-900 p-3"
+                          key={conflict.id}
+                          className="rounded-xl bg-slate-950/60 p-4"
                         >
-                          <p className="break-words font-medium">
-                            {appointment.date} - {appointment.time} -{" "}
-                            {appointment.customer}
+                          <p className="font-semibold text-red-200">
+                            Conflicto de horario
                           </p>
 
-                          <p className="text-sm text-slate-400">
-                            {service?.name}
+                          <p className="mt-1 text-sm text-slate-300">
+                            {employee?.name} tiene más de un turno el día{" "}
+                            {conflict.date} a las {conflict.time}.
                           </p>
                         </div>
                       );
                     })}
                   </div>
+                </section>
+              )}
+
+              <div className="mt-4 min-w-0 rounded-2xl bg-slate-900 p-4 sm:mt-6 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-xl font-semibold">
+                    Turnos registrados
+                  </h2>
+
+                  <button
+                    type="button"
+                    onClick={handleDownloadCsv}
+                    disabled={dashboardAppointments.length === 0}
+                    className="flex min-h-11 items-center justify-center rounded-full border border-white/10 px-4 py-2 text-sm text-slate-300 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    Descargar CSV
+                  </button>
                 </div>
-              );
-            })}
-          </div>
-        </section>
-            
-           </section>      
+
+                <input
+                  type="text"
+                  placeholder="Buscar cliente..."
+                  aria-label="Buscar turnos por nombre de la clienta"
+                  value={searchTerm}
+                  onChange={(event) =>
+                    setSearchTerm(event.target.value)
+                  }
+                  className="mt-4 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white outline-none placeholder:text-slate-500 focus-visible:border-emerald-300"
+                />
+
+                <div
+                  role="group"
+                  aria-label="Filtrar por estado"
+                  className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+                >
+                  {STATUS_FILTERS.map((filter) => (
+                    <button
+                      key={filter.value}
+                      type="button"
+                      aria-pressed={statusFilter === filter.value}
+                      onClick={() => setStatusFilter(filter.value)}
+                      className={`${actionClass} ${
+                        statusFilter === filter.value
+                          ? "bg-emerald-400 font-semibold text-slate-950"
+                          : "border border-white/10 text-slate-300 hover:bg-white/10"
+                      }`}
+                    >
+                      {filter.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="mt-4 space-y-3">
+                  {sortedAppointments.length === 0 ? (
+                    <div className="rounded-2xl bg-slate-800 p-6 text-center">
+                      <p className="text-slate-400">
+                        {dayAppointments.length === 0
+                          ? "No hay turnos para esta fecha"
+                          : "No hay turnos con ese filtro"}
+                      </p>
+                    </div>
+                  ) : (
+                    sortedAppointments.map((appointment) => {
+
+
+                    const service = dashboardServices.find(
+                      (service) => service.id === appointment.serviceId
+                    );
+
+                    const employee = dashboardStaff.find(
+                      (staff) => staff.id === appointment.staffId
+                    );
+
+                    const whatsappLink = appointment.customerPhone
+                      ? buildWhatsAppLink(
+                          appointment.customerPhone,
+                          appointmentMessage({
+                            customer: appointment.customer,
+                            service: service?.name ?? "tu servicio",
+                            date: dateForMessage(appointment.date),
+                            time: appointment.time,
+                            business: site?.name ?? "el negocio",
+                            status: appointment.status,
+                          })
+                        )
+                      : null;
+
+                    const isSaving = savingIds.includes(appointment.id);
+
+                    const start = timeToMinutes(appointment.time);
+                    const end = start + (service?.duration ?? 0);
+                    const endTime = minutesToTime(end);
+
+                    const statusText = STATUS_NAMES[appointment.status];
+
+                        const statusClass =
+                          appointment.status === "confirmed"
+                            ? "bg-emerald-400/10 text-emerald-300"
+                            : appointment.status === "cancelled"
+                            ? "bg-red-400/10 text-red-300"
+                            : "bg-yellow-400/10 text-yellow-300";
+
+                        const cardClass =
+                          appointment.status === "cancelled"
+                            ? "bg-slate-800/50 opacity-70"
+                            : "bg-slate-800";
+
+                    return (
+                      <article
+                        key={appointment.id}
+                        data-testid="appointment-card"
+                        className={`flex flex-col gap-4 rounded-xl p-4 ${cardClass}`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <p className="min-w-0 break-words font-semibold">
+                              {appointment.time} - {appointment.customer}
+                            </p>
+
+                            <span className={`rounded-full px-3 py-1 text-sm ${statusClass}`}>
+                              {statusText}
+                            </span>
+                          </div>
+
+                          {appointment.customerPhone && (
+                            <p className="mt-1 break-words text-sm text-slate-400">
+                              Tel: {appointment.customerPhone}
+                            </p>
+                          )}
+
+                          <p className="mt-1 break-words text-sm text-slate-400">
+                            {service?.name}
+                            <span className="text-emerald-300"> · Termina: {endTime}</span>
+                          </p>
+
+                          <p className="text-xs text-slate-400">
+                            Atiende: {employee?.name}
+                          </p>
+                        </div>
+
+                        {saveErrors[appointment.id] && (
+                          <p
+                            role="alert"
+                            data-testid="save-error"
+                            className="rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm font-semibold text-red-300"
+                          >
+                            {saveErrors[appointment.id]}
+                          </p>
+                        )}
+
+                        {isSaving && (
+                          <p role="status" className="text-sm text-slate-400">
+                            <Spinner />
+                            Guardando...
+                          </p>
+                        )}
+
+                        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                          {whatsappLink && (
+                            <a
+                              href={whatsappLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={`${actionClass} col-span-2 bg-emerald-400 font-semibold text-slate-950 hover:bg-emerald-300`}
+                            >
+                              Avisar por WhatsApp
+                            </a>
+                          )}
+
+                          <Link
+                            href={`/dashboard/${slug}/edit-appointment/${appointment.id}`}
+                            className={`${actionClass} bg-sky-400/10 text-sky-300 hover:bg-sky-400/20`}
+                          >
+                            Editar
+                          </Link>
+
+                          {appointment.status === "confirmed" && (
+                            <button
+                              type="button"
+                              onClick={() => handleStatusChange(appointment, "pending")}
+                              disabled={isSaving}
+                              className={`${actionClass} bg-yellow-400/10 text-yellow-300 hover:bg-yellow-400/20`}
+                            >
+                              Pendiente
+                            </button>
+                          )}
+
+                          {appointment.status === "pending" && (
+                            <button
+                              type="button"
+                              onClick={() => handleStatusChange(appointment, "confirmed")}
+                              disabled={isSaving}
+                              className={`${actionClass} bg-emerald-400/10 text-emerald-300 hover:bg-emerald-400/20`}
+                            >
+                              Confirmar
+                            </button>
+                          )}
+
+                          {appointment.status !== "cancelled" && (
+                            <button
+                              type="button"
+                              onClick={() => handleStatusChange(appointment, "cancelled")}
+                              disabled={isSaving}
+                              className={`${actionClass} bg-yellow-400/10 text-yellow-300 hover:bg-yellow-400/20`}
+                            >
+                              Cancelar
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => setAppointmentToDelete(appointment)}
+                            disabled={isSaving}
+                            className={`${actionClass} bg-red-400/10 text-red-300 hover:bg-red-400/20`}
+                          >
+                            Eliminar
+                          </button>
+                        </div>
+                      </article>
+                    );
+                  })
+                )}
+                </div>
+              </div>
+
+              <section
+                data-testid="reminders"
+                className="mt-8 rounded-2xl bg-slate-900 p-4 sm:p-6"
+              >
+                <h2 className="text-xl font-semibold">Recordatorios para mañana</h2>
+
+                <p className="mt-1 text-sm text-slate-400">
+                  {formatBookingDate(tomorrow)}
+                </p>
+
+                {tomorrowAppointments.length === 0 ? (
+                  <p className="mt-4 rounded-xl bg-slate-800 p-4 text-slate-400">
+                    No hay turnos para mañana
+                  </p>
+                ) : (
+                  <ul className="mt-4 space-y-3">
+                    {tomorrowAppointments.map((appointment) => {
+                      const serviceName =
+                        dashboardServices.find(
+                          (service) => service.id === appointment.serviceId
+                        )?.name ?? "tu servicio";
+
+                      const reminderLink = appointment.customerPhone
+                        ? buildWhatsAppLink(
+                            appointment.customerPhone,
+                            reminderMessage({
+                              customer: appointment.customer,
+                              service: serviceName,
+                              date: dateForMessage(tomorrow),
+                              time: appointment.time,
+                              business: site?.name ?? "el negocio",
+                              status: appointment.status,
+                            })
+                          )
+                        : null;
+
+                      return (
+                        <li
+                          key={appointment.id}
+                          className="flex flex-col gap-3 rounded-xl bg-slate-800 p-4 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <div className="min-w-0">
+                            <p className="break-words font-semibold">
+                              {appointment.time} - {appointment.customer}
+                            </p>
+
+                            <p className="text-sm text-slate-400">
+                              {serviceName}
+                              {appointment.status === "pending" && " · Pendiente"}
+                            </p>
+                          </div>
+
+                          {reminderLink ? (
+                            <a
+                              href={reminderLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={`${actionClass} shrink-0 bg-emerald-400 font-semibold text-slate-950 hover:bg-emerald-300`}
+                            >
+                              Recordar por WhatsApp
+                            </a>
+                          ) : (
+                            <p className="text-sm text-yellow-300">
+                              Sin un teléfono válido para avisar
+                            </p>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+            </>
+          )}
+
+          {tab === "week" && (
+            <div className="[&>section:first-child]:mt-0">
+              <WeekView
+                appointments={dashboardAppointments}
+                selectedDate={selectedDate}
+                onSelectDate={openDay}
+              />
+
+              <StatsPanel
+                appointments={dashboardAppointments.map((appointment) => {
+                  const service = dashboardServices.find((item) => item.id === appointment.serviceId);
+                  return {
+                    date: appointment.date,
+                    status: appointment.status,
+                    serviceName: service?.name ?? "Servicio",
+                    price: service?.price ?? 0,
+                  };
+                })}
+              />
+
+            <div className="mt-8 min-w-0 rounded-2xl bg-slate-900 p-4 sm:p-6">
+              <h2 className="text-xl font-semibold">Servicios más pedidos</h2>
+
+              <p className="mt-1 text-sm text-slate-400">
+                Del día elegido: {selectedDate}.
+              </p>
+
+              <div className="mt-6 space-y-4">
+                {dashboardServices.map((service) => {
+                  const count = dashboardAppointments.filter(
+                    (appointment) =>
+                      appointment.serviceId === service.id &&
+                      appointment.date === selectedDate &&
+                      appointment.status !== "cancelled"
+                  ).length;
+
+                  return (
+                    <div key={service.id}>
+                      <div className="mb-2 flex justify-between gap-3 text-sm">
+                        <span>{service.name}</span>
+                        <span>{count}</span>
+                      </div>
+
+                      <div className="h-2 rounded-full bg-slate-800">
+                        <div
+                          className="h-2 rounded-full bg-emerald-400"
+                          style={{
+                            width: `${Math.min(count * 20, 100)}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            </div>
+          )}
+
+          {tab === "business" && (
+            <>
+              <section className="rounded-2xl bg-slate-900 p-4 sm:p-6">
+                <h2 className="text-xl font-semibold">Servicios configurados</h2>
+
+                <div className="mt-6 grid gap-4 md:grid-cols-3">
+                  {dashboardServices.map((service) => (
+                    <div key={service.id} className="rounded-xl bg-slate-800 p-4">
+                      <h3 className="font-semibold">{service.name}</h3>
+
+                      <p className="mt-2 text-sm text-slate-400">
+                        Duración: {service.duration} min
+                      </p>
+
+                      <p className="text-sm text-emerald-300">${service.price}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="mt-8 rounded-2xl bg-slate-900 p-4 sm:p-6">
+                <h2 className="text-xl font-semibold">Personal</h2>
+
+                <div className="mt-6 grid gap-4 md:grid-cols-2">
+                  {dashboardStaff.map((employee) => (
+                    <div key={employee.id} className="rounded-xl bg-slate-800 p-4">
+                      <h3 className="font-semibold">{employee.name}</h3>
+
+                      <p className="mt-2 text-sm text-slate-400">
+                        Horario: {employee.workingHours.start} -{" "}
+                        {employee.workingHours.end}
+                      </p>
+
+                      <div className="mt-3">
+                        <p className="mb-2 text-xs uppercase text-slate-500">
+                          Servicios
+                        </p>
+
+                        <div className="flex flex-wrap gap-2">
+                          {employee.services.map((serviceId) => {
+                            const service = dashboardServices.find(
+                              (service) => service.id === serviceId
+                            );
+
+                            return (
+                              <span
+                                key={serviceId}
+                                className="rounded-full bg-emerald-400/10 px-2 py-1 text-xs text-emerald-300"
+                              >
+                                {service?.name}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="mt-8 rounded-2xl bg-slate-900 p-4 sm:p-6">
+                <h2 className="text-xl font-semibold">Agenda por personal</h2>
+
+                <div className="mt-4">{dateNav}</div>
+
+                <div className="mt-6 grid gap-4 md:grid-cols-2">
+                  {dashboardStaff.map((employee) => {
+                    const employeeAppointments = dashboardAppointments
+                      .filter(
+                        (appointment) =>
+                          appointment.staffId === employee.id &&
+                          appointment.date === selectedDate
+                      );
+
+                    return (
+                      <div key={employee.id} className="min-w-0 rounded-xl bg-slate-800 p-4">
+                        <h3 className="font-semibold">{employee.name}</h3>
+
+                        <p className="mt-1 text-sm text-slate-400">
+                          Horario: {employee.workingHours.start} -{" "}
+                          {employee.workingHours.end}
+                        </p>
+
+                        <div className="mt-4 space-y-3">
+                          {employeeAppointments.length === 0 && (
+                            <p className="text-sm text-slate-400">Sin turnos ese día</p>
+                          )}
+
+                          {employeeAppointments.map((appointment) => {
+                            const service = dashboardServices.find(
+                              (service) => service.id === appointment.serviceId
+                            );
+
+                            return (
+                              <div
+                                key={appointment.id}
+                                className="min-w-0 rounded-lg bg-slate-900 p-3"
+                              >
+                                <p className="break-words font-medium">
+                                  {appointment.date} - {appointment.time} -{" "}
+                                  {appointment.customer}
+                                </p>
+
+                                <p className="text-sm text-slate-400">
+                                  {service?.name}
+                                </p>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            </>
+          )}
+        </div>
+      </section>
     </main>
   );
 }
