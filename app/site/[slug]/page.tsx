@@ -6,6 +6,7 @@ import { getAllServices, getBusinessBySlug } from "../../../data/businesses";
 import { formatPrice } from "../../../lib/format";
 import { buildWhatsAppLink } from "../../../lib/whatsapp";
 import BusinessInfo from "./BusinessInfo";
+import ShareButton from "./ShareButton";
 import StaffAvatar from "./StaffAvatar";
 
 type PublicBusinessPageProps = {
@@ -88,9 +89,13 @@ export default async function PublicBusinessPage({
           ← Velune Nodo
         </Link>
 
-        <Link href={`/site/${slug}/services`} className="ui-btn ui-btn-primary ui-btn-sm max-md:hidden">
-          Reservar turno
-        </Link>
+        <div className="flex items-center gap-2">
+          <ShareButton slug={slug} businessName={business.name} />
+
+          <Link href={`/site/${slug}/services`} className="ui-btn ui-btn-primary ui-btn-sm max-md:hidden">
+            Reservar turno
+          </Link>
+        </div>
       </header>
 
       {/* Portada con el color propio del negocio */}

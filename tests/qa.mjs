@@ -2929,6 +2929,54 @@ async function scenarioA(browser) {
     await expectChange("Igual que ayer");
   });
 
+  section("Sitio de negocio: compartir");
+  await check(browser, "Compartir: con navigator.share abre la ventana del sistema con título y link (y cancelar no molesta)", async (page) => {
+    await page.addInitScript(() => {
+      window.__shared = [];
+      navigator.share = async (data) => {
+        window.__shared.push(data);
+        if (window.__cancel) throw new DOMException("cancelado", "AbortError");
+      };
+    });
+    await go(page, "/site/manos-de-seda");
+    await page.getByRole("button", { name: "Compartir" }).click();
+    const [data] = await until(() => page.evaluate(() => window.__shared), (list) => list.length === 1, "No llamó a navigator.share");
+    if (data.title !== "Manos de Seda" || new URL(data.url).pathname !== "/site/manos-de-seda") throw new Error(`Datos compartidos: ${JSON.stringify(data)}`);
+    if (await page.getByTestId("share-notice").count()) throw new Error("Mostró aviso aunque compartió con el sistema");
+    await page.evaluate(() => { window.__cancel = true; });
+    await page.getByRole("button", { name: "Compartir" }).click();
+    await until(() => page.evaluate(() => window.__shared.length), 2, "No volvió a compartir");
+    await page.waitForTimeout(200);
+    if (await page.getByTestId("share-notice").count()) throw new Error("Cancelar la ventana no debería mostrar nada");
+  }, { session: null });
+
+  await check(browser, "Compartir: sin navigator.share copia el link, avisa 'Link copiado' y ofrece WhatsApp", async (page) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+      window.__copied = [];
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => { window.__copied.push(text); } }, configurable: true });
+    });
+    await go(page, "/site/manos-de-seda");
+    await page.getByRole("button", { name: "Compartir" }).click();
+    const notice = page.getByTestId("share-notice");
+    await notice.getByText("Link copiado").waitFor();
+    const copied = await page.evaluate(() => window.__copied);
+    if (copied.length !== 1 || new URL(copied[0]).pathname !== "/site/manos-de-seda") throw new Error(`Copió ${JSON.stringify(copied)}`);
+    const { text } = readWhatsApp(await notice.getByRole("link", { name: "Mandar por WhatsApp" }).getAttribute("href"));
+    if (!text.includes("Manos de Seda") || !text.includes(copied[0])) throw new Error(`Mensaje de WhatsApp: ${text}`);
+    await assertFits(page);
+  }, { session: null });
+
+  await check(browser, "Compartir: si tampoco se puede copiar, muestra el link para copiarlo a mano", async (page) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => { throw new Error("sin permiso"); } }, configurable: true });
+    });
+    await go(page, "/site/manos-de-seda");
+    await page.getByRole("button", { name: "Compartir" }).click();
+    await page.getByTestId("share-notice").getByText(/No se pudo copiar.*\/site\/manos-de-seda/).waitFor();
+  }, { session: null });
+
   section("App instalable (manifest)");
   await check(browser, "Manifest: /manifest.webmanifest es JSON válido con nombre, colores e ícono que existe; el layout declara theme-color", async (page) => {
     const res = await page.request.get(`${BASE}/manifest.webmanifest`);
