@@ -2929,6 +2929,75 @@ async function scenarioA(browser) {
     await expectChange("Igual que ayer");
   });
 
+  section("Reserva: recordar mis datos");
+  await check(browser, "Recordar datos: sin tildar no se guarda nada; tildando, la segunda reserva trae los datos y 'Borrar' los elimina", async (page) => {
+    const KEY = "tf-reserva-datos";
+    const day = isoDay(6);
+    const url = (time) => `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${day}&time=${time}`;
+    const name = page.locator('input[name="customer"]');
+    const phone = page.locator('input[name="phone"]');
+    const remember = page.getByLabel("Recordar mis datos en este dispositivo");
+    const stored = () => page.evaluate((key) => localStorage.getItem(key), KEY);
+    // 1) Sin tildar: no se guarda
+    await go(page, url("09:00"));
+    if (await remember.isChecked()) throw new Error("La casilla no debe venir tildada");
+    if (await page.getByTestId("forget-data").count()) throw new Error("No hay datos: no debería haber 'Borrar mis datos'");
+    await name.fill("Valentina Recuerdo");
+    await phone.fill("11 5555-0101");
+    await page.getByRole("button", { name: "Confirmar reserva" }).click();
+    await page.getByText("Reserva confirmada").waitFor();
+    if (await stored() !== null) throw new Error("Guardó los datos sin que se pidiera");
+    // 2) Tildando: se guarda y la segunda reserva los trae
+    await go(page, url("10:30"));
+    await name.fill("Valentina Recuerdo");
+    await phone.fill("11 5555-0101");
+    await remember.check();
+    await page.getByRole("button", { name: "Confirmar reserva" }).click();
+    await page.getByText("Reserva confirmada").waitFor();
+    const saved = JSON.parse(await stored());
+    if (saved.customer !== "Valentina Recuerdo" || saved.phone !== "11 5555-0101") throw new Error(`Guardó ${JSON.stringify(saved)}`);
+    await go(page, url("12:00"));
+    await until(() => name.inputValue(), "Valentina Recuerdo", "No trajo el nombre");
+    if ((await phone.inputValue()) !== "11 5555-0101" || !(await remember.isChecked())) throw new Error("No trajo el teléfono o la casilla");
+    await assertFits(page);
+    // 3) Borrar
+    await page.getByTestId("forget-data").click();
+    if ((await name.inputValue()) !== "" || (await phone.inputValue()) !== "" || await remember.isChecked()) throw new Error("Borrar no vació los campos");
+    if (await stored() !== null) throw new Error("Borrar no eliminó los datos guardados");
+    if (await page.getByTestId("forget-data").count()) throw new Error("'Borrar mis datos' sigue visible");
+    await go(page, url("13:30"));
+    await page.waitForTimeout(300);
+    if ((await name.inputValue()) !== "") throw new Error("Volvió a traer datos borrados");
+    // 4) Destildar al reservar también borra lo guardado
+    await name.fill("Otra Persona");
+    await phone.fill("11 5555-0202");
+    await remember.check();
+    await page.getByRole("button", { name: "Confirmar reserva" }).click();
+    await page.getByText("Reserva confirmada").waitFor();
+    await go(page, url("15:00"));
+    await until(() => name.inputValue(), "Otra Persona", "No trajo los datos nuevos");
+    await remember.uncheck();
+    await page.getByRole("button", { name: "Confirmar reserva" }).click();
+    await page.getByText("Reserva confirmada").waitFor();
+    if (await stored() !== null) throw new Error("Destildar la casilla no borró lo guardado");
+  }, { session: null });
+
+  await check(browser, "Recordar datos: con el almacenamiento bloqueado o datos rotos, la reserva anda igual", async (page) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "localStorage", { get() { throw new DOMException("bloqueado", "SecurityError"); }, configurable: true });
+    });
+    await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(7), time: "09:00", name: "Sin Storage", phone: "11 5555-0303" });
+    await page.getByText("Reserva confirmada").waitFor();
+  }, { session: null });
+
+  await check(browser, "Recordar datos: datos guardados ilegibles se ignoran", async (page) => {
+    await page.addInitScript(() => localStorage.setItem("tf-reserva-datos", "{no es json"));
+    await go(page, `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${isoDay(7)}&time=10:30`);
+    await page.locator('input[name="customer"]').waitFor();
+    await page.waitForTimeout(300);
+    if ((await page.locator('input[name="customer"]').inputValue()) !== "") throw new Error("Usó datos rotos");
+  }, { session: null });
+
   section("Sitio de negocio: compartir");
   await check(browser, "Compartir: con navigator.share abre la ventana del sistema con título y link (y cancelar no molesta)", async (page) => {
     await page.addInitScript(() => {

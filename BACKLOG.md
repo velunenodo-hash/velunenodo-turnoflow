@@ -53,11 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 80. Reserva: recordar mis datos en este dispositivo
-- **Qué hacer:** casilla opcional "Recordar mis datos en este dispositivo" que guarda nombre y teléfono en el navegador para la próxima reserva, con un link "Borrar mis datos". Sin enviar nada a ningún servidor.
-- **Archivos permitidos:** componentes de reserva, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la segunda reserva trae los datos y "Borrar" los elimina (qa lo prueba).
-
 ### [ ] 81. QA: chequeo de links rotos
 - **Qué hacer:** una prueba que recorra los links internos (`<a href="/...">`) de portada, /negocios, un sitio y el panel y verifique que ninguno devuelva 404, y que los de `wa.me` y Google Maps estén bien armados.
 - **Archivos permitidos:** `tests/qa.mjs`, `BACKLOG.md`.
@@ -105,6 +100,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 80. Reserva: recordar mis datos en este dispositivo (PR #52)
+- **Qué hacer:** casilla opcional "Recordar mis datos en este dispositivo" que guarda nombre y teléfono en el navegador para la próxima reserva, con un link "Borrar mis datos". Sin enviar nada a ningún servidor.
+- **Archivos permitidos:** componentes de reserva, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la segunda reserva trae los datos y "Borrar" los elimina (qa lo prueba).
+- **Hecho (2026-12-01, PR #52):** En la pantalla de confirmar la reserva hay una casilla "Recordar mis datos en este dispositivo": la próxima reserva trae nombre y teléfono, y un link "Borrar mis datos" los elimina. Todo queda en el navegador, no se envía a ningún servidor.
 
 ### [x] 79. Sitio de negocio: botón compartir (PR #52)
 - **Qué hacer:** botón "Compartir" que usa `navigator.share` cuando existe y, si no, copia el link y ofrece WhatsApp, con aviso "Link copiado".
