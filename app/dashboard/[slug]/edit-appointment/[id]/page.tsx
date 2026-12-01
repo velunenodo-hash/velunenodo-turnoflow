@@ -8,6 +8,7 @@ import { businessDbId } from "../../../../../lib/dbIds";
 import { getExampleDashboardData } from "../../../../../lib/exampleData";
 import { staffForService } from "../../../../../lib/staffServices";
 
+import { FormSkeleton, Spinner } from "../../../../components/Loading";
 import {
   getAppointmentsFromSupabase,
   getServicesFromSupabase,
@@ -222,7 +223,7 @@ export default function EditAppointment() {
   if (!isLoaded) {
     return (
       <main className="min-h-screen bg-slate-950 px-6 py-8 text-white">
-        <p className="text-slate-400">Cargando turno...</p>
+        <FormSkeleton label="Cargando turno..." />
       </main>
     );
   }
@@ -353,8 +354,9 @@ export default function EditAppointment() {
                 type="button"
                 onClick={handleSave}
                 disabled={isSaving}
-                className="w-full rounded-xl bg-emerald-400 px-5 py-3 font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-60"
+                className="w-full rounded-xl bg-emerald-400 px-5 py-3 font-semibold text-slate-950 disabled:cursor-wait disabled:opacity-60"
               >
+                {isSaving && <Spinner />}
                 {isSaving ? "Guardando..." : "Guardar cambios"}
               </button>
             </form>

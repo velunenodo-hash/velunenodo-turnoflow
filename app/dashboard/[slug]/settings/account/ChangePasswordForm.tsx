@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { changeOwnerPassword, MIN_PASSWORD_LENGTH } from "../../../../../lib/auth";
 import { isSupabaseConfigured } from "../../../../../lib/supabase";
+import { Spinner } from "../../../../components/Loading";
 
 const INPUT = "mt-2 w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-white";
 
@@ -113,6 +114,7 @@ export default function ChangePasswordForm() {
         disabled={saving}
         className="w-full rounded-xl bg-emerald-400 px-5 py-3 font-semibold text-slate-950 disabled:opacity-60"
       >
+        {saving && <Spinner />}
         {saving ? "Guardando..." : "Cambiar clave"}
       </button>
     </form>

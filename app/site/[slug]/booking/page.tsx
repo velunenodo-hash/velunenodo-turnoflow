@@ -1,34 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { getAllServices, getBusinessBySlug } from "../../../../data/businesses";
-import { getTakenSlots } from "../../../../lib/availability";
+import { SlotsSkeleton } from "../../../components/Loading";
 import BookingSteps from "./BookingSteps";
 import { formatBookingDate, todayInArgentina } from "./dates";
-
-function timeToMinutes(time: string) {
-  const [hours, minutes] = time.split(":").map(Number);
-  return hours * 60 + minutes;
-}
-
-function minutesToTime(totalMinutes: number) {
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-
-  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(
-    2,
-    "0",
-  )}`;
-}
-
-function durationToMinutes(duration: string) {
-  const hoursMatch = duration.match(/(\d+)\s*h/);
-  const minutesMatch = duration.match(/(\d+)\s*min/);
-
-  const hours = Number(hoursMatch?.[1] ?? 0);
-  const minutes = Number(minutesMatch?.[1] ?? 0);
-
-  return hours * 60 + minutes;
-}
+import TimeSlots from "./TimeSlots";
 
 type BookingPageProps = {
   params: Promise<{ slug: string }>;
@@ -66,38 +43,6 @@ export default async function BookingPage({
 
   const today = todayInArgentina();
   const isPastDate = Boolean(date && date < today);
-
-  const takenSlots =
-    selectedService && selectedStaff && date && !isPastDate
-      ? await getTakenSlots(slug, selectedStaff.id, date)
-      : [];
-
-  const allTimes =
-    selectedService && selectedStaff && date && !isPastDate
-      ? Array.from(
-          {
-            length:
-              Math.floor(
-                (timeToMinutes(selectedStaff.workingHours.end) -
-                  timeToMinutes(selectedStaff.workingHours.start) -
-                  durationToMinutes(selectedService.duration)) /
-                  30,
-              ) + 1,
-          },
-          (_, index) =>
-            minutesToTime(
-              timeToMinutes(selectedStaff.workingHours.start) + index * 30,
-            ),
-        )
-      : [];
-
-  // Se ocultan los horarios que se pisan con un turno ya reservado
-  const serviceMinutes = selectedService ? durationToMinutes(selectedService.duration) : 0;
-  const availableTimes = allTimes.filter((candidate) => {
-    const start = timeToMinutes(candidate);
-    const end = start + serviceMinutes;
-    return !takenSlots.some((slot) => start < slot.end && end > slot.start);
-  });
 
   return (
     <main className="min-h-screen px-5 py-6">
@@ -248,28 +193,18 @@ export default async function BookingPage({
                               </p>
                             )}
 
-                            {!isPastDate && availableTimes.length === 0 && (
-                              <p className="mt-4 rounded-xl bg-[var(--biz-accent-soft)] p-4">
-                                No quedan horarios disponibles ese día. Probá con otra fecha.
-                              </p>
+                            {!isPastDate && (
+                              // Los horarios libres se consultan aparte: el resto de la pantalla no espera.
+                              <Suspense key={`${selectedStaff.id}-${date}`} fallback={<SlotsSkeleton />}>
+                                <TimeSlots
+                                  slug={slug}
+                                  service={selectedService}
+                                  staff={selectedStaff}
+                                  date={date}
+                                  time={time}
+                                />
+                              </Suspense>
                             )}
-
-                            <div className="mt-4 grid grid-cols-3 gap-3">
-                            {availableTimes.map((availableTime) => (
-                                <Link
-                                    key={availableTime}
-                                    href={`/site/${slug}/booking?serviceId=${selectedService.id}&staffId=${selectedStaff.id}&date=${date}&time=${availableTime}`}
-                                    aria-current={time === availableTime ? "true" : undefined}
-                                    className={`rounded-full border px-3 py-3 text-center font-semibold transition active:scale-[0.98] ${
-                                    time === availableTime
-                                        ? "border-transparent bg-[image:var(--ui-gradient)] text-white"
-                                        : "border-[var(--ui-border-strong)] bg-white hover:bg-[var(--biz-accent-soft)]"
-                                    }`}
-                                >
-                                    {availableTime}
-                                </Link>
-                                ))}
-                            </div>
                         </div>
 )}
                     {date && !isPastDate && time && selectedService && selectedStaff && (

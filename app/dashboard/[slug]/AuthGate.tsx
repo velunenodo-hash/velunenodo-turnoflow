@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase, isSupabaseConfigured } from "../../../lib/supabase";
 import { getOwnedSlugs, signOutOwner } from "../../../lib/auth";
+import { PanelSkeleton } from "../../components/Loading";
 
 // Protege el panel: sin sesión manda a /ingresar, y si la cuenta no es dueña de este negocio, lo avisa.
 // (La protección de verdad de los datos la hace la base con RLS; esto es la parte visible.)
@@ -40,8 +41,8 @@ export default function AuthGate({ slug, children }: { slug: string; children: R
 
   if (state === "checking") {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-300">
-        <p>Verificando sesión...</p>
+      <main className="min-h-screen bg-slate-950 px-4 py-6 text-white sm:px-6 sm:py-8">
+        <PanelSkeleton label="Verificando sesión..." />
       </main>
     );
   }

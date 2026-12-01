@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Appointment } from "../../data/appointments";
 import StatsPanel from "./StatsPanel";
 import WeekView from "./WeekView";
+import { PanelSkeleton, Spinner } from "./Loading";
 import { getBusinessBySlug } from "../../data/businesses";
 import { toLocalISODate } from "../../lib/dates";
 import { businessDbId } from "../../lib/dbIds";
@@ -264,7 +265,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
   if (!isLoaded) {
     return (
       <main className="min-h-screen bg-slate-950 px-4 py-6 text-white sm:px-6 sm:py-8">
-        <p className="text-slate-400">Cargando panel...</p>
+        <PanelSkeleton label="Cargando panel..." />
       </main>
     );
   }
@@ -273,7 +274,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
     <main className="min-h-screen bg-slate-950 px-4 py-6 text-white sm:px-6 sm:py-8">
       {appointmentToDelete && (
         <div className="fixed left-0 top-0 z-50 flex h-screen w-screen items-center justify-center bg-black/60 px-6">
-          <div className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-slate-900 p-6 shadow-xl">
+          <div className="ui-appear max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-slate-900 p-6 shadow-xl">
             <h2 className="text-xl font-bold text-white">
               ¿Eliminar este turno?
             </h2>
@@ -396,7 +397,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
         </header>
 
         {message && (
-          <div className="mb-6 rounded-2xl bg-emerald-400/10 p-4 text-emerald-300">
+          <div className="ui-appear mb-6 rounded-2xl bg-emerald-400/10 p-4 text-emerald-300">
             {message}
           </div>
         )}
@@ -734,6 +735,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
 
                     {isSaving && (
                       <p role="status" className="text-sm text-slate-400">
+                        <Spinner />
                         Guardando...
                       </p>
                     )}

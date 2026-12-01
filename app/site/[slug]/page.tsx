@@ -102,7 +102,7 @@ export default async function PublicBusinessPage({
         </div>
       </section>
 
-      <section id="services" className="ui-container py-10 md:py-16">
+      <section id="services" className="ui-container ui-reveal py-10 md:py-16">
         <p className="ui-accent-eyebrow">Servicios</p>
         <h2 className="ui-serif-title mt-3 text-3xl md:text-5xl">Elegí tu próximo turno</h2>
 
@@ -125,7 +125,7 @@ export default async function PublicBusinessPage({
         </div>
       </section>
 
-      <section className="ui-container py-10 md:py-16">
+      <section className="ui-container ui-reveal py-10 md:py-16">
         <p className="ui-accent-eyebrow">Galería</p>
         <h2 className="ui-serif-title mt-3 text-3xl md:text-5xl">Trabajos recientes</h2>
 
@@ -148,7 +148,7 @@ export default async function PublicBusinessPage({
         </div>
       </section>
 
-      <section className="ui-container py-10 md:py-16">
+      <section className="ui-container ui-reveal py-10 md:py-16">
         <p className="ui-accent-eyebrow">Equipo</p>
         <h2 className="ui-serif-title mt-3 text-3xl md:text-5xl">Profesionales</h2>
 
@@ -174,7 +174,7 @@ export default async function PublicBusinessPage({
         </div>
       </section>
 
-      <section className="ui-container py-6">
+      <section className="ui-container ui-reveal py-6">
         <div className="ui-accent-panel p-6 md:p-12">
           <p className="text-sm font-bold uppercase tracking-[0.18em]">Reserva online</p>
 
@@ -191,7 +191,7 @@ export default async function PublicBusinessPage({
       </section>
 
       {(whatsappLink || instagramLink) && (
-        <section aria-labelledby="contacto" data-testid="business-contact" className="ui-container py-6">
+        <section aria-labelledby="contacto" data-testid="business-contact" className="ui-container ui-reveal py-6">
           <div className="ui-card flex flex-col gap-5 p-6 md:flex-row md:items-center md:justify-between md:p-8">
             <div className="min-w-0">
               <p className="ui-accent-eyebrow">Contacto</p>

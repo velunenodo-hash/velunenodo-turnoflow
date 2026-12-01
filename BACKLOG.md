@@ -51,11 +51,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
-### [ ] 38. Estética 5: fluidez y detalles de movimiento
-- **Qué hacer:** transiciones suaves (hover, foco, apertura de menús), aparición progresiva de secciones al hacer scroll con CSS puro (sin librerías), esqueletos de carga (skeleton) en lugar de "Cargando..." en el panel y la reserva, botones con estado de "cargando", y todo desactivado con `prefers-reduced-motion`. Que nada se mueva de más ni retrase la interacción.
-- **Archivos permitidos:** `app/globals.css`, `app/components/**`, `app/site/[slug]/**`, `app/dashboard/**` (solo estados de carga), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la QA verifica que con `prefers-reduced-motion` no hay animaciones y que los estados de carga no dejan la pantalla en blanco; tsc, lint y qa pasan.
-
 ### [ ] 28. Panel: exportar turnos a CSV
 - **Qué hacer:** botón "Descargar turnos (CSV)" en el panel que genera, en el navegador, un CSV con fecha, hora, clienta, teléfono, servicio, profesional y estado de todos los turnos cargados (con comillas bien escapadas y acentos correctos).
 - **Archivos permitidos:** `lib/csv.ts` (nuevo), `app/components/BusinessDashboard.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -89,6 +84,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 38. Estética 5: fluidez y detalles de movimiento (PR #33)
+- **Qué hacer:** transiciones suaves (hover, foco, apertura de menús), aparición progresiva de secciones al hacer scroll con CSS puro (sin librerías), esqueletos de carga (skeleton) en lugar de "Cargando..." en el panel y la reserva, botones con estado de "cargando", y todo desactivado con `prefers-reduced-motion`. Que nada se mueva de más ni retrase la interacción.
+- **Archivos permitidos:** `app/globals.css`, `app/components/**`, `app/site/[slug]/**`, `app/dashboard/**` (solo estados de carga), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA verifica que con `prefers-reduced-motion` no hay animaciones y que los estados de carga no dejan la pantalla en blanco; tsc, lint y qa pasan.
+- **Hecho (PR #33):** transiciones suaves en links, botones y campos; aparecen de a poco las respuestas desplegables, los avisos y la ventana de "¿Eliminar?"; las secciones se van aclarando al bajar (solo CSS; sin desplazamiento, porque movidas podían hacer errar un toque); esqueletos en lugar de "Cargando..." (panel, sesión, editar turno y horarios de la reserva, que ahora cargan aparte); rueda de carga en los botones que guardan, y "Crear turno" ya no se puede tocar dos veces. Con "reducir movimiento" no se anima nada. El botón de `/ingresar` ya decía "Ingresando..." y no se tocó (fuera de los archivos permitidos).
 
 ### [x] 37. Estética 4: sitios de cada negocio con identidad propia (PR #32)
 - **Qué hacer:** (capa B, clara y aireada) que `app/site/[slug]/**` use el color de acento del negocio (campo de la tarea 36) en botones, detalles y portada con gradiente, con encabezado de negocio elegante (nombre en serif, rubro, ciudad), sección de servicios en tarjetas con precio y duración, y bloque de contacto/WhatsApp. Cada negocio se tiene que sentir distinto pero parte de la misma familia.

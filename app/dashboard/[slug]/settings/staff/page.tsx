@@ -11,12 +11,14 @@ import {
   updateStaffInSupabase,
   withTimeout,
 } from "../../../../../lib/storage";
+import { Spinner } from "../../../../components/Loading";
 
 export default function StaffPage() {
   const { slug } = useParams<{ slug: string }>();
   const businessId = businessDbId(slug) ?? 1;
   const [staff, setStaff] = useState(() => getExampleDashboardData(slug).staff);
   const [editingStaffId, setEditingStaffId] = useState<number | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     queueMicrotask(async () => {
@@ -161,19 +163,30 @@ export default function StaffPage() {
 
                   <button
                     type="button"
+                    disabled={isSaving}
                     onClick={async () => {
-                      await updateStaffInSupabase(
-                        employee.id,
-                        employee.name,
-                        employee.workingHours.start,
-                        employee.workingHours.end
-                      );
+                      setIsSaving(true);
 
-                      setEditingStaffId(null);
+                      try {
+                        await withTimeout(
+                          updateStaffInSupabase(
+                            employee.id,
+                            employee.name,
+                            employee.workingHours.start,
+                            employee.workingHours.end
+                          )
+                        );
+                        setEditingStaffId(null);
+                      } catch (error) {
+                        console.warn("No se pudo guardar el personal:", error);
+                      } finally {
+                        setIsSaving(false);
+                      }
                     }}
-                    className="rounded-xl bg-emerald-400 px-4 py-3 font-semibold text-slate-950 md:col-span-3"
+                    className="rounded-xl bg-emerald-400 px-4 py-3 font-semibold text-slate-950 disabled:cursor-wait disabled:opacity-60 md:col-span-3"
                   >
-                    Guardar cambios
+                    {isSaving && <Spinner />}
+                    {isSaving ? "Guardando..." : "Guardar cambios"}
                   </button>
                 </div>
               )}
