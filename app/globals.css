@@ -12,6 +12,18 @@
   --background: #ffffff;
   --foreground: #171717;
 
+  /*
+    Tokens: los valores que se repiten viven acá y se usan con var(). Antes de escribir un color,
+    radio o sombra sueltos, buscar si ya existe uno.
+  */
+  /* Colores de marca (violeta a coral) y texto sobre color */
+  --brand-violet: #6d28d9;
+  --brand-coral: #be3455;
+  --brand-lilac: #c4b0ff;
+  --on-accent: #ffffff;
+  /* Foco de teclado donde no manda el color de un negocio */
+  --focus-warm: #d97706;
+
   /* Capa A: TurnoFlow */
   --tf-bg: #0a0a16;
   --tf-surface: #151527;
@@ -21,11 +33,18 @@
   --tf-border-strong: rgb(255 255 255 / 0.28);
   --tf-text: #f5f4fb;
   --tf-muted: #cbc8dc;
-  --tf-accent: #c4b0ff;
+  --tf-accent: var(--brand-lilac);
+  /* Piezas dentro de una tarjeta y tintes del acento (panel) */
+  --tf-tile: rgb(255 255 255 / 0.055);
+  --tf-tile-border: rgb(255 255 255 / 0.08);
+  --tf-tint-soft: rgb(196 176 255 / 0.14);
+  --tf-tint: rgb(196 176 255 / 0.16);
+  --tf-tint-strong: rgb(196 176 255 / 0.28);
+  --tf-tint-border: rgb(196 176 255 / 0.5);
   /* Violeta a coral. Oscuro para que el texto blanco encima se lea (contraste mayor a 5:1). */
-  --tf-gradient: linear-gradient(135deg, #6d28d9 0%, #be3455 100%);
+  --tf-gradient: linear-gradient(135deg, var(--brand-violet) 0%, var(--brand-coral) 100%);
   /* La versión clara es para pintar palabras sobre el fondo oscuro. */
-  --tf-gradient-text: linear-gradient(100deg, #c4b0ff 0%, #ff9f85 100%);
+  --tf-gradient-text: linear-gradient(100deg, var(--brand-lilac) 0%, #ff9f85 100%);
 
   /* Capa B: sitios de los negocios */
   --biz-bg: #faf8f4;
@@ -37,15 +56,21 @@
   --biz-accent: #1f1f1f;
   --biz-accent-to: #3a342c;
   --biz-accent-soft: #f0e7da;
+  /* Pantalla de ingreso: borde de los campos y texto secundario */
+  --neutral-field-border: #e6dccd;
+  --neutral-muted: #6d6d6d;
 
   /* Formas, sombras y espacios */
   --radius-control: 999px;
   --radius-field: 1rem;
   --radius-card: 1.5rem;
   --radius-panel: 2rem;
+  --radius-tile: 1.15rem;
+  --radius-menu: 0.75rem;
   --shadow-card: 0 1px 2px rgb(15 12 30 / 0.06), 0 8px 24px rgb(15 12 30 / 0.06);
   --shadow-raised: 0 18px 48px rgb(15 12 30 / 0.16);
   --shadow-glow: 0 10px 30px rgb(109 40 217 / 0.32);
+  --shadow-bar: 0 -10px 30px rgb(15 12 30 / 0.12);
   --space-gutter: 1.25rem;
   --space-section: clamp(3.5rem, 8vw, 6.5rem);
   --width-container: 72rem;
@@ -72,7 +97,7 @@
   --ui-gradient: linear-gradient(135deg, var(--biz-accent) 0%, var(--biz-accent-to) 100%);
   --ui-gradient-text: var(--ui-gradient);
   --ui-shadow-button: var(--shadow-card);
-  --ui-focus: #d97706;
+  --ui-focus: var(--focus-warm);
 }
 
 /* En los sitios de negocios, el foco y el brillo de los botones usan el color del negocio. */
@@ -115,7 +140,7 @@ body {
 
 /* Foco visible al navegar con teclado (se ve sobre fondos claros y oscuros). */
 :focus-visible {
-  outline: 3px solid var(--ui-focus, #d97706);
+  outline: 3px solid var(--ui-focus, var(--focus-warm));
   outline-offset: 2px;
 }
 
@@ -181,7 +206,7 @@ body {
   .ui-btn-primary {
     background-image: var(--ui-gradient);
     background-origin: border-box;
-    color: #ffffff;
+    color: var(--on-accent);
     box-shadow: var(--ui-shadow-button);
   }
 
@@ -265,7 +290,7 @@ body {
     border-color: transparent;
     background-image: var(--ui-gradient);
     background-origin: border-box;
-    color: #ffffff;
+    color: var(--on-accent);
   }
 
   /* Marca de los negocios destacados de la portada */
@@ -417,7 +442,7 @@ body {
   }
 
   .ui-btn-light {
-    background-color: #ffffff;
+    background-color: var(--biz-surface);
     color: var(--ui-accent);
   }
 
@@ -427,7 +452,7 @@ body {
 
   .ui-btn-on-accent {
     border-color: rgb(255 255 255 / 0.75);
-    color: #ffffff;
+    color: var(--on-accent);
   }
 
   .ui-btn-on-accent:hover {
@@ -436,12 +461,12 @@ body {
 
   /* Bloque pintado con el gradiente del negocio (texto blanco) */
   .ui-accent-panel {
-    --ui-focus: #ffffff;
+    --ui-focus: var(--on-accent);
     position: relative;
     overflow: hidden;
     border-radius: var(--radius-panel);
     background-image: var(--ui-gradient);
-    color: #ffffff;
+    color: var(--on-accent);
   }
 
   .ui-accent-chip {
@@ -475,7 +500,7 @@ body {
     overflow: hidden;
     border-radius: 50%;
     background-color: var(--biz-accent);
-    color: #ffffff;
+    color: var(--on-accent);
     font-size: 1.25rem;
     font-weight: 700;
     letter-spacing: 0.02em;
@@ -531,14 +556,14 @@ body {
 
   /* Pieza dentro de una tarjeta: un turno, un servicio, un número */
   .panel-item {
-    background-color: rgb(255 255 255 / 0.055);
-    border: 1px solid rgb(255 255 255 / 0.08);
-    border-radius: 1.15rem;
+    background-color: var(--tf-tile);
+    border: 1px solid var(--tf-tile-border);
+    border-radius: var(--radius-tile);
   }
 
   .panel-item-cancelled {
     border: 1px dashed var(--tf-border-strong);
-    border-radius: 1.15rem;
+    border-radius: var(--radius-tile);
     color: var(--tf-muted);
   }
 
@@ -629,30 +654,30 @@ body {
 
   .panel-selected {
     background-image: var(--tf-gradient);
-    color: #ffffff;
+    color: var(--on-accent);
   }
 
   .panel-filter-selected {
     border-color: var(--tf-accent);
-    background-color: rgb(196 176 255 / 0.16);
-    color: #ffffff;
+    background-color: var(--tf-tint);
+    color: var(--on-accent);
   }
 
   /* Botón de acento más suave que el principal */
   .panel-btn-accent {
-    border-color: rgb(196 176 255 / 0.5);
-    background-color: rgb(196 176 255 / 0.16);
-    color: #ffffff;
+    border-color: var(--tf-tint-border);
+    background-color: var(--tf-tint);
+    color: var(--on-accent);
   }
 
   .panel-btn-accent:hover {
-    background-color: rgb(196 176 255 / 0.28);
+    background-color: var(--tf-tint-strong);
   }
 
   .panel-chip {
     padding: 0.25rem 0.65rem;
     border-radius: var(--radius-control);
-    background-color: rgb(196 176 255 / 0.14);
+    background-color: var(--tf-tint-soft);
     color: var(--tf-accent);
     font-size: 0.75rem;
     font-weight: 600;
@@ -661,13 +686,13 @@ body {
   .panel-empty {
     padding: 1.5rem;
     border: 1px dashed var(--tf-border-strong);
-    border-radius: 1.15rem;
+    border-radius: var(--radius-tile);
     color: var(--tf-muted);
     text-align: center;
   }
 
   .panel-field {
-    background-color: rgb(255 255 255 / 0.055);
+    background-color: var(--tf-tile);
   }
 
   .panel-bar {
@@ -688,7 +713,7 @@ body {
     align-items: center;
     min-height: 2.75rem;
     padding: 0.5rem 1rem;
-    border-radius: 0.75rem;
+    border-radius: var(--radius-menu);
     color: #e2e8f0;
     font-size: 0.875rem;
     text-align: left;
@@ -696,7 +721,7 @@ body {
   }
 
   .panel-menu-item:hover {
-    background-color: rgb(255 255 255 / 0.1);
+    background-color: var(--tf-surface-hover);
   }
 
   .panel-menu-item-delete {
@@ -728,7 +753,7 @@ body {
     padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
     border-top: 1px solid var(--ui-border);
     background-color: var(--ui-surface);
-    box-shadow: 0 -10px 30px rgb(15 12 30 / 0.12);
+    box-shadow: var(--shadow-bar);
   }
 
   /* Al enfocar un campo o saltar a una sección, que no quede detrás de la barra. */

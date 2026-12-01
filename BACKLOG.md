@@ -53,11 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 58. Tokens de diseño unificados
-- **Qué hacer:** reunir colores, radios, sombras y espaciados repetidos en variables CSS en `app/globals.css` (por ejemplo `--radius-card`, `--shadow-soft`, `--grad-brand`) y usarlas en los componentes, sin cambiar cómo se ve nada.
-- **Archivos permitidos:** `app/globals.css` y componentes, `BACKLOG.md`.
-- **Listo cuando:** capturas antes y después iguales (diferencia visual mínima) y qa pasa.
-
 ### [ ] 59. Panel: aviso de turnos pendientes y atajos
 - **Qué hacer:** insignia con la cantidad de turnos pendientes en la pestaña "Hoy" y arriba de la lista, botón "Confirmar todos los pendientes de hoy" con confirmación, y atajo para saltar al próximo turno.
 - **Archivos permitidos:** `app/components/BusinessDashboard.tsx` y relacionados, `tests/qa.mjs`, `BACKLOG.md`.
@@ -206,6 +201,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 58. Tokens de diseño unificados (PR #48)
+- **Qué hacer:** reunir colores, radios, sombras y espaciados repetidos en variables CSS en `app/globals.css` (por ejemplo `--radius-card`, `--shadow-soft`, `--grad-brand`) y usarlas en los componentes, sin cambiar cómo se ve nada.
+- **Archivos permitidos:** `app/globals.css` y componentes, `BACKLOG.md`.
+- **Listo cuando:** capturas antes y después iguales (diferencia visual mínima) y qa pasa.
+- **Hecho (2026-12-01):** tokens nuevos en `app/globals.css` (`--brand-violet/coral/lilac`, `--on-accent`, `--focus-warm`, `--tf-tile`, `--tf-tint*`, `--radius-tile`, `--radius-menu`, `--shadow-bar`, tonos del ingreso). 32 capturas antes/después en 390px y 1280px idénticas píxel a píxel. Quedan sueltos los valores de un solo uso y los de las imágenes generadas (`icon.tsx`, `opengraph-image.tsx`), que no admiten variables CSS.
 
 ### [x] 72. Botón "Cómo llegar" en las tarjetas y en el sitio de cada negocio (PR #45)
 - **Nota (PR #44):** la tarea 56 ya agregó el campo opcional `address` y el botón "Ver en el mapa" en el sitio; usar ese campo en lugar de crear `direccion`.

@@ -47,7 +47,7 @@ export default function SignInForm({ initialSlug }: { initialSlug?: string }) {
             setEmail(event.target.value);
             setError("");
           }}
-          className="mt-2 w-full rounded-2xl border border-[#e6dccd] bg-white px-4 py-3"
+          className="mt-2 w-full rounded-2xl border border-[var(--neutral-field-border)] bg-white px-4 py-3"
         />
       </label>
 
@@ -62,7 +62,7 @@ export default function SignInForm({ initialSlug }: { initialSlug?: string }) {
             setPassword(event.target.value);
             setError("");
           }}
-          className="mt-2 w-full rounded-2xl border border-[#e6dccd] bg-white px-4 py-3"
+          className="mt-2 w-full rounded-2xl border border-[var(--neutral-field-border)] bg-white px-4 py-3"
         />
       </label>
 
@@ -71,7 +71,7 @@ export default function SignInForm({ initialSlug }: { initialSlug?: string }) {
       <button
         type="submit"
         disabled={loading}
-        className="block w-full rounded-2xl bg-[#1f1f1f] px-6 py-4 text-center font-semibold text-white disabled:opacity-60"
+        className="block w-full rounded-2xl bg-[var(--biz-text)] px-6 py-4 text-center font-semibold text-white disabled:opacity-60"
       >
         {loading ? "Ingresando..." : "Ingresar al panel"}
       </button>
