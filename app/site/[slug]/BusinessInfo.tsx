@@ -1,5 +1,6 @@
 import type { Business } from "../../../data/businesses";
 import { formatTime } from "../../../lib/format";
+import DirectionsLink from "../../components/DirectionsLink";
 
 /*
   "Cómo llegar y horarios" y preguntas frecuentes. Solo muestra datos cargados del negocio:
@@ -50,16 +51,7 @@ export default function BusinessInfo({ business }: { business: Business }) {
               </div>
             </dl>
 
-            {address && (
-              <a
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${address}, ${city}`)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="ui-btn ui-btn-outline mt-5"
-              >
-                Ver en el mapa
-              </a>
-            )}
+            <DirectionsLink business={business} className="ui-btn ui-btn-outline mt-5 w-full sm:w-auto" />
           </div>
 
           <div className="ui-card p-6">
