@@ -87,6 +87,98 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/opengraph-image.tsx`, `app/site/[slug]/opengraph-image.tsx`, `app/icon.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** la QA pide `/opengraph-image` y `/site/glowesthetic/opengraph-image` y recibe imágenes PNG (status 200); tsc, lint y qa pasan.
 
+### [ ] 49. Panel: repaso visual con la identidad de la portada
+- **Pedido de Matias (1/12):** el panel del negocio quedó con la estética de antes; tiene que sentirse parte del mismo producto que la portada.
+- **Qué hacer (después de las tareas 39 a 43):** en el panel, cabecera con más jerarquía (nombre del negocio grande, fecha legible, acciones principales a la derecha), un detalle de la identidad de TurnoFlow (degradado violeta a coral en acentos, no de fondo completo), tarjetas de números con más contraste entre cifra y rótulo, espaciado más generoso y consistente, estados vacíos amables ("Todavía no hay turnos hoy") en lugar de bloques vacíos, y que las columnas en compu no queden con huecos. Respetar `docs/direccion-visual.md`, no cambiar `data-testid` ni funciones, sin librerías nuevas.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/components/StatsPanel.tsx`, `app/components/WeekView.tsx`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390px y 1280px el panel se ve coherente con la portada (revisado con capturas), contraste ≥ 4.5:1 en textos, y tsc, lint y qa pasan.
+
+### [ ] 50. QA: que ninguna pantalla se desborde en celular
+- **Qué hacer:** en `tests/qa.mjs`, un chequeo a 390px y 360px de portada, /negocios, un sitio, servicios, reserva, ingreso y panel que falle si hay scroll horizontal (`scrollWidth > clientWidth`) o texto cortado. Arreglar lo que falle en los componentes.
+- **Archivos permitidos:** `tests/qa.mjs`, componentes y `app/globals.css` solo para arreglar desbordes, `BACKLOG.md`.
+- **Listo cuando:** el chequeo existe, pasa en todas las pantallas y tsc, lint y qa pasan.
+
+### [ ] 51. Reserva más fluida en celular (pasos con progreso)
+- **Qué hacer:** en el flujo de reserva de los sitios, mostrar los pasos (Servicio, Profesional, Día y hora, Tus datos) con una barra de progreso, un resumen fijo abajo en celular (servicio, hora, precio con el formato de `lib/format.ts` si ya existe) y botón principal siempre visible. No cambiar `data-testid` ni la lógica de reserva.
+- **Archivos permitidos:** componentes de reserva en `app/`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390px se ve el paso actual y el resumen sin scroll innecesario; qa llega a "Reserva confirmada".
+
+### [ ] 52. Estados de carga y vacíos amables en todas las pantallas
+- **Qué hacer:** reemplazar textos "Cargando..." y bloques vacíos por esqueletos suaves (shimmer, respetando `prefers-reduced-motion`) y mensajes vacíos con una frase útil y una acción (por ejemplo "Todavía no hay turnos hoy" con botón "+ Nuevo turno").
+- **Archivos permitidos:** componentes de listas y paneles, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** cada lista tiene su estado vacío y de carga, probados en qa.
+
+### [ ] 53. Micro-interacciones sobrias
+- **Qué hacer:** transiciones de 150–250 ms en botones, tarjetas y pestañas (hover, foco, apretado), entrada suave de modales y avisos, sin librerías nuevas, y todo desactivado con `prefers-reduced-motion`.
+- **Archivos permitidos:** `app/globals.css` y componentes visuales, `BACKLOG.md`.
+- **Listo cuando:** se ven en celular y compu, no hay saltos de layout y qa pasa.
+
+### [ ] 54. Accesibilidad, segunda vuelta (panel y reserva)
+- **Qué hacer:** foco visible en todo, etiquetas y `aria` en formularios y pestañas del panel, orden de tabulación lógico, mensajes de error asociados a sus campos, y que los modales atrapen el foco y cierren con Escape. Agregar chequeos en `tests/qa.mjs` (navegación con teclado de la reserva).
+- **Archivos permitidos:** componentes del panel y reserva, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se puede reservar y usar el panel solo con teclado, y qa lo verifica.
+
+### [ ] 55. /negocios: filtros por rubro y orden
+- **Qué hacer:** chips de rubro (derivados de los datos, sin inventar), orden (destacados, nombre) y contador de resultados, con el estado guardado en la URL (`?rubro=`) para poder compartir. Mantener la búsqueda actual.
+- **Archivos permitidos:** `app/negocios/*`, `app/components/*` de la lista, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** filtrar cambia la URL, recargar mantiene el filtro y qa lo prueba.
+
+### [ ] 56. Sitio de negocio: bloque de horarios, ubicación y preguntas frecuentes
+- **Qué hacer:** con datos que ya existan en `data/businesses.ts` (horarios del personal, dirección si existe), agregar un bloque "Cómo llegar y horarios" y un bloque de preguntas frecuentes genéricas (cómo reservo, puedo cancelar, cómo me avisan) con texto claro. No inventar direcciones, teléfonos ni políticas específicas de cada negocio; si falta un dato, no mostrar esa línea.
+- **Archivos permitidos:** `app/site/[slug]/*`, `data/businesses.ts` solo para agregar campos opcionales vacíos, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se ve en 390px y 1280px, sin datos inventados, y qa pasa.
+
+### [ ] 57. Portada: sección "Para negocios" (cómo funciona)
+- **Qué hacer:** en la portada de TurnoFlow, una sección clara de 3 pasos (Armás tu sitio, Tus clientes reservan solos, Manejás todo desde el panel) con un botón "Quiero mi negocio acá" que lleve al contacto de WhatsApp de `/negocios`. Sin precios, sin cifras ni testimonios inventados.
+- **Archivos permitidos:** `app/page.tsx` y componentes de portada, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se ve bien en celular y compu, contraste ≥ 4.5:1 y qa pasa.
+
+### [ ] 58. Tokens de diseño unificados
+- **Qué hacer:** reunir colores, radios, sombras y espaciados repetidos en variables CSS en `app/globals.css` (por ejemplo `--radius-card`, `--shadow-soft`, `--grad-brand`) y usarlas en los componentes, sin cambiar cómo se ve nada.
+- **Archivos permitidos:** `app/globals.css` y componentes, `BACKLOG.md`.
+- **Listo cuando:** capturas antes y después iguales (diferencia visual mínima) y qa pasa.
+
+### [ ] 59. Panel: aviso de turnos pendientes y atajos
+- **Qué hacer:** insignia con la cantidad de turnos pendientes en la pestaña "Hoy" y arriba de la lista, botón "Confirmar todos los pendientes de hoy" con confirmación, y atajo para saltar al próximo turno.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx` y relacionados, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** funciona con la base simulada y qa lo prueba.
+
+### [ ] 60. Guía simple para dueños de negocio (documento)
+- **Qué hacer:** `docs/guia-del-negocio.md` en lenguaje simple: cómo ingresar, cambiar la clave, cargar servicios y personal, ver y confirmar turnos, mandar recordatorios por WhatsApp, y qué hacer si algo falla. Con capturas descritas en texto (sin imágenes).
+- **Archivos permitidos:** `docs/guia-del-negocio.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe y lo entiende alguien sin conocimientos técnicos.
+
+### [ ] 61. Rendimiento: revisar carga de páginas
+- **Qué hacer:** revisar imágenes (`next/image` con tamaños), fuentes, componentes que podrían ser de servidor y bundles; medir con `npm run build` (si Google Fonts bloquea, anotarlo) y reducir lo más pesado sin cambiar lo que se ve.
+- **Archivos permitidos:** componentes y `next.config.*` solo si hace falta, `BACKLOG.md`.
+- **Listo cuando:** hay una lista de lo que mejoró en la descripción del PR y qa pasa.
+
+### [ ] 62. QA más estable y rápida
+- **Qué hacer:** revisar `tests/qa.mjs` por esperas fijas o lecturas antes de tiempo (como las del "Editar turno"), reemplazarlas por esperas por condición y ordenar las pruebas por pantalla con nombres claros.
+- **Archivos permitidos:** `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
+- **Listo cuando:** `npm run qa` pasa 3 veces seguidas sin fallos intermitentes.
+
+### [ ] 63. Panel: "Compartir mi página" (link, copiar y texto listo)
+- **Por qué:** los sistemas competidores se integran con Instagram y Google; que el dueño lleve su página a sus redes es lo que trae reservas. Ver `docs/competencia.md`.
+- **Qué hacer:** en la pestaña "Mi negocio" del panel, una tarjeta con el link público del sitio del negocio, botón "Copiar link", y dos textos listos para copiar (uno para la bio de Instagram y uno para mandar por WhatsApp) con el nombre del negocio. Botón "Compartir por WhatsApp" con `wa.me`. QR solo si se puede sin dependencias nuevas; si no, anotarlo en el PR.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx` y componentes nuevos del panel, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el link y los textos se copian, hay prueba en qa y tsc, lint y qa pasan.
+
+### [ ] 64. Panel: "Primeros pasos" para configurar rápido
+- **Qué hacer:** tarjeta en "Hoy" (se oculta cuando todo está hecho) con 4 pasos tildables según los datos reales: cargar servicios, cargar personal con horarios, compartir la página, hacer una reserva de prueba. Cada paso lleva a donde se resuelve.
+- **Archivos permitidos:** componentes del panel, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** con la base simulada vacía aparece y avanza; con datos completos no aparece; qa lo prueba.
+
+### [ ] 65. Recordatorios de WhatsApp editables
+- **Qué hacer:** en "Mi negocio", permitir editar la plantilla del mensaje de recordatorio (con variables como nombre, hora y servicio, y vista previa) y elegir si el aviso es para mañana o para hoy. Guardar en el navegador por ahora (sin tocar Supabase; si hace falta columna, escribir el SQL en `docs/` para Matias).
+- **Archivos permitidos:** componentes de recordatorios, `lib/*` de mensajes, `tests/qa.mjs`, `BACKLOG.md`, y un doc con SQL si hace falta.
+- **Listo cuando:** el mensaje editado se usa en el link `wa.me` del recordatorio y qa lo prueba.
+
+### [ ] 66. Agenda con un color por profesional
+- **Qué hacer:** asignar a cada profesional un color estable (derivado de su id, con buen contraste) y usarlo en los turnos de la lista, la semana y la agenda por personal, con una leyenda. No cambiar `data-testid`.
+- **Archivos permitidos:** componentes del panel, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se distingue el profesional de cada turno a simple vista en 390px y 1280px y qa pasa.
+
 ### [ ] 47. Reseñas y reputación: documento de diseño (solo documento, sin código)
 - **Requiere okey de Matias:** solo se escribe el documento; no se implementa nada hasta que él y Claude lo revisen.
 - **Idea de Matias:** que los negocios tengan reputación visible (estrellas, comentarios, respuestas del negocio), como Google Maps, y que ser "Destacado" pueda exigir un mínimo de calidad además del pago.
@@ -94,13 +186,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Decisiones de Matias (1/12):** el negocio no puede borrar, editar ni pedir reseñas, solo responder; hay un botón "Reportar" que llega al dueño de la plataforma; para reseñar hay que estar registrado (email con código) y tener un turno realizado.
 - **Archivos permitidos:** `docs/resenas.md`, `BACKLOG.md`.
 - **Listo cuando:** el documento existe, es entendible sin saber programar y termina con las preguntas para Matias.
-
-
-
-### [ ] 48. Reservas con pago de compromiso y clientes registrados (solo documento)
-- **Requiere okey de Matias.**
-- Crear `docs/reservas-con-pago.md` (sin tocar código ni Supabase). Decisiones de Matias: las reseñas no se pueden borrar ni editar ni pedir desde el negocio (el negocio solo responde); para reseñar hay que estar registrado y tener un turno realizado; se cobra un anticipo mínimo al reservar que va a la plataforma y el resto se paga en el local. Cubrir: monto fijo vs porcentaje (configurable), costo de Mercado Pago sobre montos chicos, qué pasa si el cliente cancela o no va (reglas de devolución), registro liviano (email con código), qué se muestra al cliente antes de pagar, tablas necesarias (SQL para que Matias aplique) y plan por fases. Incluir aviso de consultar contador/abogado (monotributo, facturación, defensa del consumidor).
-- **Listo cuando:** el documento existe y deja las preguntas abiertas para Matias.
 
 ---
 
