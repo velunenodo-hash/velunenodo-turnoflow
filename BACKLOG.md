@@ -109,13 +109,16 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Requiere okey de Matias:** solo se escribe el documento; no se implementa nada hasta que él y Claude lo revisen.
 - **Idea de Matias:** que los negocios tengan reputación visible (estrellas, comentarios, respuestas del negocio), como Google Maps, y que ser "Destacado" pueda exigir un mínimo de calidad además del pago.
 - **Qué hacer:** escribir `docs/resenas.md`, en lenguaje simple, explicando: (1) cómo funciona: solo puede opinar quien tuvo un turno marcado como realizado, con un enlace único enviado por WhatsApp (usar `lib/whatsapp.ts`); (2) calificación de 1 a 5 estrellas, comentario opcional, nombre con inicial del apellido; (3) promedio visible desde 3 reseñas, cantidad y últimos comentarios en el sitio del negocio; (4) el negocio puede responder en público pero no borrar ni editar reseñas, y puede reportarlas; (5) corazones solo para la galería de trabajos, no para el servicio; (6) tabla `reviews` y campos nuevos, con el SQL propuesto (sin ejecutarlo) y las políticas RLS (público lee reseñas aprobadas, la clienta crea una sola por turno con su token, el dueño responde solo las de su negocio); (7) cómo evitar reseñas falsas, spam y abuso, y cómo moderar; (8) cambios en la política de privacidad y el consentimiento; (9) cómo se conecta con "Destacado" (calificación mínima); (10) lista de tareas chicas para implementarlo, en orden; (11) riesgos y preguntas para Matias.
+- **Decisiones de Matias (1/12):** el negocio no puede borrar, editar ni pedir reseñas, solo responder; hay un botón "Reportar" que llega al dueño de la plataforma; para reseñar hay que estar registrado (email con código) y tener un turno realizado.
 - **Archivos permitidos:** `docs/resenas.md`, `BACKLOG.md`.
 - **Listo cuando:** el documento existe, es entendible sin saber programar y termina con las preguntas para Matias.
 
 
-- [ ] **48. (Solo documento — Requiere okey de Matias) Diseño de reservas con pago de compromiso, clientes registrados y reseñas verificadas.**
-  Crear `docs/reservas-con-pago.md` (sin tocar código ni Supabase). Decisiones de Matias: las reseñas no se pueden borrar ni editar ni pedir desde el negocio (el negocio solo responde); para reseñar hay que estar registrado y tener un turno realizado; se cobra un anticipo mínimo al reservar que va a la plataforma y el resto se paga en el local. Cubrir: monto fijo vs porcentaje (configurable), costo de Mercado Pago sobre montos chicos, qué pasa si el cliente cancela o no va (reglas de devolución), registro liviano (email con código), qué se muestra al cliente antes de pagar, tablas necesarias (SQL para que Matias aplique) y plan por fases. Incluir aviso de consultar contador/abogado (monotributo, facturación, defensa del consumidor).
-  Listo cuando: el documento existe y deja las preguntas abiertas para Matias.
+
+### [ ] 48. Reservas con pago de compromiso y clientes registrados (solo documento)
+- **Requiere okey de Matias.**
+- Crear `docs/reservas-con-pago.md` (sin tocar código ni Supabase). Decisiones de Matias: las reseñas no se pueden borrar ni editar ni pedir desde el negocio (el negocio solo responde); para reseñar hay que estar registrado y tener un turno realizado; se cobra un anticipo mínimo al reservar que va a la plataforma y el resto se paga en el local. Cubrir: monto fijo vs porcentaje (configurable), costo de Mercado Pago sobre montos chicos, qué pasa si el cliente cancela o no va (reglas de devolución), registro liviano (email con código), qué se muestra al cliente antes de pagar, tablas necesarias (SQL para que Matias aplique) y plan por fases. Incluir aviso de consultar contador/abogado (monotributo, facturación, defensa del consumidor).
+- **Listo cuando:** el documento existe y deja las preguntas abiertas para Matias.
 
 ---
 
