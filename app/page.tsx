@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import BusinessDirectory from "./components/BusinessDirectory";
 import ButtonLink from "./components/ButtonLink";
+import ForBusinesses from "./components/ForBusinesses";
 import SiteFooter from "./components/SiteFooter";
 import SiteHeader from "./components/SiteHeader";
 import { businesses, getFeaturedBusinesses } from "../data/businesses";
@@ -52,23 +53,7 @@ export default function Home() {
           <BusinessDirectory businesses={list} featured={getFeaturedBusinesses(new Date(), list)} />
         </div>
 
-        <section className="ui-container pb-14">
-          <div className="ui-card-glass relative overflow-hidden p-6 md:flex md:items-center md:justify-between md:gap-8 md:p-10">
-            <div className="ui-glow" />
-
-            <div className="relative">
-              <p className="ui-eyebrow">Para negocios</p>
-
-              <h2 className="mt-3 max-w-xl text-2xl font-bold md:text-3xl">
-                ¿Tenés un negocio? Organizá tus turnos con TurnoFlow
-              </h2>
-            </div>
-
-            <ButtonLink href="/negocios" className="relative mt-6 shrink-0 md:mt-0">
-              Conocer TurnoFlow
-            </ButtonLink>
-          </div>
-        </section>
+        <ForBusinesses />
       </main>
 
       <SiteFooter

@@ -811,6 +811,31 @@ async function scenarioA(browser) {
     if ((await page.locator('a[href^="/site/"]').count()) < 1) throw new Error("Buscar sin tilde no encontró nada");
   });
 
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Portada en ${viewport.width}px: el bloque para dueños va al final, con 3 pasos, legible y con botón de WhatsApp`, async (page) => {
+      await go(page, "/");
+      await page.waitForLoadState("networkidle");
+      const section = page.locator("#para-negocios");
+      if (!(await page.locator("main > :last-child#para-negocios").count())) throw new Error("No es el último bloque antes del pie");
+      await section.getByRole("heading", { level: 2, name: "¿Querés que tu negocio esté acá?" }).waitFor();
+      const steps = (await section.getByTestId("business-steps").locator("h3").allInnerTexts()).map((text) => text.trim());
+      const expected = ["1. Armás tu sitio", "2. Tus clientes reservan solos", "3. Manejás todo desde el panel"];
+      if (steps.join("|") !== expected.join("|")) throw new Error(`Pasos: ${steps.join(", ")}`);
+      if ((await section.getByTestId("business-benefits").locator("li").count()) !== 3) throw new Error("Faltan las 3 ventajas");
+      const text = (await section.innerText()).replace("24 horas", "");
+      if (/\$|\d ?%|\d{2,}|gratis|usuarios|opiniones/i.test(text)) throw new Error("Muestra precios, cifras o testimonios");
+      // Arriba queda solo el link discreto
+      if ((await page.getByRole("banner").getByRole("link").allInnerTexts()).join("|") !== "Velune Nodo|Soy un negocio") throw new Error("El encabezado tiene otros links");
+      const { number, text: message } = readWhatsApp(await section.getByRole("link", { name: "Quiero sumar mi negocio" }).getAttribute("href"));
+      if (number !== "5491157501801" || message !== "Hola, quiero sumar mi negocio a Velune Nodo") throw new Error(`WhatsApp: ${number} "${message}"`);
+      await assertFits(page);
+      await page.addStyleTag({ content: "*, *::before, *::after { animation: none !important; transition: none !important; }" });
+      const own = await section.innerText();
+      const low = (await contrastProblems(page)).filter((p) => own.includes(p.slice(1, p.lastIndexOf('"'))));
+      if (low.length) throw new Error(`Poco contraste: ${low.join(", ")}`);
+    }, { viewport, session: null });
+  }
+
   await check(browser, "Portada: 'Soy un negocio' lleva a /ingresar", async (page) => {
     await go(page, "/");
     await page.getByRole("link", { name: "Soy un negocio" }).click();
