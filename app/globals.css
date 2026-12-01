@@ -708,6 +708,32 @@ body {
 }
 
 /*
+  Reserva en el celular: resumen y botón principal fijos abajo. La pantalla deja lugar al final
+  para que la barra no tape nada. Va fuera de las capas para ganarle al relleno de cada pantalla.
+*/
+@media (max-width: 47.999rem) {
+  .ui-booking-bar {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 30;
+    padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--ui-border);
+    background-color: var(--ui-surface);
+    box-shadow: 0 -10px 30px rgb(15 12 30 / 0.12);
+  }
+
+  /* Al enfocar un campo o saltar a una sección, que no quede detrás de la barra. */
+  html:has(.ui-booking-bar) {
+    scroll-padding-bottom: 15rem;
+  }
+
+  main:has(.ui-booking-bar) {
+    padding-bottom: 15rem;
+  }
+}
+
+/*
   Movimiento: todo vive dentro de "no-preference", así que quien pide menos movimiento
   no lo recibe. Son detalles cortos (hasta 0,25 s) que no frenan ningún toque.
 */

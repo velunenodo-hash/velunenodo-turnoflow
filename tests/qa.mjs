@@ -745,12 +745,13 @@ async function scenarioA(browser) {
       await assertFits(page);
       await page.locator("article").first().click();
       await page.waitForURL("**/booking?serviceId=*");
-      await currentStep("2. Fecha y hora");
+      await currentStep("2. Profesional");
       const serviceName = (await page.locator("h2").first().innerText()).trim();
       await page.locator('a[href*="staffId="]').first().click();
       await page.waitForURL("**staffId=*");
+      await currentStep("3. Día y hora");
       await page.locator('input[type="date"]').fill(isoDay(3));
-      await page.locator('button[type="submit"]').click();
+      await page.getByRole("button", { name: "Continuar" }).click(); // en el celular, el de la barra de abajo
       await page.waitForURL("**date=*");
       await page.locator('a[href*="time="]').first().click();
       await page.waitForURL("**time=*");
@@ -758,7 +759,7 @@ async function scenarioA(browser) {
       await assertFits(page);
       await page.getByRole("link", { name: /Confirmar reserva/ }).click();
       await page.waitForURL("**/confirmation*");
-      await currentStep("3. Tus datos");
+      await currentStep("4. Tus datos");
       await assertFits(page);
       const time = new URL(page.url()).searchParams.get("time");
       await page.locator('input[name="customer"]').fill("Cliente QA");
@@ -903,6 +904,68 @@ async function scenarioA(browser) {
     }
     await assertFits(page);
   }, { timezoneId: "Asia/Tokyo" });
+
+  await check(browser, "Reserva en 390px: paso actual con barra de progreso, resumen fijo abajo y botón siempre a la vista", async (page) => {
+    const service = businesses.find((b) => b.slug === "glowesthetic").categories[0].services[0];
+    const bar = page.getByTestId("booking-bar");
+    // En cada paso, sin bajar: el avance se ve y la barra (con servicio, precio y botón) está pegada abajo.
+    const step = async (number, label, button, detail) => {
+      await page.locator('[aria-current="step"]', { hasText: `${number}. ${label}` }).waitFor();
+      const progress = page.getByRole("progressbar", { name: "Avance de la reserva" });
+      if ((await progress.getAttribute("aria-valuenow")) !== String(number)) throw new Error(`La barra de progreso no marca el paso ${number}`);
+      const filled = await progress.evaluate((el) => el.firstElementChild.getBoundingClientRect().width / el.getBoundingClientRect().width);
+      if (Math.abs(filled - number / 4) > 0.02) throw new Error(`Paso ${number}: la barra está llena al ${Math.round(filled * 100)}%`);
+      await bar.getByRole(button.role, { name: button.name }).waitFor();
+      const text = await bar.innerText();
+      for (const expected of [service.name, formatPrice(service.price), detail]) {
+        if (!text.includes(expected)) throw new Error(`Paso ${number}: el resumen no dice "${expected}": ${text}`);
+      }
+      const height = page.viewportSize().height;
+      for (const y of [0, 100000]) {
+        await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
+        const box = await bar.boundingBox();
+        if (Math.abs(box.y + box.height - height) > 1 || box.height > height * 0.35) throw new Error(`Paso ${number}: la barra no está fija abajo (${Math.round(box.y)}+${Math.round(box.height)} de ${height})`);
+      }
+      // Al final de la pantalla la barra no tapa nada de lo anterior
+      const covered = await page.evaluate(() => {
+        const barEl = document.querySelector('[data-testid="booking-bar"]');
+        const top = barEl.getBoundingClientRect().top;
+        return [...document.querySelectorAll("main a, main button, main input")]
+          .filter((el) => !barEl.contains(el) && el.getClientRects().length && el.getBoundingClientRect().bottom > top + 1)
+          .map((el) => el.textContent.trim() || el.name);
+      });
+      if (covered.length) throw new Error(`Paso ${number}: la barra tapa ${covered.join(", ")}`);
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      await assertFits(page);
+    };
+    await go(page, `/site/glowesthetic/booking?serviceId=${service.id}`);
+    await step(2, "Profesional", { role: "link", name: "Elegir profesional" }, "Falta elegir profesional");
+    await page.locator('a[href*="staffId="]').first().click();
+    await page.waitForURL("**staffId=*");
+    await step(3, "Día y hora", { role: "button", name: "Continuar" }, "falta el día");
+    if ((await page.getByRole("button", { name: "Continuar" }).count()) !== 1) throw new Error("Hay dos botones 'Continuar' a la vista");
+    await page.locator('input[type="date"]').fill(isoDay(4));
+    await bar.getByRole("button", { name: "Continuar" }).click();
+    await page.waitForURL("**date=*");
+    await step(3, "Día y hora", { role: "link", name: "Elegir horario" }, "falta el horario");
+    await page.locator('a[href*="time="]').first().click();
+    await page.waitForURL("**time=*");
+    const time = new URL(page.url()).searchParams.get("time");
+    await step(3, "Día y hora", { role: "link", name: "Confirmar reserva" }, `${formatDateShort(isoDay(4))} · ${time}`);
+    await bar.getByRole("link", { name: "Confirmar reserva" }).click();
+    await page.waitForURL("**/confirmation*");
+    await step(4, "Tus datos", { role: "button", name: "Confirmar reserva" }, `${formatDateShort(isoDay(4))} · ${time}`);
+    // El aviso de error aparece en la barra, a la vista
+    await bar.getByRole("button", { name: "Confirmar reserva" }).click();
+    await bar.getByTestId("booking-error").waitFor();
+    // En pantallas grandes no hay barra fija: el botón está en su lugar
+    await page.setViewportSize(VIEWPORTS[1]);
+    if ((await bar.evaluate((el) => getComputedStyle(el).position)) !== "static") throw new Error("En compu la barra queda fija");
+    if (await page.getByTestId("booking-bar-summary").isVisible()) throw new Error("En compu se repite el resumen");
+    await go(page, `/site/glowesthetic/booking?serviceId=${service.id}&staffId=${service.staffIds[0]}&date=${isoDay(4)}&time=${time}`);
+    await page.getByRole("link", { name: "Confirmar reserva" }).waitFor();
+    if (await page.getByTestId("booking-bar").isVisible()) throw new Error("En compu se ve la barra del celular");
+  }, { session: null });
 
   await check(browser, "Reserva sin nombre ni teléfono no se guarda y avisa", async (page) => {
     await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(5), time: "09:00" });
