@@ -49,10 +49,12 @@ export default async function ConfirmationPage({
           <ConfirmBooking
             slug={slug}
             businessName={business.name}
+            city={business.city}
             whatsapp={business.whatsapp}
             serviceId={selectedService.id}
             staffId={selectedStaff.id}
             serviceName={selectedService.name}
+            duration={selectedService.duration}
             staffName={selectedStaff.name}
             date={date}
             dateLabel={formatDateLong(date)}

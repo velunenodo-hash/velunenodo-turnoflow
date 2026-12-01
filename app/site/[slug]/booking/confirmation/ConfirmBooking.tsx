@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { createPublicBooking } from "../../../../../lib/bookings";
+import { buildIcs, downloadIcs, shareAppointmentLink } from "../../../../../lib/calendar";
 import { formatPrice } from "../../../../../lib/format";
 import { buildWhatsAppLink } from "../../../../../lib/whatsapp";
 import Icon from "../../../../components/Icon";
@@ -12,10 +13,12 @@ import BookingSteps from "../BookingSteps";
 type ConfirmBookingProps = {
   slug: string;
   businessName: string;
+  city: string;
   whatsapp?: string;
   serviceId: number;
   staffId: number;
   serviceName: string;
+  duration: string;
   staffName: string;
   date: string;
   dateLabel: string;
@@ -39,6 +42,23 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
         `Hola ${props.businessName}, soy ${customer.trim()}. Reservé ${serviceName} con ${staffName} el ${dateLabel.toLowerCase()} a las ${time}.`
       )
     : null;
+
+  // El turno guardado, para llevarlo al calendario o compartirlo.
+  const appointment = {
+    business: props.businessName,
+    city: props.city,
+    service: serviceName,
+    staff: staffName,
+    date,
+    time,
+    duration: props.duration,
+  };
+
+  function addToCalendar() {
+    const id = `${slug}-${date}-${time.replace(":", "")}-${staffId}`;
+
+    downloadIcs(`turno-${slug}-${date}.ics`, buildIcs(appointment, `${id}@turnoflow`));
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -177,12 +197,30 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
         </form>
       )}
 
+      {saved && (
+        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          <button type="button" onClick={addToCalendar} className="ui-btn ui-btn-outline w-full bg-white">
+            <Icon name="calendar" className="h-5 w-5" />
+            Agregar a mi calendario
+          </button>
+          <a
+            href={shareAppointmentLink(appointment, dateLabel)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ui-btn ui-btn-outline w-full bg-white"
+          >
+            <Icon name="chat" className="h-5 w-5" />
+            Compartir por WhatsApp
+          </a>
+        </div>
+      )}
+
       {whatsappLink && (
         <a
           href={whatsappLink}
           target="_blank"
           rel="noopener noreferrer"
-          className="ui-btn ui-btn-outline mt-6 w-full bg-white"
+          className="ui-btn ui-btn-outline mt-3 w-full bg-white"
         >
           Escribinos por WhatsApp
         </a>

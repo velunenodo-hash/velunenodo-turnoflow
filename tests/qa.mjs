@@ -11,6 +11,7 @@ import { startMockSupabase, QA_USERS, QA_PASSWORD, qaSession } from "./mock-supa
 import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
 import { businesses, getFeaturedBusinesses } from "../data/businesses.ts";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../lib/format.ts";
+import { buildIcs } from "../lib/calendar.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
 // Puertos por debajo de los que el sistema usa para conexiones salientes (32768 en adelante):
@@ -833,6 +834,56 @@ async function scenarioA(browser) {
     await page.waitForURL("**/services");
     await assertFits(page);
   }, { viewport: VIEWPORTS[1] });
+
+  // La zona horaria del navegador no tiene que correr la hora del turno: se prueba lejos de Argentina.
+  await check(browser, "Reserva confirmada: 'Agregar a mi calendario' descarga el turno y 'Compartir por WhatsApp' lleva el resumen", async (page) => {
+    const date = isoDay(8);
+    const compact = date.replaceAll("-", "");
+    await go(page, `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${date}&time=10:00`);
+    const calendar = page.getByRole("button", { name: "Agregar a mi calendario" });
+    const share = page.getByRole("link", { name: "Compartir por WhatsApp" });
+    await page.locator('input[name="customer"]').fill("Clienta Calendario");
+    if ((await calendar.count()) + (await share.count()) > 0) throw new Error("Ofrece calendario o compartir antes de confirmar");
+    await page.locator('input[name="phone"]').fill("11 2345 6789");
+    await page.getByRole("button", { name: "Confirmar reserva" }).click();
+    await page.getByText("Reserva confirmada").waitFor();
+
+    const business = businesses.find((b) => b.slug === "glowesthetic");
+    const service = business.categories.flatMap((c) => c.services).find((s) => s.id === 101);
+    const staff = business.staff.find((s) => s.id === 1);
+    const [download] = await Promise.all([page.waitForEvent("download"), calendar.click()]);
+    if (download.suggestedFilename() !== `turno-glowesthetic-${date}.ics`) throw new Error(`Nombre del archivo: ${download.suggestedFilename()}`);
+    const raw = fs.readFileSync(await download.path(), "utf8");
+    if (raw.split("\n").some((line) => line && !line.endsWith("\r"))) throw new Error("Las líneas del .ics tienen que terminar en CRLF");
+    if (raw.split("\r\n").some((line) => Buffer.byteLength(line) > 75)) throw new Error("Hay líneas de más de 75 bytes");
+    const ics = raw.replaceAll("\r\n ", ""); // une las líneas cortadas
+    const hours = Number(service.duration.match(/(\d+)\s*h/)?.[1] ?? 0);
+    const minutes = Number(service.duration.match(/(\d+)\s*min/)?.[1] ?? 0);
+    const end = 10 * 60 + hours * 60 + minutes;
+    const hhmm = `${String(Math.floor(end / 60)).padStart(2, "0")}${String(end % 60).padStart(2, "0")}`;
+    for (const line of ["BEGIN:VCALENDAR", "BEGIN:VEVENT", `DTSTART:${compact}T100000`, `DTEND:${compact}T${hhmm}00`,
+      `SUMMARY:${service.name} en ${business.name}`, `LOCATION:${business.name}\\, ${business.city}`,
+      "BEGIN:VALARM", "TRIGGER:-PT1H", "END:VALARM", "END:VEVENT", "END:VCALENDAR"]) {
+      if (!ics.split("\r\n").includes(line)) throw new Error(`Al .ics le falta "${line}":\n${ics}`);
+    }
+    if (!/^DTSTAMP:\d{8}T\d{6}Z\r$/m.test(ics)) throw new Error("Falta DTSTAMP");
+    if (ics.includes("Clienta Calendario") || ics.includes("2345")) throw new Error("El .ics lleva datos personales");
+
+    const url = new URL(await share.getAttribute("href"));
+    if (url.origin !== "https://wa.me" || url.pathname !== "/") throw new Error(`Link para compartir: ${url.href}`);
+    const text = url.searchParams.get("text");
+    for (const expected of [business.name, business.city, service.name, staff.name, formatDateLong(date).toLowerCase(), "a las 10:00", "Pendiente"]) {
+      if (!text.includes(expected)) throw new Error(`El resumen para compartir no dice "${expected}": ${text}`);
+    }
+    if (text.includes("Clienta Calendario") || text.includes("2345")) throw new Error("El resumen lleva datos personales");
+
+    // Un turno que pasa la medianoche y un texto con comas, punto y coma y barra
+    const late = buildIcs({ business: "A; B, C \\ D", city: "X", service: "S", staff: "P", date: "2026-12-31", time: "23:30", duration: "1 h 15 min" }, "u");
+    for (const line of ["DTSTART:20261231T233000", "DTEND:20270101T004500", "LOCATION:A\\; B\\, C \\\\ D\\, X"]) {
+      if (!late.includes(`${line}\r\n`)) throw new Error(`buildIcs: falta "${line}":\n${late}`);
+    }
+    await assertFits(page);
+  }, { timezoneId: "Asia/Tokyo" });
 
   await check(browser, "Reserva sin nombre ni teléfono no se guarda y avisa", async (page) => {
     await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(5), time: "09:00" });

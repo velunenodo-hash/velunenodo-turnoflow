@@ -52,11 +52,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 45. Reserva confirmada: agregar al calendario y compartir
-- **Qué hacer:** en la pantalla "Reserva confirmada", sumar dos botones: "Agregar a mi calendario" (genera en el navegador un archivo `.ics` con servicio, negocio, dirección/barrio, fecha y hora local, y un aviso 1 hora antes) y "Compartir por WhatsApp" (enlace `wa.me` con el resumen del turno, usando `lib/whatsapp.ts`). Sin librerías nuevas.
-- **Archivos permitidos:** `lib/calendar.ts` (nuevo), `app/site/[slug]/booking/confirmation/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la QA descarga el `.ics` y comprueba que tiene `BEGIN:VEVENT`, la fecha y hora correctas (hora local, no UTC) y que el link de WhatsApp lleva el resumen; tsc, lint y qa pasan.
-
 ### [ ] 46. Imagen para compartir los links y ícono de la app
 - **Qué hacer:** crear `app/opengraph-image.tsx` (con `next/og`, que ya viene con Next) para TurnoFlow y `app/site/[slug]/opengraph-image.tsx` para cada negocio (nombre, rubro, ciudad y su color de acento), más `app/icon.tsx` con un ícono sencillo. Así, al compartir un link por WhatsApp o redes, se ve una tarjeta atractiva.
 - **Archivos permitidos:** `app/opengraph-image.tsx`, `app/site/[slug]/opengraph-image.tsx`, `app/icon.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -166,6 +161,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 45. Reserva confirmada: agregar al calendario y compartir (PR #40)
+- **Qué hacer:** en la pantalla "Reserva confirmada", sumar dos botones: "Agregar a mi calendario" (genera en el navegador un archivo `.ics` con servicio, negocio, dirección/barrio, fecha y hora local, y un aviso 1 hora antes) y "Compartir por WhatsApp" (enlace `wa.me` con el resumen del turno, usando `lib/whatsapp.ts`). Sin librerías nuevas.
+- **Archivos permitidos:** `lib/calendar.ts` (nuevo), `app/site/[slug]/booking/confirmation/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA descarga el `.ics` y comprueba que tiene `BEGIN:VEVENT`, la fecha y hora correctas (hora local, no UTC) y que el link de WhatsApp lleva el resumen; tsc, lint y qa pasan.
+- **Hecho (PR #40):** en "Reserva confirmada" hay dos botones nuevos. "Agregar a mi calendario" descarga un archivo `.ics` (servicio, negocio y barrio, hora del reloj sin zona horaria, duración del servicio y aviso 1 hora antes); "Compartir por WhatsApp" abre WhatsApp con el resumen para elegir a quién mandarlo. Ninguno lleva nombre ni teléfono, y ambos aclaran que el turno está pendiente de confirmación. El link para compartir (sin número) quedó en `lib/calendar.ts` porque `lib/whatsapp.ts` no estaba entre los archivos permitidos.
 
 ### [x] 44. Portada: carrusel de negocios destacados (idea de Matias) + lista de todos abajo (PR #39)
 - **Idea de Matias:** en el celular, los negocios **destacados** se ven en un carrusel horizontal deslizable: uno grande al centro (por ejemplo Glow Esthetic) y los otros asomando a izquierda y derecha, más chicos y apagados; al deslizar, el siguiente se agranda y pasa al centro. Más adelante "destacado" será un beneficio de un plan pago (tipo VIP). Los demás negocios aparecen abajo, en "Todos los negocios".
