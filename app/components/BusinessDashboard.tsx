@@ -92,6 +92,24 @@ function getTodayDate() {
   return toLocalISODate();
 }
 
+// El primer turno activo que todavía no empezó, de hoy o de más adelante.
+function findNextAppointment(appointments: Appointment[]) {
+  const now = new Date();
+  const moment = `${toLocalISODate(now)} ${minutesToTime(now.getHours() * 60 + now.getMinutes())}`;
+
+  return appointments
+    .filter(
+      (appointment) =>
+        appointment.status !== "cancelled" &&
+        `${appointment.date} ${appointment.time.slice(0, 5)}` >= moment
+    )
+    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))[0];
+}
+
+function countAppointments(count: number) {
+  return count === 1 ? "1 turno" : `${count} turnos`;
+}
+
 function addDays(date: string, days: number) {
   const currentDate = new Date(`${date}T00:00:00`);
   currentDate.setDate(currentDate.getDate() + days);
@@ -116,6 +134,12 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
   const [savingIds, setSavingIds] = useState<number[]>([]);
   const [saveErrors, setSaveErrors] = useState<Record<number, string>>({});
   const [selectedDate, setSelectedDate] = useState(getTodayDate());
+  // "Confirmar todos": la ventana abierta y los turnos que no se pudieron confirmar.
+  const [isConfirmingAll, setIsConfirmingAll] = useState(false);
+  const [bulkFailedIds, setBulkFailedIds] = useState<number[]>([]);
+  const confirmAllButton = useRef<HTMLButtonElement>(null);
+  // Turno resaltado al saltar al próximo.
+  const [highlightId, setHighlightId] = useState<number | null>(null);
   const [tab, setTab] = useState<Tab>(() => rememberedTabs.get(slug) ?? "today");
   const tabButtons = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
 
@@ -158,6 +182,16 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
 
     return () => clearTimeout(timer);
   }, [message]);
+
+  useEffect(() => {
+    if (highlightId === null) {
+      return;
+    }
+
+    const timer = setTimeout(() => setHighlightId(null), 3000);
+
+    return () => clearTimeout(timer);
+  }, [highlightId]);
 
   function chooseTab(next: Tab) {
     rememberedTabs.set(slug, next);
@@ -224,10 +258,12 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
     action();
   }
 
-  // La ventana de eliminar: Escape la cierra, Tab no sale de ella y al cerrar el foco vuelve.
+  // Las ventanas (eliminar y confirmar todos): Escape las cierra, Tab no sale de ellas
+  // y al cerrar el foco vuelve al botón desde el que se abrieron.
   const dialog = useRef<HTMLDivElement>(null);
   const listTitle = useRef<HTMLHeadingElement>(null);
   const deletingId = appointmentToDelete?.id ?? null;
+  const isDialogOpen = deletingId !== null || isConfirmingAll;
 
   function closeDeleteDialog() {
     const id = deletingId;
@@ -236,8 +272,13 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
     setTimeout(() => document.querySelector<HTMLElement>(`[data-menu="${id}"] [aria-expanded]`)?.focus());
   }
 
+  function closeConfirmAllDialog() {
+    setIsConfirmingAll(false);
+    setTimeout(() => confirmAllButton.current?.focus());
+  }
+
   useEffect(() => {
-    if (deletingId === null) {
+    if (!isDialogOpen) {
       return;
     }
 
@@ -245,7 +286,11 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
       if (event.key === "Escape") {
         event.preventDefault();
         setAppointmentToDelete(null);
-        setTimeout(() => document.querySelector<HTMLElement>(`[data-menu="${deletingId}"] [aria-expanded]`)?.focus());
+        setIsConfirmingAll(false);
+        setTimeout(() => {
+          if (deletingId === null) confirmAllButton.current?.focus();
+          else document.querySelector<HTMLElement>(`[data-menu="${deletingId}"] [aria-expanded]`)?.focus();
+        });
         return;
       }
       if (event.key !== "Tab") return;
@@ -261,7 +306,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
     document.addEventListener("keydown", handleKey);
 
     return () => document.removeEventListener("keydown", handleKey);
-  }, [deletingId]);
+  }, [isDialogOpen, deletingId]);
 
   // La pantalla solo cambia cuando la base confirma que guardó.
   // En modo ejemplo no se escribe nada: los turnos de ejemplo podrían pisar turnos reales.
@@ -281,22 +326,70 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
 
     if (failure) {
       setSaveErrors((errors) => ({ ...errors, [appointmentId]: failure }));
-      return;
+      return false;
     }
 
     setDashboardAppointments(apply);
     setMessage(successMessage);
+    return true;
   }
 
-  function handleStatusChange(appointment: Appointment, status: Appointment["status"]) {
+  function handleStatusChange(
+    appointment: Appointment,
+    status: Appointment["status"],
+    successMessage = STATUS_MESSAGES[status]
+  ) {
     const updated = { ...appointment, status };
 
     return saveChange(
       appointment.id,
       () => updateAppointmentInSupabase(updated),
       (list) => list.map((item) => (item.id === updated.id ? updated : item)),
-      STATUS_MESSAGES[status]
+      successMessage
     );
+  }
+
+  // Deja a la vista los turnos de ese día, sin búsqueda ni filtro que escondan alguno.
+  function showDay(date: string) {
+    setSelectedDate(date);
+    setSearchTerm("");
+    setStatusFilter("all");
+  }
+
+  // Cada turno se guarda por separado: si alguno falla, los demás quedan confirmados.
+  async function handleConfirmAll(list: Appointment[]) {
+    setIsConfirmingAll(false);
+    setBulkFailedIds([]);
+    setOpenMenuId(null);
+    showDay(getTodayDate());
+    setTimeout(() => listTitle.current?.focus());
+
+    const saved = await Promise.all(
+      list.map((appointment) => handleStatusChange(appointment, "confirmed", ""))
+    );
+    const done = saved.filter(Boolean).length;
+
+    setBulkFailedIds(list.filter((_, index) => !saved[index]).map((appointment) => appointment.id));
+
+    if (done > 0) {
+      setMessage(
+        done === 1 ? "Se confirmó 1 turno correctamente." : `Se confirmaron ${done} turnos correctamente.`
+      );
+    }
+  }
+
+  function goToNextAppointment() {
+    const next = findNextAppointment(dashboardAppointments);
+    if (!next) return;
+
+    showDay(next.date);
+    setHighlightId(next.id);
+    // Cuando ya está dibujado el día de ese turno.
+    setTimeout(() => {
+      const card = document.getElementById(`turno-${next.id}`);
+      card?.focus({ preventScroll: true });
+      card?.scrollIntoView({ block: "center" });
+    });
   }
 
   function handleDeleteAppointment(appointmentId: number) {
@@ -412,6 +505,16 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
     }
   );
 
+  // Siempre los de hoy de verdad, aunque en el panel se esté mirando otro día.
+  const todayPending = dashboardAppointments
+    .filter((appointment) => appointment.date === getTodayDate() && appointment.status === "pending")
+    .sort((a, b) => a.time.localeCompare(b.time));
+  const isConfirmingPending = todayPending.some((appointment) => savingIds.includes(appointment.id));
+  const bulkFailures = todayPending.filter(
+    (appointment) => bulkFailedIds.includes(appointment.id) && saveErrors[appointment.id]
+  ).length;
+  const nextAppointment = findNextAppointment(dashboardAppointments);
+
   const dateNav = (
     <div
       data-testid="date-nav"
@@ -514,7 +617,56 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
           </div>
         </div>
       )}
-      <section inert={appointmentToDelete !== null} className="relative mx-auto max-w-6xl">
+      {isConfirmingAll && (
+        <div className="ui-fade fixed left-0 top-0 z-50 flex h-screen w-screen items-center justify-center bg-black/60 px-6">
+          <div
+            ref={dialog}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirm-all-title"
+            aria-describedby="confirm-all-text"
+            className="panel-card ui-pop max-h-full w-full max-w-md overflow-y-auto p-6 shadow-xl"
+          >
+            <h2 id="confirm-all-title" className="text-xl font-bold text-white">
+              ¿Confirmar {countAppointments(todayPending.length)} de hoy?
+            </h2>
+
+            <ul className="mt-3 space-y-1 text-[var(--ui-muted)]">
+              {todayPending.map((appointment) => (
+                <li key={appointment.id} className="break-words">
+                  <span className="font-semibold text-white">{formatTime(appointment.time)}</span>{" "}
+                  {appointment.customer}
+                </li>
+              ))}
+            </ul>
+
+            <p id="confirm-all-text" className="mt-3 text-sm text-[var(--ui-muted)]">
+              Confirmar no envía ningún aviso: usá “Avisar por WhatsApp” en cada turno.
+            </p>
+
+            <div className="theme-panel mt-6 grid grid-cols-2 gap-3 sm:flex sm:justify-end">
+              <button
+                type="button"
+                autoFocus
+                onClick={closeConfirmAllDialog}
+                className="ui-btn ui-btn-sm ui-btn-outline"
+              >
+                No, volver
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleConfirmAll(todayPending)}
+                disabled={isConfirmingPending || todayPending.length === 0}
+                className="ui-btn ui-btn-sm ui-btn-primary disabled:cursor-wait disabled:opacity-60"
+              >
+                Sí, confirmar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      <section inert={isDialogOpen} className="relative mx-auto max-w-6xl">
         {loadFailed ? (
           <div className="mb-5 rounded-2xl border border-amber-300/40 bg-amber-300/10 px-4 py-3 text-sm text-amber-200">
             <p className="font-semibold">
@@ -591,16 +743,30 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
               aria-controls={tab === item.value ? `panel-${item.value}` : undefined}
               tabIndex={tab === item.value ? 0 : -1}
               onClick={() => chooseTab(item.value)}
-              className={`min-h-11 rounded-full px-2 py-2 text-sm font-semibold transition ${
+              aria-describedby={
+                item.value === "today" && todayPending.length > 0 ? "today-pending-description" : undefined
+              }
+              className={`flex min-h-11 items-center justify-center gap-2 rounded-full px-2 py-2 text-sm font-semibold transition ${
                 tab === item.value
                   ? "panel-selected"
                   : "text-[var(--ui-muted)] hover:bg-white/10"
               }`}
             >
               {item.label}
+              {item.value === "today" && todayPending.length > 0 && (
+                <span aria-hidden="true" data-testid="pending-badge" className="panel-badge">
+                  {todayPending.length}
+                </span>
+              )}
             </button>
           ))}
         </div>
+
+        {todayPending.length > 0 && (
+          <span id="today-pending-description" className="sr-only">
+            {countAppointments(todayPending.length)} de hoy sin confirmar
+          </span>
+        )}
 
         {message && (
           <div className="ui-appear mt-4 rounded-2xl border border-emerald-300/30 bg-emerald-400/10 p-4 text-emerald-300">
@@ -725,6 +891,54 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                   </button>
                 </div>
 
+                {(todayPending.length > 0 || nextAppointment) && (
+                  <div data-testid="pending-summary" className="mt-4 flex flex-col gap-2">
+                    <div className="theme-panel flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                      {todayPending.length > 0 && (
+                        <button
+                          ref={confirmAllButton}
+                          type="button"
+                          onClick={() => {
+                            setOpenMenuId(null);
+                            setIsConfirmingAll(true);
+                          }}
+                          disabled={isConfirmingPending}
+                          className="ui-btn ui-btn-sm ui-btn-primary !px-3 disabled:cursor-wait disabled:opacity-60"
+                        >
+                          <span aria-hidden="true" className="panel-badge shrink-0">
+                            {todayPending.length}
+                          </span>
+                          Confirmar todos los pendientes de hoy
+                        </button>
+                      )}
+
+                      {nextAppointment && (
+                        <button
+                          type="button"
+                          onClick={goToNextAppointment}
+                          className="ui-btn ui-btn-sm ui-btn-outline !px-3 font-medium"
+                        >
+                          Próximo turno:{" "}
+                          {nextAppointment.date === getTodayDate()
+                            ? "hoy"
+                            : formatDateShort(nextAppointment.date)}{" "}
+                          {formatTime(nextAppointment.time)} →
+                        </button>
+                      )}
+                    </div>
+
+                    {bulkFailures > 0 && (
+                      <p
+                        role="alert"
+                        data-testid="bulk-error"
+                        className="ui-appear rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm font-semibold text-red-300"
+                      >
+                        No se pudo confirmar {countAppointments(bulkFailures)}. El motivo está en cada turno.
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 <input
                   type="text"
                   placeholder="Buscar cliente..."
@@ -845,7 +1059,10 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                     return (
                       <article
                         key={appointment.id}
+                        id={`turno-${appointment.id}`}
+                        tabIndex={-1}
                         data-testid="appointment-card"
+                        data-highlighted={highlightId === appointment.id || undefined}
                         className={`flex flex-col gap-4 p-4 sm:p-5 ${cardClass}`}
                       >
                         <div className="min-w-0">

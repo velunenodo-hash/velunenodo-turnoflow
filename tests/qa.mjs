@@ -1883,13 +1883,15 @@ async function scenarioA(browser) {
           if (shown !== (name === tab ? 1 : 0)) throw new Error(`En la pestaña "${tab}" ${shown ? "se ve" : "falta"} "${title}"`);
         }
       }
-      if ((await page.getByRole("tab", { selected: true }).innerText()).trim() !== tab) throw new Error(`"${tab}" no queda marcada`);
+      // La pestaña "Hoy" suma la cantidad de pendientes: se compara solo el nombre.
+      if ((await page.getByRole("tab", { selected: true }).innerText()).replace(/\s*\d+\s*$/, "").trim() !== tab) throw new Error(`"${tab}" no queda marcada`);
     };
     await expectOnly("Hoy");
     if ((await page.getByTestId("appointment-card").count()) !== 3) throw new Error("Se esperaban 3 turnos hoy");
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     console.log(`      (alto de "Hoy" con 3 turnos en 390px: ${height}px)`);
-    if (height > 1850) throw new Error(`La pestaña "Hoy" mide ${height}px (máximo ~1800)`);
+    // El máximo subió de 1850 a 1920 por los dos atajos de arriba de la lista (confirmar pendientes y próximo turno).
+    if (height > 1920) throw new Error(`La pestaña "Hoy" mide ${height}px (máximo ~1900)`);
     await openTab(page, "Semana");
     await expectOnly("Semana");
     await openTab(page, "Mi negocio");
@@ -2213,6 +2215,99 @@ async function scenarioA(browser) {
     await page.waitForFunction((el) => el === document.activeElement, await edit.elementHandle(), { timeout: 8000 })
       .catch(() => { throw new Error("Al guardar, el foco no vuelve a 'Editar'"); });
   });
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    await resetMock();
+    // Otro pendiente de hoy (Camila ya está pendiente) y uno de mañana, que no se tiene que tocar.
+    await addAppointments([
+      { customer: "Pendiente Tarde", date: isoDay(0), time: "17:00", status: "pending" },
+      { customer: "Pendiente Mañana", date: isoDay(1), time: "09:30", status: "pending" },
+    ]);
+    await check(browser, `Panel en ${viewport.width}px: insignia de pendientes y 'Confirmar todos los pendientes de hoy' con confirmación`, async (page) => {
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      const card = (name) => page.getByTestId("appointment-card").filter({ hasText: name });
+      const badge = page.getByTestId("pending-badge");
+      const confirmAll = page.getByRole("button", { name: "Confirmar todos los pendientes de hoy" });
+      const dialog = page.getByRole("dialog");
+      if ((await badge.innerText()).trim() !== "2") throw new Error(`La insignia dice "${await badge.innerText()}" y hay 2 pendientes hoy`);
+      // La misma cantidad se ve arriba de la lista, en el botón
+      if ((await confirmAll.innerText()).replace(/\D/g, "") !== "2") throw new Error("Arriba de la lista no se ve la cantidad de pendientes");
+      const description = await page.getByRole("tab", { name: "Hoy", exact: true }).getAttribute("aria-describedby");
+      if ((await page.locator(`#${description}`).textContent()) !== "2 turnos de hoy sin confirmar") throw new Error("La pestaña no explica la insignia al lector de pantalla");
+      await openTab(page, "Semana");
+      await badge.waitFor();
+      await openTab(page, "Hoy");
+      await assertFits(page);
+      // Cancelar la ventana no cambia nada, con el botón y con Escape
+      await confirmAll.click();
+      await dialog.getByText("¿Confirmar 2 turnos de hoy?").waitFor();
+      const listed = (await dialog.getByRole("listitem").allInnerTexts()).join(" | ");
+      if (listed !== "12:30 Camila Pérez | 17:00 Pendiente Tarde") throw new Error(`La ventana lista: ${listed}`);
+      await dialog.getByRole("button", { name: "No, volver" }).click();
+      await confirmAll.click();
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "detached" });
+      await page.waitForFunction(() => document.activeElement?.textContent.includes("Confirmar todos los pendientes de hoy"));
+      if ((await badge.innerText()).trim() !== "2") throw new Error("Cancelar la ventana confirmó turnos");
+      // Si no se puede guardar, avisa y siguen pendientes
+      await page.route("**/rest/v1/appointments*", (route) =>
+        route.request().method() === "PATCH" ? route.abort() : route.fallback());
+      await confirmAll.click();
+      await dialog.getByRole("button", { name: "Sí, confirmar" }).click();
+      await page.getByTestId("bulk-error").getByText("No se pudo confirmar 2 turnos").waitFor();
+      await card("Camila Pérez").getByTestId("save-error").waitFor();
+      if ((await page.getByText(/correctamente/).count()) > 0) throw new Error("Dice que se confirmó aunque falló");
+      if ((await badge.innerText()).trim() !== "2") throw new Error("Cambió la insignia aunque no se guardó");
+      await assertFits(page);
+      await page.unroute("**/rest/v1/appointments*");
+      // Con la base bien: se confirman los de hoy aunque se esté mirando otro día con un filtro
+      await page.getByRole("button", { name: "Día siguiente →" }).click();
+      await page.getByRole("button", { name: "Cancelados", exact: true }).click();
+      await confirmAll.click();
+      await dialog.getByRole("button", { name: "Sí, confirmar" }).click();
+      await page.getByText("Se confirmaron 2 turnos correctamente.").waitFor();
+      await card("Camila Pérez").getByText("Confirmado", { exact: true }).waitFor();
+      await card("Pendiente Tarde").getByText("Confirmado", { exact: true }).waitFor();
+      await badge.waitFor({ state: "detached" });
+      if ((await confirmAll.count()) > 0) throw new Error("El botón sigue aunque no quedan pendientes");
+      await page.reload();
+      await card("Pendiente Tarde").getByText("Confirmado", { exact: true }).waitFor();
+      await page.getByRole("button", { name: "Día siguiente →" }).click();
+      await card("Pendiente Mañana").getByText("Pendiente", { exact: true }).waitFor();
+    }, { viewport });
+  }
+
+  await resetMock();
+  await check(browser, "Panel: 'Próximo turno' salta al siguiente que no empezó, sin cancelados, aunque haya filtros", async (page) => {
+    // Hora fija para que "el próximo" no dependa de cuándo se corre la prueba.
+    await page.clock.setFixedTime(new Date(`${isoDay(0)}T11:00:00`));
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    const card = (name) => page.getByTestId("appointment-card").filter({ hasText: name });
+    const next = page.getByRole("button", { name: /^Próximo turno:/ });
+    const expectJump = async (label, name) => {
+      const found = (await next.innerText()).trim();
+      if (found !== label) throw new Error(`El atajo dice "${found}" y se esperaba "${label}"`);
+      await page.getByRole("button", { name: "← Día anterior" }).click();
+      await page.getByRole("textbox", { name: /Buscar turnos/ }).fill("nadie");
+      await next.click();
+      await page.waitForFunction((who) => document.activeElement?.matches('[data-testid="appointment-card"][data-highlighted]') && document.activeElement.textContent.includes(who), name);
+      const box = await card(name).boundingBox();
+      if (box.y < 0 || box.y > 844 - 80) throw new Error(`El turno de ${name} quedó fuera de la pantalla (y=${Math.round(box.y)})`);
+    };
+    await expectJump("Próximo turno: hoy 12:30 →", "Camila Pérez");
+    // Pasadas las 12:30 (el de las 15:00 está cancelado) el próximo es el de mañana
+    await page.clock.setFixedTime(new Date(`${isoDay(0)}T14:00:00`));
+    await page.reload();
+    await card("María López").waitFor();
+    await expectJump(`Próximo turno: ${formatDateShort(isoDay(1))} 11:00 →`, "Sofía Ruiz");
+    // Sin turnos por delante no se ofrece el atajo
+    await page.clock.setFixedTime(new Date(`${isoDay(5)}T09:00:00`));
+    await page.reload();
+    await page.getByRole("heading", { name: "Turnos registrados" }).waitFor();
+    if ((await page.getByTestId("pending-summary").count()) > 0) throw new Error("Muestra atajos sin pendientes ni turnos por delante");
+  });
+
   await resetMock();
 
   await check(browser, "Panel: un turno pendiente se edita desde 'Más'", async (page) => {

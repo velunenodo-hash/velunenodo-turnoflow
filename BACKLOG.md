@@ -53,11 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 59. Panel: aviso de turnos pendientes y atajos
-- **Qué hacer:** insignia con la cantidad de turnos pendientes en la pestaña "Hoy" y arriba de la lista, botón "Confirmar todos los pendientes de hoy" con confirmación, y atajo para saltar al próximo turno.
-- **Archivos permitidos:** `app/components/BusinessDashboard.tsx` y relacionados, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** funciona con la base simulada y qa lo prueba.
-
 ### [ ] 60. Guía simple para dueños de negocio (documento)
 - **Qué hacer:** `docs/guia-del-negocio.md` en lenguaje simple: cómo ingresar, cambiar la clave, cargar servicios y personal, ver y confirmar turnos, mandar recordatorios por WhatsApp, y qué hacer si algo falla. Con capturas descritas en texto (sin imágenes).
 - **Archivos permitidos:** `docs/guia-del-negocio.md`, `BACKLOG.md`.
@@ -201,6 +196,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 59. Panel: aviso de turnos pendientes y atajos (PR #49)
+- **Qué hacer:** insignia con la cantidad de turnos pendientes en la pestaña "Hoy" y arriba de la lista, botón "Confirmar todos los pendientes de hoy" con confirmación, y atajo para saltar al próximo turno.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx` y relacionados, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** funciona con la base simulada y qa lo prueba.
+- **Hecho (2026-12-01, PR #49):** La pestaña "Hoy" muestra cuántos turnos de hoy están sin confirmar. Arriba de la lista hay un botón para confirmarlos todos (pide confirmación y, si alguno no se guarda, lo avisa) y "Próximo turno", que salta al siguiente que todavía no empezó. Los pendientes de días futuros no se cuentan en la insignia.
 
 ### [x] 58. Tokens de diseño unificados (PR #48)
 - **Qué hacer:** reunir colores, radios, sombras y espaciados repetidos en variables CSS en `app/globals.css` (por ejemplo `--radius-card`, `--shadow-soft`, `--grad-brand`) y usarlas en los componentes, sin cambiar cómo se ve nada.
