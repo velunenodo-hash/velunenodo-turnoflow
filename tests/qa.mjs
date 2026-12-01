@@ -1048,6 +1048,33 @@ async function scenarioA(browser) {
     }, { viewport });
   }
 
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Sitios en ${viewport.width}px: "Cómo llegar y horarios" y preguntas frecuentes, solo con datos cargados`, async (page) => {
+      for (const business of businesses) {
+        await go(page, `/site/${business.slug}`);
+        const visit = page.getByTestId("business-visit");
+        await visit.getByRole("heading", { level: 2, name: "Cómo llegar y horarios" }).waitFor();
+        await visit.getByRole("link", { name: `Cómo llegar a ${business.name}` }).waitFor();
+        const hours = (await visit.getByTestId("staff-hours").allInnerTexts()).map((text) => text.replace(/\s+/g, " ").trim());
+        const expected = business.staff.map((m) => `${m.name} ${m.workingHours.start} a ${m.workingHours.end}`);
+        if (hours.join("|") !== expected.join("|")) throw new Error(`${business.slug}: horarios ${hours.join(", ")}`);
+        // No inventa días de atención, direcciones ni teléfonos
+        const text = await visit.innerText();
+        if (/lunes|sábado|domingo/i.test(text)) throw new Error(`${business.slug}: muestra días que no están cargados`);
+        if (!business.direccion && /\b(calle|avenida|av\.)\s/i.test(text)) throw new Error(`${business.slug}: muestra una dirección inventada`);
+        const faq = page.getByTestId("business-faq");
+        const questions = (await faq.locator("summary").allInnerTexts()).map((q) => q.replace("+", "").trim());
+        if (questions.join("|") !== "¿Cómo reservo un turno?|¿Puedo cancelar o cambiar mi turno?|¿Cómo me avisan?") throw new Error(`${business.slug}: preguntas ${questions.join(", ")}`);
+        if (await faq.locator("details[open]").count()) throw new Error("Las respuestas no arrancan cerradas");
+        for (const summary of await faq.locator("summary").all()) await summary.click();
+        await faq.getByText(/escribile al negocio por WhatsApp/).waitFor();
+        await faq.getByText(/pendiente hasta que el negocio lo confirme/).waitFor();
+        await visit.scrollIntoViewIfNeeded();
+        await assertFits(page);
+      }
+    }, { viewport });
+  }
+
   await check(browser, "Sitio de un negocio en 1280px: sin cortes y sin barra fija", async (page) => {
     await go(page, "/site/glowesthetic");
     await assertFits(page);
