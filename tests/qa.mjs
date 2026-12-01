@@ -732,7 +732,7 @@ async function scenarioA(browser) {
     await expectCentered(page, 1);
   });
 
-  await check(browser, "Portada en 390px: al buscar o filtrar se ve una lista, al limpiar vuelve el carrusel; 'Ver todos como lista'", async (page) => {
+  await check(browser, "Portada en 390px: al buscar o filtrar se ve una lista, al limpiar vuelve el carrusel; 'Ver como lista'", async (page) => {
     await go(page, "/");
     const carousel = page.getByTestId("carousel-track");
     await page.locator('[data-testid="carousel-track"][data-ready]').waitFor();
@@ -753,7 +753,7 @@ async function scenarioA(browser) {
     await expectList(1, "Al filtrar");
     await page.getByRole("button", { name: "Todos", exact: true }).click();
     await carousel.waitFor();
-    await page.getByRole("button", { name: "Ver todos como lista" }).click();
+    await page.getByRole("button", { name: "Ver como lista" }).click();
     await expectList(5, "Como lista");
     await page.getByRole("button", { name: "Ver destacados" }).click();
     await carousel.waitFor();
@@ -780,7 +780,7 @@ async function scenarioA(browser) {
     const boxes = await slideBoxes(page);
     if (new Set(boxes.slice(0, 3).map((b) => Math.round(b.top))).size !== 1 || boxes[3].top <= boxes[0].top) throw new Error("No es una grilla de 3 columnas");
     if (boxes.some((b) => b.opacity !== 1 || Math.abs(b.width - boxes[0].width) > 1 || b.right > 1280)) throw new Error("Hay tarjetas apagadas, distintas o fuera de la pantalla");
-    if (await page.getByRole("button", { name: /Negocio (anterior|siguiente)|de 5\)|Ver todos como lista/ }).count()) throw new Error("Se ven controles del carrusel");
+    if (await page.getByRole("button", { name: /Negocio (anterior|siguiente)|de 5\)|Ver como lista/ }).count()) throw new Error("Se ven controles del carrusel");
     if ((await page.locator('[data-testid="carousel-track"] a').getByText("Destacado", { exact: true }).count()) !== 5) throw new Error("Falta la etiqueta 'Destacado'");
   }, { viewport: VIEWPORTS[1] });
 
@@ -796,6 +796,62 @@ async function scenarioA(browser) {
     await page.getByRole("link", { name: "Conocer TurnoFlow" }).click();
     await page.waitForURL("**/negocios");
   });
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Portada en ${viewport.width}px: rubro y orden por nombre guardados en la dirección, con contador`, async (page) => {
+      await go(page, "/");
+      await page.waitForLoadState("networkidle");
+      const names = () => page.locator('#negocios [data-testid="business-card"] :is(h2, h3)').allInnerTexts();
+      const order = page.getByLabel("Orden");
+      if ((await order.inputValue()) !== "destacados") throw new Error("Al abrir no está el orden por destacados");
+      const daily = getFeaturedBusinesses().map((b) => b.name);
+      const rubros = [...new Set(businesses.map((b) => b.rubro))];
+      const chips = await page.getByRole("group", { name: "Filtrar por rubro" }).getByRole("button").allInnerTexts();
+      if (chips.map((c) => c.trim()).join("|") !== ["Todos", ...rubros].join("|")) throw new Error(`Rubros: ${chips.join(", ")}`);
+      // Rubro
+      await page.getByRole("button", { name: "Depilación", exact: true }).click();
+      await expectQuery(page, { rubro: "Depilación" });
+      await expectBusinesses(page, 1, "Rubro Depilación");
+      await page.reload({ waitUntil: "load" });
+      await expectBusinesses(page, 1, "Al recargar");
+      if (!(await isPressed(page, "Depilación"))) throw new Error("Al recargar se perdió el rubro");
+      await page.getByRole("button", { name: "Todos", exact: true }).click();
+      await expectQuery(page, {});
+      await expectBusinesses(page, 5, "Rubro Todos");
+      // Orden por nombre
+      await order.selectOption("nombre");
+      await expectQuery(page, { orden: "nombre" });
+      await page.getByTestId("business-list").waitFor();
+      const sorted = [...daily].sort((a, b) => a.localeCompare(b, "es"));
+      if ((await names()).join() !== sorted.join()) throw new Error(`Por nombre quedó: ${(await names()).join(", ")}`);
+      await page.reload({ waitUntil: "load" });
+      await page.getByTestId("business-list").waitFor();
+      if ((await order.inputValue()) !== "nombre" || (await names()).join() !== sorted.join()) throw new Error("Al recargar se perdió el orden");
+      await assertFits(page);
+      await order.selectOption("destacados");
+      await expectQuery(page, {});
+      await page.getByTestId("carousel-track").waitFor();
+      if ((await names()).join() !== daily.join()) throw new Error("No volvió al orden del día");
+      // Los tres a la vez, entrando con un link compartido
+      await go(page, "/?rubro=spa&zona=nunez&orden=nombre");
+      await page.waitForLoadState("networkidle");
+      await expectBusinesses(page, 1, "Link con rubro, zona y orden");
+      if (!(await isPressed(page, "Spa")) || !(await isPressed(page, "Núñez"))) throw new Error("El link no marca los filtros");
+      // Los filtros elegidos quedan a la vista, sin mover la página
+      await page.waitForFunction(() => [...document.querySelectorAll('#negocios [aria-pressed="true"]')].every((chip) => {
+        const box = chip.getBoundingClientRect();
+        return box.left >= 0 && box.right <= document.documentElement.clientWidth;
+      }) && window.scrollY === 0, null, { timeout: 5000 }).catch(() => { throw new Error("El filtro elegido queda fuera de la vista"); });
+      // El buscador se sigue combinando
+      await page.getByPlaceholder(/Buscar/).fill("facial");
+      await expectBusinesses(page, 1, "Con búsqueda");
+      await page.getByPlaceholder(/Buscar/).fill("zzzz");
+      await expectBusinesses(page, 0, "Búsqueda sin resultados");
+      await page.getByRole("button", { name: "Ver todos los negocios" }).click();
+      await expectQuery(page, {});
+      await expectBusinesses(page, 5, "Al limpiar todo");
+    }, { viewport });
+  }
 
   for (const viewport of VIEWPORTS) {
     await check(browser, `"Cómo llegar" en ${viewport.width}px: en cada tarjeta y en cada sitio, con la búsqueda correcta y en otra pestaña`, async (page) => {
@@ -1690,7 +1746,7 @@ async function scenarioA(browser) {
       const found = [];
       const visit = async (route) => { await go(page, route); await noOverflow(page, found, route); };
       await visit("/");
-      await page.getByRole("button", { name: "Ver todos como lista" }).click();
+      await page.getByRole("button", { name: "Ver como lista" }).click();
       await noOverflow(page, found, "/ (lista)");
       await page.getByPlaceholder(/Buscar/).fill("nada que exista".repeat(4));
       await noOverflow(page, found, "/ (sin resultados)");

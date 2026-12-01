@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { Business } from "../../data/businesses";
 import BusinessCard, { rubroIcon } from "./BusinessCard";
 import BusinessCarousel from "./BusinessCarousel";
@@ -26,7 +26,8 @@ const CHIP = "ui-chip shrink-0 whitespace-nowrap";
 const normalize = (text: string) =>
   text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-// Los filtros se guardan en la dirección (?zona=...): se pueden compartir y sobreviven al recargar.
+// Los filtros y el orden se guardan en la dirección (?rubro=...&zona=...&orden=nombre):
+// se pueden compartir y sobreviven al recargar.
 function setFilters(changes: Record<string, string | null>) {
   const params = new URLSearchParams(window.location.search);
   for (const [key, value] of Object.entries(changes)) {
@@ -58,7 +59,8 @@ function Directory({
 }: BusinessDirectoryProps & { query: string }) {
   const params = new URLSearchParams(query);
   const selectedZone = params.get("zona") ?? "";
-  const [selectedRubro, setSelectedRubro] = useState(ALL);
+  const rubroParam = params.get("rubro") ?? "";
+  const byName = params.get("orden") === "nombre";
   const [searchTerm, setSearchTerm] = useState("");
   // Solo en el celular: ver todo en una lista en lugar del carrusel.
   const [showList, setShowList] = useState(false);
@@ -71,7 +73,24 @@ function Directory({
   // Primero los destacados, después el resto.
   const ordered = useMemo(() => [...featured, ...others], [featured, others]);
   const isFiltering =
-    selectedRubro !== ALL || selectedZone !== "" || searchTerm.trim().length > 0;
+    rubroParam !== "" || selectedZone !== "" || byName || searchTerm.trim().length > 0;
+
+  const filtersRef = useRef<HTMLDivElement>(null);
+
+  // En el celular, el filtro elegido (por ejemplo, el de un link compartido) queda a la vista.
+  useEffect(() => {
+    for (const row of filtersRef.current?.querySelectorAll<HTMLElement>("[data-chip-row]") ?? []) {
+      const chip = row.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (!chip) continue;
+
+      const box = chip.getBoundingClientRect();
+      const frame = row.getBoundingClientRect();
+      // Se mueve solo la fila: la página no se desplaza.
+      if (box.left < frame.left || box.right > frame.right) {
+        row.scrollLeft += box.left - frame.left - (frame.width - box.width) / 2;
+      }
+    }
+  }, [rubroParam, selectedZone]);
 
   const rubros = useMemo(
     () => [ALL, ...Array.from(new Set(businesses.map((item) => item.rubro)))],
@@ -86,10 +105,10 @@ function Directory({
   const visibleBusinesses = useMemo(() => {
     const search = normalize(searchTerm.trim());
 
-    return ordered.filter((item) => {
-      const matchesRubro = selectedRubro === ALL || item.rubro === selectedRubro;
+    const matches = ordered.filter((item) => {
+      // Sin distinguir mayúsculas ni tildes, para links escritos a mano (?rubro=estetica)
+      const matchesRubro = rubroParam === "" || normalize(item.rubro) === normalize(rubroParam);
 
-      // Sin distinguir mayúsculas ni tildes, para links escritos a mano (?zona=nunez)
       const matchesZone =
         selectedZone === "" || normalize(item.zona ?? "") === normalize(selectedZone);
 
@@ -101,7 +120,9 @@ function Directory({
 
       return matchesRubro && matchesZone && matchesSearch;
     });
-  }, [ordered, selectedRubro, selectedZone, searchTerm]);
+
+    return byName ? matches.sort((a, b) => a.name.localeCompare(b.name, "es")) : matches;
+  }, [ordered, rubroParam, selectedZone, byName, searchTerm]);
 
   const list = (items: Business[], headingLevel: "h2" | "h3") => (
     <div data-testid="business-list" className="mt-3 grid gap-3 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
@@ -134,41 +155,47 @@ function Directory({
         />
       </div>
 
-      <div role="group" aria-label="Filtrar por rubro" data-chip-row className={`mt-4 ${CHIP_ROW}`}>
-        {rubros.map((rubro) => (
-          <button
-            key={rubro}
-            type="button"
-            aria-pressed={selectedRubro === rubro}
-            onClick={() => setSelectedRubro(rubro)}
-            className={CHIP}
-          >
-            <Icon name={rubro === ALL ? "grid" : rubroIcon(rubro)} className="h-4 w-4" />
-            {rubro}
-          </button>
-        ))}
-      </div>
-
-      {zones.length > 0 && (
-        <div role="group" aria-label="Filtrar por zona" data-chip-row className={`mt-1 ${CHIP_ROW}`}>
-          {[ALL_ZONES, ...zones].map((zone) => {
-            const value = zone === ALL_ZONES ? "" : zone;
+      <div ref={filtersRef}>
+        <div role="group" aria-label="Filtrar por rubro" data-chip-row className={`mt-4 ${CHIP_ROW}`}>
+          {rubros.map((rubro) => {
+            const value = rubro === ALL ? "" : rubro;
 
             return (
               <button
-                key={zone}
+                key={rubro}
                 type="button"
-                aria-pressed={normalize(selectedZone) === normalize(value)}
-                onClick={() => setFilters({ zona: value })}
+                aria-pressed={normalize(rubroParam) === normalize(value)}
+                onClick={() => setFilters({ rubro: value })}
                 className={CHIP}
               >
-                <Icon name="pin" className="h-4 w-4" />
-                {zone}
+                <Icon name={rubro === ALL ? "grid" : rubroIcon(rubro)} className="h-4 w-4" />
+                {rubro}
               </button>
             );
           })}
         </div>
-      )}
+
+        {zones.length > 0 && (
+          <div role="group" aria-label="Filtrar por zona" data-chip-row className={`mt-1 ${CHIP_ROW}`}>
+            {[ALL_ZONES, ...zones].map((zone) => {
+              const value = zone === ALL_ZONES ? "" : zone;
+
+              return (
+                <button
+                  key={zone}
+                  type="button"
+                  aria-pressed={normalize(selectedZone) === normalize(value)}
+                  onClick={() => setFilters({ zona: value })}
+                  className={CHIP}
+                >
+                  <Icon name="pin" className="h-4 w-4" />
+                  {zone}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       <div className="mt-4 flex min-h-11 flex-wrap items-center justify-between gap-2">
         <p role="status" className="text-sm text-[var(--ui-muted)]">
@@ -177,15 +204,31 @@ function Directory({
             : `${visibleBusinesses.length} negocios`}
         </p>
 
-        {!isFiltering && featured.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setShowList((value) => !value)}
-            className="ui-btn ui-btn-outline ui-btn-sm md:hidden"
-          >
-            {showList ? "Ver destacados" : "Ver todos como lista"}
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-sm text-[var(--ui-muted)]">
+            <span>Orden</span>
+            <select
+              value={byName ? "nombre" : "destacados"}
+              onChange={(event) =>
+                setFilters({ orden: event.target.value === "nombre" ? "nombre" : null })
+              }
+              className="ui-field min-h-11! w-auto! py-1.5! text-sm!"
+            >
+              <option value="destacados">Destacados</option>
+              <option value="nombre">Nombre (A-Z)</option>
+            </select>
+          </label>
+
+          {!isFiltering && featured.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowList((value) => !value)}
+              className="ui-btn ui-btn-outline ui-btn-sm md:hidden"
+            >
+              {showList ? "Ver destacados" : "Ver como lista"}
+            </button>
+          )}
+        </div>
       </div>
 
       {visibleBusinesses.length === 0 ? (
@@ -200,8 +243,7 @@ function Directory({
             type="button"
             onClick={() => {
               setSearchTerm("");
-              setSelectedRubro(ALL);
-              setFilters({ zona: null });
+              setFilters({ rubro: null, zona: null, orden: null });
             }}
             className="ui-btn ui-btn-primary mt-5 text-sm"
           >
