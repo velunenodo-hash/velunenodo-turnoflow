@@ -52,12 +52,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 40. Formato único de fechas y precios (panel y sitios)
-- **Problema:** el panel muestra fechas técnicas ("2026-11-30 - 10:00", "Resumen... del día 2026-11-30") y precios sin separador ("$12000", "$18000"), mientras los sitios muestran "$14.000". Se ve poco profesional.
-- **Qué hacer:** crear `lib/format.ts` con `formatPrice(n)` ("$14.000", separador de miles argentino) y `formatDateLong/Short(isoLocal)` ("lun 30/11", "Lunes 30 de noviembre"), sin usar `toISOString` (fechas locales). Usarlas en el panel, "Editar/Nuevo turno", recordatorios, CSV (el CSV puede seguir con fecha ISO) y los sitios. Que el panel muestre siempre la hora como "10:00".
-- **Archivos permitidos:** `lib/format.ts`, `app/components/**`, `app/dashboard/**`, `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la QA comprueba que ninguna pantalla muestra fechas con formato `AAAA-MM-DD` ni precios de 4+ cifras sin separador; tsc, lint y qa pasan.
-
 ### [ ] 41. Panel: acciones de cada turno más sobrias
 - **Problema:** cada turno tiene 4 botones de colores distintos (azul, amarillo, rojo, rosa) que compiten entre sí.
 - **Qué hacer:** dejar a la vista una sola acción principal según el estado (Confirmar si está pendiente; Editar si está confirmado), y el resto (Pendiente, Cancelar, Eliminar) en un menú "Más". Eliminar siempre pide confirmación con un mensaje claro. Mismos estilos de botón del sistema de diseño.
@@ -117,6 +111,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 40. Formato único de fechas y precios (panel y sitios) (PR #PRNUM)
+- **Problema:** el panel muestra fechas técnicas ("2026-11-30 - 10:00", "Resumen... del día 2026-11-30") y precios sin separador ("$12000", "$18000"), mientras los sitios muestran "$14.000". Se ve poco profesional.
+- **Qué hacer:** crear `lib/format.ts` con `formatPrice(n)` ("$14.000", separador de miles argentino) y `formatDateLong/Short(isoLocal)` ("lun 30/11", "Lunes 30 de noviembre"), sin usar `toISOString` (fechas locales). Usarlas en el panel, "Editar/Nuevo turno", recordatorios, CSV (el CSV puede seguir con fecha ISO) y los sitios. Que el panel muestre siempre la hora como "10:00".
+- **Archivos permitidos:** `lib/format.ts`, `app/components/**`, `app/dashboard/**`, `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA comprueba que ninguna pantalla muestra fechas con formato `AAAA-MM-DD` ni precios de 4+ cifras sin separador; tsc, lint y qa pasan.
+- **Hecho (PR #PRNUM):** nuevo `lib/format.ts` (precios "$14.000", fechas "lun 30/11" y "Lunes 30 de noviembre", horas "10:00"; sin `toISOString`; agrega el año solo si no es el actual). Se usa en el panel, recordatorios, mensajes de WhatsApp, "Nuevo/Editar turno" (con la fecha escrita debajo del selector), configuración y sitios; el CSV sigue con fecha ISO. La QA recorre sitios, reserva y panel buscando fechas `AAAA-MM-DD`, horas con segundos y precios sin separador.
 
 ### [x] 39. Panel: ordenar en pestañas (Hoy / Semana / Mi negocio) (PR #PRNUM)
 - **Problema (visto en capturas a 390px):** el panel mide casi 4.800 px de alto: estadísticas, recordatorios, gráfico, turnos, servicios, personal y agenda por personal, todo en una sola columna. Lo principal (los turnos del día) queda lejos.

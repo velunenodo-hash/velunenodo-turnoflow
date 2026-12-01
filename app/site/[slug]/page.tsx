@@ -3,6 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getAllServices, getBusinessBySlug } from "../../../data/businesses";
+import { formatPrice } from "../../../lib/format";
 import { buildWhatsAppLink } from "../../../lib/whatsapp";
 
 type PublicBusinessPageProps = {
@@ -127,7 +128,7 @@ export default async function PublicBusinessPage({
               <h3 className="ui-serif-title mt-2 text-2xl">{service.name}</h3>
 
               <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-6">
-                <p className="text-3xl font-bold">${service.price.toLocaleString("es-AR")}</p>
+                <p className="text-3xl font-bold">{formatPrice(service.price)}</p>
                 <span className="ui-accent-chip">{service.duration}</span>
               </div>
 

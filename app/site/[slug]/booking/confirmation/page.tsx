@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import ConfirmBooking from "./ConfirmBooking";
 import BookingSteps from "../BookingSteps";
-import { formatBookingDate } from "../dates";
+import { formatDateLong } from "../../../../../lib/format";
 import {
   getAllServices,
   getBusinessBySlug,
@@ -55,7 +55,7 @@ export default async function ConfirmationPage({
             serviceName={selectedService.name}
             staffName={selectedStaff.name}
             date={date}
-            dateLabel={formatBookingDate(date)}
+            dateLabel={formatDateLong(date)}
             time={time}
             price={selectedService.price}
             deposit={selectedService.deposit}

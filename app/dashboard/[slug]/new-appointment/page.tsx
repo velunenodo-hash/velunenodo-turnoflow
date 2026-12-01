@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Appointment } from "../../../../data/appointments";
 import { getBusinessBySlug } from "../../../../data/businesses";
 import { toLocalISODate } from "../../../../lib/dates";
+import { formatDateLong, formatPrice, formatTime } from "../../../../lib/format";
 import { businessDbId } from "../../../../lib/dbIds";
 import { getExampleDashboardData } from "../../../../lib/exampleData";
 import { staffForService } from "../../../../lib/staffServices";
@@ -110,7 +111,7 @@ export default function NewAppointment() {
     return {
       start,
       end,
-      label: `${appointment.time} - ${minutesToTime(end)}`,
+      label: `${formatTime(appointment.time)} - ${minutesToTime(end)}`,
     };
   });
 
@@ -267,7 +268,7 @@ export default function NewAppointment() {
 
                 {services.map((service) => (
                   <option key={service.id} value={service.id}>
-                    {service.name} - ${service.price} - {service.duration} min
+                    {service.name} - {formatPrice(service.price)} - {service.duration} min
                   </option>
                 ))}
               </select>
@@ -306,8 +307,8 @@ export default function NewAppointment() {
 
                 {availableEmployees.map((employee) => (
                   <option key={employee.id} value={employee.id}>
-                    {employee.name} ({employee.workingHours.start} -{" "}
-                    {employee.workingHours.end})
+                    {employee.name} ({formatTime(employee.workingHours.start)} -{" "}
+                    {formatTime(employee.workingHours.end)})
                   </option>
                 ))}
               </select>
@@ -381,6 +382,10 @@ export default function NewAppointment() {
                 }}
                 className="mt-2 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white outline-none"
               />
+
+              {selectedDate && (
+                <p className="mt-2 text-sm text-slate-400">{formatDateLong(selectedDate)}</p>
+              )}
             </div>
 
             {selectedTime && (
@@ -420,9 +425,9 @@ export default function NewAppointment() {
                     <p>Cliente: {clientName}</p>
                     <p>Servicio: {selectedService.name}</p>
                     <p>Personal: {selectedEmployee.name}</p>
-                    <p>Fecha: {selectedDate}</p>
+                    <p>Fecha: {formatDateLong(selectedDate)}</p>
                     <p>Horario: {selectedTime}</p>
-                    <p>Precio: ${selectedService.price}</p>
+                    <p>Precio: {formatPrice(selectedService.price)}</p>
                   </div>
                 </div>
               )}

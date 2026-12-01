@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Appointment } from "../../../../../data/appointments";
 import { businessDbId } from "../../../../../lib/dbIds";
+import { formatDateLong, formatPrice } from "../../../../../lib/format";
 import { getExampleDashboardData } from "../../../../../lib/exampleData";
 import { staffForService } from "../../../../../lib/staffServices";
 
@@ -263,7 +264,7 @@ export default function EditAppointment() {
                 >
                   {services.map((service) => (
                     <option key={service.id} value={service.id}>
-                      {service.name} - ${service.price} - {service.duration} min
+                      {service.name} - {formatPrice(service.price)} - {service.duration} min
                     </option>
                   ))}
                 </select>
@@ -294,6 +295,8 @@ export default function EditAppointment() {
                   onChange={(event) => setDate(event.target.value)}
                   className="mt-2 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white"
                 />
+
+                {date && <p className="mt-2 text-sm text-slate-400">{formatDateLong(date)}</p>}
               </div>
 
               <div>

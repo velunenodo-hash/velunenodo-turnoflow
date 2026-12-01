@@ -13,7 +13,7 @@ import { toLocalISODate } from "../../lib/dates";
 import { businessDbId } from "../../lib/dbIds";
 import { getExampleDashboardData } from "../../lib/exampleData";
 import { appointmentMessage, buildWhatsAppLink, reminderMessage } from "../../lib/whatsapp";
-import { formatBookingDate } from "../site/[slug]/booking/dates";
+import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../../lib/format";
 
 import {
   deleteAppointmentInSupabase,
@@ -83,9 +83,9 @@ function normalizeText(text: string) {
   return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 }
 
-// "2026-12-01" → "martes 1 de diciembre de 2026", para escribirla dentro de un mensaje.
+// "2026-12-01" → "martes 1 de diciembre", para escribirla dentro de un mensaje.
 function dateForMessage(date: string) {
-  return formatBookingDate(date).toLowerCase();
+  return formatDateLong(date).toLowerCase();
 }
 
 function getTodayDate() {
@@ -349,7 +349,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
       </button>
 
       <span className="order-3 flex min-h-11 items-center justify-center rounded-xl bg-slate-900 px-4 py-2 text-sm text-emerald-300 sm:order-2">
-        {selectedDate}
+        {formatDateShort(selectedDate)}
       </span>
 
       <button
@@ -442,7 +442,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
               <h1 className="text-3xl font-bold">Panel del negocio</h1>
 
               <p className="mt-2 hidden text-slate-400 sm:block">
-                Resumen de turnos, clientes y facturación del día {selectedDate}.
+                Resumen de turnos, clientes y facturación del {dateForMessage(selectedDate)}.
               </p>
             </div>
 
@@ -523,7 +523,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                   <p className="text-sm text-slate-400">Facturación hoy</p>
 
                   <h2 className="mt-1 break-words text-2xl font-bold text-emerald-400 sm:mt-2 sm:text-3xl">
-                    ${todayRevenue.toLocaleString("es-AR")}
+                    {formatPrice(todayRevenue)}
                   </h2>
 
                   {revenueChange !== null && (
@@ -601,7 +601,8 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
 
                           <p className="mt-1 text-sm text-slate-300">
                             {employee?.name} tiene más de un turno el día{" "}
-                            {conflict.date} a las {conflict.time}.
+                            {formatDateShort(conflict.date)} a las{" "}
+                                {formatTime(conflict.time)}.
                           </p>
                         </div>
                       );
@@ -687,7 +688,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                             customer: appointment.customer,
                             service: service?.name ?? "tu servicio",
                             date: dateForMessage(appointment.date),
-                            time: appointment.time,
+                            time: formatTime(appointment.time),
                             business: site?.name ?? "el negocio",
                             status: appointment.status,
                           })
@@ -723,7 +724,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <p className="min-w-0 break-words font-semibold">
-                              {appointment.time} - {appointment.customer}
+                              {formatTime(appointment.time)} - {appointment.customer}
                             </p>
 
                             <span className={`rounded-full px-3 py-1 text-sm ${statusClass}`}>
@@ -839,7 +840,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                 <h2 className="text-xl font-semibold">Recordatorios para mañana</h2>
 
                 <p className="mt-1 text-sm text-slate-400">
-                  {formatBookingDate(tomorrow)}
+                  {formatDateLong(tomorrow)}
                 </p>
 
                 {tomorrowAppointments.length === 0 ? (
@@ -861,7 +862,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                               customer: appointment.customer,
                               service: serviceName,
                               date: dateForMessage(tomorrow),
-                              time: appointment.time,
+                              time: formatTime(appointment.time),
                               business: site?.name ?? "el negocio",
                               status: appointment.status,
                             })
@@ -875,7 +876,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                         >
                           <div className="min-w-0">
                             <p className="break-words font-semibold">
-                              {appointment.time} - {appointment.customer}
+                              {formatTime(appointment.time)} - {appointment.customer}
                             </p>
 
                             <p className="text-sm text-slate-400">
@@ -931,7 +932,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
               <h2 className="text-xl font-semibold">Servicios más pedidos</h2>
 
               <p className="mt-1 text-sm text-slate-400">
-                Del día elegido: {selectedDate}.
+                Del día elegido: {formatDateShort(selectedDate)}.
               </p>
 
               <div className="mt-6 space-y-4">
@@ -980,7 +981,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                         Duración: {service.duration} min
                       </p>
 
-                      <p className="text-sm text-emerald-300">${service.price}</p>
+                      <p className="text-sm text-emerald-300">{formatPrice(service.price)}</p>
                     </div>
                   ))}
                 </div>
@@ -995,8 +996,8 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                       <h3 className="font-semibold">{employee.name}</h3>
 
                       <p className="mt-2 text-sm text-slate-400">
-                        Horario: {employee.workingHours.start} -{" "}
-                        {employee.workingHours.end}
+                        Horario: {formatTime(employee.workingHours.start)} -{" "}
+                        {formatTime(employee.workingHours.end)}
                       </p>
 
                       <div className="mt-3">
@@ -1045,8 +1046,8 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                         <h3 className="font-semibold">{employee.name}</h3>
 
                         <p className="mt-1 text-sm text-slate-400">
-                          Horario: {employee.workingHours.start} -{" "}
-                          {employee.workingHours.end}
+                          Horario: {formatTime(employee.workingHours.start)} -{" "}
+                          {formatTime(employee.workingHours.end)}
                         </p>
 
                         <div className="mt-4 space-y-3">
@@ -1065,7 +1066,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                                 className="min-w-0 rounded-lg bg-slate-900 p-3"
                               >
                                 <p className="break-words font-medium">
-                                  {appointment.date} - {appointment.time} -{" "}
+                                  {formatTime(appointment.time)} -{" "}
                                   {appointment.customer}
                                 </p>
 

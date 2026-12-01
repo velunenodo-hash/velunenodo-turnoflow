@@ -10,6 +10,7 @@ import { chromium } from "playwright-core";
 import { startMockSupabase, QA_USERS, QA_PASSWORD, qaSession } from "./mock-supabase.mjs";
 import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
 import { businesses } from "../data/businesses.ts";
+import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../lib/format.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
 // Puertos por debajo de los que el sistema usa para conexiones salientes (32768 en adelante):
@@ -368,6 +369,30 @@ function contrast(a, b) {
   return (light + 0.05) / (dark + 0.05);
 }
 
+function checkFormats() {
+  const name = "Formato de fechas, horas y precios (lib/format)";
+  const year = new Date().getFullYear();
+  const cases = [
+    [formatPrice(14000), "$14.000"], [formatPrice(900), "$900"], [formatPrice(1234567), "$1.234.567"], [formatPrice(0), "$0"],
+    [formatPrice(1500.5), "$1.500,50"], [formatTime("10:00:00"), "10:00"], [formatTime("9:30"), "09:30"],
+    [formatDateLong(`${year}-11-30`).replace(/^\S+ /, ""), "30 de noviembre"], [formatDateShort(`${year}-03-05`).replace(/^\S+ /, ""), "5/3"],
+    [formatDateLong("2020-11-30"), "Lunes 30 de noviembre de 2020"], [formatDateShort("2020-11-30"), "lun 30/11/20"],
+    [formatDateLong("2020-02-31"), "2020-02-31"], [formatDateShort("cualquier cosa"), "cualquier cosa"],
+  ];
+  const wrong = cases.filter(([got, expected]) => got !== expected).map(([got, expected]) => `dio "${got}" y se esperaba "${expected}"`);
+  results.push({ name, ok: !wrong.length, detail: wrong.join(" | "), url: "lib/format.ts" });
+  console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
+}
+
+// Ninguna pantalla muestra fechas técnicas, horas con segundos ni precios de 4+ cifras sin separador.
+async function rawFormats(page, where) {
+  await page.waitForLoadState("networkidle");
+  await page.waitForFunction(() => !document.querySelector('[data-testid$="skeleton"]'));
+  const text = await page.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll("option")].map((o) => o.textContent)].join("\n"));
+  const found = text.match(/\d{4}-\d{2}-\d{2}|\d{1,2}:\d{2}:\d{2}|\$\s*\d{4,}/g);
+  return found ? [`${where}: ${[...new Set(found)].join(", ")}`] : [];
+}
+
 function checkAccents() {
   const name = "Colores de cada negocio: propios y con texto legible";
   const wrong = [];
@@ -420,6 +445,7 @@ async function scenarioA(browser) {
     }, { viewport });
   }
 
+  checkFormats();
   checkAccents();
 
   await check(browser, "Portada: cada negocio con su portada de color, 'Ver y reservar' y rubros con ícono", async (page) => {
@@ -493,8 +519,7 @@ async function scenarioA(browser) {
       await checkBusinessWhatsApp(page, slug, ["Cliente QA", serviceName, time]);
       await expectAccent(page.getByRole("link", { name: "Volver al negocio" }), slug, "El botón final");
       const summary = await page.getByTestId("booking-summary").innerText();
-      const year = isoDay(3).slice(0, 4);
-      for (const expected of [serviceName, "Profesional", " de " + year, time, "Cliente QA"]) {
+      for (const expected of [serviceName, "Profesional", formatDateLong(isoDay(3)), time, "Cliente QA"]) {
         if (!summary.includes(expected)) throw new Error(`La confirmación no muestra "${expected}"`);
       }
       await assertFits(page);
@@ -887,8 +912,9 @@ async function scenarioA(browser) {
     await page.clock.setFixedTime(new Date("2026-12-01T01:30:00Z")); // 30/11/2026 22:30 en Buenos Aires
     await go(page, "/dashboard/glowesthetic");
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
-    await page.getByTestId("date-nav").getByText("2026-11-30").waitFor();
-    if ((await page.getByText("2026-12-01").count()) > 0) throw new Error("Muestra el día siguiente por usar hora UTC");
+    await page.getByTestId("date-nav").getByText("lun 30/11").waitFor();
+    if ((await page.getByTestId("date-nav").getByText("mar 1/12").count()) > 0) throw new Error("Muestra el día siguiente por usar hora UTC");
+    await page.getByTestId("reminders").getByText(/Martes 1 de diciembre/).waitFor(); // eso es "mañana"
   }, { timezoneId: "America/Argentina/Buenos_Aires" });
 
   await check(browser, "Crear un turno desde el panel lo guarda en Supabase", async (page) => {
@@ -1120,6 +1146,65 @@ async function scenarioA(browser) {
     await expectOnly("Mi negocio");
   });
 
+  await resetMock();
+  // Como puede venir de la base: hora con segundos
+  await addAppointments([
+    { customer: "Hora Con Segundos QA", date: isoDay(0), time: "16:00:00" },
+    { customer: "Manana Segundos QA", customer_phone: "11 3333 0000", date: isoDay(1), time: "17:30:00" },
+  ]);
+  await check(browser, "Sitios y reserva: ninguna fecha AAAA-MM-DD ni precio sin separador de miles", async (page) => {
+    const found = [];
+    const visit = async (route) => { await go(page, route); found.push(...(await rawFormats(page, route))); };
+    await visit("/");
+    await visit("/negocios");
+    for (const { slug, categories } of businesses) {
+      const service = categories[0].services[0];
+      const staffId = service.staffIds[0];
+      const booking = `/site/${slug}/booking`;
+      await visit(`/site/${slug}`);
+      await visit(`/site/${slug}/services`);
+      await visit(`${booking}?serviceId=${service.id}&staffId=${staffId}&date=${isoDay(6)}&time=10:00`);
+      await visit(`${booking}/confirmation?serviceId=${service.id}&staffId=${staffId}&date=${isoDay(6)}&time=10:00`);
+      if (!(await page.getByTestId("booking-summary").innerText()).includes(formatDateLong(isoDay(6)))) throw new Error(`${slug}: la confirmación no muestra ${formatDateLong(isoDay(6))}`);
+    }
+    if (found.length) throw new Error(found.join(" | "));
+  });
+  await check(browser, "Panel: ninguna fecha AAAA-MM-DD ni precio sin separador, y las horas como 10:00", async (page) => {
+    const found = [];
+    const look = async (where) => found.push(...(await rawFormats(page, where)));
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    await page.getByTestId("appointment-card").filter({ hasText: "16:00 - Hora Con Segundos QA" }).waitFor();
+    const reminder = page.getByTestId("reminders").locator("li", { hasText: "Manana Segundos QA" });
+    const { text } = readWhatsApp(await reminder.getByRole("link").getAttribute("href"));
+    if (!text.includes("a las 17:30.")) throw new Error(`El recordatorio no escribe la hora como 17:30: ${text}`);
+    await look("Hoy");
+    await page.getByRole("button", { name: "Eliminar" }).first().click();
+    await look("¿Eliminar?");
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    for (const tab of PANEL_TABS.slice(1)) {
+      await openTab(page, tab);
+      await look(tab);
+    }
+    await go(page, "/dashboard/glowesthetic/new-appointment");
+    await page.locator('select option[value="103"]').waitFor({ state: "attached" });
+    await page.locator("select").nth(0).selectOption("103");
+    await page.locator("select").nth(1).selectOption("1");
+    await page.getByText(formatDateLong(isoDay(0))).waitFor();
+    await look("Nuevo turno");
+    await go(page, "/dashboard/glowesthetic/edit-appointment/1");
+    await page.getByText(formatDateLong(isoDay(0))).waitFor();
+    await look("Editar turno");
+    for (const [route, ready] of [["services", "Nail Art"], ["staff", "Sofía"]]) {
+      await go(page, `/dashboard/glowesthetic/settings/${route}`);
+      await page.getByText(ready).first().waitFor();
+      await look(`Configuración/${route}`);
+    }
+    if (found.length) throw new Error(found.join(" | "));
+  });
+  await resetMock();
+
   // Hace fallar solo los cambios (la carga sigue bien), como si se cortara justo al guardar.
   const breakWrites = (page, failure) =>
     page.route("**/rest/v1/appointments*", (route) => {
@@ -1254,7 +1339,7 @@ async function scenarioA(browser) {
       for (const [date, name] of [[week[6], "Domingo QA"], [week[0], "Lunes Uno QA"]]) {
         const day = section.locator(`button[data-date="${date}"]`);
         await day.click();
-        await page.getByTestId("date-nav").getByText(date).waitFor();
+        await page.getByTestId("date-nav").getByText(formatDateShort(date)).waitFor();
         await page.getByTestId("appointment-card").filter({ hasText: name }).waitFor();
         if ((await page.getByRole("tab", { name: "Hoy" }).getAttribute("aria-selected")) !== "true") throw new Error("Tocar un día no abre la pestaña con sus turnos");
         await openTab(page, "Semana");
@@ -1289,7 +1374,7 @@ async function scenarioA(browser) {
     const link = card("Con Telefono QA").getByRole("link", { name: "Avisar por WhatsApp" });
     const { number, text } = readWhatsApp(await link.getAttribute("href"));
     if (number !== "5491155550000") throw new Error(`Número incorrecto: ${number}`);
-    for (const expected of ["Con Telefono QA", "Uñas semipermanentes", "Glow Esthetic", "09:00", ` de ${isoDay(0).slice(0, 4)}`, "está confirmado"]) {
+    for (const expected of ["Con Telefono QA", "Uñas semipermanentes", "Glow Esthetic", "09:00", formatDateLong(isoDay(0)).toLowerCase(), "está confirmado"]) {
       if (!text.includes(expected)) throw new Error(`El mensaje no dice "${expected}": ${text}`);
     }
     for (const name of ["María López", "Telefono Incompleto QA"]) {

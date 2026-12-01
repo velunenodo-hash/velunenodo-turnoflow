@@ -1,5 +1,6 @@
 // Estadísticas simples de los próximos 7 días (hoy incluido). Sin librerías: barras con CSS.
 import { toLocalISODate } from "../../lib/dates";
+import { formatPrice } from "../../lib/format";
 
 // Sirve tanto para el panel real (Supabase) como para los paneles de ejemplo.
 
@@ -61,7 +62,7 @@ export default function StatsPanel({ appointments }: { appointments: StatsAppoin
         </div>
         <div className="min-w-0 rounded-xl bg-white/5 p-3 sm:p-4">
           <p className="text-sm text-slate-400">Ingresos estimados</p>
-          <p className="mt-1 break-words text-2xl font-bold sm:text-3xl" data-testid="stat-revenue">${stats.revenue.toLocaleString("es-AR")}</p>
+          <p className="mt-1 break-words text-2xl font-bold sm:text-3xl" data-testid="stat-revenue">{formatPrice(stats.revenue)}</p>
         </div>
         <div className="min-w-0 rounded-xl bg-white/5 p-3 sm:p-4">
           <p className="text-sm text-slate-400">Servicio más pedido</p>
