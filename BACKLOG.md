@@ -51,14 +51,15 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
-### [ ] 33. Página /negocios más completa
-- **Qué hacer:** en `app/negocios/page.tsx`: qué incluye TurnoFlow (reservas online, panel, avisos por WhatsApp), una sección de preguntas frecuentes (4 a 6, texto simple, sin precios inventados), y el botón de WhatsApp de contacto. Diseño consistente con la portada y legible en 390px.
-- **Archivos permitidos:** `app/negocios/page.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la página muestra las secciones, sin scroll horizontal en 390px (verificado en QA); tsc, lint y qa pasan.
-
 ---
 
 ## Tareas terminadas
+
+### [x] 33. Página /negocios más completa (PR #34)
+- **Qué hacer:** en `app/negocios/page.tsx`: qué incluye TurnoFlow (reservas online, panel, avisos por WhatsApp), una sección de preguntas frecuentes (4 a 6, texto simple, sin precios inventados), y el botón de WhatsApp de contacto. Diseño consistente con la portada y legible en 390px.
+- **Archivos permitidos:** `app/negocios/page.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la página muestra las secciones, sin scroll horizontal en 390px (verificado en QA); tsc, lint y qa pasan.
+- **Hecho (PR #34):** ya estaba hecha por la tarea 35 (PR #31): `/negocios` muestra qué incluye TurnoFlow (reservas online, panel, avisos por WhatsApp), 6 preguntas frecuentes sin precios y el botón de WhatsApp, y la QA la revisa en 390px y 1280px. En este PR solo se marca.
 
 ### [x] 32. Accesibilidad básica con prueba automática (PR #34)
 - **Qué hacer:** revisar formularios y botones de ingreso, reserva y panel: que cada campo tenga etiqueta asociada, cada botón de solo ícono tenga `aria-label`, haya un solo `h1` por pantalla, y el foco con teclado sea visible. Agregar a `tests/qa.mjs` un chequeo que recorra las pantallas principales y falle si hay inputs sin etiqueta, botones sin texto accesible o imágenes sin `alt`.
