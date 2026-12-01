@@ -81,11 +81,11 @@ export default function StaffPage() {
               {editingStaffId === employee.id && (
                 <div className="mt-6 grid gap-4 md:grid-cols-3">
                   <div>
-                    <label className="text-sm text-slate-300">
+                    <label htmlFor={`personal-${employee.id}-nombre`} className="text-sm text-slate-300">
                       Nombre
                     </label>
 
-                    <input
+                    <input id={`personal-${employee.id}-nombre`}
                       type="text"
                       value={employee.name}
                       onChange={(event) => {
@@ -104,11 +104,11 @@ export default function StaffPage() {
                   </div>
 
                   <div>
-                    <label className="text-sm text-slate-300">
+                    <label htmlFor={`personal-${employee.id}-inicio`} className="text-sm text-slate-300">
                       Inicio
                     </label>
 
-                    <input
+                    <input id={`personal-${employee.id}-inicio`}
                       type="time"
                       value={employee.workingHours.start}
                       onChange={(event) => {
@@ -133,11 +133,11 @@ export default function StaffPage() {
                   </div>
 
                   <div>
-                    <label className="text-sm text-slate-300">
+                    <label htmlFor={`personal-${employee.id}-fin`} className="text-sm text-slate-300">
                       Fin
                     </label>
 
-                    <input
+                    <input id={`personal-${employee.id}-fin`}
                       type="time"
                       value={employee.workingHours.end}
                       onChange={(event) => {

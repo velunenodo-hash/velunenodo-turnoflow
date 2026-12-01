@@ -51,11 +51,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
-### [ ] 32. Accesibilidad básica con prueba automática
-- **Qué hacer:** revisar formularios y botones de ingreso, reserva y panel: que cada campo tenga etiqueta asociada, cada botón de solo ícono tenga `aria-label`, haya un solo `h1` por pantalla, y el foco con teclado sea visible. Agregar a `tests/qa.mjs` un chequeo que recorra las pantallas principales y falle si hay inputs sin etiqueta, botones sin texto accesible o imágenes sin `alt`.
-- **Archivos permitidos:** `app/**` (solo para arreglar lo que la prueba detecte), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el chequeo recorre portada, un sitio, reserva, ingreso y panel sin fallas; tsc, lint y qa pasan.
-
 ### [ ] 33. Página /negocios más completa
 - **Qué hacer:** en `app/negocios/page.tsx`: qué incluye TurnoFlow (reservas online, panel, avisos por WhatsApp), una sección de preguntas frecuentes (4 a 6, texto simple, sin precios inventados), y el botón de WhatsApp de contacto. Diseño consistente con la portada y legible en 390px.
 - **Archivos permitidos:** `app/negocios/page.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -64,6 +59,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 32. Accesibilidad básica con prueba automática (PR #34)
+- **Qué hacer:** revisar formularios y botones de ingreso, reserva y panel: que cada campo tenga etiqueta asociada, cada botón de solo ícono tenga `aria-label`, haya un solo `h1` por pantalla, y el foco con teclado sea visible. Agregar a `tests/qa.mjs` un chequeo que recorra las pantallas principales y falle si hay inputs sin etiqueta, botones sin texto accesible o imágenes sin `alt`.
+- **Archivos permitidos:** `app/**` (solo para arreglar lo que la prueba detecte), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el chequeo recorre portada, un sitio, reserva, ingreso y panel sin fallas; tsc, lint y qa pasan.
+- **Hecho (PR #34):** la QA ahora revisa en portada, `/negocios`, términos, privacidad, 404, un sitio, la reserva, el ingreso y las pantallas del panel (incluidas la edición de servicios y personal y la ventana de "¿Eliminar?"): campos con etiqueta, botones y links con texto, un solo título principal, imágenes con `alt` y foco visible con Tab. Solo detectó campos sin etiqueta en "Nuevo turno" y "Editar turno"; se unieron las etiquetas a sus campos ahí y también en la edición de servicios y personal.
 
 ### [x] 31. SEO básico: títulos, descripciones, sitemap y robots (PR #34)
 - **Qué hacer:** `generateMetadata` en `app/site/[slug]/page.tsx` (título "<Negocio> · <rubro> en <ciudad>" y descripción), metadata de la portada y de `/negocios`, `app/sitemap.ts` con la portada, `/negocios` y los 5 sitios, y `app/robots.ts` que permita todo menos `/dashboard` y `/ingresar`.

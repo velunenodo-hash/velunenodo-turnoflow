@@ -229,11 +229,11 @@ export default function NewAppointment() {
 
           <form className="mt-8 space-y-6">
             <div>
-              <label className="text-sm font-medium text-slate-300">
+              <label htmlFor="turno-cliente" className="text-sm font-medium text-slate-300">
                 Nombre del cliente
               </label>
 
-              <input
+              <input id="turno-cliente"
                 type="text"
                 value={clientName}
                 onChange={(event) => {
@@ -247,11 +247,11 @@ export default function NewAppointment() {
             </div>
 
             <div>
-              <label className="text-sm font-medium text-slate-300">
+              <label htmlFor="turno-servicio" className="text-sm font-medium text-slate-300">
                 Servicio
               </label>
 
-              <select
+              <select id="turno-servicio"
                 className="mt-2 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white outline-none"
                 onChange={(event) => {
                   const value = event.target.value;
@@ -286,11 +286,11 @@ export default function NewAppointment() {
             </div>
 
             <div>
-              <label className="text-sm font-medium text-slate-300">
+              <label htmlFor="turno-personal" className="text-sm font-medium text-slate-300">
                 Personal
               </label>
 
-              <select
+              <select id="turno-personal"
                 className="mt-2 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white outline-none"
                 value={selectedEmployeeId ?? ""}
                 onChange={(event) => {
@@ -366,11 +366,11 @@ export default function NewAppointment() {
             </div>
 
             <div>
-              <label className="text-sm font-medium text-slate-300">
+              <label htmlFor="turno-fecha" className="text-sm font-medium text-slate-300">
                 Fecha
               </label>
 
-              <input
+              <input id="turno-fecha"
                 type="date"
                 value={selectedDate}
                 onChange={(event) => {
