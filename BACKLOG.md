@@ -202,7 +202,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ## Tareas terminadas
 
-### [x] 58. Tokens de diseño unificados (PR #47)
+### [x] 58. Tokens de diseño unificados (PR #48)
 - **Qué hacer:** reunir colores, radios, sombras y espaciados repetidos en variables CSS en `app/globals.css` (por ejemplo `--radius-card`, `--shadow-soft`, `--grad-brand`) y usarlas en los componentes, sin cambiar cómo se ve nada.
 - **Archivos permitidos:** `app/globals.css` y componentes, `BACKLOG.md`.
 - **Listo cuando:** capturas antes y después iguales (diferencia visual mínima) y qa pasa.
