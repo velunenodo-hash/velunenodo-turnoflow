@@ -568,6 +568,7 @@ function checkPhones() {
 }
 
 // Números de ejemplo que tiene que usar cada sitio.
+const MAX_DESC = 500;
 const BUSINESS_WHATSAPP = {
   glowesthetic: "5491100000001",
   "manos-de-seda": "5491100000002",
@@ -3209,6 +3210,134 @@ async function scenarioA(browser) {
     if (info.position === "fixed" || info.top > 500 || info.icons) throw new Error(`Barra en compu: ${JSON.stringify(info)}`);
   }, { viewport: VIEWPORTS[1] });
 
+  section("Panel: editar mi página y horarios del personal");
+  const glowRow = async () => (await (await fetch(`http://localhost:${MOCK_PORT}/rest/v1/businesses?id=eq.1`)).json())[0];
+  const openEditPage = async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    await openTab(page, "Mi negocio");
+    const card = page.getByTestId("edit-page-card");
+    await card.waitFor();
+    await until(() => card.getByTestId("edit-page-save").isEnabled(), true, "El formulario no terminó de cargar");
+    return card;
+  };
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Editar mi página en ${viewport.width}px: arranca con los datos de ejemplo, con contador, vista previa y link a la página`, async (page) => {
+      const card = await openEditPage(page);
+      if ((await card.getByTestId("edit-page-description").inputValue()) !== glow.description) throw new Error("La descripción no es la del archivo");
+      if ((await card.getByTestId("edit-page-whatsapp").inputValue()) !== glow.whatsapp) throw new Error("El WhatsApp no es el del archivo");
+      if ((await card.getByTestId("edit-page-address").inputValue()) !== "") throw new Error("La dirección debería estar vacía");
+      await card.getByTestId("accent-frambuesa").waitFor();
+      if (!(await card.getByTestId("accent-frambuesa").isChecked())) throw new Error("No marca el color actual");
+      const left = MAX_DESC - glow.description.length;
+      await card.getByText(`Te quedan ${left} de ${MAX_DESC} letras.`).waitFor();
+      await card.getByTestId("accent-oceano").check();
+      if ((await card.getByTestId("edit-page-preview").getAttribute("data-accent")) !== "#1d4ed8") throw new Error("La vista previa no cambió de color");
+      const link = card.getByTestId("edit-page-link");
+      if ((await link.getAttribute("href")) !== "/site/glowesthetic" || (await link.getAttribute("target")) !== "_blank") throw new Error("El link 'Ver mi página' está mal");
+      await assertFits(page);
+    }, { viewport });
+  }
+
+  await check(browser, "Editar mi página: lo guardado en la base aparece en el formulario", async (page) => {
+    await patchMock("businesses", 1, { description: "Descripción guardada antes", whatsapp: "11 5555-0202", address: "Calle Falsa 123", accent: "terracota" });
+    const card = await openEditPage(page);
+    await until(() => card.getByTestId("edit-page-description").inputValue(), "Descripción guardada antes", "No muestra la descripción guardada");
+    if ((await card.getByTestId("edit-page-whatsapp").inputValue()) !== "11 5555-0202") throw new Error("No muestra el WhatsApp guardado");
+    if ((await card.getByTestId("edit-page-address").inputValue()) !== "Calle Falsa 123") throw new Error("No muestra la dirección guardada");
+    if (!(await card.getByTestId("accent-terracota").isChecked())) throw new Error("No marca el color guardado");
+  });
+
+  await check(browser, "Editar mi página: guardar avisa que se guardó y la página pública muestra los cambios", async (page) => {
+    const card = await openEditPage(page);
+    await card.getByTestId("edit-page-description").fill("  Nueva descripción del negocio  ");
+    await card.getByTestId("edit-page-whatsapp").fill("11 5555-0303");
+    await card.getByTestId("edit-page-address").fill("Av. Santa Fe 4321");
+    await card.getByTestId("accent-bosque").check();
+    await card.getByTestId("edit-page-save").click();
+    await card.getByTestId("edit-page-success").getByText(/Se guardó/).waitFor();
+    const row = await glowRow();
+    if (row.description !== "Nueva descripción del negocio" || row.whatsapp !== "11 5555-0303" || row.address !== "Av. Santa Fe 4321" || row.accent !== "bosque") {
+      throw new Error(`La base quedó así: ${JSON.stringify(row)}`);
+    }
+    const site = await readGlowSite(page);
+    if (site.description !== "Nueva descripción del negocio" || site.accent !== "#115e59") throw new Error(`La página pública: ${JSON.stringify(site)}`);
+    if (site.whatsapp.join() !== "5491155550303,5491155550303") throw new Error(`WhatsApp público: ${site.whatsapp}`);
+    if (!site.visit.includes("Av. Santa Fe 4321")) throw new Error("La página no muestra la dirección");
+  });
+
+  await check(browser, "Editar mi página: dejar WhatsApp y dirección vacíos los oculta; descripción vacía usa la de ejemplo", async (page) => {
+    const card = await openEditPage(page);
+    await card.getByTestId("edit-page-description").fill("");
+    await card.getByTestId("edit-page-whatsapp").fill("");
+    await card.getByTestId("edit-page-save").click();
+    await card.getByTestId("edit-page-success").waitFor();
+    const site = await readGlowSite(page);
+    if (site.description !== glow.description) throw new Error("La descripción vacía no usó la de ejemplo");
+    if (site.whatsapp.length !== 0) throw new Error("Muestra WhatsApp aunque se borró");
+  });
+
+  await check(browser, "Editar mi página: datos inválidos se marcan, no se guardan y llevan al campo", async (page) => {
+    const card = await openEditPage(page);
+    await card.getByTestId("edit-page-description").fill("x".repeat(MAX_DESC + 1));
+    await card.getByText(`Te pasaste por 1 (máximo ${MAX_DESC} letras).`).waitFor();
+    await card.getByTestId("edit-page-whatsapp").fill("123");
+    await card.getByTestId("edit-page-save").click();
+    await card.getByTestId("edit-page-description-error").waitFor();
+    await card.getByTestId("edit-page-whatsapp-error").waitFor();
+    await card.getByTestId("edit-page-error").getByText(/Revisá los datos/).waitFor();
+    if ((await card.getByTestId("edit-page-success").count()) > 0) throw new Error("Dice que se guardó con datos inválidos");
+    if (!(await card.getByTestId("edit-page-description").evaluate((el) => el === document.activeElement))) throw new Error("El foco no va al primer campo con error");
+    const row = await glowRow();
+    if (row.description !== undefined || row.whatsapp !== undefined) throw new Error("Guardó datos inválidos en la base");
+    // Sin scroll horizontal aunque la descripción sea una sola palabra larguísima (assertFits no sirve acá:
+    // la descripción larga hace que el cuadro de texto tenga su propio scroll vertical).
+    if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) throw new Error("Hay scroll horizontal");
+  });
+
+  await check(browser, "Editar mi página: si la base rechaza el cambio, avisa que no se guardó", async (page) => {
+    const card = await openEditPage(page);
+    await page.route("**/rest/v1/businesses*", (route) =>
+      route.request().method() === "PATCH"
+        ? route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: "[]" })
+        : route.continue());
+    await card.getByTestId("edit-page-description").fill("Esto no se guarda");
+    await card.getByTestId("edit-page-save").click();
+    await card.getByTestId("edit-page-error").getByText(/No se pudo guardar/).waitFor();
+    if ((await card.getByTestId("edit-page-success").count()) > 0) throw new Error("Dice que se guardó sin guardarse");
+  });
+
+  await check(browser, "Personal: rechaza un fin anterior al inicio y guarda un horario válido", async (page) => {
+    await go(page, "/dashboard/glowesthetic/settings/staff");
+    await page.getByRole("button", { name: "Editar Sofía" }).click();
+    await page.locator("#personal-1-inicio").fill("17:00");
+    await page.locator("#personal-1-fin").fill("09:00");
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await page.getByTestId("staff-save-error").getByText(/posterior/).waitFor();
+    const staffRow = async () => (await (await fetch(`http://localhost:${MOCK_PORT}/rest/v1/staff?id=eq.1`)).json())[0];
+    if ((await staffRow()).start_hour !== "09:00") throw new Error("Guardó un horario al revés");
+    await page.locator("#personal-1-inicio").fill("10:00");
+    await page.locator("#personal-1-fin").fill("16:00");
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await page.getByRole("button", { name: "Editar Sofía" }).waitFor();
+    const saved = await staffRow();
+    if (saved.start_hour !== "10:00" || saved.end_hour !== "16:00") throw new Error(`Horario guardado: ${saved.start_hour}-${saved.end_hour}`);
+  });
+
+  await check(browser, "Personal: si no se puede guardar el horario, avisa y no cierra la edición", async (page) => {
+    await go(page, "/dashboard/glowesthetic/settings/staff");
+    await page.getByRole("button", { name: "Editar Sofía" }).click();
+    await page.route("**/rest/v1/staff*", (route) =>
+      route.request().method() === "PATCH"
+        ? route.fulfill({ status: 401, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ code: "42501", message: "permission denied" }) })
+        : route.continue());
+    await page.locator("#personal-1-fin").fill("17:00");
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await page.getByTestId("staff-save-error").getByText(/No se pudo guardar/).waitFor();
+    if ((await page.locator("#personal-1-fin").count()) !== 1) throw new Error("Cerró la edición aunque no se guardó");
+  });
+
   section("Panel: pestaña Clientes");
   for (const viewport of VIEWPORTS) {
     await check(browser, `Clientes en ${viewport.width}px: lista única por nombre y teléfono, visitas, último turno, servicio favorito, buscador y WhatsApp`, async (page) => {
@@ -3550,6 +3679,17 @@ async function scenarioB(browser) {
     }, { viewport });
   }
 
+  await check(browser, "Editar mi página sin base de datos: avisa que no se pudo guardar", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await openTab(page, "Mi negocio");
+    const card = page.getByTestId("edit-page-card");
+    await card.getByTestId("edit-page-save").waitFor();
+    await until(() => card.getByTestId("edit-page-save").isEnabled(), true, "El formulario no terminó de cargar");
+    await card.getByTestId("edit-page-load-warning").waitFor();
+    await card.getByTestId("edit-page-save").click();
+    await card.getByTestId("edit-page-error").getByText(/No se pudo guardar/).waitFor();
+    if ((await card.getByTestId("edit-page-success").count()) > 0) throw new Error("Dice que se guardó sin base de datos");
+  });
   await check(browser, "Sitio público sin base de datos sigue funcionando", async (page) => {
     await go(page, "/site/glowesthetic");
     await page.getByRole("heading", { level: 1 }).first().waitFor();
@@ -3646,6 +3786,15 @@ async function scenarioD(browser) {
     await page.getByText(businesses.find((b) => b.slug === "glowesthetic").description).first().waitFor();
     await expectAccentColor(page.getByTestId("business-theme"), businesses.find((b) => b.slug === "glowesthetic").accent.main);
     await checkBusinessWhatsApp(page, "glowesthetic", [], 2);
+  });
+  await check(browser, "Editar mi página con error de permisos: avisa el problema y no dice que se guardó", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await openTab(page, "Mi negocio");
+    const card = page.getByTestId("edit-page-card");
+    await until(() => card.getByTestId("edit-page-save").isEnabled(), true, "El formulario no terminó de cargar");
+    await card.getByTestId("edit-page-save").click();
+    await card.getByTestId("edit-page-error").getByText(/No se pudo guardar/).waitFor();
+    if ((await card.getByTestId("edit-page-success").count()) > 0) throw new Error("Dice que se guardó con error de permisos");
   });
   await checkKeepalive("Keepalive con error de permisos: avisa sin romper", { ok: false, reason: /permission denied/ });
 }

@@ -9,6 +9,7 @@ import { formatTime } from "../../../../../lib/format";
 
 import {
   getStaffFromSupabase,
+  getSaveFailure,
   updateStaffInSupabase,
   withTimeout,
 } from "../../../../../lib/storage";
@@ -21,6 +22,8 @@ export default function StaffPage() {
   const [editingStaffId, setEditingStaffId] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
+  // Motivo por el que no se pudo guardar el horario de un profesional (o por el que no se deja guardar).
+  const [saveError, setSaveError] = useState<{ id: number; text: string } | null>(null);
 
   useEffect(() => {
     queueMicrotask(async () => {
@@ -89,7 +92,10 @@ export default function StaffPage() {
 
                   <button
                     type="button"
-                    onClick={() => setEditingStaffId(employee.id)}
+                    onClick={() => {
+                      setSaveError(null);
+                      setEditingStaffId(employee.id);
+                    }}
                     id={`editar-employee-${employee.id}`}
                     aria-label={`Editar ${employee.name}`}
                     className="rounded-xl bg-sky-400/10 px-4 py-2 text-sm text-sky-300"
@@ -185,30 +191,46 @@ export default function StaffPage() {
                       type="button"
                       disabled={isSaving}
                       onClick={async () => {
+                        const { start, end } = employee.workingHours;
+
+                        if (!start || !end) {
+                          setSaveError({ id: employee.id, text: "Completá la hora de inicio y la de fin." });
+                          return;
+                        }
+
+                        if (end <= start) {
+                          setSaveError({ id: employee.id, text: "La hora de fin tiene que ser posterior a la de inicio." });
+                          return;
+                        }
+
+                        setSaveError(null);
                         setIsSaving(true);
 
-                        try {
-                          await withTimeout(
-                            updateStaffInSupabase(
-                              employee.id,
-                              employee.name,
-                              employee.workingHours.start,
-                              employee.workingHours.end
-                            )
-                          );
-                          setEditingStaffId(null);
-                          document.getElementById(`editar-employee-${employee.id}`)?.focus();
-                        } catch (error) {
-                          console.warn("No se pudo guardar el personal:", error);
-                        } finally {
-                          setIsSaving(false);
+                        const failure = await getSaveFailure(
+                          updateStaffInSupabase(employee.id, employee.name, start, end)
+                        );
+
+                        setIsSaving(false);
+
+                        if (failure) {
+                          setSaveError({ id: employee.id, text: failure });
+                          return;
                         }
+
+                        setEditingStaffId(null);
+                        document.getElementById(`editar-employee-${employee.id}`)?.focus();
                       }}
                       className="rounded-xl bg-emerald-400 px-4 py-3 font-semibold text-slate-950 disabled:cursor-wait disabled:opacity-60 md:col-span-3"
                     >
                       {isSaving && <Spinner />}
                       {isSaving ? "Guardando..." : "Guardar cambios"}
                     </button>
+
+                    {saveError?.id === employee.id && (
+                      <p data-testid="staff-save-error" role="alert" className="font-semibold text-red-300 md:col-span-3">
+                        {saveError.text}
+                      </p>
+                    )}
                   </div>
                 )}
               </div>

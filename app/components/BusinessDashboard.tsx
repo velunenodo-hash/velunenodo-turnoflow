@@ -6,6 +6,7 @@ import FirstSteps from "./FirstSteps";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Appointment } from "../../data/appointments";
 import ShareCard from "./ShareCard";
+import EditPageCard from "./EditPageCard";
 import Icon, { type IconName } from "./Icon";
 import { StaffDot, StaffLegend } from "./StaffColors";
 import ReminderSettings, { type ReminderPrefs } from "./ReminderSettings";
@@ -1457,6 +1458,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                 siteOrigin={siteOrigin}
                 onShared={markShared}
               />
+
+              <EditPageCard slug={slug} businessId={businessId} />
 
               <ReminderSettings
                 prefs={reminder}

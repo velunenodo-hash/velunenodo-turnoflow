@@ -53,17 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 67b. Editar mi página, parte 2: la página del negocio lee la base
-- **Contexto:** el SQL de `docs/editar-pagina.md` ya está aplicado en Supabase (1/12): `businesses` tiene `description`, `whatsapp`, `address` y `accent`, y el dueño solo puede editar esas columnas. **No ejecutar SQL.**
-- **Qué hacer:** (1) antes de leer horarios de la base, comparar `staff.start_hour`/`end_hour` con los del archivo y anotar diferencias en la descripción del PR; (2) que la página del negocio (inicio, servicios, reserva, colores, tarjeta para compartir y datos para buscadores) lea esas columnas y las combine con los datos de ejemplo según la tabla de la sección 3 del documento (la base manda si hay dato; `whatsapp` o `address` vacíos ocultan el botón o la dirección); (3) si la base no responde en 3 segundos, mostrar todo con el archivo; (4) antes de programarlo, leer en `node_modules/next/dist/docs/` la guía sobre cuánto tiempo se guardan las páginas, para que un cambio del dueño se vea rápido.
-- **Archivos permitidos:** `app/site/[slug]/*`, `lib/*` de datos, componentes del sitio, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
-- **Listo cuando:** con la base simulada con descripción, WhatsApp, dirección y color distintos a los del archivo, el sitio muestra los de la base; con campos vacíos muestra los del archivo; y qa lo prueba.
-
-### [ ] 67c. Editar mi página, parte 3: formulario en el panel
-- **Qué hacer:** en la pestaña "Mi negocio" del panel, un formulario "Editar mi página" con descripción (contador de 500), WhatsApp, dirección y selector de los 5 colores (`frambuesa`, `coral`, `bosque`, `terracota`, `oceano`) con vista previa; botón "Guardar" que avisa claramente si se guardó o falló; link "Ver mi página". Además, en la pantalla **Personal**: avisar cuando falla guardar un horario y rechazar un fin anterior al inicio.
-- **Archivos permitidos:** componentes del panel, `lib/*`, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en la base simulada se edita y se guarda, se ve el aviso de éxito y de error, y qa lo prueba.
-
 ### [ ] 81. QA: chequeo de links rotos
 - **Qué hacer:** una prueba que recorra los links internos (`<a href="/...">`) de portada, /negocios, un sitio y el panel y verifique que ninguno devuelva 404, y que los de `wa.me` y Google Maps estén bien armados.
 - **Archivos permitidos:** `tests/qa.mjs`, `BACKLOG.md`.
@@ -112,6 +101,19 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 67c. Editar mi página, parte 3: formulario en el panel
+- **Qué hacer:** en la pestaña "Mi negocio" del panel, un formulario "Editar mi página" con descripción (contador de 500), WhatsApp, dirección y selector de los 5 colores (`frambuesa`, `coral`, `bosque`, `terracota`, `oceano`) con vista previa; botón "Guardar" que avisa claramente si se guardó o falló; link "Ver mi página". Además, en la pantalla **Personal**: avisar cuando falla guardar un horario y rechazar un fin anterior al inicio.
+- **Archivos permitidos:** componentes del panel, `lib/*`, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en la base simulada se edita y se guarda, se ve el aviso de éxito y de error, y qa lo prueba.
+- **Hecho (2026-12-01, PR pendiente):** En "Mi negocio", tarjeta "Editar mi página" con descripción (contador de 500), WhatsApp, dirección, 5 colores con vista previa, "Guardar" (avisa si se guardó o falló) y "Ver mi página". En "Personal" ahora se avisa cuando falla guardar un horario (antes cerraba como si se hubiera guardado) y se rechaza un fin anterior o igual al inicio. Reglas en `lib/editPage.ts`.
+
+### [x] 67b. Editar mi página, parte 2: la página del negocio lee la base
+- **Contexto:** el SQL de `docs/editar-pagina.md` ya está aplicado en Supabase (1/12): `businesses` tiene `description`, `whatsapp`, `address` y `accent`, y el dueño solo puede editar esas columnas. **No ejecutar SQL.**
+- **Qué hacer:** (1) antes de leer horarios de la base, comparar `staff.start_hour`/`end_hour` con los del archivo y anotar diferencias en la descripción del PR; (2) que la página del negocio (inicio, servicios, reserva, colores, tarjeta para compartir y datos para buscadores) lea esas columnas y las combine con los datos de ejemplo según la tabla de la sección 3 del documento (la base manda si hay dato; `whatsapp` o `address` vacíos ocultan el botón o la dirección); (3) si la base no responde en 3 segundos, mostrar todo con el archivo; (4) antes de programarlo, leer en `node_modules/next/dist/docs/` la guía sobre cuánto tiempo se guardan las páginas, para que un cambio del dueño se vea rápido.
+- **Archivos permitidos:** `app/site/[slug]/*`, `lib/*` de datos, componentes del sitio, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
+- **Listo cuando:** con la base simulada con descripción, WhatsApp, dirección y color distintos a los del archivo, el sitio muestra los de la base; con campos vacíos muestra los del archivo; y qa lo prueba.
+- **Hecho (2026-12-01, PR pendiente):** El inicio, la reserva, el color, la tarjeta para compartir y los datos para buscadores de cada negocio leen descripción, WhatsApp, dirección, color y horarios de la base y los mezclan con los de ejemplo (`lib/siteBusiness.ts`: la base manda si hay dato; `whatsapp` o `address` vacíos se ocultan; si la base no responde en 3 s, sale todo con el archivo). La página se rearma cada 30 s (`revalidate`), así que un cambio del dueño se ve en menos de un minuto; reserva y confirmación siempre salen frescas. La pantalla de servicios no cambió: solo usa nombre, rubro, barrio y servicios, que no se editan (el color le llega por el layout). **No se pudo comparar los horarios de `staff` con los del archivo:** el agente no se conecta a Supabase; conviene que Claude lo haga (los horarios de la base, si difieren, empiezan a verse). Lista de colores en `lib/accents.ts`.
 
 ### [x] 80. Reserva: recordar mis datos en este dispositivo (PR #53)
 - **Qué hacer:** casilla opcional "Recordar mis datos en este dispositivo" que guarda nombre y teléfono en el navegador para la próxima reserva, con un link "Borrar mis datos". Sin enviar nada a ningún servidor.
