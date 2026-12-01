@@ -6,6 +6,7 @@ import FirstSteps from "./FirstSteps";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Appointment } from "../../data/appointments";
 import ShareCard from "./ShareCard";
+import ReminderSettings, { type ReminderPrefs } from "./ReminderSettings";
 import StatsPanel from "./StatsPanel";
 import WeekView from "./WeekView";
 import { PanelSkeleton, Spinner } from "./Loading";
@@ -14,8 +15,13 @@ import { downloadCsv } from "../../lib/csv";
 import { toLocalISODate } from "../../lib/dates";
 import { businessDbId } from "../../lib/dbIds";
 import { getExampleDashboardData } from "../../lib/exampleData";
-import { readPref, sharedKey, writePref } from "../../lib/panelPrefs";
-import { appointmentMessage, buildWhatsAppLink, reminderMessage } from "../../lib/whatsapp";
+import { readPref, reminderDayKey, reminderTemplateKey, sharedKey, writePref } from "../../lib/panelPrefs";
+import {
+  appointmentMessage,
+  buildWhatsAppLink,
+  DEFAULT_REMINDER_TEMPLATE,
+  reminderMessage,
+} from "../../lib/whatsapp";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../../lib/format";
 
 import {
@@ -141,6 +147,10 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   const [isConfirmingAll, setIsConfirmingAll] = useState(false);
   const [bulkFailedIds, setBulkFailedIds] = useState<number[]>([]);
   const confirmAllButton = useRef<HTMLButtonElement>(null);
+  const [reminder, setReminder] = useState<ReminderPrefs>(() => ({
+    template: readPref(reminderTemplateKey(slug)) ?? DEFAULT_REMINDER_TEMPLATE,
+    day: readPref(reminderDayKey(slug)) === "hoy" ? "hoy" : "mañana",
+  }));
   // "Primeros pasos": si ya se copió o compartió el link desde este navegador.
   const [hasShared, setHasShared] = useState(() => readPref(sharedKey(slug)) === "1");
   // Turno resaltado al saltar al próximo.
@@ -201,6 +211,13 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   function markShared() {
     writePref(sharedKey(slug), "1");
     setHasShared(true);
+  }
+
+  // El mensaje original no se guarda: así, si mejora, el negocio recibe la versión nueva.
+  function changeReminder(next: ReminderPrefs) {
+    writePref(reminderTemplateKey(slug), next.template === DEFAULT_REMINDER_TEMPLATE ? null : next.template);
+    writePref(reminderDayKey(slug), next.day);
+    setReminder(next);
   }
 
   function goToShareCard() {
@@ -499,12 +516,12 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
     return dateA.getTime() - dateB.getTime();
   });
 
-  // Siempre "mañana" de verdad, aunque en el panel se esté mirando otro día.
-  const tomorrow = addDays(getTodayDate(), 1);
-  const tomorrowAppointments = dashboardAppointments
+  // Siempre "hoy" o "mañana" de verdad, aunque en el panel se esté mirando otro día.
+  const reminderDate = reminder.day === "hoy" ? getTodayDate() : addDays(getTodayDate(), 1);
+  const reminderAppointments = dashboardAppointments
     .filter(
       (appointment) =>
-        appointment.date === tomorrow && appointment.status !== "cancelled"
+        appointment.date === reminderDate && appointment.status !== "cancelled"
     )
     .sort((a, b) => a.time.localeCompare(b.time));
 
@@ -1267,23 +1284,23 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                 data-testid="reminders"
                 className="panel-card mt-6 p-4 sm:mt-8 sm:p-6"
               >
-                <h2 className="panel-title">Recordatorios para mañana</h2>
+                <h2 className="panel-title">Recordatorios para {reminder.day}</h2>
 
                 <p className="mt-1 text-sm text-[var(--ui-muted)]">
-                  {formatDateLong(tomorrow)}
+                  {formatDateLong(reminderDate)}
                 </p>
 
-                {tomorrowAppointments.length === 0 ? (
+                {reminderAppointments.length === 0 ? (
                   <div className="panel-empty mt-4">
-                    <p className="font-semibold text-[var(--ui-text)]">No hay turnos para mañana</p>
+                    <p className="font-semibold text-[var(--ui-text)]">No hay turnos para {reminder.day}</p>
                     <p className="mt-1 text-sm">Cuando haya, vas a poder recordárselos por WhatsApp desde acá.</p>
                     <Link href={`/dashboard/${slug}/new-appointment`} className="ui-btn ui-btn-sm ui-btn-outline mt-4">
-                      Anotar un turno para mañana
+                      Anotar un turno para {reminder.day}
                     </Link>
                   </div>
                 ) : (
                   <ul className="mt-4 space-y-3">
-                    {tomorrowAppointments.map((appointment) => {
+                    {reminderAppointments.map((appointment) => {
                       const serviceName =
                         dashboardServices.find(
                           (service) => service.id === appointment.serviceId
@@ -1295,11 +1312,11 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                             reminderMessage({
                               customer: appointment.customer,
                               service: serviceName,
-                              date: dateForMessage(tomorrow),
+                              date: dateForMessage(reminderDate),
                               time: formatTime(appointment.time),
                               business: site?.name ?? "el negocio",
                               status: appointment.status,
-                            })
+                            }, reminder)
                           )
                         : null;
 
@@ -1413,6 +1430,16 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                 businessName={site?.name ?? "mi negocio"}
                 siteOrigin={siteOrigin}
                 onShared={markShared}
+              />
+
+              <ReminderSettings
+                prefs={reminder}
+                onChange={changeReminder}
+                example={{
+                  business: site?.name ?? "tu negocio",
+                  service: dashboardServices[0]?.name ?? "tu servicio",
+                  date: dateForMessage(reminder.day === "hoy" ? getTodayDate() : addDays(getTodayDate(), 1)),
+                }}
               />
 
               <section className="panel-card mt-6 p-4 sm:mt-8 sm:p-6">

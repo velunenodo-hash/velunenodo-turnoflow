@@ -53,11 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 65. Recordatorios de WhatsApp editables
-- **Qué hacer:** en "Mi negocio", permitir editar la plantilla del mensaje de recordatorio (con variables como nombre, hora y servicio, y vista previa) y elegir si el aviso es para mañana o para hoy. Guardar en el navegador por ahora (sin tocar Supabase; si hace falta columna, escribir el SQL en `docs/` para Matias).
-- **Archivos permitidos:** componentes de recordatorios, `lib/*` de mensajes, `tests/qa.mjs`, `BACKLOG.md`, y un doc con SQL si hace falta.
-- **Listo cuando:** el mensaje editado se usa en el link `wa.me` del recordatorio y qa lo prueba.
-
 ### [ ] 66. Agenda con un color por profesional
 - **Qué hacer:** asignar a cada profesional un color estable (derivado de su id, con buen contraste) y usarlo en los turnos de la lista, la semana y la agenda por personal, con una leyenda. No cambiar `data-testid`.
 - **Archivos permitidos:** componentes del panel, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -168,6 +163,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 65. Recordatorios de WhatsApp editables (PR #50)
+- **Qué hacer:** en "Mi negocio", permitir editar la plantilla del mensaje de recordatorio (con variables como nombre, hora y servicio, y vista previa) y elegir si el aviso es para mañana o para hoy. Guardar en el navegador por ahora (sin tocar Supabase; si hace falta columna, escribir el SQL en `docs/` para Matias).
+- **Archivos permitidos:** componentes de recordatorios, `lib/*` de mensajes, `tests/qa.mjs`, `BACKLOG.md`, y un doc con SQL si hace falta.
+- **Listo cuando:** el mensaje editado se usa en el link `wa.me` del recordatorio y qa lo prueba.
+- **Hecho (2026-12-01, PR #50):** En "Mi negocio" se puede reescribir el mensaje de recordatorio (con variables y vista previa) y elegir si avisa los turnos de mañana o los de hoy. Se guarda en el navegador de quien lo cambia (no hizo falta tocar la base). Si el turno está pendiente, el mensaje lo aclara siempre.
 
 ### [x] 64. Panel: "Primeros pasos" para configurar rápido (PR #50)
 - **Qué hacer:** tarjeta en "Hoy" (se oculta cuando todo está hecho) con 4 pasos tildables según los datos reales: cargar servicios, cargar personal con horarios, compartir la página, hacer una reserva de prueba. Cada paso lleva a donde se resuelve.

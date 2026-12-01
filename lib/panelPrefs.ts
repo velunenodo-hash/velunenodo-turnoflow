@@ -19,3 +19,6 @@ export function writePref(key: string, value: string | null) {
 
 // Se marca al copiar o compartir el link del negocio (lo usa "Primeros pasos").
 export const sharedKey = (slug: string) => `tf-compartido-${slug}`;
+
+export const reminderTemplateKey = (slug: string) => `tf-recordatorio-texto-${slug}`;
+export const reminderDayKey = (slug: string) => `tf-recordatorio-dia-${slug}`;

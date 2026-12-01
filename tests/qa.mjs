@@ -2671,6 +2671,40 @@ async function scenarioA(browser) {
     await assertFits(page);
   }, { data: TOMORROW_ROWS });
 
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en ${viewport.width}px: el recordatorio se puede reescribir y elegir hoy o mañana`, async (page) => {
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      await openTab(page, "Mi negocio");
+      const settings = page.getByTestId("reminder-settings");
+      const preview = async () => (await settings.getByTestId("reminder-preview").innerText()).trim();
+      const original = await preview();
+      if (!original.includes("Hola Ana, te recordamos desde Glow Esthetic") || !original.includes("mañana")) throw new Error(`Vista previa original: ${original}`);
+      const field = settings.getByLabel("Tu mensaje");
+      await field.fill("{nombre}: te esperamos {dia} {hora} para {servicio}. $& {otra}");
+      await until(preview, "Ana: te esperamos mañana 10:00 para Uñas semipermanentes. $& {otra}", "La vista previa no usa las variables");
+      await assertFits(page);
+      const section = page.getByTestId("reminders");
+      const message = async (name) => readWhatsApp(await section.locator("li", { hasText: name }).getByRole("link", { name: "Recordar por WhatsApp" }).getAttribute("href")).text;
+      await openTab(page, "Hoy");
+      await until(() => message("Manana Temprano QA"), "Manana Temprano QA: te esperamos mañana 09:00 para Uñas semipermanentes. $& {otra}", "El link no usa el mensaje editado");
+      if (!(await message("Manana Tarde QA")).endsWith("Todavía está pendiente de confirmación.")) throw new Error("El mensaje propio no aclara que está pendiente");
+      // Avisar los de hoy, y que la elección siga al recargar
+      await openTab(page, "Mi negocio");
+      await settings.getByLabel("Los de hoy").check();
+      await page.reload();
+      await openTab(page, "Hoy");
+      await section.getByRole("heading", { name: "Recordatorios para hoy" }).waitFor();
+      await until(() => message("Hoy QA"), "Hoy QA: te esperamos hoy 09:00 para Uñas semipermanentes. $& {otra}", "El recordatorio de hoy no es correcto");
+      if ((await section.locator("li", { hasText: "Manana" }).count()) > 0) throw new Error("Mezcla turnos de mañana con los de hoy");
+      // Volver al mensaje original
+      await openTab(page, "Mi negocio");
+      await settings.getByRole("button", { name: "Volver al mensaje original" }).click();
+      await openTab(page, "Hoy");
+      await until(() => message("Hoy QA"), (text) => text.startsWith("Hola Hoy QA, te recordamos") && text.includes(" hoy, "), "No volvió al mensaje original");
+    }, { viewport, data: TOMORROW_ROWS });
+  }
+
   await check(browser, "Panel sin turnos para mañana: lo dice", async (page) => {
     await go(page, "/dashboard/brisa-spa");
     await page.getByTestId("reminders").getByText("No hay turnos para mañana").waitFor();
