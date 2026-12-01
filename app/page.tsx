@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import { connection } from "next/server";
 import BusinessDirectory from "./components/BusinessDirectory";
 import ButtonLink from "./components/ButtonLink";
@@ -41,13 +42,13 @@ export default async function Home() {
           <div className="ui-glow" />
 
           <section className="ui-container relative pb-8 pt-10 md:pb-10 md:pt-20">
-            <p className="ui-eyebrow">Cuidado personal</p>
+            <p className="ui-eyebrow ui-enter">Cuidado personal</p>
 
-            <h1 className="ui-hero-title mt-4 max-w-3xl">
+            <h1 className="ui-hero-title ui-enter mt-4 max-w-3xl" style={{ "--enter-delay": "0.1s" } as CSSProperties}>
               Encontrá tu lugar y reservá <span className="ui-gradient-text">tu turno online</span>
             </h1>
 
-            <p className="ui-lead mt-5 max-w-2xl">
+            <p className="ui-lead ui-enter mt-5 max-w-2xl" style={{ "--enter-delay": "0.2s" } as CSSProperties}>
               Estética, masajes, manicura, depilación y más. Elegí un negocio,
               mirá sus servicios y reservá sin esperar respuesta por WhatsApp.
             </p>

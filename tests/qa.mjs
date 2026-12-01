@@ -3522,6 +3522,41 @@ async function scenarioA(browser) {
   });
 
   for (const viewport of VIEWPORTS) {
+    await check(browser, `Portada en ${viewport.width}px: el título, el buscador y los filtros entran de a uno y el fondo se mueve solo en compu`, async (page) => {
+      await goHome(page);
+      const read = () => page.evaluate(() => {
+        const name = (el) => getComputedStyle(el).animationName;
+        return {
+          title: name(document.querySelector("h1")),
+          search: name(document.querySelector('input[type="search"]').parentElement),
+          chips: name(document.querySelector('[data-testid="zone-chips"]')),
+          glow: name(document.querySelector(".ui-glow")),
+          delays: ["h1", 'input[type="search"]', '[data-testid="zone-chips"]'].map((sel) => {
+            const el = document.querySelector(sel);
+            return parseFloat(getComputedStyle(sel.startsWith("input") ? el.parentElement : el).animationDelay);
+          }),
+        };
+      });
+      const moving = await read();
+      if (moving.title !== "ui-enter" || moving.search !== "ui-enter" || moving.chips !== "ui-enter") throw new Error(`Sin entrada escalonada: ${JSON.stringify(moving)}`);
+      if (!(moving.delays[0] < moving.delays[1] && moving.delays[1] < moving.delays[2])) throw new Error(`Los retrasos no van en orden: ${moving.delays}`);
+      const wantGlow = viewport.width >= 768 ? "ui-glow-drift" : "none";
+      if (moving.glow !== wantGlow) throw new Error(`Fondo: animación ${moving.glow}, se esperaba ${wantGlow}`);
+      // Terminada la entrada, todo queda a plena opacidad
+      await settle(page);
+      const opacity = await page.evaluate(() => ["h1", 'input[type="search"]', '[data-testid="zone-chips"]'].map((s) => getComputedStyle(document.querySelector(s)).opacity));
+      if (opacity.some((o) => o !== "1")) throw new Error(`Opacidad después de entrar: ${opacity}`);
+      await assertFits(page);
+    }, { viewport });
+
+    await check(browser, `Portada en ${viewport.width}px con "reducir movimiento": todo queda quieto`, async (page) => {
+      await goHome(page);
+      const names = await page.evaluate(() => [document.querySelector("h1"), document.querySelector('[data-testid="zone-chips"]'), document.querySelector(".ui-glow")].map((el) => getComputedStyle(el).animationName));
+      if (names.some((n) => n !== "none")) throw new Error(`Animaciones con reducir movimiento: ${names}`);
+    }, { viewport, reducedMotion: "reduce" });
+  }
+
+  for (const viewport of VIEWPORTS) {
     await check(browser, `Aparición en ${viewport.width}px: al bajar hasta el final todo queda con opacidad 1, y sin la técnica se ve igual`, async (page) => {
       for (const route of REVEAL_ROUTES) {
         await go(page, route);
