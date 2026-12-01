@@ -1382,6 +1382,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
               <StatsPanel
                 newAppointmentHref={`/dashboard/${slug}/new-appointment`}
+                staff={dashboardStaff.map((member) => ({ id: member.id, name: member.name }))}
                 appointments={dashboardAppointments.map((appointment) => {
                   const service = dashboardServices.find((item) => item.id === appointment.serviceId);
                   return {
@@ -1389,6 +1390,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                     status: appointment.status,
                     serviceName: service?.name ?? "Servicio",
                     price: service?.price ?? 0,
+                    time: appointment.time,
+                    staffId: appointment.staffId,
                   };
                 })}
               />

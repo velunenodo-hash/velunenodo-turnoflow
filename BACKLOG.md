@@ -53,11 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 75. Panel: estadísticas más útiles
-- **Qué hacer:** en "Semana", sumar horarios pico (por hora), ocupación por profesional (turnos del período) e ingresos estimados por servicio, con barras simples en CSS y sin librerías, usando solo los turnos existentes, con textos vacíos amables cuando no hay datos.
-- **Archivos permitidos:** `app/components/StatsPanel.tsx` y relacionados, `lib/*` de cálculo, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** los números coinciden con los datos simulados (qa lo verifica) y se ve bien a 390px.
-
 ### [ ] 76. Panel móvil: barra de navegación inferior
 - **Qué hacer:** en celular, barra fija abajo con Hoy, Semana y Mi negocio (y Clientes si existe), con ícono y texto, zona táctil ≥ 44px, que respete el área segura del teléfono y no tape el contenido; en compu se mantiene la barra de pestañas de arriba.
 - **Archivos permitidos:** componentes del panel, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -130,6 +125,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 75. Panel: estadísticas más útiles (PR #52)
+- **Qué hacer:** en "Semana", sumar horarios pico (por hora), ocupación por profesional (turnos del período) e ingresos estimados por servicio, con barras simples en CSS y sin librerías, usando solo los turnos existentes, con textos vacíos amables cuando no hay datos.
+- **Archivos permitidos:** `app/components/StatsPanel.tsx` y relacionados, `lib/*` de cálculo, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los números coinciden con los datos simulados (qa lo verifica) y se ve bien a 390px.
+- **Hecho (2026-12-01, PR #52):** En "Semana" se suman tres bloques con barras: horarios pico por hora, ocupación por profesional (turnos de los 7 días) e ingresos estimados por servicio. Con textos amables cuando no hay datos.
 
 ### [x] 74. Panel: pestaña "Clientes" (PR #51)
 - **Qué hacer:** con los turnos ya cargados, armar una lista de clientes únicos (por nombre y teléfono) con cantidad de visitas, último turno y servicio más pedido, buscador, y botón "WhatsApp" que abre `wa.me`. Sin tocar la base.

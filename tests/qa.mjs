@@ -1767,6 +1767,30 @@ async function scenarioA(browser) {
     await page.waitForFunction(() => document.querySelector('[data-testid="stat-cancelled"]')?.textContent?.trim() === "2");
   });
 
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en ${viewport.width}px: horarios pico, ocupación por profesional e ingresos por servicio coinciden con los datos`, async (page) => {
+      await go(page, "/dashboard/glowesthetic");
+      await openTab(page, "Semana");
+      await page.getByTestId("stats-panel").waitFor();
+      const rows = async (id) => (await page.getByTestId(id).getByTestId("stat-row").allInnerTexts()).map((r) => r.replace(/\s+/g, " ").trim());
+      const peak = await rows("stat-peak-hours");
+      if (peak.join("|") !== "10:00 1|11:00 1|12:00 1") throw new Error(`Horarios pico: ${peak.join(" | ")}`);
+      const staff = await rows("stat-staff");
+      if (staff.join("|") !== "Sofía 2 turnos|Camila 1 turno") throw new Error(`Ocupación: ${staff.join(" | ")}`);
+      const money = await rows("stat-service-revenue");
+      if (money.join("|") !== "Uñas semipermanentes $24.000|Kapping gel $18.000") throw new Error(`Ingresos por servicio: ${money.join(" | ")}`);
+      await assertFits(page);
+    }, { viewport });
+  }
+
+  await check(browser, "Panel sin turnos: las estadísticas nuevas no aparecen y queda el texto amable", async (page) => {
+    await go(page, "/dashboard/manos-de-seda");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    await openTab(page, "Semana");
+    await page.getByText("Todavía no hay turnos para los próximos días").waitFor();
+    if (await page.getByTestId("stat-peak-hours").count()) throw new Error("Muestra horarios pico sin turnos");
+  }, { session: "manos-de-seda" });
+
   await check(browser, "Ingreso Manos de Seda → su propio panel sobre Supabase (sin datos de Glow)", async (page) => {
     await ingresar(page, ...login("manos-de-seda"));
     await page.waitForURL("**/dashboard/manos-de-seda");
