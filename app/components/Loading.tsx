@@ -59,6 +59,21 @@ export function FormSkeleton({ label, className = "" }: LoadingProps) {
   );
 }
 
+/** Esqueleto de una lista de tarjetas (servicios y personal en Configuración). */
+export function ListSkeleton({ label, className = "" }: LoadingProps) {
+  return (
+    <div role="status" data-testid="loading-skeleton" className={className}>
+      <span className="sr-only">{label}</span>
+
+      <div aria-hidden="true" className="grid gap-4">
+        {[1, 2, 3].map((row) => (
+          <div key={row} className="ui-skeleton h-32" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Esqueleto de la grilla de horarios de la reserva. */
 export function SlotsSkeleton() {
   return (

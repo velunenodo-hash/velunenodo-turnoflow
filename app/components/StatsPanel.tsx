@@ -1,4 +1,5 @@
 // Estadísticas simples de los próximos 7 días (hoy incluido). Sin librerías: barras con CSS.
+import Link from "next/link";
 import { toLocalISODate } from "../../lib/dates";
 import { formatPrice } from "../../lib/format";
 
@@ -47,7 +48,13 @@ export function computeStats(appointments: StatsAppointment[]) {
   };
 }
 
-export default function StatsPanel({ appointments }: { appointments: StatsAppointment[] }) {
+export default function StatsPanel({
+  appointments,
+  newAppointmentHref,
+}: {
+  appointments: StatsAppointment[];
+  newAppointmentHref: string;
+}) {
   const stats = computeStats(appointments);
   const maxCount = Math.max(1, ...stats.perDay.map((d) => d.count));
 
@@ -83,6 +90,9 @@ export default function StatsPanel({ appointments }: { appointments: StatsAppoin
         <div className="panel-empty mt-3">
           <p className="font-semibold text-[var(--ui-text)]">Todavía no hay turnos para los próximos días</p>
           <p className="mt-1 text-sm">Cuando entren reservas, acá vas a ver qué días se llenan.</p>
+          <Link href={newAppointmentHref} className="ui-btn ui-btn-sm ui-btn-outline mt-4">
+            Anotar un turno
+          </Link>
         </div>
       ) : (
         <div className="mt-3 flex h-36 items-end gap-1 sm:gap-3">

@@ -1811,6 +1811,7 @@ async function scenarioA(browser) {
     await go(page, "/dashboard/manos-de-seda");
     await page.getByText("Todavía no hay turnos hoy").waitFor();
     await page.getByTestId("reminders").getByText("Cuando haya, vas a poder recordárselos").waitFor();
+    await page.getByRole("link", { name: "Anotar un turno para mañana" }).waitFor();
     await assertFits(page);
     await openTab(page, "Semana");
     await page.getByText("Todavía no hay turnos para los próximos días").waitFor();
@@ -1821,6 +1822,59 @@ async function scenarioA(browser) {
     await page.getByRole("link", { name: "Cargar un turno" }).click();
     await page.waitForURL("**/dashboard/manos-de-seda/new-appointment");
   }, { session: "manos-de-seda" });
+
+  await check(browser, "Listas vacías del sitio: el buscador de servicios y un día sin horarios ofrecen cómo seguir", async (page) => {
+    await go(page, "/site/glowesthetic/services");
+    await page.waitForLoadState("networkidle");
+    const total = await page.locator("article").count();
+    await page.getByRole("searchbox", { name: "Buscar servicio" }).fill("zzz nada");
+    await page.getByText("No encontramos servicios").waitFor();
+    await page.getByRole("button", { name: "Ver todos los servicios" }).click();
+    await page.waitForFunction((count) => document.querySelectorAll("article").length === count, total);
+    // Todo el día de Sofía ocupado
+    await addAppointments(["09:00", "10:30", "12:00", "13:30", "15:00", "16:30"].map((time) => ({ customer: "Día lleno", date: isoDay(13), time })));
+    await go(page, `/site/glowesthetic/booking?serviceId=101&staffId=1&date=${isoDay(13)}`);
+    await page.getByText("No quedan horarios disponibles ese día").waitFor();
+    if ((await page.getByRole("link", { name: "Elegir otra fecha" }).getAttribute("href")) !== "#fecha") throw new Error("'Elegir otra fecha' no lleva a la fecha");
+    await assertFits(page);
+  }, { session: null });
+  await resetMock();
+
+  await check(browser, "Listas del panel: carga con esqueleto y, vacías, un mensaje con una acción", async (page) => {
+    // Sin resultados al filtrar: un botón vuelve a mostrar todo
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByTestId("appointment-card").first().waitFor();
+    await page.getByPlaceholder("Buscar cliente...").fill("zzz nadie");
+    await page.getByRole("button", { name: "Ver todos los turnos" }).click();
+    if ((await page.getByTestId("appointment-card").count()) !== 3) throw new Error("'Ver todos los turnos' no vuelve a mostrar los 3");
+    // La base contesta tarde y sin servicios ni personal
+    for (const table of ["services", "staff"]) {
+      await page.route(`**/rest/v1/${table}*`, (route) => route.request().method() === "GET"
+        ? route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: "[]" })
+        : route.fallback());
+    }
+    for (const [route, table, label, empty] of [
+      ["services", "services", "Cargando servicios...", "Todavía no hay servicios cargados"],
+      ["staff", "staff", "Cargando personal...", "Todavía no hay personal cargado"],
+    ]) {
+      const release = await holdRequests(page, `**/rest/v1/${table}*`);
+      await go(page, `/dashboard/glowesthetic/settings/${route}`).catch(() => {});
+      await expectSkeleton(page, "loading-skeleton", label);
+      if ((await page.getByRole("button", { name: "Editar" }).count()) > 0) throw new Error(`${route}: muestra datos antes de terminar de cargar`);
+      release();
+      await page.getByText(empty).waitFor();
+      await page.getByRole("link", { name: "Volver al panel" }).waitFor();
+      await assertFits(page);
+    }
+    await page.getByRole("link", { name: "Volver al panel" }).click();
+    await openTab(page, "Mi negocio");
+    for (const [empty, action] of [["Todavía no hay servicios cargados", "Ir a servicios"], ["Todavía no hay personal cargado", "Ir a personal"]]) {
+      await page.getByText(empty).waitFor();
+      await page.getByRole("link", { name: action }).waitFor();
+    }
+    await assertFits(page);
+  });
+  await resetMock();
 
   await check(browser, "Panel: un turno pendiente se edita desde 'Más'", async (page) => {
     await go(page, "/dashboard/glowesthetic");
@@ -2203,7 +2257,7 @@ async function scenarioA(browser) {
         await page.getByText(label).waitFor({ state: "attached" });
         await expectSkeleton(page, "loading-skeleton", label);
         const animation = await page.locator(".ui-skeleton").first().evaluate((el) => getComputedStyle(el).animationName);
-        if (animation !== (reducedMotion === "reduce" ? "none" : "ui-pulse")) throw new Error(`El esqueleto tiene animación "${animation}"`);
+        if (animation !== (reducedMotion === "reduce" ? "none" : "ui-shimmer")) throw new Error(`El esqueleto tiene animación "${animation}"`);
         // (assertFits espera la red quieta, y acá está frenada a propósito)
         if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) throw new Error("El esqueleto genera scroll horizontal");
         release();

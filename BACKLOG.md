@@ -52,11 +52,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 52. Estados de carga y vacíos amables en todas las pantallas
-- **Qué hacer:** reemplazar textos "Cargando..." y bloques vacíos por esqueletos suaves (shimmer, respetando `prefers-reduced-motion`) y mensajes vacíos con una frase útil y una acción (por ejemplo "Todavía no hay turnos hoy" con botón "+ Nuevo turno").
-- **Archivos permitidos:** componentes de listas y paneles, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** cada lista tiene su estado vacío y de carga, probados en qa.
-
 ### [ ] 53. Micro-interacciones sobrias
 - **Qué hacer:** transiciones de 150–250 ms en botones, tarjetas y pestañas (hover, foco, apretado), entrada suave de modales y avisos, sin librerías nuevas, y todo desactivado con `prefers-reduced-motion`.
 - **Archivos permitidos:** `app/globals.css` y componentes visuales, `BACKLOG.md`.
@@ -140,6 +135,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 52. Estados de carga y vacíos amables en todas las pantallas (PR #41)
+- **Qué hacer:** reemplazar textos "Cargando..." y bloques vacíos por esqueletos suaves (shimmer, respetando `prefers-reduced-motion`) y mensajes vacíos con una frase útil y una acción (por ejemplo "Todavía no hay turnos hoy" con botón "+ Nuevo turno").
+- **Archivos permitidos:** componentes de listas y paneles, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** cada lista tiene su estado vacío y de carga, probados en qa.
+- **Hecho (PR #41):** los esqueletos de carga ahora tienen un brillo suave (sin movimiento si se pide "reducir movimiento"); Configuración > Servicios y Personal muestran el esqueleto en vez de datos de ejemplo mientras cargan; cada lista vacía ofrece cómo seguir (ver todos los servicios o turnos, elegir otra fecha u otro servicio, anotar un turno, volver al panel). Los botones del panel vacío pasaron a llamarse "Ir a servicios" e "Ir a personal" porque en esas pantallas todavía no se pueden crear.
 
 ### [x] 51. Reserva más fluida en celular (pasos con progreso) (PR #41)
 - **Qué hacer:** en el flujo de reserva de los sitios, mostrar los pasos (Servicio, Profesional, Día y hora, Tus datos) con una barra de progreso, un resumen fijo abajo en celular (servicio, hora, precio con el formato de `lib/format.ts` si ya existe) y botón principal siempre visible. No cambiar `data-testid` ni la lógica de reserva.

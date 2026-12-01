@@ -132,9 +132,14 @@ export default async function BookingPage({
                     </Link>
                     ))
                 ) : (
-                    <p className="ui-card p-4 text-[var(--ui-muted)]">
+                    <div className="ui-card p-5 text-center">
+                    <p className="text-[var(--ui-muted)]">
                     No hay profesionales asignadas a este servicio.
                     </p>
+                    <Link href={`/site/${slug}/services`} className="ui-btn ui-btn-outline ui-btn-sm mt-4">
+                    Elegir otro servicio
+                    </Link>
+                    </div>
                 )}
                 </div>
             </div>

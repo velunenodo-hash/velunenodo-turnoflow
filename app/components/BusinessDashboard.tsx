@@ -722,7 +722,18 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                           ? "Probá con otro nombre o tocá “Todos”."
                           : "Los que reserven desde tu página van a aparecer acá."}
                       </p>
-                      {dayAppointments.length === 0 && (
+                      {dayAppointments.length > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSearchTerm("");
+                            setStatusFilter("all");
+                          }}
+                          className="ui-btn ui-btn-sm ui-btn-outline mt-4"
+                        >
+                          Ver todos los turnos
+                        </button>
+                      ) : (
                         <Link
                           href={`/dashboard/${slug}/new-appointment`}
                           className="ui-btn ui-btn-sm ui-btn-outline mt-4"
@@ -939,6 +950,9 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                   <div className="panel-empty mt-4">
                     <p className="font-semibold text-[var(--ui-text)]">No hay turnos para mañana</p>
                     <p className="mt-1 text-sm">Cuando haya, vas a poder recordárselos por WhatsApp desde acá.</p>
+                    <Link href={`/dashboard/${slug}/new-appointment`} className="ui-btn ui-btn-sm ui-btn-outline mt-4">
+                      Anotar un turno para mañana
+                    </Link>
                   </div>
                 ) : (
                   <ul className="mt-4 space-y-3">
@@ -1010,6 +1024,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
               />
 
               <StatsPanel
+                newAppointmentHref={`/dashboard/${slug}/new-appointment`}
                 appointments={dashboardAppointments.map((appointment) => {
                   const service = dashboardServices.find((item) => item.id === appointment.serviceId);
                   return {
@@ -1073,7 +1088,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                   <div className="panel-empty mt-5">
                     <p className="font-semibold text-[var(--ui-text)]">Todavía no hay servicios cargados</p>
                     <Link href={`/dashboard/${slug}/settings/services`} className="ui-btn ui-btn-sm ui-btn-outline mt-4">
-                      Cargar servicios
+                      Ir a servicios
                     </Link>
                   </div>
                 ) : (
@@ -1100,7 +1115,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                   <div className="panel-empty mt-5">
                     <p className="font-semibold text-[var(--ui-text)]">Todavía no hay personal cargado</p>
                     <Link href={`/dashboard/${slug}/settings/staff`} className="ui-btn ui-btn-sm ui-btn-outline mt-4">
-                      Cargar personal
+                      Ir a personal
                     </Link>
                   </div>
                 ) : (

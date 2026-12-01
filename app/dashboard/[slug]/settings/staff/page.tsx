@@ -12,7 +12,7 @@ import {
   updateStaffInSupabase,
   withTimeout,
 } from "../../../../../lib/storage";
-import { Spinner } from "../../../../components/Loading";
+import { ListSkeleton, Spinner } from "../../../../components/Loading";
 
 export default function StaffPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -20,6 +20,7 @@ export default function StaffPage() {
   const [staff, setStaff] = useState(() => getExampleDashboardData(slug).staff);
   const [editingStaffId, setEditingStaffId] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
     queueMicrotask(async () => {
@@ -29,6 +30,8 @@ export default function StaffPage() {
         setStaff(staffFromSupabase);
       } catch (error) {
         console.warn("No se pudo cargar el personal, se muestra el de ejemplo:", error);
+      } finally {
+        setIsLoaded(true);
       }
     });
   }, [businessId]);
@@ -53,147 +56,162 @@ export default function StaffPage() {
           </p>
         </div>
 
-        <div className="mt-8 grid gap-4">
-          {staff.map((employee) => (
-            <div
-              key={employee.id}
-              className="rounded-2xl bg-slate-900 p-6"
+        {!isLoaded ? (
+          <ListSkeleton label="Cargando personal..." className="mt-8" />
+        ) : staff.length === 0 ? (
+          <div className="mt-8 rounded-2xl border border-dashed border-white/25 p-6 text-center">
+            <p className="font-semibold">Todavía no hay personal cargado</p>
+            <p className="mt-1 text-sm text-slate-300">Cuando esté cargado, acá vas a poder cambiar sus horarios.</p>
+            <Link
+              href={`/dashboard/${slug}`}
+              className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full border border-white/25 px-5 text-sm font-semibold"
             >
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-xl font-semibold">
-                    {employee.name}
-                  </h2>
-
-                  <p className="mt-2 text-slate-400">
-                    Horario: {formatTime(employee.workingHours.start)} - {formatTime(employee.workingHours.end)}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setEditingStaffId(employee.id)}
-                  className="rounded-xl bg-sky-400/10 px-4 py-2 text-sm text-sky-300"
-                >
-                  Editar
-                </button>
-              </div>
-
-              {editingStaffId === employee.id && (
-                <div className="mt-6 grid gap-4 md:grid-cols-3">
+              Volver al panel
+            </Link>
+          </div>
+        ) : (
+          <div className="mt-8 grid gap-4">
+            {staff.map((employee) => (
+              <div
+                key={employee.id}
+                className="rounded-2xl bg-slate-900 p-6"
+              >
+                <div className="flex items-center justify-between">
                   <div>
-                    <label htmlFor={`personal-${employee.id}-nombre`} className="text-sm text-slate-300">
-                      Nombre
-                    </label>
+                    <h2 className="text-xl font-semibold">
+                      {employee.name}
+                    </h2>
 
-                    <input id={`personal-${employee.id}-nombre`}
-                      type="text"
-                      value={employee.name}
-                      onChange={(event) => {
-                        const newName = event.target.value;
-
-                        setStaff((currentStaff) =>
-                          currentStaff.map((currentEmployee) =>
-                            currentEmployee.id === employee.id
-                              ? { ...currentEmployee, name: newName }
-                              : currentEmployee
-                          )
-                        );
-                      }}
-                      className="mt-2 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor={`personal-${employee.id}-inicio`} className="text-sm text-slate-300">
-                      Inicio
-                    </label>
-
-                    <input id={`personal-${employee.id}-inicio`}
-                      type="time"
-                      value={employee.workingHours.start}
-                      onChange={(event) => {
-                        const newStart = event.target.value;
-
-                        setStaff((currentStaff) =>
-                          currentStaff.map((currentEmployee) =>
-                            currentEmployee.id === employee.id
-                              ? {
-                                  ...currentEmployee,
-                                  workingHours: {
-                                    ...currentEmployee.workingHours,
-                                    start: newStart,
-                                  },
-                                }
-                              : currentEmployee
-                          )
-                        );
-                      }}
-                      className="mt-2 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor={`personal-${employee.id}-fin`} className="text-sm text-slate-300">
-                      Fin
-                    </label>
-
-                    <input id={`personal-${employee.id}-fin`}
-                      type="time"
-                      value={employee.workingHours.end}
-                      onChange={(event) => {
-                        const newEnd = event.target.value;
-
-                        setStaff((currentStaff) =>
-                          currentStaff.map((currentEmployee) =>
-                            currentEmployee.id === employee.id
-                              ? {
-                                  ...currentEmployee,
-                                  workingHours: {
-                                    ...currentEmployee.workingHours,
-                                    end: newEnd,
-                                  },
-                                }
-                              : currentEmployee
-                          )
-                        );
-                      }}
-                      className="mt-2 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white"
-                    />
+                    <p className="mt-2 text-slate-400">
+                      Horario: {formatTime(employee.workingHours.start)} - {formatTime(employee.workingHours.end)}
+                    </p>
                   </div>
 
                   <button
                     type="button"
-                    disabled={isSaving}
-                    onClick={async () => {
-                      setIsSaving(true);
-
-                      try {
-                        await withTimeout(
-                          updateStaffInSupabase(
-                            employee.id,
-                            employee.name,
-                            employee.workingHours.start,
-                            employee.workingHours.end
-                          )
-                        );
-                        setEditingStaffId(null);
-                      } catch (error) {
-                        console.warn("No se pudo guardar el personal:", error);
-                      } finally {
-                        setIsSaving(false);
-                      }
-                    }}
-                    className="rounded-xl bg-emerald-400 px-4 py-3 font-semibold text-slate-950 disabled:cursor-wait disabled:opacity-60 md:col-span-3"
+                    onClick={() => setEditingStaffId(employee.id)}
+                    className="rounded-xl bg-sky-400/10 px-4 py-2 text-sm text-sky-300"
                   >
-                    {isSaving && <Spinner />}
-                    {isSaving ? "Guardando..." : "Guardar cambios"}
+                    Editar
                   </button>
                 </div>
-              )}
-            </div>
-          ))}
-        </div>
+
+                {editingStaffId === employee.id && (
+                  <div className="mt-6 grid gap-4 md:grid-cols-3">
+                    <div>
+                      <label htmlFor={`personal-${employee.id}-nombre`} className="text-sm text-slate-300">
+                        Nombre
+                      </label>
+
+                      <input id={`personal-${employee.id}-nombre`}
+                        type="text"
+                        value={employee.name}
+                        onChange={(event) => {
+                          const newName = event.target.value;
+
+                          setStaff((currentStaff) =>
+                            currentStaff.map((currentEmployee) =>
+                              currentEmployee.id === employee.id
+                                ? { ...currentEmployee, name: newName }
+                                : currentEmployee
+                            )
+                          );
+                        }}
+                        className="mt-2 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor={`personal-${employee.id}-inicio`} className="text-sm text-slate-300">
+                        Inicio
+                      </label>
+
+                      <input id={`personal-${employee.id}-inicio`}
+                        type="time"
+                        value={employee.workingHours.start}
+                        onChange={(event) => {
+                          const newStart = event.target.value;
+
+                          setStaff((currentStaff) =>
+                            currentStaff.map((currentEmployee) =>
+                              currentEmployee.id === employee.id
+                                ? {
+                                    ...currentEmployee,
+                                    workingHours: {
+                                      ...currentEmployee.workingHours,
+                                      start: newStart,
+                                    },
+                                  }
+                                : currentEmployee
+                            )
+                          );
+                        }}
+                        className="mt-2 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor={`personal-${employee.id}-fin`} className="text-sm text-slate-300">
+                        Fin
+                      </label>
+
+                      <input id={`personal-${employee.id}-fin`}
+                        type="time"
+                        value={employee.workingHours.end}
+                        onChange={(event) => {
+                          const newEnd = event.target.value;
+
+                          setStaff((currentStaff) =>
+                            currentStaff.map((currentEmployee) =>
+                              currentEmployee.id === employee.id
+                                ? {
+                                    ...currentEmployee,
+                                    workingHours: {
+                                      ...currentEmployee.workingHours,
+                                      end: newEnd,
+                                    },
+                                  }
+                                : currentEmployee
+                            )
+                          );
+                        }}
+                        className="mt-2 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white"
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={isSaving}
+                      onClick={async () => {
+                        setIsSaving(true);
+
+                        try {
+                          await withTimeout(
+                            updateStaffInSupabase(
+                              employee.id,
+                              employee.name,
+                              employee.workingHours.start,
+                              employee.workingHours.end
+                            )
+                          );
+                          setEditingStaffId(null);
+                        } catch (error) {
+                          console.warn("No se pudo guardar el personal:", error);
+                        } finally {
+                          setIsSaving(false);
+                        }
+                      }}
+                      className="rounded-xl bg-emerald-400 px-4 py-3 font-semibold text-slate-950 disabled:cursor-wait disabled:opacity-60 md:col-span-3"
+                    >
+                      {isSaving && <Spinner />}
+                      {isSaving ? "Guardando..." : "Guardar cambios"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </main>
   );

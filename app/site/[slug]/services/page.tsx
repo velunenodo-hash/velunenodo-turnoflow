@@ -127,6 +127,10 @@ export default function ServicesPage() {
               <p className="mt-2 text-sm text-[var(--ui-muted)]">
                 Probá buscando con otro nombre.
               </p>
+
+              <button type="button" onClick={() => setSearchTerm("")} className="ui-btn ui-btn-outline ui-btn-sm mt-4">
+                Ver todos los servicios
+              </button>
             </div>
           ) : (
             filteredCategories.map((category) => {
