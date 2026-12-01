@@ -52,22 +52,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 45. Reserva confirmada: agregar al calendario y compartir
-- **Qué hacer:** en la pantalla "Reserva confirmada", sumar dos botones: "Agregar a mi calendario" (genera en el navegador un archivo `.ics` con servicio, negocio, dirección/barrio, fecha y hora local, y un aviso 1 hora antes) y "Compartir por WhatsApp" (enlace `wa.me` con el resumen del turno, usando `lib/whatsapp.ts`). Sin librerías nuevas.
-- **Archivos permitidos:** `lib/calendar.ts` (nuevo), `app/site/[slug]/booking/confirmation/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la QA descarga el `.ics` y comprueba que tiene `BEGIN:VEVENT`, la fecha y hora correctas (hora local, no UTC) y que el link de WhatsApp lleva el resumen; tsc, lint y qa pasan.
-
-### [ ] 46. Imagen para compartir los links y ícono de la app
-- **Qué hacer:** crear `app/opengraph-image.tsx` (con `next/og`, que ya viene con Next) para TurnoFlow y `app/site/[slug]/opengraph-image.tsx` para cada negocio (nombre, rubro, ciudad y su color de acento), más `app/icon.tsx` con un ícono sencillo. Así, al compartir un link por WhatsApp o redes, se ve una tarjeta atractiva.
-- **Archivos permitidos:** `app/opengraph-image.tsx`, `app/site/[slug]/opengraph-image.tsx`, `app/icon.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la QA pide `/opengraph-image` y `/site/glowesthetic/opengraph-image` y recibe imágenes PNG (status 200); tsc, lint y qa pasan.
-
-### [ ] 49. Panel: repaso visual con la identidad de la portada
-- **Pedido de Matias (1/12):** el panel del negocio quedó con la estética de antes; tiene que sentirse parte del mismo producto que la portada.
-- **Qué hacer (después de las tareas 39 a 43):** en el panel, cabecera con más jerarquía (nombre del negocio grande, fecha legible, acciones principales a la derecha), un detalle de la identidad de TurnoFlow (degradado violeta a coral en acentos, no de fondo completo), tarjetas de números con más contraste entre cifra y rótulo, espaciado más generoso y consistente, estados vacíos amables ("Todavía no hay turnos hoy") en lugar de bloques vacíos, y que las columnas en compu no queden con huecos. Respetar `docs/direccion-visual.md`, no cambiar `data-testid` ni funciones, sin librerías nuevas.
-- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/components/StatsPanel.tsx`, `app/components/WeekView.tsx`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390px y 1280px el panel se ve coherente con la portada (revisado con capturas), contraste ≥ 4.5:1 en textos, y tsc, lint y qa pasan.
-
 ### [ ] 50. QA: que ninguna pantalla se desborde en celular
 - **Qué hacer:** en `tests/qa.mjs`, un chequeo a 390px y 360px de portada, /negocios, un sitio, servicios, reserva, ingreso y panel que falle si hay scroll horizontal (`scrollWidth > clientWidth`) o texto cortado. Arreglar lo que falle en los componentes.
 - **Archivos permitidos:** `tests/qa.mjs`, componentes y `app/globals.css` solo para arreglar desbordes, `BACKLOG.md`.
@@ -166,6 +150,25 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 49. Panel: repaso visual con la identidad de la portada (PR #40)
+- **Pedido de Matias (1/12):** el panel del negocio quedó con la estética de antes; tiene que sentirse parte del mismo producto que la portada.
+- **Qué hacer (después de las tareas 39 a 43):** en el panel, cabecera con más jerarquía (nombre del negocio grande, fecha legible, acciones principales a la derecha), un detalle de la identidad de TurnoFlow (degradado violeta a coral en acentos, no de fondo completo), tarjetas de números con más contraste entre cifra y rótulo, espaciado más generoso y consistente, estados vacíos amables ("Todavía no hay turnos hoy") en lugar de bloques vacíos, y que las columnas en compu no queden con huecos. Respetar `docs/direccion-visual.md`, no cambiar `data-testid` ni funciones, sin librerías nuevas.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/components/StatsPanel.tsx`, `app/components/WeekView.tsx`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390px y 1280px el panel se ve coherente con la portada (revisado con capturas), contraste ≥ 4.5:1 en textos, y tsc, lint y qa pasan.
+- **Hecho (PR #40):** el panel usa la misma familia visual que la portada (fondo azulado profundo, Plus Jakarta, degradado violeta a coral solo en el botón principal, la pestaña elegida, la facturación y las barras). Cabecera con el nombre del negocio grande, "Hoy es martes 1 de diciembre" y las acciones a la derecha en compu; números más grandes que sus rótulos; estados vacíos con una frase útil; tarjetas que llenan la fila. La QA mide contraste (4,5:1) y cortes en las tres pestañas, en 390px y 1280px. Pendiente (archivos no permitidos): "Nuevo turno", "Editar turno", "Configuración" y la pantalla de ingreso al panel siguen con el estilo anterior (gris y verde): conviene una tarea para ellas.
+
+### [x] 46. Imagen para compartir los links y ícono de la app (PR #40)
+- **Qué hacer:** crear `app/opengraph-image.tsx` (con `next/og`, que ya viene con Next) para TurnoFlow y `app/site/[slug]/opengraph-image.tsx` para cada negocio (nombre, rubro, ciudad y su color de acento), más `app/icon.tsx` con un ícono sencillo. Así, al compartir un link por WhatsApp o redes, se ve una tarjeta atractiva.
+- **Archivos permitidos:** `app/opengraph-image.tsx`, `app/site/[slug]/opengraph-image.tsx`, `app/icon.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA pide `/opengraph-image` y `/site/glowesthetic/opengraph-image` y recibe imágenes PNG (status 200); tsc, lint y qa pasan.
+- **Hecho (PR #40):** al compartir el link de TurnoFlow o de un negocio aparece una tarjeta de 1200x630 (la de cada negocio con su nombre, rubro, barrio y color) y hay un ícono nuevo (`app/icon.tsx`). Pendiente, por archivos no permitidos: `/negocios` no muestra la tarjeta (define sus datos para redes y pierde la imagen; se arregla en la tarea 55 o con un archivo `app/negocios/opengraph-image.tsx`), y sigue `app/favicon.ico` (el triángulo de Vercel), que el navegador puede preferir en la pestaña: conviene borrarlo.
+
+### [x] 45. Reserva confirmada: agregar al calendario y compartir (PR #40)
+- **Qué hacer:** en la pantalla "Reserva confirmada", sumar dos botones: "Agregar a mi calendario" (genera en el navegador un archivo `.ics` con servicio, negocio, dirección/barrio, fecha y hora local, y un aviso 1 hora antes) y "Compartir por WhatsApp" (enlace `wa.me` con el resumen del turno, usando `lib/whatsapp.ts`). Sin librerías nuevas.
+- **Archivos permitidos:** `lib/calendar.ts` (nuevo), `app/site/[slug]/booking/confirmation/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA descarga el `.ics` y comprueba que tiene `BEGIN:VEVENT`, la fecha y hora correctas (hora local, no UTC) y que el link de WhatsApp lleva el resumen; tsc, lint y qa pasan.
+- **Hecho (PR #40):** en "Reserva confirmada" hay dos botones nuevos. "Agregar a mi calendario" descarga un archivo `.ics` (servicio, negocio y barrio, hora del reloj sin zona horaria, duración del servicio y aviso 1 hora antes); "Compartir por WhatsApp" abre WhatsApp con el resumen para elegir a quién mandarlo. Ninguno lleva nombre ni teléfono, y ambos aclaran que el turno está pendiente de confirmación. El link para compartir (sin número) quedó en `lib/calendar.ts` porque `lib/whatsapp.ts` no estaba entre los archivos permitidos.
 
 ### [x] 44. Portada: carrusel de negocios destacados (idea de Matias) + lista de todos abajo (PR #39)
 - **Idea de Matias:** en el celular, los negocios **destacados** se ven en un carrusel horizontal deslizable: uno grande al centro (por ejemplo Glow Esthetic) y los otros asomando a izquierda y derecha, más chicos y apagados; al deslizar, el siguiente se agranda y pasa al centro. Más adelante "destacado" será un beneficio de un plan pago (tipo VIP). Los demás negocios aparecen abajo, en "Todos los negocios".

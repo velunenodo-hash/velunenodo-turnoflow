@@ -511,19 +511,163 @@ body {
   }
 
   /*
-    Panel del negocio: los mismos botones .ui-btn (principal y con borde) sobre su fondo oscuro,
-    más el de eliminar y las opciones del menú "Más" de cada turno.
+    Panel del negocio: la misma familia visual que la portada (.theme-dark): fondo profundo,
+    Plus Jakarta y el degradado violeta a coral solo en acentos (botón principal, pestaña elegida,
+    facturación y barras). .theme-panel marca las zonas con acciones sobre un turno.
   */
-  .theme-panel {
-    --ui-gradient: linear-gradient(#34d399, #34d399);
-    --ui-border-strong: rgb(255 255 255 / 0.2);
-    --ui-surface-hover: rgb(255 255 255 / 0.1);
-    --ui-text: #e2e8f0;
-    --ui-shadow-button: none;
+  .panel-card {
+    background-color: var(--tf-surface);
+    border: 1px solid var(--tf-border);
+    border-radius: var(--radius-card);
   }
 
-  .theme-panel .ui-btn-primary {
-    color: #020617;
+  /* Pieza dentro de una tarjeta: un turno, un servicio, un número */
+  .panel-item {
+    background-color: rgb(255 255 255 / 0.055);
+    border: 1px solid rgb(255 255 255 / 0.08);
+    border-radius: 1.15rem;
+  }
+
+  .panel-item-cancelled {
+    border: 1px dashed var(--tf-border-strong);
+    border-radius: 1.15rem;
+    color: var(--tf-muted);
+  }
+
+  /* Tarjetas que llenan la fila: la última nunca deja un hueco al costado. */
+  .panel-fill {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .panel-fill > * {
+    flex: 1 1 min(100%, 17rem);
+    min-width: 0;
+  }
+
+  /* Los servicios son tarjetas cortas: entran más por fila. */
+  .panel-fill-tight > * {
+    flex-basis: min(100%, 14rem);
+  }
+
+  .panel-title {
+    font-size: clamp(1.0625rem, 4.6vw, 1.25rem);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  /* Rótulo chico con el punto de color de la marca */
+  .panel-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--tf-muted);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .panel-eyebrow::before {
+    content: "";
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 50%;
+    background-image: var(--tf-gradient);
+  }
+
+  /* Número destacado: rótulo chico y apagado, cifra grande y clara */
+  .panel-stat {
+    min-width: 0;
+    padding: 0.9rem;
+  }
+
+  .panel-stat-label {
+    color: var(--tf-muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  .panel-stat-value {
+    margin-top: 0.35rem;
+    overflow-wrap: anywhere;
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  .panel-stat-note {
+    display: none;
+    margin-top: 0.5rem;
+    color: var(--tf-muted);
+    font-size: 0.8125rem;
+  }
+
+  @media (min-width: 40rem) {
+    .panel-stat {
+      padding: 1.5rem;
+    }
+
+    .panel-stat-value {
+      font-size: 2.25rem;
+    }
+
+    .panel-stat-note {
+      display: block;
+    }
+  }
+
+  .panel-selected {
+    background-image: var(--tf-gradient);
+    color: #ffffff;
+  }
+
+  .panel-filter-selected {
+    border-color: var(--tf-accent);
+    background-color: rgb(196 176 255 / 0.16);
+    color: #ffffff;
+  }
+
+  /* Botón de acento más suave que el principal */
+  .panel-btn-accent {
+    border-color: rgb(196 176 255 / 0.5);
+    background-color: rgb(196 176 255 / 0.16);
+    color: #ffffff;
+  }
+
+  .panel-btn-accent:hover {
+    background-color: rgb(196 176 255 / 0.28);
+  }
+
+  .panel-chip {
+    padding: 0.25rem 0.65rem;
+    border-radius: var(--radius-control);
+    background-color: rgb(196 176 255 / 0.14);
+    color: var(--tf-accent);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .panel-empty {
+    padding: 1.5rem;
+    border: 1px dashed var(--tf-border-strong);
+    border-radius: 1.15rem;
+    color: var(--tf-muted);
+    text-align: center;
+  }
+
+  .panel-field {
+    background-color: rgb(255 255 255 / 0.055);
+  }
+
+  .panel-bar {
+    background-image: var(--tf-gradient-text);
+  }
+
+  .theme-panel {
+    --ui-shadow-button: none;
   }
 
   .panel-btn-delete {

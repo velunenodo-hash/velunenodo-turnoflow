@@ -11,6 +11,7 @@ import { startMockSupabase, QA_USERS, QA_PASSWORD, qaSession } from "./mock-supa
 import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
 import { businesses, getFeaturedBusinesses } from "../data/businesses.ts";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../lib/format.ts";
+import { buildIcs } from "../lib/calendar.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
 // Puertos por debajo de los que el sistema usa para conexiones salientes (32768 en adelante):
@@ -834,6 +835,56 @@ async function scenarioA(browser) {
     await assertFits(page);
   }, { viewport: VIEWPORTS[1] });
 
+  // La zona horaria del navegador no tiene que correr la hora del turno: se prueba lejos de Argentina.
+  await check(browser, "Reserva confirmada: 'Agregar a mi calendario' descarga el turno y 'Compartir por WhatsApp' lleva el resumen", async (page) => {
+    const date = isoDay(8);
+    const compact = date.replaceAll("-", "");
+    await go(page, `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${date}&time=10:00`);
+    const calendar = page.getByRole("button", { name: "Agregar a mi calendario" });
+    const share = page.getByRole("link", { name: "Compartir por WhatsApp" });
+    await page.locator('input[name="customer"]').fill("Clienta Calendario");
+    if ((await calendar.count()) + (await share.count()) > 0) throw new Error("Ofrece calendario o compartir antes de confirmar");
+    await page.locator('input[name="phone"]').fill("11 2345 6789");
+    await page.getByRole("button", { name: "Confirmar reserva" }).click();
+    await page.getByText("Reserva confirmada").waitFor();
+
+    const business = businesses.find((b) => b.slug === "glowesthetic");
+    const service = business.categories.flatMap((c) => c.services).find((s) => s.id === 101);
+    const staff = business.staff.find((s) => s.id === 1);
+    const [download] = await Promise.all([page.waitForEvent("download"), calendar.click()]);
+    if (download.suggestedFilename() !== `turno-glowesthetic-${date}.ics`) throw new Error(`Nombre del archivo: ${download.suggestedFilename()}`);
+    const raw = fs.readFileSync(await download.path(), "utf8");
+    if (raw.split("\n").some((line) => line && !line.endsWith("\r"))) throw new Error("Las líneas del .ics tienen que terminar en CRLF");
+    if (raw.split("\r\n").some((line) => Buffer.byteLength(line) > 75)) throw new Error("Hay líneas de más de 75 bytes");
+    const ics = raw.replaceAll("\r\n ", ""); // une las líneas cortadas
+    const hours = Number(service.duration.match(/(\d+)\s*h/)?.[1] ?? 0);
+    const minutes = Number(service.duration.match(/(\d+)\s*min/)?.[1] ?? 0);
+    const end = 10 * 60 + hours * 60 + minutes;
+    const hhmm = `${String(Math.floor(end / 60)).padStart(2, "0")}${String(end % 60).padStart(2, "0")}`;
+    for (const line of ["BEGIN:VCALENDAR", "BEGIN:VEVENT", `DTSTART:${compact}T100000`, `DTEND:${compact}T${hhmm}00`,
+      `SUMMARY:${service.name} en ${business.name}`, `LOCATION:${business.name}\\, ${business.city}`,
+      "BEGIN:VALARM", "TRIGGER:-PT1H", "END:VALARM", "END:VEVENT", "END:VCALENDAR"]) {
+      if (!ics.split("\r\n").includes(line)) throw new Error(`Al .ics le falta "${line}":\n${ics}`);
+    }
+    if (!/^DTSTAMP:\d{8}T\d{6}Z\r$/m.test(ics)) throw new Error("Falta DTSTAMP");
+    if (ics.includes("Clienta Calendario") || ics.includes("2345")) throw new Error("El .ics lleva datos personales");
+
+    const url = new URL(await share.getAttribute("href"));
+    if (url.origin !== "https://wa.me" || url.pathname !== "/") throw new Error(`Link para compartir: ${url.href}`);
+    const text = url.searchParams.get("text");
+    for (const expected of [business.name, business.city, service.name, staff.name, formatDateLong(date).toLowerCase(), "a las 10:00", "Pendiente"]) {
+      if (!text.includes(expected)) throw new Error(`El resumen para compartir no dice "${expected}": ${text}`);
+    }
+    if (text.includes("Clienta Calendario") || text.includes("2345")) throw new Error("El resumen lleva datos personales");
+
+    // Un turno que pasa la medianoche y un texto con comas, punto y coma y barra
+    const late = buildIcs({ business: "A; B, C \\ D", city: "X", service: "S", staff: "P", date: "2026-12-31", time: "23:30", duration: "1 h 15 min" }, "u");
+    for (const line of ["DTSTART:20261231T233000", "DTEND:20270101T004500", "LOCATION:A\\; B\\, C \\\\ D\\, X"]) {
+      if (!late.includes(`${line}\r\n`)) throw new Error(`buildIcs: falta "${line}":\n${late}`);
+    }
+    await assertFits(page);
+  }, { timezoneId: "Asia/Tokyo" });
+
   await check(browser, "Reserva sin nombre ni teléfono no se guarda y avisa", async (page) => {
     await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(5), time: "09:00" });
     await page.getByText("Escribí tu nombre").waitFor();
@@ -1007,6 +1058,35 @@ async function scenarioA(browser) {
       if (!line.test(robots)) throw new Error(`robots.txt sin ${line}: ${robots}`);
     }
     await go(page, "/");
+  }, { session: null });
+
+  await check(browser, "Compartir links: tarjeta PNG de TurnoFlow y de cada negocio, ícono de la app y etiquetas en las páginas", async (page) => {
+    const png = async (url, width, height) => {
+      const res = await page.request.get(url, { timeout: 60000 });
+      if (res.status() !== 200 || !res.headers()["content-type"]?.startsWith("image/png")) {
+        throw new Error(`${url}: ${res.status()} ${res.headers()["content-type"]}`);
+      }
+      const body = await res.body();
+      // Firma de PNG y, en el encabezado, ancho y alto
+      if (body.subarray(1, 4).toString() !== "PNG" || body.readUInt32BE(16) !== width || body.readUInt32BE(20) !== height) {
+        throw new Error(`${url}: no es un PNG de ${width}x${height}`);
+      }
+      return body;
+    };
+    const cards = [await png(`${BASE}/opengraph-image`, 1200, 630)];
+    for (const { slug } of businesses) cards.push(await png(`${BASE}/site/${slug}/opengraph-image`, 1200, 630));
+    if (new Set(cards.map((card) => card.toString("base64"))).size !== cards.length) throw new Error("Hay tarjetas repetidas");
+    const missing = await page.request.get(`${BASE}/site/no-existe/opengraph-image`);
+    if (missing.status() !== 404) throw new Error(`Un negocio inexistente devuelve ${missing.status()}`);
+
+    for (const [route, card] of [["/", "/opengraph-image"], ["/terminos", "/opengraph-image"],
+      ["/site/glowesthetic", "/site/glowesthetic/opengraph-image"], ["/site/calma-masajes/services", "/site/calma-masajes/opengraph-image"]]) {
+      await go(page, route);
+      const image = await page.locator('meta[property="og:image"]').getAttribute("content");
+      if (new URL(image).pathname !== card) throw new Error(`${route}: la tarjeta para compartir es ${image}`);
+    }
+    const icon = await page.locator('link[rel="icon"][type="image/png"]').getAttribute("href");
+    await png(new URL(icon, BASE).href, 192, 192);
   }, { session: null });
 
   const booking = `/site/glowesthetic/booking`;
@@ -1518,6 +1598,54 @@ async function scenarioA(browser) {
     }
   });
   await resetMock();
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en ${viewport.width}px: identidad de la portada, nombre grande, fecha legible, contraste y sin cortes en las tres pestañas`, async (page) => {
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      const title = page.getByRole("heading", { level: 1 });
+      if (!/Panel del negocio\s+Glow Esthetic/i.test(await title.innerText())) throw new Error(`Título: ${await title.innerText()}`);
+      const size = await title.locator("span").last().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+      if (size < 32) throw new Error(`El nombre del negocio no se ve grande (${size}px)`);
+      const today = await page.getByTestId("panel-today").innerText();
+      if (today !== `Hoy es ${formatDateLong(isoDay(0)).toLowerCase()}`) throw new Error(`Fecha de la cabecera: ${today}`);
+      // Fondo profundo de TurnoFlow y el degradado solo en acentos
+      const style = (locator, property) => locator.evaluate((el, name) => getComputedStyle(el)[name], property);
+      if ((await style(page.locator("main"), "backgroundColor")) !== "rgb(10, 10, 22)") throw new Error("El panel no usa el fondo de la portada");
+      for (const accent of [page.getByRole("link", { name: "+ Nuevo turno" }), page.getByRole("tab", { selected: true })]) {
+        if (!(await style(accent, "backgroundImage")).includes("rgb(109, 40, 217)")) throw new Error("Falta el degradado violeta a coral en un acento");
+      }
+      if (viewport.width >= 1024) {
+        const [name, actions] = await Promise.all([title.boundingBox(), page.getByRole("navigation", { name: "Acciones del panel" }).boundingBox()]);
+        if (actions.x < name.x + name.width) throw new Error("En compu las acciones no están a la derecha del nombre");
+      }
+      const found = [];
+      for (const tab of PANEL_TABS) {
+        await openTab(page, tab);
+        await page.mouse.move(0, 0);
+        await page.waitForTimeout(300); // que terminen las transiciones de color
+        found.push(...(await contrastProblems(page)).map((problem) => `${tab}: ${problem}`));
+        await assertFits(page);
+      }
+      if (found.length) throw new Error(`Poco contraste: ${found.join(" | ")}`);
+    }, { viewport, reducedMotion: "reduce" });
+  }
+
+  await check(browser, "Panel sin turnos: mensajes amables con una acción, en vez de bloques vacíos", async (page) => {
+    await go(page, "/dashboard/manos-de-seda");
+    await page.getByText("Todavía no hay turnos hoy").waitFor();
+    await page.getByTestId("reminders").getByText("Cuando haya, vas a poder recordárselos").waitFor();
+    await assertFits(page);
+    await openTab(page, "Semana");
+    await page.getByText("Todavía no hay turnos para los próximos días").waitFor();
+    await page.getByText("Tocá otro día de la semana").waitFor();
+    await openTab(page, "Hoy");
+    await page.getByRole("button", { name: "Día siguiente →" }).click();
+    await page.getByText("No hay turnos para esta fecha").waitFor();
+    await page.getByRole("link", { name: "Cargar un turno" }).click();
+    await page.waitForURL("**/dashboard/manos-de-seda/new-appointment");
+  }, { session: "manos-de-seda" });
+
   await check(browser, "Panel: un turno pendiente se edita desde 'Más'", async (page) => {
     await go(page, "/dashboard/glowesthetic");
     const card = page.getByTestId("appointment-card").filter({ hasText: "Camila Pérez" });

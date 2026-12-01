@@ -52,43 +52,52 @@ export default function StatsPanel({ appointments }: { appointments: StatsAppoin
   const maxCount = Math.max(1, ...stats.perDay.map((d) => d.count));
 
   return (
-    <section className="mt-8 rounded-2xl bg-slate-900 p-4 sm:p-6" data-testid="stats-panel">
-      <h2 className="text-xl font-semibold">Estadísticas de los próximos 7 días</h2>
+    <section className="panel-card mt-6 p-4 sm:mt-8 sm:p-6" data-testid="stats-panel">
+      <h2 className="panel-title">Estadísticas de los próximos 7 días</h2>
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <div className="min-w-0 rounded-xl bg-white/5 p-3 sm:p-4">
-          <p className="text-sm text-slate-400">Turnos de la semana</p>
-          <p className="mt-1 text-2xl font-bold text-emerald-400 sm:text-3xl" data-testid="stat-week">{stats.weekCount}</p>
+        <div className="panel-item panel-stat">
+          <p className="panel-stat-label">Turnos de la semana</p>
+          <p className="panel-stat-value" data-testid="stat-week">{stats.weekCount}</p>
         </div>
-        <div className="min-w-0 rounded-xl bg-white/5 p-3 sm:p-4">
-          <p className="text-sm text-slate-400">Ingresos estimados</p>
-          <p className="mt-1 break-words text-2xl font-bold sm:text-3xl" data-testid="stat-revenue">{formatPrice(stats.revenue)}</p>
+        <div className="panel-item panel-stat">
+          <p className="panel-stat-label">Ingresos estimados</p>
+          <p className="panel-stat-value" data-testid="stat-revenue">
+            <span className="ui-gradient-text">{formatPrice(stats.revenue)}</span>
+          </p>
         </div>
-        <div className="min-w-0 rounded-xl bg-white/5 p-3 sm:p-4">
-          <p className="text-sm text-slate-400">Servicio más pedido</p>
-          <p className="mt-1 break-words text-sm font-bold sm:text-lg" data-testid="stat-top">
+        <div className="panel-item panel-stat">
+          <p className="panel-stat-label">Servicio más pedido</p>
+          <p className="mt-2 break-words text-base font-bold sm:text-xl" data-testid="stat-top">
             {stats.topService ? `${stats.topService.name} (${stats.topService.count})` : "Sin turnos todavía"}
           </p>
         </div>
-        <div className="min-w-0 rounded-xl bg-white/5 p-3 sm:p-4">
-          <p className="text-sm text-slate-400">Turnos cancelados</p>
-          <p className="mt-1 text-2xl font-bold text-red-300 sm:text-3xl" data-testid="stat-cancelled">{stats.cancelledCount}</p>
+        <div className="panel-item panel-stat">
+          <p className="panel-stat-label">Turnos cancelados</p>
+          <p className="panel-stat-value text-red-300" data-testid="stat-cancelled">{stats.cancelledCount}</p>
         </div>
       </div>
 
-      <p className="mt-8 text-sm text-slate-400">Turnos por día</p>
-      <div className="mt-3 flex h-32 items-end gap-1 sm:gap-2">
-        {stats.perDay.map((day) => (
-          <div key={day.date} className="flex flex-1 flex-col items-center justify-end gap-1">
-            <span className="text-xs text-slate-300">{day.count}</span>
-            <div
-              className="w-full rounded-t-md bg-emerald-400/80"
-              style={{ height: `${(day.count / maxCount) * 80 + (day.count ? 4 : 1)}px` }}
-            />
-            <span className="text-xs text-slate-400">{dayShort(day.date)}</span>
-          </div>
-        ))}
-      </div>
+      <p className="mt-8 text-sm font-semibold text-[var(--ui-muted)]">Turnos por día</p>
+      {stats.weekCount === 0 ? (
+        <div className="panel-empty mt-3">
+          <p className="font-semibold text-[var(--ui-text)]">Todavía no hay turnos para los próximos días</p>
+          <p className="mt-1 text-sm">Cuando entren reservas, acá vas a ver qué días se llenan.</p>
+        </div>
+      ) : (
+        <div className="mt-3 flex h-36 items-end gap-1 sm:gap-3">
+          {stats.perDay.map((day) => (
+            <div key={day.date} className="flex flex-1 flex-col items-center justify-end gap-1">
+              <span className="text-xs font-semibold">{day.count}</span>
+              <div
+                className="panel-bar w-full rounded-t-lg"
+                style={{ height: `${(day.count / maxCount) * 80 + (day.count ? 4 : 1)}px` }}
+              />
+              <span className="text-xs text-[var(--ui-muted)]">{dayShort(day.date)}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
