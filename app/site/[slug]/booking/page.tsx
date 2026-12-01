@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { getAllServices, getBusinessBySlug } from "../../../../data/businesses";
 import { SlotsSkeleton } from "../../../components/Loading";
 import BookingSteps from "./BookingSteps";
-import { formatDateLong, formatPrice, formatTime } from "../../../../lib/format";
+import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../../../../lib/format";
+import BookingBar from "./BookingBar";
 import { todayInArgentina } from "./dates";
 import TimeSlots from "./TimeSlots";
 
@@ -44,9 +45,14 @@ export default async function BookingPage({
 
   const today = todayInArgentina();
   const isPastDate = Boolean(date && date < today);
+  // Con día y horario elegidos solo falta pasar a "Tus datos".
+  const confirmHref =
+    selectedService && selectedStaff && date && !isPastDate && time
+      ? `/site/${slug}/booking/confirmation?serviceId=${selectedService.id}&staffId=${selectedStaff.id}&date=${date}&time=${time}`
+      : null;
 
   return (
-    <main className="min-h-screen px-5 py-6">
+    <main className="min-h-screen px-5 py-4 md:py-6">
       <section className="mx-auto max-w-xl">
         <Link
           href={`/site/${slug}/services`}
@@ -55,21 +61,21 @@ export default async function BookingPage({
           ← Volver a servicios
         </Link>
 
-        <div className="mt-6">
-          <BookingSteps current={selectedService ? 2 : 1} />
+        <div className="mt-2 md:mt-6">
+          <BookingSteps current={selectedStaff ? 3 : selectedService ? 2 : 1} />
         </div>
 
-        <div className="mt-8">
+        <div className="mt-5 md:mt-8">
           <p className="ui-accent-eyebrow">
             Reserva · {business.name}
           </p>
 
-          <h1 className="ui-serif-title mt-2 text-4xl">
+          <h1 className="ui-serif-title mt-2 text-3xl md:text-4xl">
             {selectedStaff ? "Elegí fecha y hora" : "Elegí una profesional"}
           </h1>
 
           {selectedService ? (
-            <div className="ui-card mt-6 border-t-4 border-t-[var(--ui-accent)] p-5">
+            <div className="ui-card mt-4 border-t-4 border-t-[var(--ui-accent)] p-4 md:mt-6 md:p-5">
                 <div className="flex items-start justify-between gap-4">
                 <div>
                     <h2 className="ui-serif-title text-2xl">
@@ -96,7 +102,7 @@ export default async function BookingPage({
             </div>
             )}
             {selectedService && (
-            <div className="mt-8">
+            <div id="profesionales" className="mt-6 scroll-mt-4 md:mt-8">
                 <h2 className="ui-serif-title text-2xl">
                 Profesionales disponibles
                 </h2>
@@ -126,15 +132,20 @@ export default async function BookingPage({
                     </Link>
                     ))
                 ) : (
-                    <p className="ui-card p-4 text-[var(--ui-muted)]">
+                    <div className="ui-card p-5 text-center">
+                    <p className="text-[var(--ui-muted)]">
                     No hay profesionales asignadas a este servicio.
                     </p>
+                    <Link href={`/site/${slug}/services`} className="ui-btn ui-btn-outline ui-btn-sm mt-4">
+                    Elegir otro servicio
+                    </Link>
+                    </div>
                 )}
                 </div>
             </div>
             )}
             {selectedService && selectedStaff && (
-                <div className="ui-card mt-8 p-5">
+                <div id="fecha" className="ui-card mt-6 scroll-mt-4 p-5 md:mt-8">
                     <p className="ui-accent-eyebrow">
                     Siguiente paso
                     </p>
@@ -147,7 +158,7 @@ export default async function BookingPage({
                     Profesional seleccionada: {selectedStaff.name}
                     </p>
 
-                    <form method="get" className="mt-5">
+                    <form id="booking-date" method="get" className="mt-5">
                     <input
                         type="hidden"
                         name="serviceId"
@@ -171,15 +182,16 @@ export default async function BookingPage({
                         className="ui-field"
                     />
 
+                    {/* Antes de elegir el día, en el celular este botón está en la barra de abajo. */}
                     <button
                         type="submit"
-                        className="ui-btn ui-btn-primary mt-4 w-full"
+                        className={`ui-btn ui-btn-primary mt-4 w-full ${date ? "" : "max-md:hidden"}`}
                     >
                         Continuar
                     </button>
                     </form>
                     {date && (
-                        <div className="mt-6">
+                        <div id="horarios" className="mt-6 scroll-mt-4">
                             <p className="ui-accent-eyebrow">
                             Fecha seleccionada: {formatDateLong(date)}
                             </p>
@@ -208,8 +220,8 @@ export default async function BookingPage({
                             )}
                         </div>
 )}
-                    {date && !isPastDate && time && selectedService && selectedStaff && (
-                    <div className="ui-accent-panel mt-6 p-5">
+                    {confirmHref && date && (
+                    <div className="ui-accent-panel mt-6 p-5 max-md:hidden">
                         <p className="text-sm font-bold uppercase tracking-[0.18em]">
                         Resumen
                         </p>
@@ -225,7 +237,7 @@ export default async function BookingPage({
                         <p>Horario: {time}</p>
                         </div>
                         <Link
-                            href={`/site/${slug}/booking/confirmation?serviceId=${selectedService.id}&staffId=${selectedStaff.id}&date=${date}&time=${time}`}
+                            href={confirmHref}
                             className="ui-btn ui-btn-light mt-5 w-full"
                             >
                             Confirmar reserva
@@ -235,6 +247,42 @@ export default async function BookingPage({
                 </div>
                 )}
         </div>
+
+        {selectedService && (
+          <BookingBar
+            service={selectedService.name}
+            price={selectedService.price}
+            detail={
+              !selectedStaff
+                ? "Falta elegir profesional"
+                : !date
+                  ? `Con ${selectedStaff.name} · falta el día`
+                  : isPastDate
+                    ? "Esa fecha ya pasó"
+                    : time
+                      ? `${formatDateShort(date)} · ${time} · ${selectedStaff.name}`
+                      : `${formatDateShort(date)} · falta el horario`
+            }
+          >
+            {confirmHref ? (
+              <Link href={confirmHref} className="ui-btn ui-btn-primary w-full">
+                Confirmar reserva
+              </Link>
+            ) : !selectedStaff ? (
+              <a href="#profesionales" className="ui-btn ui-btn-primary w-full">
+                Elegir profesional
+              </a>
+            ) : !date ? (
+              <button type="submit" form="booking-date" className="ui-btn ui-btn-primary w-full">
+                Continuar
+              </button>
+            ) : (
+              <a href={isPastDate ? "#fecha" : "#horarios"} className="ui-btn ui-btn-primary w-full">
+                {isPastDate ? "Cambiar fecha" : "Elegir horario"}
+              </a>
+            )}
+          </BookingBar>
+        )}
       </section>
     </main>
   );

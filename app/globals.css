@@ -157,7 +157,15 @@ body {
     line-height: 1.25;
     text-align: center;
     cursor: pointer;
-    transition: transform 0.2s ease, filter 0.2s ease, background-color 0.2s ease;
+    transition:
+      transform 0.18s ease,
+      scale 0.15s ease,
+      filter 0.2s ease,
+      color 0.2s ease,
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      box-shadow 0.2s ease,
+      opacity 0.2s ease;
   }
 
   .ui-btn:hover {
@@ -708,6 +716,32 @@ body {
 }
 
 /*
+  Reserva en el celular: resumen y botón principal fijos abajo. La pantalla deja lugar al final
+  para que la barra no tape nada. Va fuera de las capas para ganarle al relleno de cada pantalla.
+*/
+@media (max-width: 47.999rem) {
+  .ui-booking-bar {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 30;
+    padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--ui-border);
+    background-color: var(--ui-surface);
+    box-shadow: 0 -10px 30px rgb(15 12 30 / 0.12);
+  }
+
+  /* Al enfocar un campo o saltar a una sección, que no quede detrás de la barra. */
+  html:has(.ui-booking-bar) {
+    scroll-padding-bottom: 15rem;
+  }
+
+  main:has(.ui-booking-bar) {
+    padding-bottom: 15rem;
+  }
+}
+
+/*
   Movimiento: todo vive dentro de "no-preference", así que quien pide menos movimiento
   no lo recibe. Son detalles cortos (hasta 0,25 s) que no frenan ningún toque.
 */
@@ -737,8 +771,68 @@ body {
     animation: ui-appear 0.22s ease both;
   }
 
+  /* Ventanas de confirmación: el fondo se oscurece de a poco y la ventana llega desde cerca */
+  .ui-fade {
+    animation: ui-fade 0.18s ease both;
+  }
+
+  .ui-pop {
+    animation: ui-pop 0.22s ease both;
+  }
+
+  /* Al cambiar de pestaña, solo cambia la transparencia: nada se mueve de lugar */
+  .ui-tab-in {
+    animation: ui-tab-in 0.2s ease;
+  }
+
+  /*
+    Respuesta al apretar y al pasar el mouse. Se usa "scale", que no corre nada de lugar.
+    Los botones .ui-btn ya se achican solos.
+  */
+  @layer components {
+    [role="tab"],
+    .ui-chip,
+    .ui-carousel-arrow,
+    .panel-menu-item,
+    button[aria-pressed] {
+      transition:
+        scale 0.15s ease,
+        color 0.2s ease,
+        background-color 0.2s ease,
+        border-color 0.2s ease;
+    }
+
+    [role="tab"]:active,
+    .ui-chip:active,
+    .ui-carousel-arrow:enabled:active,
+    .panel-menu-item:active,
+    button[aria-pressed]:active {
+      scale: 0.97;
+    }
+
+    .panel-item,
+    .panel-stat {
+      transition:
+        border-color 0.2s ease,
+        background-color 0.2s ease;
+    }
+
+    .panel-item:hover,
+    .panel-item:focus-within {
+      border-color: var(--tf-border-strong);
+    }
+  }
+
+  /* Un brillo suave que cruza el bloque de lado a lado */
   .ui-skeleton {
-    animation: ui-pulse 1.4s ease-in-out infinite;
+    background-image: linear-gradient(
+      100deg,
+      transparent 35%,
+      color-mix(in srgb, currentColor 12%, transparent) 50%,
+      transparent 65%
+    );
+    background-size: 200% 100%;
+    animation: ui-shimmer 1.6s linear infinite;
   }
 
   .ui-spinner {
@@ -783,9 +877,33 @@ body {
   }
 }
 
-@keyframes ui-pulse {
-  50% {
-    opacity: 0.45;
+@keyframes ui-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ui-pop {
+  from {
+    opacity: 0;
+    scale: 0.96;
+    translate: 0 0.5rem;
+  }
+}
+
+@keyframes ui-tab-in {
+  from {
+    opacity: 0.4;
+  }
+}
+
+@keyframes ui-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: 0 0;
   }
 }
 

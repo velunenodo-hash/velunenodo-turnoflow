@@ -52,31 +52,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 50. QA: que ninguna pantalla se desborde en celular
-- **Qué hacer:** en `tests/qa.mjs`, un chequeo a 390px y 360px de portada, /negocios, un sitio, servicios, reserva, ingreso y panel que falle si hay scroll horizontal (`scrollWidth > clientWidth`) o texto cortado. Arreglar lo que falle en los componentes.
-- **Archivos permitidos:** `tests/qa.mjs`, componentes y `app/globals.css` solo para arreglar desbordes, `BACKLOG.md`.
-- **Listo cuando:** el chequeo existe, pasa en todas las pantallas y tsc, lint y qa pasan.
-
-### [ ] 51. Reserva más fluida en celular (pasos con progreso)
-- **Qué hacer:** en el flujo de reserva de los sitios, mostrar los pasos (Servicio, Profesional, Día y hora, Tus datos) con una barra de progreso, un resumen fijo abajo en celular (servicio, hora, precio con el formato de `lib/format.ts` si ya existe) y botón principal siempre visible. No cambiar `data-testid` ni la lógica de reserva.
-- **Archivos permitidos:** componentes de reserva en `app/`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390px se ve el paso actual y el resumen sin scroll innecesario; qa llega a "Reserva confirmada".
-
-### [ ] 52. Estados de carga y vacíos amables en todas las pantallas
-- **Qué hacer:** reemplazar textos "Cargando..." y bloques vacíos por esqueletos suaves (shimmer, respetando `prefers-reduced-motion`) y mensajes vacíos con una frase útil y una acción (por ejemplo "Todavía no hay turnos hoy" con botón "+ Nuevo turno").
-- **Archivos permitidos:** componentes de listas y paneles, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** cada lista tiene su estado vacío y de carga, probados en qa.
-
-### [ ] 53. Micro-interacciones sobrias
-- **Qué hacer:** transiciones de 150–250 ms en botones, tarjetas y pestañas (hover, foco, apretado), entrada suave de modales y avisos, sin librerías nuevas, y todo desactivado con `prefers-reduced-motion`.
-- **Archivos permitidos:** `app/globals.css` y componentes visuales, `BACKLOG.md`.
-- **Listo cuando:** se ven en celular y compu, no hay saltos de layout y qa pasa.
-
-### [ ] 54. Accesibilidad, segunda vuelta (panel y reserva)
-- **Qué hacer:** foco visible en todo, etiquetas y `aria` en formularios y pestañas del panel, orden de tabulación lógico, mensajes de error asociados a sus campos, y que los modales atrapen el foco y cierren con Escape. Agregar chequeos en `tests/qa.mjs` (navegación con teclado de la reserva).
-- **Archivos permitidos:** componentes del panel y reserva, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se puede reservar y usar el panel solo con teclado, y qa lo verifica.
-
 ### [ ] 55. /negocios: filtros por rubro y orden
 - **Qué hacer:** chips de rubro (derivados de los datos, sin inventar), orden (destacados, nombre) y contador de resultados, con el estado guardado en la URL (`?rubro=`) para poder compartir. Mantener la búsqueda actual.
 - **Archivos permitidos:** `app/negocios/*`, `app/components/*` de la lista, `tests/qa.mjs`, `BACKLOG.md`.
@@ -150,6 +125,36 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 54. Accesibilidad, segunda vuelta (panel y reserva) (PR #41)
+- **Qué hacer:** foco visible en todo, etiquetas y `aria` en formularios y pestañas del panel, orden de tabulación lógico, mensajes de error asociados a sus campos, y que los modales atrapen el foco y cierren con Escape. Agregar chequeos en `tests/qa.mjs` (navegación con teclado de la reserva).
+- **Archivos permitidos:** componentes del panel y reserva, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se puede reservar y usar el panel solo con teclado, y qa lo verifica.
+- **Hecho (PR #41):** Reserva y panel se pueden usar solo con teclado: los errores quedan asociados a su campo y el foco va a ese campo; los botones "Editar" dicen de quién son y el foco vuelve a ellos al guardar; la ventana de eliminar atrapa el foco, se cierra con Escape y devuelve el foco. Dos pruebas nuevas de teclado en `tests/qa.mjs`.
+
+### [x] 53. Micro-interacciones sobrias (PR #41)
+- **Qué hacer:** transiciones de 150–250 ms en botones, tarjetas y pestañas (hover, foco, apretado), entrada suave de modales y avisos, sin librerías nuevas, y todo desactivado con `prefers-reduced-motion`.
+- **Archivos permitidos:** `app/globals.css` y componentes visuales, `BACKLOG.md`.
+- **Listo cuando:** se ven en celular y compu, no hay saltos de layout y qa pasa.
+- **Hecho (PR #41):** transiciones de 150 a 250 ms en botones, pestañas, filtros y tarjetas del panel; respuesta al apretar sin mover nada de lugar; la ventana de eliminar y los avisos entran suaves. Todo se apaga con "reducir movimiento". La QA existente ya comprueba que con "reducir movimiento" no se mueve nada (no se agregaron pruebas: `tests/qa.mjs` no estaba entre los archivos permitidos).
+
+### [x] 52. Estados de carga y vacíos amables en todas las pantallas (PR #41)
+- **Qué hacer:** reemplazar textos "Cargando..." y bloques vacíos por esqueletos suaves (shimmer, respetando `prefers-reduced-motion`) y mensajes vacíos con una frase útil y una acción (por ejemplo "Todavía no hay turnos hoy" con botón "+ Nuevo turno").
+- **Archivos permitidos:** componentes de listas y paneles, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** cada lista tiene su estado vacío y de carga, probados en qa.
+- **Hecho (PR #41):** los esqueletos de carga ahora tienen un brillo suave (sin movimiento si se pide "reducir movimiento"); Configuración > Servicios y Personal muestran el esqueleto en vez de datos de ejemplo mientras cargan; cada lista vacía ofrece cómo seguir (ver todos los servicios o turnos, elegir otra fecha u otro servicio, anotar un turno, volver al panel). Los botones del panel vacío pasaron a llamarse "Ir a servicios" e "Ir a personal" porque en esas pantallas todavía no se pueden crear.
+
+### [x] 51. Reserva más fluida en celular (pasos con progreso) (PR #41)
+- **Qué hacer:** en el flujo de reserva de los sitios, mostrar los pasos (Servicio, Profesional, Día y hora, Tus datos) con una barra de progreso, un resumen fijo abajo en celular (servicio, hora, precio con el formato de `lib/format.ts` si ya existe) y botón principal siempre visible. No cambiar `data-testid` ni la lógica de reserva.
+- **Archivos permitidos:** componentes de reserva en `app/`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390px se ve el paso actual y el resumen sin scroll innecesario; qa llega a "Reserva confirmada".
+- **Hecho (PR #41):** la reserva muestra 4 pasos (Servicio, Profesional, Día y hora, Tus datos) con barra de progreso. En el celular hay una barra fija abajo con servicio, día y hora, precio y el botón del paso ("Elegir profesional", "Continuar", "Elegir horario" o "Confirmar reserva"); los errores al confirmar aparecen ahí. En pantallas grandes no hay barra. La lógica de reserva no cambió.
+
+### [x] 50. QA: que ninguna pantalla se desborde en celular (PR #41)
+- **Qué hacer:** en `tests/qa.mjs`, un chequeo a 390px y 360px de portada, /negocios, un sitio, servicios, reserva, ingreso y panel que falle si hay scroll horizontal (`scrollWidth > clientWidth`) o texto cortado. Arreglar lo que falle en los componentes.
+- **Archivos permitidos:** `tests/qa.mjs`, componentes y `app/globals.css` solo para arreglar desbordes, `BACKLOG.md`.
+- **Listo cuando:** el chequeo existe, pasa en todas las pantallas y tsc, lint y qa pasan.
+- **Hecho (PR #41):** la QA revisa en 390px y 360px la portada, /negocios, los 5 sitios con servicios y reserva, el ingreso, el panel y todas sus pantallas, con un nombre larguísimo sin espacios: falla si hay scroll horizontal, texto cortado o un texto de ayuda que no entra en su campo. No apareció ningún desborde, así que no hizo falta cambiar pantallas (el buscador de la portada entra justo en 360px).
 
 ### [x] 49. Panel: repaso visual con la identidad de la portada (PR #40)
 - **Pedido de Matias (1/12):** el panel del negocio quedó con la estética de antes; tiene que sentirse parte del mismo producto que la portada.

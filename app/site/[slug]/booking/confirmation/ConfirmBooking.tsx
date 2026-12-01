@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createPublicBooking } from "../../../../../lib/bookings";
 import { buildIcs, downloadIcs, shareAppointmentLink } from "../../../../../lib/calendar";
-import { formatPrice } from "../../../../../lib/format";
+import { formatDateShort, formatPrice } from "../../../../../lib/format";
 import { buildWhatsAppLink } from "../../../../../lib/whatsapp";
 import Icon from "../../../../components/Icon";
 import { Spinner } from "../../../../components/Loading";
+import { BookingSummaryRow } from "../BookingBar";
 import BookingSteps from "../BookingSteps";
 
 type ConfirmBookingProps = {
@@ -34,6 +35,19 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+
+  // Campo al que se refiere el aviso, para asociarlo y llevar ahí el foco.
+  const invalid = error.startsWith("Escribí tu nombre")
+    ? "customer"
+    : error.startsWith("Escribí un teléfono")
+      ? "phone"
+      : null;
+  const fieldProps = (name: "customer" | "phone") =>
+    invalid === name ? { "aria-invalid": true, "aria-describedby": "booking-error" } : {};
+
+  useEffect(() => {
+    if (invalid) document.querySelector<HTMLInputElement>(`input[name="${invalid}"]`)?.focus();
+  }, [invalid, error]);
 
   // Solo después de guardar el turno, y si el negocio tiene número.
   const whatsappLink = saved
@@ -79,7 +93,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
 
   return (
     <>
-      <BookingSteps current={saved ? 4 : 3} />
+      <BookingSteps current={saved ? 5 : 4} />
 
       <div className="mt-8 text-center">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[image:var(--ui-gradient)] text-3xl text-white">
@@ -147,6 +161,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
             <input
               type="text"
               name="customer"
+              {...fieldProps("customer")}
               value={customer}
               onChange={(event) => setCustomer(event.target.value)}
               autoComplete="name"
@@ -159,6 +174,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
             <input
               type="tel"
               name="phone"
+              {...fieldProps("phone")}
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
               autoComplete="tel"
@@ -167,33 +183,38 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
             />
           </label>
 
-          {error && (
-            <p role="alert" data-testid="booking-error" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">
-              {error}
+          {/* En el celular queda fijo abajo: resumen, aviso si algo falla y el botón. */}
+          <div data-testid="booking-bar" className="ui-booking-bar space-y-3 md:space-y-4">
+            <BookingSummaryRow service={serviceName} price={price} detail={`${formatDateShort(date)} · ${time} · ${staffName}`} />
+
+            {error && (
+              <p role="alert" id="booking-error" data-testid="booking-error" className="ui-appear rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={saving}
+              className="ui-btn ui-btn-primary w-full disabled:cursor-wait disabled:opacity-60"
+            >
+              {saving && <Spinner />}
+              {saving ? "Guardando..." : "Confirmar reserva"}
+            </button>
+
+            {/* Se abren aparte para no perder lo que ya se escribió */}
+            <p data-testid="booking-legal" className="text-center text-xs leading-5 text-[var(--ui-muted)] md:text-sm md:leading-6">
+              Al reservar aceptás los{" "}
+              <Link href="/terminos" target="_blank" className="font-semibold text-[var(--ui-accent)] underline">
+                términos
+              </Link>{" "}
+              y la{" "}
+              <Link href="/privacidad" target="_blank" className="font-semibold text-[var(--ui-accent)] underline">
+                política de privacidad
+              </Link>
+              .
             </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={saving}
-            className="ui-btn ui-btn-primary w-full disabled:cursor-wait disabled:opacity-60"
-          >
-            {saving && <Spinner />}
-            {saving ? "Guardando..." : "Confirmar reserva"}
-          </button>
-
-          {/* Se abren aparte para no perder lo que ya se escribió */}
-          <p data-testid="booking-legal" className="text-center text-sm leading-6 text-[var(--ui-muted)]">
-            Al reservar aceptás los{" "}
-            <Link href="/terminos" target="_blank" className="font-semibold text-[var(--ui-accent)] underline">
-              términos
-            </Link>{" "}
-            y la{" "}
-            <Link href="/privacidad" target="_blank" className="font-semibold text-[var(--ui-accent)] underline">
-              política de privacidad
-            </Link>
-            .
-          </p>
+          </div>
         </form>
       )}
 

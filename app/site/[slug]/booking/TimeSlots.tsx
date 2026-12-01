@@ -63,9 +63,12 @@ export default async function TimeSlots({ slug, service, staff, date, time }: Ti
 
   if (availableTimes.length === 0) {
     return (
-      <p className="mt-4 rounded-xl bg-[var(--biz-accent-soft)] p-4">
-        No quedan horarios disponibles ese día. Probá con otra fecha.
-      </p>
+      <div className="mt-4 rounded-xl bg-[var(--biz-accent-soft)] p-4 text-center">
+        <p>No quedan horarios disponibles ese día. Probá con otra fecha.</p>
+        <a href="#fecha" className="ui-btn ui-btn-outline ui-btn-sm mt-3 bg-white">
+          Elegir otra fecha
+        </a>
+      </div>
     );
   }
 

@@ -66,6 +66,9 @@ export default function EditAppointment() {
   const [staffId, setStaffId] = useState<number | null>(null);
 
   const [error, setError] = useState("");
+  // El aviso queda asociado al campo que hay que corregir.
+  const fieldProps = (about: "servicio" | "horario") =>
+    error.includes(about) ? { "aria-invalid": true, "aria-describedby": "turno-error" } : {};
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -118,6 +121,7 @@ export default function EditAppointment() {
 
     if (!selectedService) {
       setError("Seleccioná un servicio válido");
+      document.getElementById("turno-servicio")?.focus();
       setIsSaving(false);
       return;      
     }
@@ -147,6 +151,7 @@ export default function EditAppointment() {
 
     if (conflictingAppointment) {
       setError("Ese horario se superpone con otro turno de este empleado");
+      document.getElementById("turno-hora")?.focus();
       setIsSaving(false);
       return;
     }
@@ -258,6 +263,7 @@ export default function EditAppointment() {
                 <label htmlFor="turno-servicio" className="text-sm text-slate-300">Servicio</label>
 
                 <select id="turno-servicio"
+                  {...fieldProps("servicio")}
                   value={serviceId ?? ""}
                   onChange={(event) => handleServiceChange(Number(event.target.value))}
                   className="mt-2 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white"
@@ -315,6 +321,7 @@ export default function EditAppointment() {
                 )}
 
                 <input id="turno-hora"
+                  {...fieldProps("horario")}
                   type="time"
                   value={time}
                   onChange={(event) => setTime(event.target.value)}
@@ -346,6 +353,7 @@ export default function EditAppointment() {
               {error && (
                 <div
                   role="alert"
+                  id="turno-error"
                   data-testid="save-error"
                   className="rounded-xl border border-red-400/20 bg-red-400/10 px-4 py-3 text-sm text-red-300"
                 >

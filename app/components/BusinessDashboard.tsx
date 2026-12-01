@@ -224,6 +224,45 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
     action();
   }
 
+  // La ventana de eliminar: Escape la cierra, Tab no sale de ella y al cerrar el foco vuelve.
+  const dialog = useRef<HTMLDivElement>(null);
+  const listTitle = useRef<HTMLHeadingElement>(null);
+  const deletingId = appointmentToDelete?.id ?? null;
+
+  function closeDeleteDialog() {
+    const id = deletingId;
+    setAppointmentToDelete(null);
+    // Después de que la pantalla de atrás vuelve a estar activa.
+    setTimeout(() => document.querySelector<HTMLElement>(`[data-menu="${id}"] [aria-expanded]`)?.focus());
+  }
+
+  useEffect(() => {
+    if (deletingId === null) {
+      return;
+    }
+
+    const handleKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setAppointmentToDelete(null);
+        setTimeout(() => document.querySelector<HTMLElement>(`[data-menu="${deletingId}"] [aria-expanded]`)?.focus());
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const buttons = [...(dialog.current?.querySelectorAll<HTMLElement>("button") ?? [])];
+      const current = buttons.indexOf(document.activeElement as HTMLElement);
+      const next = current + (event.shiftKey ? -1 : 1);
+
+      event.preventDefault();
+      buttons[(next + buttons.length) % buttons.length]?.focus();
+    };
+
+    document.addEventListener("keydown", handleKey);
+
+    return () => document.removeEventListener("keydown", handleKey);
+  }, [deletingId]);
+
   // La pantalla solo cambia cuando la base confirma que guardó.
   // En modo ejemplo no se escribe nada: los turnos de ejemplo podrían pisar turnos reales.
   async function saveChange(
@@ -422,13 +461,20 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
       <div aria-hidden="true" className="ui-glow !bottom-auto h-96" />
 
       {appointmentToDelete && (
-        <div className="fixed left-0 top-0 z-50 flex h-screen w-screen items-center justify-center bg-black/60 px-6">
-          <div className="panel-card ui-appear max-h-full w-full max-w-md overflow-y-auto p-6 shadow-xl">
-            <h2 className="text-xl font-bold text-white">
+        <div className="ui-fade fixed left-0 top-0 z-50 flex h-screen w-screen items-center justify-center bg-black/60 px-6">
+          <div
+            ref={dialog}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-title"
+            aria-describedby="delete-text"
+            className="panel-card ui-pop max-h-full w-full max-w-md overflow-y-auto p-6 shadow-xl"
+          >
+            <h2 id="delete-title" className="text-xl font-bold text-white">
               ¿Eliminar este turno?
             </h2>
 
-            <p className="mt-3 break-words text-[var(--ui-muted)]">
+            <p id="delete-text" className="mt-3 break-words text-[var(--ui-muted)]">
               Vas a eliminar para siempre el turno de{" "}
               <span className="font-semibold text-white">
                 {appointmentToDelete.customer}
@@ -447,7 +493,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
               <button
                 type="button"
                 autoFocus
-                onClick={() => setAppointmentToDelete(null)}
+                onClick={closeDeleteDialog}
                 className="ui-btn ui-btn-sm ui-btn-outline"
               >
                 No, volver
@@ -455,7 +501,11 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
 
               <button
                 type="button"
-                onClick={() => handleDeleteAppointment(appointmentToDelete.id)}
+                onClick={() => {
+                  handleDeleteAppointment(appointmentToDelete.id);
+                  // El turno desaparece: el foco queda en la lista y no se pierde.
+                  setTimeout(() => listTitle.current?.focus());
+                }}
                 className="ui-btn ui-btn-sm panel-btn-delete"
               >
                 Sí, eliminar
@@ -464,7 +514,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
           </div>
         </div>
       )}
-      <section className="relative mx-auto max-w-6xl">
+      <section inert={appointmentToDelete !== null} className="relative mx-auto max-w-6xl">
         {loadFailed ? (
           <div className="mb-5 rounded-2xl border border-amber-300/40 bg-amber-300/10 px-4 py-3 text-sm text-amber-200">
             <p className="font-semibold">
@@ -559,10 +609,11 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
         )}
 
         <div
+          key={tab}
           role="tabpanel"
           id={`panel-${tab}`}
           aria-labelledby={`tab-${tab}`}
-          className="mt-4 sm:mt-8"
+          className="ui-tab-in mt-4 sm:mt-8"
         >
           {tab === "today" && (
             <>
@@ -660,7 +711,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
 
               <div className="panel-card mt-4 min-w-0 p-4 sm:mt-6 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="panel-title">
+                  <h2 ref={listTitle} tabIndex={-1} className="panel-title">
                     Turnos registrados
                   </h2>
 
@@ -722,7 +773,18 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                           ? "Probá con otro nombre o tocá “Todos”."
                           : "Los que reserven desde tu página van a aparecer acá."}
                       </p>
-                      {dayAppointments.length === 0 && (
+                      {dayAppointments.length > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSearchTerm("");
+                            setStatusFilter("all");
+                          }}
+                          className="ui-btn ui-btn-sm ui-btn-outline mt-4"
+                        >
+                          Ver todos los turnos
+                        </button>
+                      ) : (
                         <Link
                           href={`/dashboard/${slug}/new-appointment`}
                           className="ui-btn ui-btn-sm ui-btn-outline mt-4"
@@ -817,7 +879,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                           <p
                             role="alert"
                             data-testid="save-error"
-                            className="rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm font-semibold text-red-300"
+                            className="ui-appear rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm font-semibold text-red-300"
                           >
                             {saveErrors[appointment.id]}
                           </p>
@@ -939,6 +1001,9 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                   <div className="panel-empty mt-4">
                     <p className="font-semibold text-[var(--ui-text)]">No hay turnos para mañana</p>
                     <p className="mt-1 text-sm">Cuando haya, vas a poder recordárselos por WhatsApp desde acá.</p>
+                    <Link href={`/dashboard/${slug}/new-appointment`} className="ui-btn ui-btn-sm ui-btn-outline mt-4">
+                      Anotar un turno para mañana
+                    </Link>
                   </div>
                 ) : (
                   <ul className="mt-4 space-y-3">
@@ -1010,6 +1075,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
               />
 
               <StatsPanel
+                newAppointmentHref={`/dashboard/${slug}/new-appointment`}
                 appointments={dashboardAppointments.map((appointment) => {
                   const service = dashboardServices.find((item) => item.id === appointment.serviceId);
                   return {
@@ -1073,7 +1139,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                   <div className="panel-empty mt-5">
                     <p className="font-semibold text-[var(--ui-text)]">Todavía no hay servicios cargados</p>
                     <Link href={`/dashboard/${slug}/settings/services`} className="ui-btn ui-btn-sm ui-btn-outline mt-4">
-                      Cargar servicios
+                      Ir a servicios
                     </Link>
                   </div>
                 ) : (
@@ -1100,7 +1166,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                   <div className="panel-empty mt-5">
                     <p className="font-semibold text-[var(--ui-text)]">Todavía no hay personal cargado</p>
                     <Link href={`/dashboard/${slug}/settings/staff`} className="ui-btn ui-btn-sm ui-btn-outline mt-4">
-                      Cargar personal
+                      Ir a personal
                     </Link>
                   </div>
                 ) : (

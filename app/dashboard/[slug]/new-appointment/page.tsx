@@ -77,6 +77,16 @@ export default function NewAppointment() {
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState(() => toLocalISODate());
   const [error, setError] = useState("");
+  // Campo al que se refiere el aviso ("" si es un problema al guardar).
+  const [errorField, setErrorField] = useState("");
+  const fieldProps = (id: string) =>
+    error && errorField === id ? { "aria-invalid": true, "aria-describedby": "turno-error" } : {};
+
+  function fail(message: string, fieldId: string) {
+    setError(message);
+    setErrorField(fieldId);
+    document.getElementById(fieldId)?.focus();
+  }
   const [showSummary, setShowSummary] = useState(false);
   const [savedMessage, setSavedMessage] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -151,26 +161,27 @@ export default function NewAppointment() {
 
   async function handleCreateAppointment() {
     setError("");
+    setErrorField("");
     setShowSummary(false);
     setSavedMessage("");
 
     if (!clientName.trim()) {
-      setError("Ingresá el nombre del cliente.");
+      fail("Ingresá el nombre del cliente.", "turno-cliente");
       return;
     }
 
     if (!selectedService) {
-      setError("Seleccioná un servicio.");
+      fail("Seleccioná un servicio.", "turno-servicio");
       return;
     }
 
     if (!selectedEmployee) {
-      setError("Seleccioná una persona del equipo.");
+      fail("Seleccioná una persona del equipo.", "turno-personal");
       return;
     }
 
     if (!selectedTime) {
-      setError("Seleccioná un horario disponible.");
+      fail("Seleccioná un horario disponible.", "turno-horarios");
       return;
     }
 
@@ -235,6 +246,7 @@ export default function NewAppointment() {
               </label>
 
               <input id="turno-cliente"
+                {...fieldProps("turno-cliente")}
                 type="text"
                 value={clientName}
                 onChange={(event) => {
@@ -253,6 +265,7 @@ export default function NewAppointment() {
               </label>
 
               <select id="turno-servicio"
+                {...fieldProps("turno-servicio")}
                 className="mt-2 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white outline-none"
                 onChange={(event) => {
                   const value = event.target.value;
@@ -292,6 +305,7 @@ export default function NewAppointment() {
               </label>
 
               <select id="turno-personal"
+                {...fieldProps("turno-personal")}
                 className="mt-2 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white outline-none"
                 value={selectedEmployeeId ?? ""}
                 onChange={(event) => {
@@ -338,7 +352,14 @@ export default function NewAppointment() {
                     Horarios disponibles
                   </p>
 
-                  <div className="mt-3 flex flex-wrap gap-2">
+                  <div
+                    id="turno-horarios"
+                    role="group"
+                    aria-label="Horarios disponibles"
+                    tabIndex={-1}
+                    {...(error && errorField === "turno-horarios" ? { "aria-describedby": "turno-error" } : {})}
+                    className="mt-3 flex flex-wrap gap-2"
+                  >
                     {availableTimes.map((time) => {
                       const isSelected = selectedTime === time;
 
@@ -346,6 +367,7 @@ export default function NewAppointment() {
                         <button
                           key={time}
                           type="button"
+                          aria-pressed={isSelected}
                           onClick={() => {
                             setSelectedTime(time);
                             setShowSummary(false);
@@ -401,7 +423,7 @@ export default function NewAppointment() {
             )}
 
             {error && (
-              <div className="rounded-xl bg-red-400/10 p-4 text-red-300">
+              <div role="alert" id="turno-error" className="ui-appear rounded-xl bg-red-400/10 p-4 text-red-300">
                 {error}
               </div>
             )}
