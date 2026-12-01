@@ -68,11 +68,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `data/businesses.ts` (solo campos opcionales), componentes de tarjeta y de sitio, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el botón aparece en tarjetas y sitio, el link es correcto (lo verifica qa) y no se muestra nada inventado.
 
-### [ ] 56. Sitio de negocio: bloque de horarios, ubicación y preguntas frecuentes
-- **Qué hacer:** con datos que ya existan en `data/businesses.ts` (horarios del personal, dirección si existe), agregar un bloque "Cómo llegar y horarios" y un bloque de preguntas frecuentes genéricas (cómo reservo, puedo cancelar, cómo me avisan) con texto claro. No inventar direcciones, teléfonos ni políticas específicas de cada negocio; si falta un dato, no mostrar esa línea.
-- **Archivos permitidos:** `app/site/[slug]/*`, `data/businesses.ts` solo para agregar campos opcionales vacíos, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se ve en 390px y 1280px, sin datos inventados, y qa pasa.
-
 ### [ ] 58. Tokens de diseño unificados
 - **Qué hacer:** reunir colores, radios, sombras y espaciados repetidos en variables CSS en `app/globals.css` (por ejemplo `--radius-card`, `--shadow-soft`, `--grad-brand`) y usarlas en los componentes, sin cambiar cómo se ve nada.
 - **Archivos permitidos:** `app/globals.css` y componentes, `BACKLOG.md`.
@@ -148,6 +143,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 56. Sitio de negocio: bloque de horarios, ubicación y preguntas frecuentes (PR #44)
+- **Qué hacer:** con datos que ya existan en `data/businesses.ts` (horarios del personal, dirección si existe), agregar un bloque "Cómo llegar y horarios" y un bloque de preguntas frecuentes genéricas (cómo reservo, puedo cancelar, cómo me avisan) con texto claro. No inventar direcciones, teléfonos ni políticas específicas de cada negocio; si falta un dato, no mostrar esa línea.
+- **Archivos permitidos:** `app/site/[slug]/*`, `data/businesses.ts` solo para agregar campos opcionales vacíos, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se ve en 390px y 1280px, sin datos inventados, y qa pasa.
+- **Hecho (PR #44):** Cada sitio muestra "Cómo llegar y horarios" (barrio y horario de cada profesional) y tres preguntas frecuentes. Se agregó el campo opcional `address` (vacío en todos): al cargar una dirección real aparecen la línea y el botón del mapa. No se muestran días de atención porque no hay ese dato.
 
 ### [x] 55. /negocios: filtros por rubro y orden (PR #44)
 - **Qué hacer:** chips de rubro (derivados de los datos, sin inventar), orden (destacados, nombre) y contador de resultados, con el estado guardado en la URL (`?rubro=`) para poder compartir. Mantener la búsqueda actual.

@@ -942,6 +942,35 @@ async function scenarioA(browser) {
     await assertFits(page);
   }, { viewport: VIEWPORTS[1] });
 
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Sitios en ${viewport.width}px: 'Cómo llegar y horarios' y preguntas frecuentes, solo con datos cargados (5 negocios)`, async (page) => {
+      for (const business of businesses) {
+        await go(page, `/site/${business.slug}`);
+        const visit = page.getByTestId("business-visit");
+        await visit.getByRole("heading", { level: 2, name: "Cómo llegar y horarios" }).waitFor();
+        const text = await visit.innerText();
+        if (!text.includes(business.city)) throw new Error(`${business.slug}: no dice el barrio`);
+        // Sin dirección cargada no aparece ni la línea ni el mapa
+        if (!business.address && (/Dirección/.test(text) || (await visit.getByRole("link").count()))) throw new Error(`${business.slug}: muestra dirección o mapa sin tener el dato`);
+        const hours = (await visit.getByTestId("staff-hours").allInnerTexts()).map((row) => row.replace(/\s+/g, " ").trim());
+        const expected = business.staff.map((m) => `${m.name} ${m.workingHours.start} a ${m.workingHours.end}`);
+        if (hours.join("|") !== expected.join("|")) throw new Error(`${business.slug}: horarios "${hours.join(", ")}"`);
+        const faq = page.getByTestId("business-faq");
+        const questions = faq.locator("details");
+        if ((await questions.count()) !== 3) throw new Error(`${business.slug}: hay ${await questions.count()} preguntas`);
+        for (let i = 0; i < 3; i++) {
+          await questions.nth(i).locator("summary").click();
+          await questions.nth(i).locator("p").waitFor();
+        }
+        if (/\$\s?\d|\d+ ?(horas|hs) antes/i.test(await faq.innerText())) throw new Error(`${business.slug}: las preguntas inventan montos o plazos`);
+        await assertFits(page);
+      }
+      await page.addStyleTag({ content: "*, *::before, *::after { animation: none !important; transition: none !important; }" });
+      const low = (await contrastProblems(page)).filter((p) => !/solo se pudieron medir/.test(p));
+      if (low.length) throw new Error(`Poco contraste: ${low.join(", ")}`);
+    }, { viewport, session: null });
+  }
+
   // La zona horaria del navegador no tiene que correr la hora del turno: se prueba lejos de Argentina.
   await check(browser, "Reserva confirmada: 'Agregar a mi calendario' descarga el turno y 'Compartir por WhatsApp' lleva el resumen", async (page) => {
     const date = isoDay(8);
