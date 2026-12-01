@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getAllServices, getBusinessBySlug } from "../../../data/businesses";
 import { formatPrice } from "../../../lib/format";
 import { buildWhatsAppLink } from "../../../lib/whatsapp";
+import BusinessInfo from "./BusinessInfo";
 import StaffAvatar from "./StaffAvatar";
 
 type PublicBusinessPageProps = {
@@ -181,6 +182,8 @@ export default async function PublicBusinessPage({
           ))}
         </div>
       </section>
+
+      <BusinessInfo business={business} />
 
       <section className="ui-container ui-reveal py-6">
         <div className="ui-accent-panel p-6 md:p-12">

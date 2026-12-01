@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import type { Business } from "../../data/businesses";
 import BusinessCard, { rubroIcon } from "./BusinessCard";
 import BusinessCarousel from "./BusinessCarousel";
@@ -14,15 +15,55 @@ type BusinessDirectoryProps = {
 
 const ALL = "Todos";
 
+const SORTS = [
+  { value: "destacados", label: "Destacados" },
+  { value: "nombre", label: "Nombre (A a Z)" },
+] as const;
+
+type Sort = (typeof SORTS)[number]["value"];
+
 // Para que "depilacion" encuentre "Depilación"
 const normalize = (text: string) =>
   text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+// Cómo se escribe un rubro en la dirección: "Manicura y pedicura" → "manicura-y-pedicura"
+const toParam = (rubro: string) => normalize(rubro).replace(/[^a-z0-9]+/g, "-");
+
+/*
+  El rubro y el orden viven en la dirección (?rubro=masajes&orden=nombre): así se pueden compartir
+  y siguen ahí al recargar o al volver desde un negocio.
+  Esto solo avisa qué dice la dirección. Va aparte, dentro de <Suspense>, para que el servidor siga
+  armando la lista completa de negocios.
+*/
+function UrlQuery({ onChange }: { onChange: (query: string) => void }) {
+  const query = useSearchParams().toString();
+
+  useEffect(() => onChange(query), [query, onChange]);
+
+  return null;
+}
+
+function writeFilters(changes: Record<string, string | null>) {
+  const url = new URL(window.location.href);
+
+  for (const [key, value] of Object.entries(changes)) {
+    if (value) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+  }
+
+  // Next se entera solo de este cambio. Se reemplaza la entrada del historial:
+  // "atrás" no recorre filtro por filtro.
+  window.history.replaceState(null, "", url);
+}
 
 export default function BusinessDirectory({
   businesses,
   featured,
 }: BusinessDirectoryProps) {
-  const [selectedRubro, setSelectedRubro] = useState(ALL);
+  const [query, setQuery] = useState("");
+  const params = new URLSearchParams(query);
+  const rubroParam = params.get("rubro");
+  const sort: Sort = params.get("orden") === "nombre" ? "nombre" : "destacados";
   const [searchTerm, setSearchTerm] = useState("");
   // Solo en el celular: ver todo en una lista en lugar del carrusel.
   const [showList, setShowList] = useState(false);
@@ -34,17 +75,23 @@ export default function BusinessDirectory({
   );
   // Primero los destacados, después el resto.
   const ordered = useMemo(() => [...featured, ...others], [featured, others]);
-  const isFiltering = selectedRubro !== ALL || searchTerm.trim().length > 0;
-
   const rubros = useMemo(
     () => [ALL, ...Array.from(new Set(businesses.map((item) => item.rubro)))],
     [businesses],
   );
+  // Un rubro que no existe en la dirección se ignora: se ven todos.
+  const selectedRubro =
+    (rubroParam && rubros.find((rubro) => rubro !== ALL && toParam(rubro) === toParam(rubroParam))) || ALL;
+  const isFiltering = selectedRubro !== ALL || searchTerm.trim().length > 0;
+  // Ordenando por nombre se ve la lista: el carrusel tiene el orden de los destacados.
+  const showAsList = isFiltering || sort === "nombre";
+
+  const selectRubro = (rubro: string) => writeFilters({ rubro: rubro === ALL ? null : toParam(rubro) });
 
   const visibleBusinesses = useMemo(() => {
     const search = normalize(searchTerm.trim());
 
-    return ordered.filter((item) => {
+    const matches = ordered.filter((item) => {
       const matchesRubro = selectedRubro === ALL || item.rubro === selectedRubro;
 
       const matchesSearch =
@@ -55,7 +102,9 @@ export default function BusinessDirectory({
 
       return matchesRubro && matchesSearch;
     });
-  }, [ordered, selectedRubro, searchTerm]);
+
+    return sort === "nombre" ? matches.sort((a, b) => a.name.localeCompare(b.name, "es")) : matches;
+  }, [ordered, selectedRubro, searchTerm, sort]);
 
   const list = (items: Business[], headingLevel: "h2" | "h3") => (
     <div data-testid="business-list" className="mt-3 grid gap-3 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
@@ -73,6 +122,10 @@ export default function BusinessDirectory({
 
   return (
     <section id="negocios" aria-label="Negocios" className="ui-container relative pb-16">
+      <Suspense fallback={null}>
+        <UrlQuery onChange={setQuery} />
+      </Suspense>
+
       <div className="relative md:max-w-2xl">
         <Icon
           name="search"
@@ -94,7 +147,7 @@ export default function BusinessDirectory({
             key={rubro}
             type="button"
             aria-pressed={selectedRubro === rubro}
-            onClick={() => setSelectedRubro(rubro)}
+            onClick={() => selectRubro(rubro)}
             className="ui-chip"
           >
             <Icon name={rubro === ALL ? "grid" : rubroIcon(rubro)} className="h-4 w-4" />
@@ -110,7 +163,22 @@ export default function BusinessDirectory({
             : `${visibleBusinesses.length} negocios`}
         </p>
 
-        {!isFiltering && featured.length > 0 && (
+        <label className="flex items-center gap-2 text-sm text-[var(--ui-muted)]">
+          <span>Orden</span>
+          <select
+            value={sort}
+            onChange={(event) => writeFilters({ orden: event.target.value === "nombre" ? "nombre" : null })}
+            className="ui-field min-h-11 w-auto py-2 text-sm"
+          >
+            {SORTS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        {!showAsList && featured.length > 0 && (
           <button
             type="button"
             onClick={() => setShowList((value) => !value)}
@@ -133,14 +201,14 @@ export default function BusinessDirectory({
             type="button"
             onClick={() => {
               setSearchTerm("");
-              setSelectedRubro(ALL);
+              selectRubro(ALL);
             }}
             className="ui-btn ui-btn-primary mt-5 text-sm"
           >
             Ver todos los negocios
           </button>
         </div>
-      ) : isFiltering || showList ? (
+      ) : showAsList || showList ? (
         list(visibleBusinesses, "h2")
       ) : (
         <>

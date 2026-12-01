@@ -23,6 +23,8 @@ const SESSION_KEY = "sb-localhost-auth-token";
 const IGNORED_CONSOLE = /Failed to load resource|favicon|next\/font|fonts\.g|ERR_|Fast Refresh|React DevTools|Download the/i;
 
 const results = [];
+// Con QA_ONLY="texto" solo corren las pruebas cuyo nombre lo contiene (para arreglar una sin esperar todas).
+const ONLY = process.env.QA_ONLY;
 
 function findChromium() {
   if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
@@ -80,6 +82,7 @@ async function startApp(env) {
 // Con { session: null } arranca sin iniciar sesión; con { session: "<negocio>" }, como dueño de ese negocio.
 // `expectedErrors`: errores que la prueba provoca a propósito y no cuentan como falla.
 async function check(browser, name, fn, { session = "glowesthetic", expectedErrors, ...contextOptions } = {}) {
+  if (ONLY && !name.includes(ONLY)) return;
   const storageState = session
     ? { cookies: [], origins: [{ origin: BASE, localStorage: [{ name: SESSION_KEY, value: JSON.stringify(qaSession(session)) }] }] }
     : undefined;
@@ -600,6 +603,69 @@ async function scenarioA(browser) {
   });
 
   for (const viewport of VIEWPORTS) {
+    await check(browser, `Portada en ${viewport.width}px: rubro y orden quedan en la dirección, se mantienen al recargar y al volver`, async (page) => {
+      const sorted = (list) => [...list].sort((a, b) => a.name.localeCompare(b.name, "es")).map((item) => item.name);
+      const expectQuery = async (expected, when) => {
+        await page.waitForFunction((value) => window.location.search === value, expected, { timeout: 5000 })
+          .catch(() => { throw new Error(`${when}: la dirección quedó "${new URL(page.url()).search}" y se esperaba "${expected}"`); });
+      };
+      const expectNames = async (expected, when) => {
+        await page.waitForFunction((value) => [...document.querySelectorAll('[data-testid="business-list"] h2')].map((el) => el.innerText.trim()).join("|") === value,
+          expected.join("|"), { timeout: 5000 })
+          .catch(async () => { throw new Error(`${when}: se ve "${(await page.locator('[data-testid="business-list"] h2').allInnerTexts()).join(", ")}" y se esperaba "${expected.join(", ")}"`); });
+        const count = expected.length === 1 ? "1 negocio" : `${expected.length} negocios`;
+        if ((await page.locator("#negocios").getByRole("status").innerText()).trim() !== count) throw new Error(`${when}: el contador no dice "${count}"`);
+      };
+      const sort = page.getByRole("combobox", { name: "Orden" });
+      const pressed = (name) => page.getByRole("button", { name, exact: true }).getAttribute("aria-pressed");
+
+      await go(page, "/");
+      await page.locator('[data-testid="carousel-track"][data-ready]').waitFor();
+      const rubro = "Manicura y pedicura";
+      const inRubro = sorted(businesses.filter((item) => item.rubro === rubro));
+      await page.getByRole("button", { name: rubro, exact: true }).click();
+      await expectQuery("?rubro=manicura-y-pedicura", "Al elegir un rubro");
+      await expectNames(inRubro, "Al elegir un rubro");
+      await page.reload({ waitUntil: "load" });
+      await expectNames(inRubro, "Al recargar");
+      if ((await pressed(rubro)) !== "true") throw new Error("Al recargar, el rubro no queda marcado");
+
+      // Al entrar a un negocio y volver, el filtro sigue
+      await page.locator('[data-testid="business-list"] a').first().click();
+      await page.waitForURL("**/site/manos-de-seda");
+      await page.goBack();
+      await expectQuery("?rubro=manicura-y-pedicura", "Al volver");
+      await expectNames(inRubro, "Al volver");
+
+      await page.getByRole("button", { name: "Todos", exact: true }).click();
+      await expectQuery("", "Al elegir 'Todos'");
+      await sort.selectOption("nombre");
+      await expectQuery("?orden=nombre", "Al ordenar por nombre");
+      await expectNames(sorted(businesses), "Al ordenar por nombre");
+      await assertFits(page);
+      await page.reload({ waitUntil: "load" });
+      await expectNames(sorted(businesses), "Al recargar con orden");
+      if ((await sort.inputValue()) !== "nombre") throw new Error("Al recargar, el orden no queda elegido");
+      await sort.selectOption("destacados");
+      await expectQuery("", "Al volver a destacados");
+      await page.locator('[data-testid="carousel-track"]').waitFor();
+
+      // Un link compartido abre filtrado; el logo vuelve a la portada completa
+      await go(page, "/?rubro=masajes");
+      await expectNames(["Calma Masajes"], "Con un link compartido");
+      await assertFits(page);
+      await page.getByRole("banner").getByRole("link", { name: "Velune Nodo" }).click();
+      await expectQuery("", "Al tocar el logo");
+      await page.locator('[data-testid="carousel-track"]').waitFor();
+
+      // Una dirección con un rubro que no existe muestra todo
+      await go(page, "/?rubro=no-existe");
+      await page.locator('[data-testid="carousel-track"][data-ready]').waitFor();
+      if ((await pressed("Todos")) !== "true") throw new Error("Con un rubro inexistente no queda marcado 'Todos'");
+    }, { viewport });
+  }
+
+  for (const viewport of VIEWPORTS) {
     await check(browser, `Portada en ${viewport.width}px: sin scroll horizontal ni texto cortado, tarjetas parejas`, async (page) => {
       await go(page, "/");
       await assertFits(page);
@@ -745,6 +811,31 @@ async function scenarioA(browser) {
     if ((await page.locator('a[href^="/site/"]').count()) < 1) throw new Error("Buscar sin tilde no encontró nada");
   });
 
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Portada en ${viewport.width}px: el bloque para dueños va al final, con 3 pasos, legible y con botón de WhatsApp`, async (page) => {
+      await go(page, "/");
+      await page.waitForLoadState("networkidle");
+      const section = page.locator("#para-negocios");
+      if (!(await page.locator("main > :last-child#para-negocios").count())) throw new Error("No es el último bloque antes del pie");
+      await section.getByRole("heading", { level: 2, name: "¿Querés que tu negocio esté acá?" }).waitFor();
+      const steps = (await section.getByTestId("business-steps").locator("h3").allInnerTexts()).map((text) => text.trim());
+      const expected = ["1. Armás tu sitio", "2. Tus clientes reservan solos", "3. Manejás todo desde el panel"];
+      if (steps.join("|") !== expected.join("|")) throw new Error(`Pasos: ${steps.join(", ")}`);
+      if ((await section.getByTestId("business-benefits").locator("li").count()) !== 3) throw new Error("Faltan las 3 ventajas");
+      const text = (await section.innerText()).replace("24 horas", "");
+      if (/\$|\d ?%|\d{2,}|gratis|usuarios|opiniones/i.test(text)) throw new Error("Muestra precios, cifras o testimonios");
+      // Arriba queda solo el link discreto
+      if ((await page.getByRole("banner").getByRole("link").allInnerTexts()).join("|") !== "Velune Nodo|Soy un negocio") throw new Error("El encabezado tiene otros links");
+      const { number, text: message } = readWhatsApp(await section.getByRole("link", { name: "Quiero sumar mi negocio" }).getAttribute("href"));
+      if (number !== "5491157501801" || message !== "Hola, quiero sumar mi negocio a Velune Nodo") throw new Error(`WhatsApp: ${number} "${message}"`);
+      await assertFits(page);
+      await page.addStyleTag({ content: "*, *::before, *::after { animation: none !important; transition: none !important; }" });
+      const own = await section.innerText();
+      const low = (await contrastProblems(page)).filter((p) => own.includes(p.slice(1, p.lastIndexOf('"'))));
+      if (low.length) throw new Error(`Poco contraste: ${low.join(", ")}`);
+    }, { viewport, session: null });
+  }
+
   await check(browser, "Portada: 'Soy un negocio' lleva a /ingresar", async (page) => {
     await go(page, "/");
     await page.getByRole("link", { name: "Soy un negocio" }).click();
@@ -875,6 +966,35 @@ async function scenarioA(browser) {
     await page.waitForURL("**/services");
     await assertFits(page);
   }, { viewport: VIEWPORTS[1] });
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Sitios en ${viewport.width}px: 'Cómo llegar y horarios' y preguntas frecuentes, solo con datos cargados (5 negocios)`, async (page) => {
+      for (const business of businesses) {
+        await go(page, `/site/${business.slug}`);
+        const visit = page.getByTestId("business-visit");
+        await visit.getByRole("heading", { level: 2, name: "Cómo llegar y horarios" }).waitFor();
+        const text = await visit.innerText();
+        if (!text.includes(business.city)) throw new Error(`${business.slug}: no dice el barrio`);
+        // Sin dirección cargada no aparece ni la línea ni el mapa
+        if (!business.address && (/Dirección/.test(text) || (await visit.getByRole("link").count()))) throw new Error(`${business.slug}: muestra dirección o mapa sin tener el dato`);
+        const hours = (await visit.getByTestId("staff-hours").allInnerTexts()).map((row) => row.replace(/\s+/g, " ").trim());
+        const expected = business.staff.map((m) => `${m.name} ${m.workingHours.start} a ${m.workingHours.end}`);
+        if (hours.join("|") !== expected.join("|")) throw new Error(`${business.slug}: horarios "${hours.join(", ")}"`);
+        const faq = page.getByTestId("business-faq");
+        const questions = faq.locator("details");
+        if ((await questions.count()) !== 3) throw new Error(`${business.slug}: hay ${await questions.count()} preguntas`);
+        for (let i = 0; i < 3; i++) {
+          await questions.nth(i).locator("summary").click();
+          await questions.nth(i).locator("p").waitFor();
+        }
+        if (/\$\s?\d|\d+ ?(horas|hs) antes/i.test(await faq.innerText())) throw new Error(`${business.slug}: las preguntas inventan montos o plazos`);
+        await assertFits(page);
+      }
+      await page.addStyleTag({ content: "*, *::before, *::after { animation: none !important; transition: none !important; }" });
+      const low = (await contrastProblems(page)).filter((p) => !/solo se pudieron medir/.test(p));
+      if (low.length) throw new Error(`Poco contraste: ${low.join(", ")}`);
+    }, { viewport, session: null });
+  }
 
   // La zona horaria del navegador no tiene que correr la hora del turno: se prueba lejos de Argentina.
   await check(browser, "Reserva confirmada: 'Agregar a mi calendario' descarga el turno y 'Compartir por WhatsApp' lleva el resumen", async (page) => {
