@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { getAllServices, getBusinessBySlug } from "../../../../data/businesses";
 import { SlotsSkeleton } from "../../../components/Loading";
 import BookingSteps from "./BookingSteps";
-import { formatBookingDate, todayInArgentina } from "./dates";
+import { formatDateLong, formatPrice, formatTime } from "../../../../lib/format";
+import { todayInArgentina } from "./dates";
 import TimeSlots from "./TimeSlots";
 
 type BookingPageProps = {
@@ -76,13 +77,13 @@ export default async function BookingPage({
                     </h2>
 
                     <p className="mt-2 text-sm text-[var(--ui-muted)]">
-                    Presencial • {selectedService.duration} • Seña $
-                    {selectedService.deposit.toLocaleString("es-AR")}
+                    Presencial • {selectedService.duration} • Seña{" "}
+                    {formatPrice(selectedService.deposit)}
                     </p>
                 </div>
 
                 <p className="shrink-0 text-lg font-bold text-[var(--ui-accent)]">
-                    ${selectedService.price.toLocaleString("es-AR")}
+                    {formatPrice(selectedService.price)}
                 </p>
                 </div>
             </div>
@@ -115,7 +116,7 @@ export default async function BookingPage({
                         </p>
 
                         <p className="mt-1 text-sm text-[var(--ui-muted)]">
-                            Horario: {employee.workingHours.start}–{employee.workingHours.end}
+                            Horario: {formatTime(employee.workingHours.start)}–{formatTime(employee.workingHours.end)}
                         </p>
                         </div>
 
@@ -180,7 +181,7 @@ export default async function BookingPage({
                     {date && (
                         <div className="mt-6">
                             <p className="ui-accent-eyebrow">
-                            Fecha seleccionada: {formatBookingDate(date)}
+                            Fecha seleccionada: {formatDateLong(date)}
                             </p>
 
                             <h2 className="ui-serif-title mt-2 text-2xl">
@@ -220,7 +221,7 @@ export default async function BookingPage({
                         <div className="mt-4 space-y-2 text-sm">
                         <p>Servicio: {selectedService.name}</p>
                         <p>Profesional: {selectedStaff.name}</p>
-                        <p>Fecha: {formatBookingDate(date)}</p>
+                        <p>Fecha: {formatDateLong(date)}</p>
                         <p>Horario: {time}</p>
                         </div>
                         <Link

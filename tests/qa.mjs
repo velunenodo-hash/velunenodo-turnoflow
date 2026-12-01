@@ -10,6 +10,7 @@ import { chromium } from "playwright-core";
 import { startMockSupabase, QA_USERS, QA_PASSWORD, qaSession } from "./mock-supabase.mjs";
 import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
 import { businesses } from "../data/businesses.ts";
+import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../lib/format.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
 // Puertos por debajo de los que el sistema usa para conexiones salientes (32768 en adelante):
@@ -223,6 +224,16 @@ async function focusProblems(page) {
   return found;
 }
 
+// El panel tiene tres pestañas: "Hoy" (la que abre), "Semana" y "Mi negocio".
+const PANEL_TABS = ["Hoy", "Semana", "Mi negocio"];
+const openTab = (page, name) => page.getByRole("tab", { name, exact: true }).click();
+
+// Las acciones secundarias de cada turno están en su menú "Más".
+async function menuAction(card, name) {
+  await card.getByRole("button", { name: "Más" }).click();
+  await card.getByRole("button", { name, exact: true }).click();
+}
+
 const VIEWPORTS = [{ width: 390, height: 844 }, { width: 1280, height: 800 }];
 
 // Frena los pedidos que coinciden hasta llamar a la función que devuelve (para ver qué se muestra mientras carga).
@@ -364,6 +375,30 @@ function contrast(a, b) {
   return (light + 0.05) / (dark + 0.05);
 }
 
+function checkFormats() {
+  const name = "Formato de fechas, horas y precios (lib/format)";
+  const year = new Date().getFullYear();
+  const cases = [
+    [formatPrice(14000), "$14.000"], [formatPrice(900), "$900"], [formatPrice(1234567), "$1.234.567"], [formatPrice(0), "$0"],
+    [formatPrice(1500.5), "$1.500,50"], [formatTime("10:00:00"), "10:00"], [formatTime("9:30"), "09:30"],
+    [formatDateLong(`${year}-11-30`).replace(/^\S+ /, ""), "30 de noviembre"], [formatDateShort(`${year}-03-05`).replace(/^\S+ /, ""), "5/3"],
+    [formatDateLong("2020-11-30"), "Lunes 30 de noviembre de 2020"], [formatDateShort("2020-11-30"), "lun 30/11/20"],
+    [formatDateLong("2020-02-31"), "2020-02-31"], [formatDateShort("cualquier cosa"), "cualquier cosa"],
+  ];
+  const wrong = cases.filter(([got, expected]) => got !== expected).map(([got, expected]) => `dio "${got}" y se esperaba "${expected}"`);
+  results.push({ name, ok: !wrong.length, detail: wrong.join(" | "), url: "lib/format.ts" });
+  console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
+}
+
+// Ninguna pantalla muestra fechas técnicas, horas con segundos ni precios de 4+ cifras sin separador.
+async function rawFormats(page, where) {
+  await page.waitForLoadState("networkidle");
+  await page.waitForFunction(() => !document.querySelector('[data-testid$="skeleton"]'));
+  const text = await page.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll("option")].map((o) => o.textContent)].join("\n"));
+  const found = text.match(/\d{4}-\d{2}-\d{2}|\d{1,2}:\d{2}:\d{2}|\$\s*\d{4,}/g);
+  return found ? [`${where}: ${[...new Set(found)].join(", ")}`] : [];
+}
+
 function checkAccents() {
   const name = "Colores de cada negocio: propios y con texto legible";
   const wrong = [];
@@ -416,6 +451,7 @@ async function scenarioA(browser) {
     }, { viewport });
   }
 
+  checkFormats();
   checkAccents();
 
   await check(browser, "Portada: cada negocio con su portada de color, 'Ver y reservar' y rubros con ícono", async (page) => {
@@ -489,8 +525,7 @@ async function scenarioA(browser) {
       await checkBusinessWhatsApp(page, slug, ["Cliente QA", serviceName, time]);
       await expectAccent(page.getByRole("link", { name: "Volver al negocio" }), slug, "El botón final");
       const summary = await page.getByTestId("booking-summary").innerText();
-      const year = isoDay(3).slice(0, 4);
-      for (const expected of [serviceName, "Profesional", " de " + year, time, "Cliente QA"]) {
+      for (const expected of [serviceName, "Profesional", formatDateLong(isoDay(3)), time, "Cliente QA"]) {
         if (!summary.includes(expected)) throw new Error(`La confirmación no muestra "${expected}"`);
       }
       await assertFits(page);
@@ -751,7 +786,15 @@ async function scenarioA(browser) {
         }
         // La ventana de "¿Eliminar?" del panel
         if (route === "/dashboard/glowesthetic") {
-          await page.getByRole("button", { name: "Eliminar" }).first().click();
+          for (const tab of PANEL_TABS.slice(1)) {
+            await openTab(page, tab);
+            problems.push(...(await accessibilityProblems(page)));
+            problems.push(...(await focusProblems(page)));
+          }
+          await openTab(page, "Hoy");
+          await page.getByRole("button", { name: "Más" }).first().click();
+          problems.push(...(await accessibilityProblems(page)));
+          await page.getByRole("button", { name: "Eliminar" }).click();
           await page.getByText(/¿Eliminar/).first().waitFor();
           problems.push(...(await accessibilityProblems(page)));
           await go(page, route);
@@ -825,13 +868,17 @@ async function scenarioA(browser) {
 
   await check(browser, "Estadísticas de Glow: números correctos y cambian al cancelar un turno", async (page) => {
     await go(page, "/dashboard/glowesthetic");
+    await openTab(page, "Semana");
     await page.getByTestId("stats-panel").waitFor();
     const txt = (id) => page.getByTestId(id).innerText();
     if ((await txt("stat-week")).trim() !== "3") throw new Error(`Turnos de la semana: se esperaba 3 y hay ${await txt("stat-week")}`);
     if (!(await txt("stat-revenue")).includes("42.000")) throw new Error(`Ingresos: se esperaba $42.000 y hay ${await txt("stat-revenue")}`);
     if (!(await txt("stat-top")).includes("Uñas semipermanentes (2)")) throw new Error(`Servicio más pedido incorrecto: ${await txt("stat-top")}`);
     if ((await txt("stat-cancelled")).trim() !== "1") throw new Error("Cancelados: se esperaba 1");
-    await page.getByRole("button", { name: "Cancelar", exact: true }).first().click();
+    await openTab(page, "Hoy");
+    await menuAction(page.getByTestId("appointment-card").first(), "Cancelar turno");
+    await page.getByText("Turno cancelado correctamente.").waitFor();
+    await openTab(page, "Semana");
     await page.waitForFunction(() => document.querySelector('[data-testid="stat-week"]')?.textContent?.trim() === "2");
     await page.waitForFunction(() => document.querySelector('[data-testid="stat-cancelled"]')?.textContent?.trim() === "2");
   });
@@ -843,6 +890,7 @@ async function scenarioA(browser) {
     await page.getByText("Datos reales de Supabase").waitFor();
     if ((await page.getByText(/MODO EJEMPLO/).count()) > 0) throw new Error("Muestra 'MODO EJEMPLO' aunque hay base de datos");
     if ((await page.getByText("María López").count()) > 0) throw new Error("Se mezclaron datos de Glow en otro negocio");
+    await openTab(page, "Semana");
     if ((await page.getByTestId("stat-week").innerText()).trim() !== "0") throw new Error("Manos de Seda debería empezar sin turnos");
   }, { session: null });
 
@@ -872,8 +920,9 @@ async function scenarioA(browser) {
     await page.clock.setFixedTime(new Date("2026-12-01T01:30:00Z")); // 30/11/2026 22:30 en Buenos Aires
     await go(page, "/dashboard/glowesthetic");
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
-    await page.getByText("2026-11-30").first().waitFor();
-    if ((await page.getByText("2026-12-01").count()) > 0) throw new Error("Muestra el día siguiente por usar hora UTC");
+    await page.getByTestId("date-nav").getByText("lun 30/11").waitFor();
+    if ((await page.getByTestId("date-nav").getByText("mar 1/12").count()) > 0) throw new Error("Muestra el día siguiente por usar hora UTC");
+    await page.getByTestId("reminders").getByText(/Martes 1 de diciembre/).waitFor(); // eso es "mañana"
   }, { timezoneId: "America/Argentina/Buenos_Aires" });
 
   await check(browser, "Crear un turno desde el panel lo guarda en Supabase", async (page) => {
@@ -1048,13 +1097,187 @@ async function scenarioA(browser) {
         .filter((e) => { const b = e.getBoundingClientRect(); return b.height < 43.5 || b.width < 43.5; })
         .map((e) => e.textContent.trim()));
       if (small.length) throw new Error(`Botones demasiado chicos: ${small.join(", ")}`);
-      await page.getByRole("button", { name: "Eliminar" }).first().click();
+      for (const tab of PANEL_TABS.slice(1)) {
+        await openTab(page, tab);
+        await assertFits(page);
+      }
+      await openTab(page, "Hoy");
+      await page.getByRole("button", { name: "Más" }).first().click();
+      await assertFits(page);
+      const options = await page.locator('[data-testid="appointment-card"] [role="group"] > *').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+      if (!options.length || options.some((height) => height < 43.5)) throw new Error(`Opciones del menú demasiado chicas: ${options.join(", ")}`);
+      await page.getByRole("button", { name: "Eliminar" }).click();
       await page.getByText("¿Eliminar este turno?").waitFor();
       await assertFits(page);
     }, { viewport });
   }
 
   await resetMock();
+
+  await check(browser, "Panel en 390px: 'Hoy' con 3 turnos entra en unas dos pantallas y cada pestaña muestra lo suyo", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    const heading = (name) => page.getByRole("heading", { name, exact: true });
+    const content = {
+      "Hoy": ["Turnos registrados", "Recordatorios para mañana"],
+      "Semana": ["Esta semana", "Estadísticas de los próximos 7 días", "Servicios más pedidos"],
+      "Mi negocio": ["Servicios configurados", "Personal", "Agenda por personal"],
+    };
+    const expectOnly = async (tab) => {
+      for (const [name, headings] of Object.entries(content)) {
+        for (const title of headings) {
+          const shown = await heading(title).count();
+          if (shown !== (name === tab ? 1 : 0)) throw new Error(`En la pestaña "${tab}" ${shown ? "se ve" : "falta"} "${title}"`);
+        }
+      }
+      if ((await page.getByRole("tab", { selected: true }).innerText()).trim() !== tab) throw new Error(`"${tab}" no queda marcada`);
+    };
+    await expectOnly("Hoy");
+    if ((await page.getByTestId("appointment-card").count()) !== 3) throw new Error("Se esperaban 3 turnos hoy");
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    console.log(`      (alto de "Hoy" con 3 turnos en 390px: ${height}px)`);
+    if (height > 1850) throw new Error(`La pestaña "Hoy" mide ${height}px (máximo ~1800)`);
+    await openTab(page, "Semana");
+    await expectOnly("Semana");
+    await openTab(page, "Mi negocio");
+    await expectOnly("Mi negocio");
+    // La agenda por personal deja cambiar de día desde la misma pestaña
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Día siguiente →" }).click();
+    await page.getByText("Sin turnos ese día").first().waitFor();
+    // Se recuerda la pestaña al ir a otra pantalla del panel y volver
+    await page.getByRole("link", { name: "Configuración" }).click();
+    await page.waitForURL("**/settings");
+    await page.goBack();
+    await page.getByRole("heading", { name: "Agenda por personal" }).waitFor();
+    await expectOnly("Mi negocio");
+    // Con el teclado, las flechas cambian de pestaña
+    await page.getByRole("tab", { name: "Mi negocio" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await expectOnly("Hoy");
+    await page.keyboard.press("ArrowLeft");
+    await expectOnly("Mi negocio");
+  });
+
+  await resetMock();
+  // Como puede venir de la base: hora con segundos
+  await addAppointments([
+    { customer: "Hora Con Segundos QA", date: isoDay(0), time: "16:00:00" },
+    { customer: "Manana Segundos QA", customer_phone: "11 3333 0000", date: isoDay(1), time: "17:30:00" },
+  ]);
+  await check(browser, "Sitios y reserva: ninguna fecha AAAA-MM-DD ni precio sin separador de miles", async (page) => {
+    const found = [];
+    const visit = async (route) => { await go(page, route); found.push(...(await rawFormats(page, route))); };
+    await visit("/");
+    await visit("/negocios");
+    for (const { slug, categories } of businesses) {
+      const service = categories[0].services[0];
+      const staffId = service.staffIds[0];
+      const booking = `/site/${slug}/booking`;
+      await visit(`/site/${slug}`);
+      await visit(`/site/${slug}/services`);
+      await visit(`${booking}?serviceId=${service.id}&staffId=${staffId}&date=${isoDay(6)}&time=10:00`);
+      await visit(`${booking}/confirmation?serviceId=${service.id}&staffId=${staffId}&date=${isoDay(6)}&time=10:00`);
+      if (!(await page.getByTestId("booking-summary").innerText()).includes(formatDateLong(isoDay(6)))) throw new Error(`${slug}: la confirmación no muestra ${formatDateLong(isoDay(6))}`);
+    }
+    if (found.length) throw new Error(found.join(" | "));
+  });
+  await check(browser, "Panel: ninguna fecha AAAA-MM-DD ni precio sin separador, y las horas como 10:00", async (page) => {
+    const found = [];
+    const look = async (where) => found.push(...(await rawFormats(page, where)));
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    await page.getByTestId("appointment-card").filter({ hasText: "16:00 - Hora Con Segundos QA" }).waitFor();
+    const reminder = page.getByTestId("reminders").locator("li", { hasText: "Manana Segundos QA" });
+    const { text } = readWhatsApp(await reminder.getByRole("link").getAttribute("href"));
+    if (!text.includes("a las 17:30.")) throw new Error(`El recordatorio no escribe la hora como 17:30: ${text}`);
+    await look("Hoy");
+    await menuAction(page.getByTestId("appointment-card").first(), "Eliminar");
+    await look("¿Eliminar?");
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    for (const tab of PANEL_TABS.slice(1)) {
+      await openTab(page, tab);
+      await look(tab);
+    }
+    await go(page, "/dashboard/glowesthetic/new-appointment");
+    await page.locator('select option[value="103"]').waitFor({ state: "attached" });
+    await page.locator("select").nth(0).selectOption("103");
+    await page.locator("select").nth(1).selectOption("1");
+    await page.getByText(formatDateLong(isoDay(0))).waitFor();
+    await look("Nuevo turno");
+    await go(page, "/dashboard/glowesthetic/edit-appointment/1");
+    await page.getByText(formatDateLong(isoDay(0))).waitFor();
+    await look("Editar turno");
+    for (const [route, ready] of [["services", "Nail Art"], ["staff", "Sofía"]]) {
+      await go(page, `/dashboard/glowesthetic/settings/${route}`);
+      await page.getByText(ready).first().waitFor();
+      await look(`Configuración/${route}`);
+    }
+    if (found.length) throw new Error(found.join(" | "));
+  });
+  await resetMock();
+
+  await check(browser, "Panel: cada turno muestra una acción principal y el resto en 'Más' (confirmar, pendiente, cancelar, editar y eliminar)", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    const card = (name) => page.getByTestId("appointment-card").filter({ hasText: name });
+    const actions = async (name) => (await card(name).locator("a, button").allInnerTexts()).map((t) => t.replace(/[▾▴]/g, "").trim()).join(" | ");
+    const expect = async (name, expected, what) => {
+      const found = await actions(name);
+      if (found !== expected) throw new Error(`${what}: se esperaba "${expected}" y hay "${found}"`);
+    };
+    const status = (name, text) => card(name).getByText(text, { exact: true }).waitFor();
+    const more = (name) => card(name).getByRole("button", { name: "Más" });
+    await expect("Camila Pérez", "Confirmar | Más", "Pendiente");
+    await expect("María López", "Editar | Más", "Confirmado");
+    await expect("Lucía Gómez", "Editar | Más", "Cancelado");
+    await more("María López").click();
+    await expect("María López", "Editar | Más | Marcar como pendiente | Cancelar turno | Eliminar", "Menú de un confirmado");
+    await more("Camila Pérez").click(); // abre otro: el primero se cierra
+    await expect("María López", "Editar | Más", "Al abrir otro menú");
+    await expect("Camila Pérez", "Confirmar | Más | Editar | Cancelar turno | Eliminar", "Menú de un pendiente");
+    await page.keyboard.press("Escape");
+    await expect("Camila Pérez", "Confirmar | Más", "Con Escape");
+    if (!(await more("Camila Pérez").evaluate((el) => el === document.activeElement))) throw new Error("Con Escape el foco no vuelve a 'Más'");
+    await more("Lucía Gómez").click();
+    await expect("Lucía Gómez", "Editar | Más | Eliminar", "Menú de un cancelado");
+    await page.getByRole("heading", { name: "Turnos registrados" }).click();
+    await expect("Lucía Gómez", "Editar | Más", "Al tocar afuera");
+    await card("Camila Pérez").getByRole("button", { name: "Confirmar" }).click();
+    await status("Camila Pérez", "Confirmado");
+    await menuAction(card("Camila Pérez"), "Marcar como pendiente");
+    await status("Camila Pérez", "Pendiente");
+    await page.getByText("Turno marcado como pendiente.").waitFor();
+    await menuAction(card("Camila Pérez"), "Cancelar turno");
+    await status("Camila Pérez", "Cancelado");
+    // Eliminar siempre pregunta, y "No, volver" no borra nada
+    await menuAction(card("María López"), "Eliminar");
+    const question = await page.getByText(/Vas a eliminar/).innerText();
+    for (const expected of ["María López", formatDateShort(isoDay(0)), "10:00", "No se puede deshacer"]) {
+      if (!question.includes(expected)) throw new Error(`La pregunta no dice "${expected}": ${question}`);
+    }
+    await page.getByRole("button", { name: "No, volver" }).click();
+    await card("María López").waitFor();
+    await menuAction(card("María López"), "Eliminar");
+    await page.getByRole("button", { name: "Sí, eliminar" }).click();
+    await page.getByText("Turno eliminado correctamente.").waitFor();
+    if ((await card("María López").count()) > 0) throw new Error("El turno eliminado sigue en la lista");
+    const saved = await (await fetch(`http://localhost:${MOCK_PORT}/rest/v1/appointments?business_id=eq.1`)).json();
+    if (saved.some((a) => a.customer === "María López") || saved.find((a) => a.customer === "Camila Pérez")?.status !== "cancelled") {
+      throw new Error("La base no quedó como la pantalla");
+    }
+  });
+  await resetMock();
+  await check(browser, "Panel: un turno pendiente se edita desde 'Más'", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    const card = page.getByTestId("appointment-card").filter({ hasText: "Camila Pérez" });
+    await card.getByRole("button", { name: "Más" }).click();
+    await card.getByRole("link", { name: "Editar" }).click();
+    await page.waitForURL("**/edit-appointment/2");
+    await page.getByRole("button", { name: "Guardar cambios" }).waitFor();
+  });
+  await resetMock();
+
   // Hace fallar solo los cambios (la carga sigue bien), como si se cortara justo al guardar.
   const breakWrites = (page, failure) =>
     page.route("**/rest/v1/appointments*", (route) => {
@@ -1075,15 +1298,15 @@ async function scenarioA(browser) {
       if (!(await card(name).getByTestId("save-error").innerText()).startsWith("No se pudo guardar:")) throw new Error("El aviso no dice 'No se pudo guardar'");
       if ((await card(name).getByText(status, { exact: true }).count()) !== 1) throw new Error(`El turno de ${name} dejó de estar ${status}`);
       if ((await page.getByText(/correctamente/).count()) > 0) throw new Error("Dice que se hizo aunque falló");
-      if ((await page.getByTestId("stat-cancelled").innerText()).trim() !== "1") throw new Error("Cambiaron las estadísticas aunque no se guardó");
+      if ((await page.getByTestId("today-cancelled").innerText()).trim() !== "1") throw new Error("Cambiaron las estadísticas aunque no se guardó");
     };
     for (const [failure, reason] of [["sin permisos", /no aceptó el cambio/], ["sin conexión", /no hay conexión/], ["ninguna fila", /no aceptó el cambio/]]) {
       await breakWrites(page, failure);
-      await card("María López").getByRole("button", { name: "Cancelar", exact: true }).click();
+      await menuAction(card("María López"), "Cancelar turno");
       await expectFailure("María López", reason, "Confirmado");
       await card("Camila Pérez").getByRole("button", { name: "Confirmar" }).click();
       await expectFailure("Camila Pérez", reason, "Pendiente");
-      await card("María López").getByRole("button", { name: "Eliminar" }).click();
+      await menuAction(card("María López"), "Eliminar");
       await page.getByRole("button", { name: "Sí, eliminar" }).click();
       await expectFailure("María López", reason, "Confirmado");
       await assertFits(page);
@@ -1094,7 +1317,7 @@ async function scenarioA(browser) {
     // Con la base bien, todo sigue igual y queda guardado
     await card("Camila Pérez").getByRole("button", { name: "Confirmar" }).click();
     await page.getByText("Turno confirmado correctamente.").waitFor();
-    await card("María López").getByRole("button", { name: "Eliminar" }).click();
+    await menuAction(card("María López"), "Eliminar");
     await page.getByRole("button", { name: "Sí, eliminar" }).click();
     await page.getByText("Turno eliminado correctamente.").waitFor();
     await page.reload();
@@ -1178,6 +1401,7 @@ async function scenarioA(browser) {
     await check(browser, `Panel en ${viewport.width}px: "Esta semana" cuenta los turnos activos y al tocar un día salta a ese día`, async (page) => {
       await go(page, "/dashboard/glowesthetic");
       await page.getByText("Datos reales de Supabase").waitFor();
+      await openTab(page, "Semana");
       const section = page.getByTestId("week-view");
       await section.getByRole("heading", { name: "Esta semana" }).waitFor();
       const days = section.locator("button[data-date]");
@@ -1188,8 +1412,10 @@ async function scenarioA(browser) {
       for (const [date, name] of [[week[6], "Domingo QA"], [week[0], "Lunes Uno QA"]]) {
         const day = section.locator(`button[data-date="${date}"]`);
         await day.click();
-        await page.getByTestId("date-nav").getByText(date).waitFor();
+        await page.getByTestId("date-nav").getByText(formatDateShort(date)).waitFor();
         await page.getByTestId("appointment-card").filter({ hasText: name }).waitFor();
+        if ((await page.getByRole("tab", { name: "Hoy" }).getAttribute("aria-selected")) !== "true") throw new Error("Tocar un día no abre la pestaña con sus turnos");
+        await openTab(page, "Semana");
         if ((await day.getAttribute("aria-pressed")) !== "true") throw new Error("El día tocado no queda marcado");
       }
     }, { viewport });
@@ -1199,6 +1425,7 @@ async function scenarioA(browser) {
   await check(browser, '"Esta semana" va de lunes a domingo, también un domingo a la noche', async (page) => {
     await page.clock.setFixedTime(new Date("2026-12-07T01:30:00Z")); // domingo 6/12/2026 22:30 en Buenos Aires
     await go(page, "/dashboard/glowesthetic");
+    await openTab(page, "Semana");
     const days = page.getByTestId("week-view").locator("button[data-date]");
     await days.first().waitFor();
     const dates = await days.evaluateAll((els) => els.map((e) => e.dataset.date));
@@ -1220,7 +1447,7 @@ async function scenarioA(browser) {
     const link = card("Con Telefono QA").getByRole("link", { name: "Avisar por WhatsApp" });
     const { number, text } = readWhatsApp(await link.getAttribute("href"));
     if (number !== "5491155550000") throw new Error(`Número incorrecto: ${number}`);
-    for (const expected of ["Con Telefono QA", "Uñas semipermanentes", "Glow Esthetic", "09:00", ` de ${isoDay(0).slice(0, 4)}`, "está confirmado"]) {
+    for (const expected of ["Con Telefono QA", "Uñas semipermanentes", "Glow Esthetic", "09:00", formatDateLong(isoDay(0)).toLowerCase(), "está confirmado"]) {
       if (!text.includes(expected)) throw new Error(`El mensaje no dice "${expected}": ${text}`);
     }
     for (const name of ["María López", "Telefono Incompleto QA"]) {
@@ -1228,7 +1455,7 @@ async function scenarioA(browser) {
       if ((await card(name).getByRole("link", { name: "Avisar por WhatsApp" }).count()) > 0) throw new Error(`Muestra el botón para ${name}`);
     }
     // Si cambia el estado, el mensaje deja de decir "confirmado"
-    await card("Con Telefono QA").getByRole("button", { name: "Cancelar", exact: true }).click();
+    await menuAction(card("Con Telefono QA"), "Cancelar turno");
     await page.waitForFunction(() => [...document.querySelectorAll('a[href^="https://wa.me/"]')].some((a) => decodeURIComponent(a.href).includes("quedó cancelado")));
     await assertFits(page);
   });
@@ -1406,7 +1633,7 @@ async function scenarioA(browser) {
     await assertFits(page);
     const [download] = await Promise.all([
       page.waitForEvent("download"),
-      page.getByRole("button", { name: "Descargar turnos (CSV)" }).click(),
+      page.getByRole("button", { name: "Descargar CSV" }).click(),
     ]);
     if (download.suggestedFilename() !== `turnos-glowesthetic-${isoDay(0)}.csv`) throw new Error(`Nombre de archivo: ${download.suggestedFilename()}`);
     const text = fs.readFileSync(await download.path(), "utf8");
@@ -1431,7 +1658,7 @@ async function scenarioA(browser) {
     await page.getByText(/MODO EJEMPLO/).waitFor();
     const [download] = await Promise.all([
       page.waitForEvent("download"),
-      page.getByRole("button", { name: "Descargar turnos (CSV)" }).click(),
+      page.getByRole("button", { name: "Descargar CSV" }).click(),
     ]);
     if (!download.suggestedFilename().startsWith("turnos-de-ejemplo-glowesthetic-")) throw new Error(`Nombre de archivo: ${download.suggestedFilename()}`);
   });
@@ -1471,6 +1698,7 @@ async function scenarioB(browser) {
     await page.getByText(/MODO EJEMPLO/).waitFor();
     await page.getByText("Valentina Ríos").first().waitFor();
     if ((await page.getByText("María López").count()) > 0) throw new Error("Se mezclaron datos de Glow en otro negocio");
+    await openTab(page, "Semana");
     await page.getByTestId("stats-panel").waitFor();
     if ((await page.getByTestId("stat-week").innerText()).trim() !== "4") throw new Error("Turnos de la semana: se esperaba 4");
     if ((await page.getByTestId("stat-cancelled").innerText()).trim() !== "1") throw new Error("Cancelados: se esperaba 1");
@@ -1549,17 +1777,20 @@ async function scenarioD(browser) {
     await cards.first().waitFor();
     const snapshot = () => cards.evaluateAll((els) => els.map((e) => e.querySelector("span").textContent + "|" + e.querySelector("p").textContent));
     const before = await snapshot();
-    for (const action of ["Confirmar", "Cancelar", "Eliminar"]) {
+    // Turnos en los que cada acción existe: los pendientes se confirman; los no cancelados se cancelan.
+    const pending = () => cards.filter({ has: page.getByRole("button", { name: "Confirmar" }) }).first();
+    const confirmed = () => cards.filter({ has: page.getByText("Confirmado", { exact: true }) }).first();
+    for (const action of ["Confirmar", "Cancelar turno", "Eliminar"]) {
       await page.reload();
       await cards.first().waitFor();
-      const card = cards.filter({ has: page.getByRole("button", { name: action, exact: true }) }).first();
-      await card.getByRole("button", { name: action, exact: true }).click();
+      if (action === "Confirmar") await pending().getByRole("button", { name: action }).click();
+      else await menuAction(confirmed(), action);
       if (action === "Eliminar") await page.getByRole("button", { name: "Sí, eliminar" }).click();
       await page.getByTestId("save-error").getByText(/No se pudo guardar/).waitFor();
       const after = await snapshot();
       if (after.join() !== before.join()) throw new Error(`${action} cambió los turnos: ${after.join(", ")}`);
     }
-    await cards.first().getByRole("link", { name: "Editar" }).click();
+    await confirmed().getByRole("link", { name: "Editar" }).click();
     await page.getByRole("button", { name: "Guardar cambios" }).click();
     await page.getByTestId("save-error").getByText(/No se pudo guardar/).waitFor();
     if (!page.url().includes("/edit-appointment/")) throw new Error("Salió de la pantalla aunque no se guardó");

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { businessDbId } from "../../../../../lib/dbIds";
 import { getExampleDashboardData } from "../../../../../lib/exampleData";
+import { formatTime } from "../../../../../lib/format";
 
 import {
   getStaffFromSupabase,
@@ -65,7 +66,7 @@ export default function StaffPage() {
                   </h2>
 
                   <p className="mt-2 text-slate-400">
-                    Horario: {employee.workingHours.start} - {employee.workingHours.end}
+                    Horario: {formatTime(employee.workingHours.start)} - {formatTime(employee.workingHours.end)}
                   </p>
                 </div>
 

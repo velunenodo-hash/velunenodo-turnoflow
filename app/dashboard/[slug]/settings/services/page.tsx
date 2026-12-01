@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { businessDbId } from "../../../../../lib/dbIds";
 import { getExampleDashboardData } from "../../../../../lib/exampleData";
+import { formatPrice } from "../../../../../lib/format";
 
 import {
   getServicesFromSupabase,
@@ -67,7 +68,7 @@ export default function ServicesPage() {
                   </p>
 
                   <p className="text-emerald-300">
-                    Precio: ${service.price}
+                    Precio: {formatPrice(service.price)}
                   </p>
                 </div>
 

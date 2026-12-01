@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { getBusinessBySlug } from "../../../../data/businesses";
+import { formatPrice } from "../../../../lib/format";
 import BookingSteps from "../booking/BookingSteps";
 
 
@@ -169,13 +170,13 @@ export default function ServicesPage() {
                               </p>
 
                               <p className="mt-2 text-sm text-[var(--ui-muted)]">
-                                Presencial • Seña ${service.deposit.toLocaleString("es-AR")}
+                                Presencial • Seña {formatPrice(service.deposit)}
                               </p>
                             </div>
 
                             <div className="flex shrink-0 items-center gap-3">
                               <p className="text-lg font-bold text-[var(--ui-accent)]">
-                                ${service.price.toLocaleString("es-AR")}
+                                {formatPrice(service.price)}
                               </p>
 
                               <span aria-hidden="true" className="text-xl text-[var(--ui-accent)]">

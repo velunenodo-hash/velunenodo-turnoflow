@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { createPublicBooking } from "../../../../../lib/bookings";
+import { formatPrice } from "../../../../../lib/format";
 import { buildWhatsAppLink } from "../../../../../lib/whatsapp";
 import Icon from "../../../../components/Icon";
 import { Spinner } from "../../../../components/Loading";
@@ -92,8 +93,8 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
             ["Profesional", staffName],
             ["Fecha", dateLabel],
             ["Horario", time],
-            ["Precio", `$${price.toLocaleString("es-AR")}`],
-            ["Seña", `$${deposit.toLocaleString("es-AR")}`],
+            ["Precio", formatPrice(price)],
+            ["Seña", formatPrice(deposit)],
             ...(saved
               ? [
                   ["A nombre de", customer.trim()],

@@ -52,24 +52,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 39. Panel: ordenar en pestañas (Hoy / Semana / Mi negocio)
-- **Problema (visto en capturas a 390px):** el panel mide casi 4.800 px de alto: estadísticas, recordatorios, gráfico, turnos, servicios, personal y agenda por personal, todo en una sola columna. Lo principal (los turnos del día) queda lejos.
-- **Qué hacer:** en `BusinessDashboard.tsx`, pestañas arriba con tres vistas: **Hoy** (resumen de números + lista de turnos + recordatorios de mañana), **Semana** (vista de la semana, estadísticas de 7 días, servicios más pedidos) y **Mi negocio** (servicios configurados, personal y agenda por personal). Que recuerde la pestaña elegida mientras la página esté abierta. No cambiar los `data-testid` ni las funciones; si alguna prueba de la QA busca algo en una pestaña oculta, ajustar la prueba para abrir la pestaña primero.
-- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/components/StatsPanel.tsx`, `app/components/WeekView.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390px la pestaña "Hoy" muestra los turnos sin pasar de ~1.800 px de alto con 3 turnos y las otras dos pestañas muestran el resto; tsc, lint y qa pasan.
-
-### [ ] 40. Formato único de fechas y precios (panel y sitios)
-- **Problema:** el panel muestra fechas técnicas ("2026-11-30 - 10:00", "Resumen... del día 2026-11-30") y precios sin separador ("$12000", "$18000"), mientras los sitios muestran "$14.000". Se ve poco profesional.
-- **Qué hacer:** crear `lib/format.ts` con `formatPrice(n)` ("$14.000", separador de miles argentino) y `formatDateLong/Short(isoLocal)` ("lun 30/11", "Lunes 30 de noviembre"), sin usar `toISOString` (fechas locales). Usarlas en el panel, "Editar/Nuevo turno", recordatorios, CSV (el CSV puede seguir con fecha ISO) y los sitios. Que el panel muestre siempre la hora como "10:00".
-- **Archivos permitidos:** `lib/format.ts`, `app/components/**`, `app/dashboard/**`, `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la QA comprueba que ninguna pantalla muestra fechas con formato `AAAA-MM-DD` ni precios de 4+ cifras sin separador; tsc, lint y qa pasan.
-
-### [ ] 41. Panel: acciones de cada turno más sobrias
-- **Problema:** cada turno tiene 4 botones de colores distintos (azul, amarillo, rojo, rosa) que compiten entre sí.
-- **Qué hacer:** dejar a la vista una sola acción principal según el estado (Confirmar si está pendiente; Editar si está confirmado), y el resto (Pendiente, Cancelar, Eliminar) en un menú "Más". Eliminar siempre pide confirmación con un mensaje claro. Mismos estilos de botón del sistema de diseño.
-- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la QA recorre confirmar, cancelar, editar y eliminar desde el nuevo menú con los mismos resultados que antes; tsc, lint y qa pasan.
-
 ### [ ] 42. Sitios: avatar con iniciales cuando falta la foto del profesional
 - **Problema:** en el sitio de cada negocio, la sección "Profesionales" muestra un recuadro vacío arriba del nombre cuando no hay foto.
 - **Qué hacer:** si el profesional no tiene foto, mostrar un círculo con sus iniciales usando el color de acento del negocio, y un diseño de tarjeta compacto (avatar al costado del nombre y la especialidad).
@@ -123,6 +105,27 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 41. Panel: acciones de cada turno más sobrias (PR #36)
+- **Problema:** cada turno tiene 4 botones de colores distintos (azul, amarillo, rojo, rosa) que compiten entre sí.
+- **Qué hacer:** dejar a la vista una sola acción principal según el estado (Confirmar si está pendiente; Editar si está confirmado), y el resto (Pendiente, Cancelar, Eliminar) en un menú "Más". Eliminar siempre pide confirmación con un mensaje claro. Mismos estilos de botón del sistema de diseño.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA recorre confirmar, cancelar, editar y eliminar desde el nuevo menú con los mismos resultados que antes; tsc, lint y qa pasan.
+- **Hecho (PR #36):** cada turno muestra una sola acción principal ("Confirmar" si está pendiente; "Editar" si está confirmado o cancelado) y un botón "Más" con "Marcar como pendiente", "Cancelar turno" y "Eliminar" (y "Editar" en los pendientes); "Avisar por WhatsApp" quedó con borde, sin competir. El menú se cierra con Escape, al tocar afuera o al elegir, y hay uno solo abierto. Eliminar siempre pregunta, con nombre, día y hora, y los botones dicen "No, volver" y "Sí, eliminar". Estilos: `.ui-btn` con la variante `.theme-panel` en `globals.css`.
+
+### [x] 40. Formato único de fechas y precios (panel y sitios) (PR #36)
+- **Problema:** el panel muestra fechas técnicas ("2026-11-30 - 10:00", "Resumen... del día 2026-11-30") y precios sin separador ("$12000", "$18000"), mientras los sitios muestran "$14.000". Se ve poco profesional.
+- **Qué hacer:** crear `lib/format.ts` con `formatPrice(n)` ("$14.000", separador de miles argentino) y `formatDateLong/Short(isoLocal)` ("lun 30/11", "Lunes 30 de noviembre"), sin usar `toISOString` (fechas locales). Usarlas en el panel, "Editar/Nuevo turno", recordatorios, CSV (el CSV puede seguir con fecha ISO) y los sitios. Que el panel muestre siempre la hora como "10:00".
+- **Archivos permitidos:** `lib/format.ts`, `app/components/**`, `app/dashboard/**`, `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA comprueba que ninguna pantalla muestra fechas con formato `AAAA-MM-DD` ni precios de 4+ cifras sin separador; tsc, lint y qa pasan.
+- **Hecho (PR #36):** nuevo `lib/format.ts` (precios "$14.000", fechas "lun 30/11" y "Lunes 30 de noviembre", horas "10:00"; sin `toISOString`; agrega el año solo si no es el actual). Se usa en el panel, recordatorios, mensajes de WhatsApp, "Nuevo/Editar turno" (con la fecha escrita debajo del selector), configuración y sitios; el CSV sigue con fecha ISO. La QA recorre sitios, reserva y panel buscando fechas `AAAA-MM-DD`, horas con segundos y precios sin separador.
+
+### [x] 39. Panel: ordenar en pestañas (Hoy / Semana / Mi negocio) (PR #36)
+- **Problema (visto en capturas a 390px):** el panel mide casi 4.800 px de alto: estadísticas, recordatorios, gráfico, turnos, servicios, personal y agenda por personal, todo en una sola columna. Lo principal (los turnos del día) queda lejos.
+- **Qué hacer:** en `BusinessDashboard.tsx`, pestañas arriba con tres vistas: **Hoy** (resumen de números + lista de turnos + recordatorios de mañana), **Semana** (vista de la semana, estadísticas de 7 días, servicios más pedidos) y **Mi negocio** (servicios configurados, personal y agenda por personal). Que recuerde la pestaña elegida mientras la página esté abierta. No cambiar los `data-testid` ni las funciones; si alguna prueba de la QA busca algo en una pestaña oculta, ajustar la prueba para abrir la pestaña primero.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/components/StatsPanel.tsx`, `app/components/WeekView.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390px la pestaña "Hoy" muestra los turnos sin pasar de ~1.800 px de alto con 3 turnos y las otras dos pestañas muestran el resto; tsc, lint y qa pasan.
+- **Hecho (PR #36):** el panel tiene tres pestañas. "Hoy": cambio de día, números del día, avisos de choques, turnos y recordatorios (1.778 px en 390px con 3 turnos, medido por la QA). "Semana": semana, estadísticas de 7 días y servicios más pedidos (tocar un día abre "Hoy" en ese día). "Mi negocio": servicios, personal y agenda por personal (con su propio cambio de día). La pestaña se recuerda mientras la página esté abierta y se cambia también con las flechas del teclado. Para ganar lugar en el celular: la hora va sola en cada turno (la fecha está arriba), el botón de fecha ahora dice "Ir a hoy" y el de descarga "Descargar CSV".
 
 ### [x] 33. Página /negocios más completa (PR #34)
 - **Qué hacer:** en `app/negocios/page.tsx`: qué incluye TurnoFlow (reservas online, panel, avisos por WhatsApp), una sección de preguntas frecuentes (4 a 6, texto simple, sin precios inventados), y el botón de WhatsApp de contacto. Diseño consistente con la portada y legible en 390px.
