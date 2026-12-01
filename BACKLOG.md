@@ -52,6 +52,17 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
+### [ ] 71. Escaparate: filtrar por zona (barrio)
+- **Qué hacer:** agregar a cada negocio de `data/businesses.ts` un campo opcional `zona` (barrio o localidad) usando solo lo que ya figura en los datos (la tarjeta de Brisa Spa ya muestra "Núñez"); chips de zona derivados de los datos junto a los de rubro, combinables, con el estado en la URL (`?zona=`), contador de resultados y mensaje amable si no hay negocios.
+- **Archivos permitidos:** `data/businesses.ts`, componentes de la portada y de `/negocios`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** filtrar por zona y rubro a la vez funciona, la URL conserva el filtro al recargar y qa lo prueba.
+
+### [ ] 72. Botón "Cómo llegar" en las tarjetas y en el sitio de cada negocio
+- **Nota (PR #44):** la tarea 56 ya agregó el campo opcional `address` y el botón "Ver en el mapa" en el sitio; usar ese campo en lugar de crear `direccion`.
+- **Qué hacer:** un botón "Cómo llegar" que abre Google Maps con una búsqueda armada con la dirección si existe (campo opcional `direccion`) o, si no, con nombre del negocio y zona (`https://www.google.com/maps/search/?api=1&query=...`, con `encodeURIComponent`), abriendo en pestaña nueva con `rel="noopener noreferrer"`. Sin librerías de mapas ni claves. En el sitio del negocio, mostrar la dirección solo si está cargada. No inventar direcciones.
+- **Archivos permitidos:** `data/businesses.ts` (solo campos opcionales), componentes de tarjeta y de sitio, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el botón aparece en tarjetas y sitio, el link es correcto (lo verifica qa) y no se muestra nada inventado.
+
 ### [ ] 58. Tokens de diseño unificados
 - **Qué hacer:** reunir colores, radios, sombras y espaciados repetidos en variables CSS en `app/globals.css` (por ejemplo `--radius-card`, `--shadow-soft`, `--grad-brand`) y usarlas en los componentes, sin cambiar cómo se ve nada.
 - **Archivos permitidos:** `app/globals.css` y componentes, `BACKLOG.md`.
@@ -75,6 +86,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ### [ ] 62. QA más estable y rápida
 - **Qué hacer:** revisar `tests/qa.mjs` por esperas fijas o lecturas antes de tiempo (como las del "Editar turno"), reemplazarlas por esperas por condición y ordenar las pruebas por pantalla con nombres claros.
 - **Visto en la tarea 44:** una corrida usó estilos viejos guardados en `.next` (fallaron pruebas de estilos nuevos y pasaron al borrar la carpeta). Revisar si la QA tiene que arrancar con una caché propia o limpia.
+- **Visto en el PR #44:** en una corrida completa, "Con la base fallando, confirmar/cancelar/eliminar/editar avisan…" no llegó a tocar "Guardar cambios" en Editar turno (25 s); sola pasó 4 de 4 veces. La corrida completa tarda cerca de 10 minutos.
 - **Archivos permitidos:** `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
 - **Listo cuando:** `npm run qa` pasa 3 veces seguidas sin fallos intermitentes.
 
@@ -128,36 +140,24 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ## Tareas terminadas
 
-### [x] 56. Sitio de negocio: bloque de horarios, ubicación y preguntas frecuentes (PR #44)
-- **Qué hacer:** con datos que ya existan en `data/businesses.ts` (horarios del personal, dirección si existe), agregar un bloque "Cómo llegar y horarios" y un bloque de preguntas frecuentes genéricas (cómo reservo, puedo cancelar, cómo me avisan) con texto claro. No inventar direcciones, teléfonos ni políticas específicas de cada negocio; si falta un dato, no mostrar esa línea.
-- **Archivos permitidos:** `app/site/[slug]/*`, `data/businesses.ts` solo para agregar campos opcionales vacíos, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se ve en 390px y 1280px, sin datos inventados, y qa pasa.
-- **Hecho (2026-12-01):** bloque "Cómo llegar y horarios" (zona, dirección solo si está cargada, horarios por profesional) y 3 preguntas frecuentes generales; el botón "Cómo llegar" del sitio quedó en ese bloque.
-
-### [x] 55. /negocios: filtros por rubro y orden (PR #44)
-- **Qué hacer:** chips de rubro (derivados de los datos, sin inventar), orden (destacados, nombre) y contador de resultados, con el estado guardado en la URL (`?rubro=`) para poder compartir. Mantener la búsqueda actual.
-- **Archivos permitidos:** `app/negocios/*`, `app/components/*` de la lista, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** filtrar cambia la URL, recargar mantiene el filtro y qa lo prueba.
-- **Hecho (2026-12-01):** la tarea decía "/negocios", pero esa es la página de venta y no tiene lista: se hizo en la lista de negocios de la portada (`/?rubro=`, `/?zona=`, `/?orden=nombre`); `/negocios` no cambió. Se sumó "Orden: Destacados / Nombre (A-Z)".
-
-### [x] 72. Botón "Cómo llegar" en las tarjetas y en el sitio de cada negocio (PR #44)
-- **Qué hacer:** un botón "Cómo llegar" que abre Google Maps con una búsqueda armada con la dirección si existe (campo opcional `direccion`) o, si no, con nombre del negocio y zona (`https://www.google.com/maps/search/?api=1&query=...`, con `encodeURIComponent`), abriendo en pestaña nueva con `rel="noopener noreferrer"`. Sin librerías de mapas ni claves. En el sitio del negocio, mostrar la dirección solo si está cargada. No inventar direcciones.
-- **Archivos permitidos:** `data/businesses.ts` (solo campos opcionales), componentes de tarjeta y de sitio, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el botón aparece en tarjetas y sitio, el link es correcto (lo verifica qa) y no se muestra nada inventado.
-- **Hecho (2026-12-01):** botón "Cómo llegar" en cada tarjeta y en cada sitio (`DirectionsLink` + `mapsLink.ts`); campo opcional `direccion` (hoy ningún negocio la tiene, así que el mapa busca nombre y zona y no se muestra ninguna dirección). Con negocios de ejemplo (ficticios) Google Maps puede no encontrarlos.
-
-### [x] 71. Escaparate: filtrar por zona (barrio) (PR #44)
-- **Qué hacer:** agregar a cada negocio de `data/businesses.ts` un campo opcional `zona` (barrio o localidad) usando solo lo que ya figura en los datos (la tarjeta de Brisa Spa ya muestra "Núñez"); chips de zona derivados de los datos junto a los de rubro, combinables, con el estado en la URL (`?zona=`), contador de resultados y mensaje amable si no hay negocios.
-- **Archivos permitidos:** `data/businesses.ts`, componentes de la portada y de `/negocios`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** filtrar por zona y rubro a la vez funciona, la URL conserva el filtro al recargar y qa lo prueba.
-- **Hecho (2026-12-01):** campo `zona` en `data/businesses.ts` (igual a la ciudad que ya figuraba); chips de zona combinables con rubro y buscador, guardados en `?zona=`; en el celular cada grupo de filtros es una fila que se desliza. La portada ahora se arma en cada visita (antes, una vez por hora): armada de antemano, al volver al inicio reaparecían filtros viejos.
-
 ### [x] 70. Portada: el aviso para dueños de negocio, sutil y al final (PR #44)
 - **Idea de Matias (1/12):** la portada funciona como un escaparate (tipo red social): el consumidor explora negocios y reserva; el dueño de un negocio mira todo eso, piensa "quiero estar acá" y baja hasta el final, donde encuentra cómo sumarse. El mensaje para dueños no debe competir con el escaparate.
 - **Qué hacer:** (1) la sección "Para negocios" pasa al final de la portada, justo antes del pie, como un bloque llamativo pero elegante: título tipo "¿Querés que tu negocio esté acá?", los 3 pasos (Armás tu sitio, Tus clientes reservan solos, Manejás todo desde el panel), qué gana el negocio (aparecer en el escaparate, reservas 24/7, recordatorios por WhatsApp) y un botón "Quiero sumar mi negocio" que abre WhatsApp con un mensaje armado (mismo número que usa `/negocios`). (2) Arriba queda solo el link discreto "Soy un negocio". (3) **No inventar** cifras de usuarios, testimonios ni logos; si se quiere un gancho, usar "Sumate ahora, los primeros negocios entran con condiciones de lanzamiento" sin precios.
 - **Archivos permitidos:** `app/page.tsx` y componentes de portada, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** en 390px y 1280px el bloque está al final y se lee bien (contraste ≥ 4.5:1), el botón abre `wa.me` con el texto, y tsc, lint y qa pasan.
-- **Hecho (2026-12-01):** bloque nuevo `app/components/ForBusinesses.tsx` al final de la portada (WhatsApp con mensaje armado, mismo número que `/negocios`); arriba quedó "Soy un negocio" como link discreto. Incluye la frase opcional "condiciones de lanzamiento": Matias puede pedir sacarla.
+- **Hecho (PR #44):** El bloque para dueños queda último en la portada: título "¿Querés que tu negocio esté acá?", tres ventajas, los 3 pasos, botón "Quiero sumar mi negocio" (WhatsApp con mensaje armado) y el link "Conocer TurnoFlow". No se puso el gancho opcional de "condiciones de lanzamiento": queda a decisión de Matias.
+
+### [x] 56. Sitio de negocio: bloque de horarios, ubicación y preguntas frecuentes (PR #44)
+- **Qué hacer:** con datos que ya existan en `data/businesses.ts` (horarios del personal, dirección si existe), agregar un bloque "Cómo llegar y horarios" y un bloque de preguntas frecuentes genéricas (cómo reservo, puedo cancelar, cómo me avisan) con texto claro. No inventar direcciones, teléfonos ni políticas específicas de cada negocio; si falta un dato, no mostrar esa línea.
+- **Archivos permitidos:** `app/site/[slug]/*`, `data/businesses.ts` solo para agregar campos opcionales vacíos, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se ve en 390px y 1280px, sin datos inventados, y qa pasa.
+- **Hecho (PR #44):** Cada sitio muestra "Cómo llegar y horarios" (barrio y horario de cada profesional) y tres preguntas frecuentes. Se agregó el campo opcional `address` (vacío en todos): al cargar una dirección real aparecen la línea y el botón del mapa. No se muestran días de atención porque no hay ese dato.
+
+### [x] 55. /negocios: filtros por rubro y orden (PR #44)
+- **Qué hacer:** chips de rubro (derivados de los datos, sin inventar), orden (destacados, nombre) y contador de resultados, con el estado guardado en la URL (`?rubro=`) para poder compartir. Mantener la búsqueda actual.
+- **Archivos permitidos:** `app/negocios/*`, `app/components/*` de la lista, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** filtrar cambia la URL, recargar mantiene el filtro y qa lo prueba.
+- **Hecho (PR #44):** La lista de negocios (que está en la portada `/`; `/negocios` es la página de venta y no tiene lista) guarda el rubro y el orden en la dirección (`?rubro=masajes&orden=nombre`), con selector "Orden" (Destacados / Nombre). Para correr solo algunas pruebas: `QA_ONLY="texto" npm run qa`.
 
 ### [x] 54. Accesibilidad, segunda vuelta (panel y reserva) (PR #41)
 - **Qué hacer:** foco visible en todo, etiquetas y `aria` en formularios y pestañas del panel, orden de tabulación lógico, mensajes de error asociados a sus campos, y que los modales atrapen el foco y cierren con Escape. Agregar chequeos en `tests/qa.mjs` (navegación con teclado de la reserva).

@@ -12,7 +12,6 @@ import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
 import { businesses, getFeaturedBusinesses } from "../data/businesses.ts";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../lib/format.ts";
 import { buildIcs } from "../lib/calendar.ts";
-import { buildMapsLink } from "../app/components/mapsLink.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
 // Puertos por debajo de los que el sistema usa para conexiones salientes (32768 en adelante):
@@ -24,6 +23,8 @@ const SESSION_KEY = "sb-localhost-auth-token";
 const IGNORED_CONSOLE = /Failed to load resource|favicon|next\/font|fonts\.g|ERR_|Fast Refresh|React DevTools|Download the/i;
 
 const results = [];
+// Con QA_ONLY="texto" solo corren las pruebas cuyo nombre lo contiene (para arreglar una sin esperar todas).
+const ONLY = process.env.QA_ONLY;
 
 function findChromium() {
   if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
@@ -81,6 +82,7 @@ async function startApp(env) {
 // Con { session: null } arranca sin iniciar sesión; con { session: "<negocio>" }, como dueño de ese negocio.
 // `expectedErrors`: errores que la prueba provoca a propósito y no cuentan como falla.
 async function check(browser, name, fn, { session = "glowesthetic", expectedErrors, ...contextOptions } = {}) {
+  if (ONLY && !name.includes(ONLY)) return;
   const storageState = session
     ? { cookies: [], origins: [{ origin: BASE, localStorage: [{ name: SESSION_KEY, value: JSON.stringify(qaSession(session)) }] }] }
     : undefined;
@@ -153,8 +155,8 @@ async function assertFits(page) {
       if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
       const box = el.getBoundingClientRect();
       if (box.width <= 1 || el.closest("nextjs-portal, script, style, select")) continue;
-      // En el carrusel y en las filas de filtros de la portada algo asoma a propósito (se desliza hacia el costado).
-      const scroller = el.closest('[data-testid="carousel-track"], [data-chip-row]');
+      // En el carrusel de la portada las tarjetas vecinas asoman a propósito (se desliza hacia el costado).
+      const scroller = el.closest('[data-testid="carousel-track"]');
       if (scroller && scroller.scrollWidth > scroller.clientWidth) continue;
       const style = getComputedStyle(el);
       const clipped =
@@ -562,37 +564,19 @@ function checkFeatured() {
 async function expectCentered(page, index) {
   await page.waitForFunction((i) => {
     const slides = [...document.querySelectorAll('[data-testid="carousel-track"] > li')];
-    const card = slides[i].querySelector('[data-testid="business-card"]').getBoundingClientRect();
+    const card = slides[i].querySelector("a").getBoundingClientRect();
     const dots = [...document.querySelectorAll('[aria-label="Negocios destacados"] button[aria-label^="Ver "]')];
-    const style = getComputedStyle(slides[i].querySelector('[data-testid="business-card"]'));
+    const style = getComputedStyle(slides[i].querySelector("a"));
     return Math.abs(card.left + card.width / 2 - document.documentElement.clientWidth / 2) <= 3 &&
       style.opacity === "1" && ["none", "1"].includes(style.scale) &&
       dots.findIndex((dot) => dot.getAttribute("aria-current") === "true") === i;
   }, index, { timeout: 10000 }).catch(() => { throw new Error(`La tarjeta ${index + 1} del carrusel no quedó centrada y marcada`); });
 }
 
-const slideBoxes = (page) => page.locator('[data-testid="carousel-track"] > li [data-testid="business-card"]').evaluateAll((els) => els.map((el) => {
+const slideBoxes = (page) => page.locator('[data-testid="carousel-track"] > li a').evaluateAll((els) => els.map((el) => {
   const box = el.getBoundingClientRect();
   return { left: box.left, right: box.right, top: box.top, width: box.width, height: box.height, opacity: Number(getComputedStyle(el).opacity) };
 }));
-
-// Espera a que la portada muestre esa cantidad de negocios (los filtros pasan por la dirección).
-async function expectBusinesses(page, count, when) {
-  await page.waitForFunction((n) => document.querySelectorAll('#negocios a[href^="/site/"]').length === n, count, { timeout: 10000 })
-    .catch(async () => { throw new Error(`${when}: hay ${await page.locator('#negocios a[href^="/site/"]').count()} negocios y se esperaban ${count}`); });
-  const label = count === 1 ? "1 negocio" : `${count} negocios`;
-  const status = (await page.locator('#negocios [role="status"]').innerText()).trim();
-  if (status !== label) throw new Error(`${when}: el contador dice "${status}" y no "${label}"`);
-}
-
-// Espera a que la dirección tenga exactamente esos filtros.
-async function expectQuery(page, expected) {
-  const wanted = JSON.stringify(Object.entries(expected).sort());
-  await page.waitForFunction((value) => JSON.stringify([...new URLSearchParams(location.search)].sort()) === value, wanted, { timeout: 10000 })
-    .catch(() => { throw new Error(`La dirección quedó en "${new URL(page.url()).search}" y se esperaba ${wanted}`); });
-}
-
-const isPressed = async (page, name) => (await page.getByRole("button", { name, exact: true }).getAttribute("aria-pressed")) === "true";
 
 async function scenarioA(browser) {
   console.log("\nEscenario A: con base de datos simulada");
@@ -610,56 +594,74 @@ async function scenarioA(browser) {
   await check(browser, "Portada: filtro por rubro y buscador", async (page) => {
     await go(page, "/");
     const links = page.locator('a[href^="/site/"]');
-    await links.first().waitFor();
-    await page.waitForLoadState("networkidle");
     await page.getByRole("button", { name: "Masajes", exact: true }).click();
-    await expectBusinesses(page, 1, "Filtro Masajes");
+    if ((await links.count()) !== 1) throw new Error("El filtro Masajes no dejó 1 negocio");
     await page.getByRole("button", { name: "Todos", exact: true }).click();
-    await expectBusinesses(page, 5, "Filtro Todos");
+    if ((await links.count()) !== 5) throw new Error("El filtro Todos no volvió a mostrar 5");
     await page.getByPlaceholder(/Buscar/).fill("Palermo");
-    await expectBusinesses(page, 1, "Buscar 'Palermo'");
+    if ((await links.count()) !== 1) throw new Error("Buscar 'Palermo' no dejó 1 negocio");
   });
 
   for (const viewport of VIEWPORTS) {
-    await check(browser, `Portada en ${viewport.width}px: filtro por zona combinado con rubro, guardado en la dirección`, async (page) => {
+    await check(browser, `Portada en ${viewport.width}px: rubro y orden quedan en la dirección, se mantienen al recargar y al volver`, async (page) => {
+      const sorted = (list) => [...list].sort((a, b) => a.name.localeCompare(b.name, "es")).map((item) => item.name);
+      const expectQuery = async (expected, when) => {
+        await page.waitForFunction((value) => window.location.search === value, expected, { timeout: 5000 })
+          .catch(() => { throw new Error(`${when}: la dirección quedó "${new URL(page.url()).search}" y se esperaba "${expected}"`); });
+      };
+      const expectNames = async (expected, when) => {
+        await page.waitForFunction((value) => [...document.querySelectorAll('[data-testid="business-list"] h2')].map((el) => el.innerText.trim()).join("|") === value,
+          expected.join("|"), { timeout: 5000 })
+          .catch(async () => { throw new Error(`${when}: se ve "${(await page.locator('[data-testid="business-list"] h2').allInnerTexts()).join(", ")}" y se esperaba "${expected.join(", ")}"`); });
+        const count = expected.length === 1 ? "1 negocio" : `${expected.length} negocios`;
+        if ((await page.locator("#negocios").getByRole("status").innerText()).trim() !== count) throw new Error(`${when}: el contador no dice "${count}"`);
+      };
+      const sort = page.getByRole("combobox", { name: "Orden" });
+      const pressed = (name) => page.getByRole("button", { name, exact: true }).getAttribute("aria-pressed");
+
       await go(page, "/");
-      await page.waitForLoadState("networkidle");
-      const zones = [...new Set(businesses.flatMap((b) => b.zona ?? []))];
-      const chips = await page.getByRole("group", { name: "Filtrar por zona" }).getByRole("button").allInnerTexts();
-      if (chips.map((c) => c.trim()).join("|") !== ["Todas las zonas", ...zones].join("|")) throw new Error(`Zonas: ${chips.join(", ")}`);
-      if (businesses.some((b) => b.zona && b.zona !== b.city)) throw new Error("Hay una zona que no coincide con la ciudad cargada");
-      if (!(await isPressed(page, "Todas las zonas"))) throw new Error("Al abrir no está marcada 'Todas las zonas'");
-      await page.getByRole("button", { name: "Palermo", exact: true }).click();
-      await expectQuery(page, { zona: "Palermo" });
-      await expectBusinesses(page, 1, "Zona Palermo");
+      await page.locator('[data-testid="carousel-track"][data-ready]').waitFor();
+      const rubro = "Manicura y pedicura";
+      const inRubro = sorted(businesses.filter((item) => item.rubro === rubro));
+      await page.getByRole("button", { name: rubro, exact: true }).click();
+      await expectQuery("?rubro=manicura-y-pedicura", "Al elegir un rubro");
+      await expectNames(inRubro, "Al elegir un rubro");
       await page.reload({ waitUntil: "load" });
-      await expectBusinesses(page, 1, "Al recargar");
-      if (!(await isPressed(page, "Palermo"))) throw new Error("Al recargar se perdió la zona elegida");
+      await expectNames(inRubro, "Al recargar");
+      if ((await pressed(rubro)) !== "true") throw new Error("Al recargar, el rubro no queda marcado");
+
+      // Al entrar a un negocio y volver, el filtro sigue
+      await page.locator('[data-testid="business-list"] a').first().click();
+      await page.waitForURL("**/site/manos-de-seda");
+      await page.goBack();
+      await expectQuery("?rubro=manicura-y-pedicura", "Al volver");
+      await expectNames(inRubro, "Al volver");
+
+      await page.getByRole("button", { name: "Todos", exact: true }).click();
+      await expectQuery("", "Al elegir 'Todos'");
+      await sort.selectOption("nombre");
+      await expectQuery("?orden=nombre", "Al ordenar por nombre");
+      await expectNames(sorted(businesses), "Al ordenar por nombre");
       await assertFits(page);
-      // Combinado con el rubro: uno que está en la zona y otro que no
-      await page.getByRole("button", { name: "Manicura y pedicura", exact: true }).click();
-      await expectBusinesses(page, 1, "Palermo + Manicura");
-      await page.getByRole("button", { name: "Masajes", exact: true }).click();
-      await expectBusinesses(page, 0, "Palermo + Masajes");
-      await page.getByText("No encontramos negocios").waitFor();
-      await page.getByRole("button", { name: "Ver todos los negocios" }).click();
-      await expectBusinesses(page, 5, "Al limpiar");
-      await expectQuery(page, {});
-      // Links compartidos: con tilde, sin tilde y con una zona que no existe
-      for (const [zona, count] of [["Núñez", 1], ["nunez", 1], ["Marte", 0]]) {
-        await go(page, `/?zona=${encodeURIComponent(zona)}`);
-        await page.waitForLoadState("networkidle");
-        await expectBusinesses(page, count, `?zona=${zona}`);
-      }
-      await page.getByText("No encontramos negocios").waitFor();
-      await page.getByRole("button", { name: "Todas las zonas", exact: true }).click();
-      await expectBusinesses(page, 5, "Todas las zonas");
-      // Tocar el nombre del sitio en el encabezado también limpia los filtros
-      await page.getByRole("button", { name: "Belgrano", exact: true }).click();
-      await expectBusinesses(page, 1, "Zona Belgrano");
+      await page.reload({ waitUntil: "load" });
+      await expectNames(sorted(businesses), "Al recargar con orden");
+      if ((await sort.inputValue()) !== "nombre") throw new Error("Al recargar, el orden no queda elegido");
+      await sort.selectOption("destacados");
+      await expectQuery("", "Al volver a destacados");
+      await page.locator('[data-testid="carousel-track"]').waitFor();
+
+      // Un link compartido abre filtrado; el logo vuelve a la portada completa
+      await go(page, "/?rubro=masajes");
+      await expectNames(["Calma Masajes"], "Con un link compartido");
+      await assertFits(page);
       await page.getByRole("banner").getByRole("link", { name: "Velune Nodo" }).click();
-      await expectQuery(page, {});
-      await expectBusinesses(page, 5, "Al volver al inicio");
+      await expectQuery("", "Al tocar el logo");
+      await page.locator('[data-testid="carousel-track"]').waitFor();
+
+      // Una dirección con un rubro que no existe muestra todo
+      await go(page, "/?rubro=no-existe");
+      await page.locator('[data-testid="carousel-track"][data-ready]').waitFor();
+      if ((await pressed("Todos")) !== "true") throw new Error("Con un rubro inexistente no queda marcado 'Todos'");
     }, { viewport });
   }
 
@@ -668,7 +670,7 @@ async function scenarioA(browser) {
       await go(page, "/");
       await assertFits(page);
       // Las tarjetas de una misma fila miden lo mismo
-      const boxes = await page.getByTestId("business-card").evaluateAll((els) =>
+      const boxes = await page.locator('a[href^="/site/"]').evaluateAll((els) =>
         els.map((e) => e.getBoundingClientRect()).map((b) => [Math.round(b.top), Math.round(b.height)]));
       for (const [top, height] of boxes) {
         if (boxes.some(([t, h]) => t === top && Math.abs(h - height) > 1)) throw new Error("Hay tarjetas de distinta altura en la misma fila");
@@ -722,17 +724,16 @@ async function scenarioA(browser) {
     await next.click();
     await expectCentered(page, 1);
     // Teclado: desde una tarjeta, las flechas mueven el carrusel y el foco
-    const cardLinks = '[data-testid="carousel-track"] a[href^="/site/"]';
-    await page.locator(cardLinks).nth(1).focus();
+    await page.locator('[data-testid="carousel-track"] a').nth(1).focus();
     await page.keyboard.press("ArrowRight");
     await expectCentered(page, 2);
-    const focused = await page.evaluate((selector) => [...document.querySelectorAll(selector)].indexOf(document.activeElement), cardLinks);
+    const focused = await page.evaluate(() => [...document.querySelectorAll('[data-testid="carousel-track"] a')].indexOf(document.activeElement));
     if (focused !== 2) throw new Error(`El foco quedó en la tarjeta ${focused + 1}`);
     await page.keyboard.press("ArrowLeft");
     await expectCentered(page, 1);
   });
 
-  await check(browser, "Portada en 390px: al buscar o filtrar se ve una lista, al limpiar vuelve el carrusel; 'Ver como lista'", async (page) => {
+  await check(browser, "Portada en 390px: al buscar o filtrar se ve una lista, al limpiar vuelve el carrusel; 'Ver todos como lista'", async (page) => {
     await go(page, "/");
     const carousel = page.getByTestId("carousel-track");
     await page.locator('[data-testid="carousel-track"][data-ready]').waitFor();
@@ -740,7 +741,7 @@ async function scenarioA(browser) {
     const expectList = async (count, when) => {
       await page.getByTestId("business-list").waitFor();
       if ((await carousel.count()) !== 0) throw new Error(`${when}: sigue el carrusel`);
-      const boxes = await page.locator('[data-testid="business-list"] [data-testid="business-card"]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((b) => ({ left: b.left, height: b.height })));
+      const boxes = await page.locator('[data-testid="business-list"] a').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((b) => ({ left: b.left, height: b.height })));
       if (boxes.length !== count) throw new Error(`${when}: hay ${boxes.length} negocios en la lista`);
       if (new Set(boxes.map((b) => b.left)).size > 1 || boxes.some((b) => b.height > 240)) throw new Error(`${when}: no es una lista vertical compacta (${boxes.map((b) => Math.round(b.height)).join(", ")}px)`);
       await assertFits(page);
@@ -753,7 +754,7 @@ async function scenarioA(browser) {
     await expectList(1, "Al filtrar");
     await page.getByRole("button", { name: "Todos", exact: true }).click();
     await carousel.waitFor();
-    await page.getByRole("button", { name: "Ver como lista" }).click();
+    await page.getByRole("button", { name: "Ver todos como lista" }).click();
     await expectList(5, "Como lista");
     await page.getByRole("button", { name: "Ver destacados" }).click();
     await carousel.waitFor();
@@ -780,7 +781,7 @@ async function scenarioA(browser) {
     const boxes = await slideBoxes(page);
     if (new Set(boxes.slice(0, 3).map((b) => Math.round(b.top))).size !== 1 || boxes[3].top <= boxes[0].top) throw new Error("No es una grilla de 3 columnas");
     if (boxes.some((b) => b.opacity !== 1 || Math.abs(b.width - boxes[0].width) > 1 || b.right > 1280)) throw new Error("Hay tarjetas apagadas, distintas o fuera de la pantalla");
-    if (await page.getByRole("button", { name: /Negocio (anterior|siguiente)|de 5\)|Ver como lista/ }).count()) throw new Error("Se ven controles del carrusel");
+    if (await page.getByRole("button", { name: /Negocio (anterior|siguiente)|de 5\)|Ver todos como lista/ }).count()) throw new Error("Se ven controles del carrusel");
     if ((await page.locator('[data-testid="carousel-track"] a').getByText("Destacado", { exact: true }).count()) !== 5) throw new Error("Falta la etiqueta 'Destacado'");
   }, { viewport: VIEWPORTS[1] });
 
@@ -797,96 +798,6 @@ async function scenarioA(browser) {
     await page.waitForURL("**/negocios");
   });
 
-  for (const viewport of VIEWPORTS) {
-    await check(browser, `Portada en ${viewport.width}px: rubro y orden por nombre guardados en la dirección, con contador`, async (page) => {
-      await go(page, "/");
-      await page.waitForLoadState("networkidle");
-      const names = () => page.locator('#negocios [data-testid="business-card"] :is(h2, h3)').allInnerTexts();
-      const order = page.getByLabel("Orden");
-      if ((await order.inputValue()) !== "destacados") throw new Error("Al abrir no está el orden por destacados");
-      const daily = getFeaturedBusinesses().map((b) => b.name);
-      const rubros = [...new Set(businesses.map((b) => b.rubro))];
-      const chips = await page.getByRole("group", { name: "Filtrar por rubro" }).getByRole("button").allInnerTexts();
-      if (chips.map((c) => c.trim()).join("|") !== ["Todos", ...rubros].join("|")) throw new Error(`Rubros: ${chips.join(", ")}`);
-      // Rubro
-      await page.getByRole("button", { name: "Depilación", exact: true }).click();
-      await expectQuery(page, { rubro: "Depilación" });
-      await expectBusinesses(page, 1, "Rubro Depilación");
-      await page.reload({ waitUntil: "load" });
-      await expectBusinesses(page, 1, "Al recargar");
-      if (!(await isPressed(page, "Depilación"))) throw new Error("Al recargar se perdió el rubro");
-      await page.getByRole("button", { name: "Todos", exact: true }).click();
-      await expectQuery(page, {});
-      await expectBusinesses(page, 5, "Rubro Todos");
-      // Orden por nombre
-      await order.selectOption("nombre");
-      await expectQuery(page, { orden: "nombre" });
-      await page.getByTestId("business-list").waitFor();
-      const sorted = [...daily].sort((a, b) => a.localeCompare(b, "es"));
-      if ((await names()).join() !== sorted.join()) throw new Error(`Por nombre quedó: ${(await names()).join(", ")}`);
-      await page.reload({ waitUntil: "load" });
-      await page.getByTestId("business-list").waitFor();
-      if ((await order.inputValue()) !== "nombre" || (await names()).join() !== sorted.join()) throw new Error("Al recargar se perdió el orden");
-      await assertFits(page);
-      await order.selectOption("destacados");
-      await expectQuery(page, {});
-      await page.getByTestId("carousel-track").waitFor();
-      if ((await names()).join() !== daily.join()) throw new Error("No volvió al orden del día");
-      // Los tres a la vez, entrando con un link compartido
-      await go(page, "/?rubro=spa&zona=nunez&orden=nombre");
-      await page.waitForLoadState("networkidle");
-      await expectBusinesses(page, 1, "Link con rubro, zona y orden");
-      if (!(await isPressed(page, "Spa")) || !(await isPressed(page, "Núñez"))) throw new Error("El link no marca los filtros");
-      // Los filtros elegidos quedan a la vista, sin mover la página
-      await page.waitForFunction(() => [...document.querySelectorAll('#negocios [aria-pressed="true"]')].every((chip) => {
-        const box = chip.getBoundingClientRect();
-        return box.left >= 0 && box.right <= document.documentElement.clientWidth;
-      }) && window.scrollY === 0, null, { timeout: 5000 }).catch(() => { throw new Error("El filtro elegido queda fuera de la vista"); });
-      // El buscador se sigue combinando
-      await page.getByPlaceholder(/Buscar/).fill("facial");
-      await expectBusinesses(page, 1, "Con búsqueda");
-      await page.getByPlaceholder(/Buscar/).fill("zzzz");
-      await expectBusinesses(page, 0, "Búsqueda sin resultados");
-      await page.getByRole("button", { name: "Ver todos los negocios" }).click();
-      await expectQuery(page, {});
-      await expectBusinesses(page, 5, "Al limpiar todo");
-    }, { viewport });
-  }
-
-  for (const viewport of VIEWPORTS) {
-    await check(browser, `"Cómo llegar" en ${viewport.width}px: en cada tarjeta y en cada sitio, con la búsqueda correcta y en otra pestaña`, async (page) => {
-      // Con dirección se busca la dirección; sin ella, nombre y zona (o ciudad), siempre codificado
-      const base = { name: "Ñandú & Cía", city: "Boedo" };
-      const query = (place) => new URL(buildMapsLink(place)).searchParams.get("query");
-      if (query(base) !== "Ñandú & Cía, Boedo") throw new Error(`Sin dirección: ${query(base)}`);
-      if (query({ ...base, zona: "Almagro" }) !== "Ñandú & Cía, Almagro") throw new Error("No usa la zona");
-      if (query({ ...base, direccion: "  " }) !== "Ñandú & Cía, Boedo") throw new Error("Una dirección vacía no cuenta");
-      if (query({ ...base, direccion: "Calle 1 #23" }) !== "Calle 1 #23, Boedo") throw new Error(`Con dirección: ${query({ ...base, direccion: "Calle 1 #23" })}`);
-      const checkLink = async (link, business, where) => {
-        const expected = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${business.direccion ?? business.name}, ${business.zona ?? business.city}`)}`;
-        const [href, target, rel] = await Promise.all(["href", "target", "rel"].map((a) => link.getAttribute(a)));
-        if (href !== expected) throw new Error(`${where}: el link es ${href}`);
-        if (target !== "_blank" || !/noopener/.test(rel) || !/noreferrer/.test(rel)) throw new Error(`${where}: no abre aparte de forma segura (${target}, ${rel})`);
-        // offsetHeight: el alto real, sin contar que las tarjetas vecinas del carrusel se ven achicadas
-        const height = await link.evaluate((el) => el.offsetHeight);
-        if (height < 44) throw new Error(`${where}: el botón es muy chico (${height}px)`);
-      };
-      await go(page, "/");
-      await page.waitForLoadState("networkidle");
-      if (await page.locator("a a").count()) throw new Error("Hay un link dentro de otro");
-      for (const business of businesses) {
-        const card = page.getByTestId("business-card").filter({ hasText: business.name });
-        await checkLink(card.getByRole("link", { name: `Cómo llegar a ${business.name}` }), business, `Tarjeta ${business.name}`);
-      }
-      for (const business of businesses) {
-        await go(page, `/site/${business.slug}`);
-        await checkLink(page.getByRole("link", { name: `Cómo llegar a ${business.name}` }).first(), business, `Sitio ${business.slug}`);
-        if ((await page.getByTestId("business-address").count()) !== (business.direccion ? 1 : 0)) throw new Error(`${business.slug}: muestra una dirección que no está cargada`);
-      }
-      await assertFits(page);
-    }, { viewport });
-  }
-
   await check(browser, "Portada: búsqueda sin resultados avisa y permite volver a ver todo", async (page) => {
     await go(page, "/");
     await page.waitForLoadState("networkidle");
@@ -895,36 +806,34 @@ async function scenarioA(browser) {
     await page.getByText("No encontramos negocios").waitFor();
     await assertFits(page);
     await page.getByRole("button", { name: "Ver todos los negocios" }).click();
-    await expectBusinesses(page, 5, "Al limpiar la búsqueda");
+    if ((await page.locator('a[href^="/site/"]').count()) !== 5) throw new Error("No volvió a mostrar los 5 negocios");
     await search.fill("depilacion"); // sin tilde también encuentra
-    await expectBusinesses(page, 1, "Buscar sin tilde");
+    if ((await page.locator('a[href^="/site/"]').count()) < 1) throw new Error("Buscar sin tilde no encontró nada");
   });
 
   for (const viewport of VIEWPORTS) {
-    await check(browser, `Portada en ${viewport.width}px: el bloque para negocios va al final, se lee bien y abre WhatsApp con el mensaje`, async (page) => {
-      await go(page, "/negocios");
-      const contact = readWhatsApp(await page.getByRole("link", { name: "Hablar por WhatsApp" }).first().getAttribute("href"));
+    await check(browser, `Portada en ${viewport.width}px: el bloque para dueños va al final, con 3 pasos, legible y con botón de WhatsApp`, async (page) => {
       await go(page, "/");
-      const block = page.getByTestId("for-businesses");
-      // Último bloque antes del pie; arriba solo queda el link discreto
-      const last = await page.locator("main > :last-child").getAttribute("data-testid");
-      if (last !== "for-businesses") throw new Error("El bloque para negocios no está al final");
-      const top = page.getByRole("banner").getByRole("link", { name: "Soy un negocio" });
-      if ((await top.getAttribute("class")).includes("ui-btn")) throw new Error("'Soy un negocio' sigue siendo un botón");
-      await block.getByRole("heading", { level: 2, name: "¿Querés que tu negocio esté acá?" }).waitFor();
-      const steps = await block.locator("ol h3").allInnerTexts();
-      if (steps.join("|") !== "Armás tu sitio|Tus clientes reservan solos|Manejás todo desde el panel") throw new Error(`Pasos: ${steps.join(", ")}`);
-      const gains = await block.locator('ul[aria-label="Qué gana tu negocio"] li').allInnerTexts();
-      if (gains.length !== 3 || !/escaparate/.test(gains[0]) || !/24 horas/.test(gains[1]) || !/WhatsApp/.test(gains[2])) throw new Error(`Beneficios: ${gains.join(", ")}`);
-      if (/\$\s?\d|\d+\s*(negocios|clientes|usuarios|%)/i.test(await block.innerText())) throw new Error("El bloque muestra precios o cifras");
-      const join = readWhatsApp(await block.getByRole("link", { name: "Quiero sumar mi negocio" }).getAttribute("href"));
-      if (join.number !== contact.number) throw new Error(`El número (${join.number}) no es el de /negocios (${contact.number})`);
-      if (join.text !== "Hola, quiero sumar mi negocio a Velune Nodo") throw new Error(`Mensaje: ${join.text}`);
-      await scrollToEnd(page);
-      const found = await contrastProblems(page);
-      if (found.length) throw new Error(found.join(" | "));
+      await page.waitForLoadState("networkidle");
+      const section = page.locator("#para-negocios");
+      if (!(await page.locator("main > :last-child#para-negocios").count())) throw new Error("No es el último bloque antes del pie");
+      await section.getByRole("heading", { level: 2, name: "¿Querés que tu negocio esté acá?" }).waitFor();
+      const steps = (await section.getByTestId("business-steps").locator("h3").allInnerTexts()).map((text) => text.trim());
+      const expected = ["1. Armás tu sitio", "2. Tus clientes reservan solos", "3. Manejás todo desde el panel"];
+      if (steps.join("|") !== expected.join("|")) throw new Error(`Pasos: ${steps.join(", ")}`);
+      if ((await section.getByTestId("business-benefits").locator("li").count()) !== 3) throw new Error("Faltan las 3 ventajas");
+      const text = (await section.innerText()).replace("24 horas", "");
+      if (/\$|\d ?%|\d{2,}|gratis|usuarios|opiniones/i.test(text)) throw new Error("Muestra precios, cifras o testimonios");
+      // Arriba queda solo el link discreto
+      if ((await page.getByRole("banner").getByRole("link").allInnerTexts()).join("|") !== "Velune Nodo|Soy un negocio") throw new Error("El encabezado tiene otros links");
+      const { number, text: message } = readWhatsApp(await section.getByRole("link", { name: "Quiero sumar mi negocio" }).getAttribute("href"));
+      if (number !== "5491157501801" || message !== "Hola, quiero sumar mi negocio a Velune Nodo") throw new Error(`WhatsApp: ${number} "${message}"`);
       await assertFits(page);
-    }, { viewport });
+      await page.addStyleTag({ content: "*, *::before, *::after { animation: none !important; transition: none !important; }" });
+      const own = await section.innerText();
+      const low = (await contrastProblems(page)).filter((p) => own.includes(p.slice(1, p.lastIndexOf('"'))));
+      if (low.length) throw new Error(`Poco contraste: ${low.join(", ")}`);
+    }, { viewport, session: null });
   }
 
   await check(browser, "Portada: 'Soy un negocio' lleva a /ingresar", async (page) => {
@@ -1049,33 +958,6 @@ async function scenarioA(browser) {
     }, { viewport });
   }
 
-  for (const viewport of VIEWPORTS) {
-    await check(browser, `Sitios en ${viewport.width}px: "Cómo llegar y horarios" y preguntas frecuentes, solo con datos cargados`, async (page) => {
-      for (const business of businesses) {
-        await go(page, `/site/${business.slug}`);
-        const visit = page.getByTestId("business-visit");
-        await visit.getByRole("heading", { level: 2, name: "Cómo llegar y horarios" }).waitFor();
-        await visit.getByRole("link", { name: `Cómo llegar a ${business.name}` }).waitFor();
-        const hours = (await visit.getByTestId("staff-hours").allInnerTexts()).map((text) => text.replace(/\s+/g, " ").trim());
-        const expected = business.staff.map((m) => `${m.name} ${m.workingHours.start} a ${m.workingHours.end}`);
-        if (hours.join("|") !== expected.join("|")) throw new Error(`${business.slug}: horarios ${hours.join(", ")}`);
-        // No inventa días de atención, direcciones ni teléfonos
-        const text = await visit.innerText();
-        if (/lunes|sábado|domingo/i.test(text)) throw new Error(`${business.slug}: muestra días que no están cargados`);
-        if (!business.direccion && /\b(calle|avenida|av\.)\s/i.test(text)) throw new Error(`${business.slug}: muestra una dirección inventada`);
-        const faq = page.getByTestId("business-faq");
-        const questions = (await faq.locator("summary").allInnerTexts()).map((q) => q.replace("+", "").trim());
-        if (questions.join("|") !== "¿Cómo reservo un turno?|¿Puedo cancelar o cambiar mi turno?|¿Cómo me avisan?") throw new Error(`${business.slug}: preguntas ${questions.join(", ")}`);
-        if (await faq.locator("details[open]").count()) throw new Error("Las respuestas no arrancan cerradas");
-        for (const summary of await faq.locator("summary").all()) await summary.click();
-        await faq.getByText(/escribile al negocio por WhatsApp/).waitFor();
-        await faq.getByText(/pendiente hasta que el negocio lo confirme/).waitFor();
-        await visit.scrollIntoViewIfNeeded();
-        await assertFits(page);
-      }
-    }, { viewport });
-  }
-
   await check(browser, "Sitio de un negocio en 1280px: sin cortes y sin barra fija", async (page) => {
     await go(page, "/site/glowesthetic");
     await assertFits(page);
@@ -1084,6 +966,35 @@ async function scenarioA(browser) {
     await page.waitForURL("**/services");
     await assertFits(page);
   }, { viewport: VIEWPORTS[1] });
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Sitios en ${viewport.width}px: 'Cómo llegar y horarios' y preguntas frecuentes, solo con datos cargados (5 negocios)`, async (page) => {
+      for (const business of businesses) {
+        await go(page, `/site/${business.slug}`);
+        const visit = page.getByTestId("business-visit");
+        await visit.getByRole("heading", { level: 2, name: "Cómo llegar y horarios" }).waitFor();
+        const text = await visit.innerText();
+        if (!text.includes(business.city)) throw new Error(`${business.slug}: no dice el barrio`);
+        // Sin dirección cargada no aparece ni la línea ni el mapa
+        if (!business.address && (/Dirección/.test(text) || (await visit.getByRole("link").count()))) throw new Error(`${business.slug}: muestra dirección o mapa sin tener el dato`);
+        const hours = (await visit.getByTestId("staff-hours").allInnerTexts()).map((row) => row.replace(/\s+/g, " ").trim());
+        const expected = business.staff.map((m) => `${m.name} ${m.workingHours.start} a ${m.workingHours.end}`);
+        if (hours.join("|") !== expected.join("|")) throw new Error(`${business.slug}: horarios "${hours.join(", ")}"`);
+        const faq = page.getByTestId("business-faq");
+        const questions = faq.locator("details");
+        if ((await questions.count()) !== 3) throw new Error(`${business.slug}: hay ${await questions.count()} preguntas`);
+        for (let i = 0; i < 3; i++) {
+          await questions.nth(i).locator("summary").click();
+          await questions.nth(i).locator("p").waitFor();
+        }
+        if (/\$\s?\d|\d+ ?(horas|hs) antes/i.test(await faq.innerText())) throw new Error(`${business.slug}: las preguntas inventan montos o plazos`);
+        await assertFits(page);
+      }
+      await page.addStyleTag({ content: "*, *::before, *::after { animation: none !important; transition: none !important; }" });
+      const low = (await contrastProblems(page)).filter((p) => !/solo se pudieron medir/.test(p));
+      if (low.length) throw new Error(`Poco contraste: ${low.join(", ")}`);
+    }, { viewport, session: null });
+  }
 
   // La zona horaria del navegador no tiene que correr la hora del turno: se prueba lejos de Argentina.
   await check(browser, "Reserva confirmada: 'Agregar a mi calendario' descarga el turno y 'Compartir por WhatsApp' lleva el resumen", async (page) => {
@@ -1774,7 +1685,7 @@ async function scenarioA(browser) {
       const found = [];
       const visit = async (route) => { await go(page, route); await noOverflow(page, found, route); };
       await visit("/");
-      await page.getByRole("button", { name: "Ver como lista" }).click();
+      await page.getByRole("button", { name: "Ver todos como lista" }).click();
       await noOverflow(page, found, "/ (lista)");
       await page.getByPlaceholder(/Buscar/).fill("nada que exista".repeat(4));
       await noOverflow(page, found, "/ (sin resultados)");

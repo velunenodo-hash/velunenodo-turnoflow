@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { connection } from "next/server";
 import BusinessDirectory from "./components/BusinessDirectory";
+import ButtonLink from "./components/ButtonLink";
 import ForBusinesses from "./components/ForBusinesses";
 import SiteFooter from "./components/SiteFooter";
 import SiteHeader from "./components/SiteHeader";
@@ -17,11 +16,10 @@ export const metadata: Metadata = {
   openGraph: { title, description, type: "website", locale: "es_AR" },
 };
 
-export default async function Home() {
-  // Se arma en cada visita: los filtros vienen en la dirección y el orden de los destacados cambia
-  // cada día. (Armada de antemano, al volver al inicio reaparecían filtros viejos.)
-  await connection();
+// El orden de los destacados cambia cada día: la portada se vuelve a armar cada hora.
+export const revalidate = 3600;
 
+export default function Home() {
   // QA_NOT_FEATURED lo usa solo la prueba automática, para ver cómo queda un negocio no destacado.
   const list = businesses.map((business) =>
     business.slug === process.env.QA_NOT_FEATURED ? { ...business, featured: false } : business,
@@ -30,13 +28,9 @@ export default async function Home() {
   return (
     <div className="theme-dark min-h-screen overflow-x-clip">
       <SiteHeader brand="Velune Nodo">
-        {/* Discreto a propósito: la portada es para quien viene a reservar */}
-        <Link
-          href="/ingresar"
-          className="flex min-h-11 items-center text-sm font-semibold text-[var(--ui-muted)] underline-offset-4 hover:underline"
-        >
+        <ButtonLink href="/ingresar" variant="outline" size="sm">
           Soy un negocio
-        </Link>
+        </ButtonLink>
       </SiteHeader>
 
       <main>

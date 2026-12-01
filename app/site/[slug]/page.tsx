@@ -5,9 +5,8 @@ import { notFound } from "next/navigation";
 import { getAllServices, getBusinessBySlug } from "../../../data/businesses";
 import { formatPrice } from "../../../lib/format";
 import { buildWhatsAppLink } from "../../../lib/whatsapp";
-import Faq from "./Faq";
+import BusinessInfo from "./BusinessInfo";
 import StaffAvatar from "./StaffAvatar";
-import VisitInfo from "./VisitInfo";
 
 type PublicBusinessPageProps = {
   params: Promise<{ slug: string }>;
@@ -184,9 +183,7 @@ export default async function PublicBusinessPage({
         </div>
       </section>
 
-      <VisitInfo business={business} />
-
-      <Faq hasWhatsApp={Boolean(whatsappLink)} />
+      <BusinessInfo business={business} />
 
       <section className="ui-container ui-reveal py-6">
         <div className="ui-accent-panel p-6 md:p-12">

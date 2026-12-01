@@ -15,7 +15,6 @@ const paths = {
   polish: <><path d="M10 3h4v7h-4z" /><path d="M8.5 10h7l1.5 3v6a2 2 0 01-2 2H9a2 2 0 01-2-2v-6z" /></>,
   leaf: <><path d="M5 19C4 10 10 4 20 4c0 10-6 16-15 15z" /><path d="M5 19l8-8" /></>,
   feather: <><path d="M20 4c-7-1-13 4-13 11v2h4c6 0 9-6 9-13z" /><path d="M4 20l11-11M8 16h6" /></>,
-  pin: <><path d="M12 21s7-6.2 7-11.5a7 7 0 00-14 0C5 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></>,
   drop: <><path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 01-13 0C5.5 10 12 3 12 3z" /><path d="M9 15a3 3 0 003 3" /></>,
 } satisfies Record<string, ReactNode>;
 

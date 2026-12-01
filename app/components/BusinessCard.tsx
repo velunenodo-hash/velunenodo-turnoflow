@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Business } from "../../data/businesses";
-import DirectionsLink from "./DirectionsLink";
 import Icon, { type IconName } from "./Icon";
 
 // Ícono de cada rubro; si aparece uno nuevo sin ícono propio, usa el genérico.
@@ -32,66 +31,53 @@ export default function BusinessCard({
 }: BusinessCardProps) {
   const compact = variant === "compact";
 
-  // Dos links separados (no se puede poner uno dentro de otro): la tarjeta entra al sitio y,
-  // abajo, "Cómo llegar" abre el mapa.
   return (
-    <div
-      data-testid="business-card"
-      className={`ui-card ui-card-hover group flex h-full flex-col overflow-hidden ${className}`}
+    <Link
+      href={`/site/${business.slug}`}
+      className={`ui-card ui-card-hover group flex h-full overflow-hidden ${compact ? "flex-row md:flex-col" : "flex-col"} ${className}`}
     >
-      <Link
-        href={`/site/${business.slug}`}
-        // El foco se dibuja hacia adentro: por fuera lo recortaría la tarjeta.
-        className={`flex flex-1 rounded-t-[var(--radius-card)] focus-visible:-outline-offset-4! ${compact ? "flex-row md:flex-col" : "flex-col"}`}
+      {/* Portada dibujada con el color propio del negocio, sin fotos */}
+      <div
+        data-testid="business-cover"
+        className={`relative flex shrink-0 items-center justify-center overflow-hidden text-white ${compact ? "w-20 md:h-40 md:w-full" : "h-36 sm:h-40"}`}
+        style={{ backgroundImage: `linear-gradient(135deg, ${business.accent.main}, ${business.accent.to})` }}
       >
-        {/* Portada dibujada con el color propio del negocio, sin fotos */}
-        <div
-          data-testid="business-cover"
-          className={`relative flex shrink-0 items-center justify-center overflow-hidden text-white ${compact ? "w-20 md:h-40 md:w-full" : "h-36 sm:h-40"}`}
-          style={{ backgroundImage: `linear-gradient(135deg, ${business.accent.main}, ${business.accent.to})` }}
+        <span aria-hidden="true" className="absolute -right-8 -top-10 h-36 w-36 rounded-full bg-white/10" />
+        <span aria-hidden="true" className="absolute -bottom-14 -left-6 h-32 w-32 rounded-full border border-white/20" />
+        <span aria-hidden="true" className={`relative font-serif leading-none ${compact ? "text-4xl md:text-7xl" : "text-7xl"}`}>
+          {business.name.charAt(0)}
+        </span>
+        <span className={`absolute bottom-3 right-3 h-11 w-11 items-center justify-center rounded-2xl bg-black/25 ${compact ? "hidden md:flex" : "flex"}`}>
+          <Icon name={rubroIcon(business.rubro)} />
+        </span>
+        <span className={`absolute left-3 top-3 rounded-full bg-black/35 px-3 py-1 text-xs font-semibold ${compact ? "hidden md:inline" : ""}`}>
+          {business.rubro}
+        </span>
+      </div>
+
+      <div className={`flex min-w-0 flex-1 flex-col ${compact ? "p-4 md:p-5" : "p-5"}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="ui-eyebrow text-xs">{business.city}</p>
+          {featured && <span className="ui-featured">Destacado</span>}
+        </div>
+
+        <Heading className={`mt-2 font-bold ${compact ? "text-lg md:text-2xl" : "text-2xl"}`}>{business.name}</Heading>
+
+        <p className={`text-sm leading-6 text-[var(--ui-muted)] ${compact ? "mt-1 md:mb-5 md:mt-2" : "mb-5 mt-2"}`}>
+          {business.category}
+        </p>
+
+        <span
+          // En la fila angosta del celular se ve como un link; en el resto, como botón.
+          className={`ui-btn ui-btn-outline ui-btn-sm group-hover:bg-[var(--ui-surface-hover)] ${
+            compact
+              ? "mt-2 self-start max-md:min-h-0 max-md:border-0 max-md:p-0 max-md:text-[var(--ui-accent)] md:mt-auto md:w-full"
+              : "mt-auto w-full"
+          }`}
         >
-          <span aria-hidden="true" className="absolute -right-8 -top-10 h-36 w-36 rounded-full bg-white/10" />
-          <span aria-hidden="true" className="absolute -bottom-14 -left-6 h-32 w-32 rounded-full border border-white/20" />
-          <span aria-hidden="true" className={`relative font-serif leading-none ${compact ? "text-4xl md:text-7xl" : "text-7xl"}`}>
-            {business.name.charAt(0)}
-          </span>
-          <span className={`absolute bottom-3 right-3 h-11 w-11 items-center justify-center rounded-2xl bg-black/25 ${compact ? "hidden md:flex" : "flex"}`}>
-            <Icon name={rubroIcon(business.rubro)} />
-          </span>
-          <span className={`absolute left-3 top-3 rounded-full bg-black/35 px-3 py-1 text-xs font-semibold ${compact ? "hidden md:inline" : ""}`}>
-            {business.rubro}
-          </span>
-        </div>
-
-        <div className={`flex min-w-0 flex-1 flex-col ${compact ? "p-4 md:p-5" : "p-5"}`}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="ui-eyebrow text-xs">{business.city}</p>
-            {featured && <span className="ui-featured">Destacado</span>}
-          </div>
-
-          <Heading className={`mt-2 font-bold ${compact ? "text-lg md:text-2xl" : "text-2xl"}`}>{business.name}</Heading>
-
-          <p className={`text-sm leading-6 text-[var(--ui-muted)] ${compact ? "mt-1 md:mb-5 md:mt-2" : "mb-5 mt-2"}`}>
-            {business.category}
-          </p>
-
-          <span
-            // En la fila angosta del celular se ve como un link; en el resto, como botón.
-            className={`ui-btn ui-btn-outline ui-btn-sm group-hover:bg-[var(--ui-surface-hover)] ${
-              compact
-                ? "mt-2 self-start max-md:min-h-0 max-md:border-0 max-md:p-0 max-md:text-[var(--ui-accent)] md:mt-auto md:w-full"
-                : "mt-auto w-full"
-            }`}
-          >
-            Ver y reservar
-          </span>
-        </div>
-      </Link>
-
-      <DirectionsLink
-        business={business}
-        className="flex min-h-11 items-center justify-center gap-2 rounded-b-[var(--radius-card)] border-t border-[var(--ui-border)] px-4 text-sm font-semibold text-[var(--ui-accent)] underline-offset-4 hover:underline focus-visible:-outline-offset-4!"
-      />
-    </div>
+          Ver y reservar
+        </span>
+      </div>
+    </Link>
   );
 }
