@@ -422,8 +422,8 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
       <div aria-hidden="true" className="ui-glow !bottom-auto h-96" />
 
       {appointmentToDelete && (
-        <div className="fixed left-0 top-0 z-50 flex h-screen w-screen items-center justify-center bg-black/60 px-6">
-          <div className="panel-card ui-appear max-h-full w-full max-w-md overflow-y-auto p-6 shadow-xl">
+        <div className="ui-fade fixed left-0 top-0 z-50 flex h-screen w-screen items-center justify-center bg-black/60 px-6">
+          <div className="panel-card ui-pop max-h-full w-full max-w-md overflow-y-auto p-6 shadow-xl">
             <h2 className="text-xl font-bold text-white">
               ¿Eliminar este turno?
             </h2>
@@ -559,10 +559,11 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
         )}
 
         <div
+          key={tab}
           role="tabpanel"
           id={`panel-${tab}`}
           aria-labelledby={`tab-${tab}`}
-          className="mt-4 sm:mt-8"
+          className="ui-tab-in mt-4 sm:mt-8"
         >
           {tab === "today" && (
             <>
@@ -828,7 +829,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                           <p
                             role="alert"
                             data-testid="save-error"
-                            className="rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm font-semibold text-red-300"
+                            className="ui-appear rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm font-semibold text-red-300"
                           >
                             {saveErrors[appointment.id]}
                           </p>

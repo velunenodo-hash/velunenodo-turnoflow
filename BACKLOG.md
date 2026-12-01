@@ -52,11 +52,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 53. Micro-interacciones sobrias
-- **Qué hacer:** transiciones de 150–250 ms en botones, tarjetas y pestañas (hover, foco, apretado), entrada suave de modales y avisos, sin librerías nuevas, y todo desactivado con `prefers-reduced-motion`.
-- **Archivos permitidos:** `app/globals.css` y componentes visuales, `BACKLOG.md`.
-- **Listo cuando:** se ven en celular y compu, no hay saltos de layout y qa pasa.
-
 ### [ ] 54. Accesibilidad, segunda vuelta (panel y reserva)
 - **Qué hacer:** foco visible en todo, etiquetas y `aria` en formularios y pestañas del panel, orden de tabulación lógico, mensajes de error asociados a sus campos, y que los modales atrapen el foco y cierren con Escape. Agregar chequeos en `tests/qa.mjs` (navegación con teclado de la reserva).
 - **Archivos permitidos:** componentes del panel y reserva, `tests/qa.mjs`, `BACKLOG.md`.
@@ -135,6 +130,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 53. Micro-interacciones sobrias (PR #41)
+- **Qué hacer:** transiciones de 150–250 ms en botones, tarjetas y pestañas (hover, foco, apretado), entrada suave de modales y avisos, sin librerías nuevas, y todo desactivado con `prefers-reduced-motion`.
+- **Archivos permitidos:** `app/globals.css` y componentes visuales, `BACKLOG.md`.
+- **Listo cuando:** se ven en celular y compu, no hay saltos de layout y qa pasa.
+- **Hecho (PR #41):** transiciones de 150 a 250 ms en botones, pestañas, filtros y tarjetas del panel; respuesta al apretar sin mover nada de lugar; la ventana de eliminar y los avisos entran suaves. Todo se apaga con "reducir movimiento". La QA existente ya comprueba que con "reducir movimiento" no se mueve nada (no se agregaron pruebas: `tests/qa.mjs` no estaba entre los archivos permitidos).
 
 ### [x] 52. Estados de carga y vacíos amables en todas las pantallas (PR #41)
 - **Qué hacer:** reemplazar textos "Cargando..." y bloques vacíos por esqueletos suaves (shimmer, respetando `prefers-reduced-motion`) y mensajes vacíos con una frase útil y una acción (por ejemplo "Todavía no hay turnos hoy" con botón "+ Nuevo turno").

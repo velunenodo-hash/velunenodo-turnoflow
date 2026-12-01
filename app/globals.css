@@ -157,7 +157,15 @@ body {
     line-height: 1.25;
     text-align: center;
     cursor: pointer;
-    transition: transform 0.2s ease, filter 0.2s ease, background-color 0.2s ease;
+    transition:
+      transform 0.18s ease,
+      scale 0.15s ease,
+      filter 0.2s ease,
+      color 0.2s ease,
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      box-shadow 0.2s ease,
+      opacity 0.2s ease;
   }
 
   .ui-btn:hover {
@@ -763,6 +771,58 @@ body {
     animation: ui-appear 0.22s ease both;
   }
 
+  /* Ventanas de confirmación: el fondo se oscurece de a poco y la ventana llega desde cerca */
+  .ui-fade {
+    animation: ui-fade 0.18s ease both;
+  }
+
+  .ui-pop {
+    animation: ui-pop 0.22s ease both;
+  }
+
+  /* Al cambiar de pestaña, solo cambia la transparencia: nada se mueve de lugar */
+  .ui-tab-in {
+    animation: ui-tab-in 0.2s ease;
+  }
+
+  /*
+    Respuesta al apretar y al pasar el mouse. Se usa "scale", que no corre nada de lugar.
+    Los botones .ui-btn ya se achican solos.
+  */
+  @layer components {
+    [role="tab"],
+    .ui-chip,
+    .ui-carousel-arrow,
+    .panel-menu-item,
+    button[aria-pressed] {
+      transition:
+        scale 0.15s ease,
+        color 0.2s ease,
+        background-color 0.2s ease,
+        border-color 0.2s ease;
+    }
+
+    [role="tab"]:active,
+    .ui-chip:active,
+    .ui-carousel-arrow:enabled:active,
+    .panel-menu-item:active,
+    button[aria-pressed]:active {
+      scale: 0.97;
+    }
+
+    .panel-item,
+    .panel-stat {
+      transition:
+        border-color 0.2s ease,
+        background-color 0.2s ease;
+    }
+
+    .panel-item:hover,
+    .panel-item:focus-within {
+      border-color: var(--tf-border-strong);
+    }
+  }
+
   /* Un brillo suave que cruza el bloque de lado a lado */
   .ui-skeleton {
     background-image: linear-gradient(
@@ -814,6 +874,26 @@ body {
 @keyframes ui-reveal {
   from {
     opacity: 0.45;
+  }
+}
+
+@keyframes ui-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ui-pop {
+  from {
+    opacity: 0;
+    scale: 0.96;
+    translate: 0 0.5rem;
+  }
+}
+
+@keyframes ui-tab-in {
+  from {
+    opacity: 0.4;
   }
 }
 

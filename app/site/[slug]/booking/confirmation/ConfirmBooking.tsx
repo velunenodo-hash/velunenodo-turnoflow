@@ -173,7 +173,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
             <BookingSummaryRow service={serviceName} price={price} detail={`${formatDateShort(date)} · ${time} · ${staffName}`} />
 
             {error && (
-              <p role="alert" data-testid="booking-error" className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">
+              <p role="alert" data-testid="booking-error" className="ui-appear rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">
                 {error}
               </p>
             )}
