@@ -86,6 +86,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ### [ ] 62. QA más estable y rápida
 - **Qué hacer:** revisar `tests/qa.mjs` por esperas fijas o lecturas antes de tiempo (como las del "Editar turno"), reemplazarlas por esperas por condición y ordenar las pruebas por pantalla con nombres claros.
 - **Visto en la tarea 44:** una corrida usó estilos viejos guardados en `.next` (fallaron pruebas de estilos nuevos y pasaron al borrar la carpeta). Revisar si la QA tiene que arrancar con una caché propia o limpia.
+- **Visto en el PR #44:** en una corrida completa, "Con la base fallando, confirmar/cancelar/eliminar/editar avisan…" no llegó a tocar "Guardar cambios" en Editar turno (25 s); sola pasó 4 de 4 veces. La corrida completa tarda cerca de 10 minutos.
 - **Archivos permitidos:** `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
 - **Listo cuando:** `npm run qa` pasa 3 veces seguidas sin fallos intermitentes.
 
