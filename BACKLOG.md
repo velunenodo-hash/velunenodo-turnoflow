@@ -114,6 +114,23 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** componentes del panel, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** se distingue el profesional de cada turno a simple vista en 390px y 1280px y qa pasa.
 
+### [ ] 67. Editar mi página desde el panel, parte 1: documento con el SQL
+- **Pedido de Matias (1/12):** el dueño tiene que poder cambiar por sí mismo lo que ven sus clientes (descripción, WhatsApp, dirección, color, horarios de atención), sin tocar código.
+- **Qué hacer:** leer cómo se arma hoy la página del negocio (`data/businesses.ts`, `app/site/[slug]/*`, tabla `businesses` en `docs/supabase-schema.md`) y escribir `docs/editar-pagina.md` con: (1) qué campos se podrán editar y cuáles ya existen en la base; (2) el SQL (columnas nuevas opcionales en `businesses` y la política de RLS para que solo el dueño pueda actualizar su fila, usando `is_business_owner`); (3) cómo se combinan con los datos de ejemplo (la base manda si el campo está cargado; si no, se usa el archivo). **No ejecutar SQL**: lo aplica Claude (planificador) después.
+- **Archivos permitidos:** `docs/editar-pagina.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe, el SQL es idempotente (`if not exists`) y no rompe lo actual.
+
+### [ ] 68. Portada: la sección "Para negocios" no puede verse apagada
+- **Problema (visto en capturas a 390px):** la tarjeta "¿Tenés un negocio? Organizá tus turnos con TurnoFlow" se ve con poca opacidad.
+- **Qué hacer:** revisar la animación de aparición al hacer scroll de esa sección; si depende de que el scroll dispare algo, asegurarse de que el contenido sea siempre legible (contraste ≥ 4.5:1) aun sin animación o con `prefers-reduced-motion`. Agregar en `tests/qa.mjs` una verificación de opacidad y contraste de esa sección.
+- **Archivos permitidos:** componentes y estilos de la portada, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en una captura sin hacer scroll la sección se lee bien y qa lo verifica.
+
+### [ ] 69. Contraste del texto secundario en todo el sitio
+- **Qué hacer:** revisar los grises claros sobre fondo oscuro (subtítulos, detalles de tarjetas, texto de ayuda) en portada, `/negocios`, sitios y panel, subir los que no lleguen a 4.5:1 usando las variables de `app/globals.css`, y agregar un chequeo automático en `tests/qa.mjs` que calcule el contraste de los textos secundarios principales.
+- **Archivos permitidos:** `app/globals.css`, componentes visuales, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** sin textos por debajo de 4.5:1 en esas pantallas y qa pasa.
+
 ### [ ] 47. Reseñas y reputación: documento de diseño (solo documento, sin código)
 - **Requiere okey de Matias:** solo se escribe el documento; no se implementa nada hasta que él y Claude lo revisen.
 - **Idea de Matias:** que los negocios tengan reputación visible (estrellas, comentarios, respuestas del negocio), como Google Maps, y que ser "Destacado" pueda exigir un mínimo de calidad además del pago.
