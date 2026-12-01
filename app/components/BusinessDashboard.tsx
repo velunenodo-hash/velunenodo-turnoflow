@@ -8,6 +8,7 @@ import StatsPanel from "./StatsPanel";
 import WeekView from "./WeekView";
 import { PanelSkeleton, Spinner } from "./Loading";
 import { getBusinessBySlug } from "../../data/businesses";
+import { downloadCsv } from "../../lib/csv";
 import { toLocalISODate } from "../../lib/dates";
 import { businessDbId } from "../../lib/dbIds";
 import { getExampleDashboardData } from "../../lib/exampleData";
@@ -43,6 +44,12 @@ const actionClass =
 
 const EXAMPLE_MODE_FAILURE =
   "No se pudo guardar: el panel está en modo ejemplo porque no se pudo usar la base de datos. Recargá la página para intentar de nuevo.";
+
+const STATUS_NAMES: Record<Appointment["status"], string> = {
+  confirmed: "Confirmado",
+  pending: "Pendiente",
+  cancelled: "Cancelado",
+};
 
 const STATUS_MESSAGES: Record<Appointment["status"], string> = {
   confirmed: "Turno confirmado correctamente.",
@@ -181,6 +188,29 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
       (list) => list.filter((item) => item.id !== appointmentId),
       "Turno eliminado correctamente."
     );
+  }
+
+  // Todos los turnos cargados (de cualquier día y estado), del más viejo al más nuevo.
+  function handleDownloadCsv() {
+    const rows = [...dashboardAppointments]
+      .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
+      .map((appointment) => [
+        appointment.date,
+        appointment.time,
+        appointment.customer,
+        appointment.customerPhone ?? "",
+        dashboardServices.find((service) => service.id === appointment.serviceId)?.name ?? "",
+        dashboardStaff.find((employee) => employee.id === appointment.staffId)?.name ?? "",
+        STATUS_NAMES[appointment.status],
+      ]);
+
+    // En modo ejemplo el nombre lo avisa, para que no se confunda con los turnos reales.
+    const kind = loadFailed ? "turnos-de-ejemplo" : "turnos";
+
+    downloadCsv(`${kind}-${slug}-${getTodayDate()}.csv`, [
+      ["Fecha", "Hora", "Clienta", "Teléfono", "Servicio", "Profesional", "Estado"],
+      ...rows,
+    ]);
   }
 
   const activeAppointments = dashboardAppointments.filter(
@@ -587,9 +617,20 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
 
         <div className="mt-8 grid gap-6 lg:grid-cols-3">
           <div className="min-w-0 rounded-2xl bg-slate-900 p-4 sm:p-6 lg:col-span-2">
-            <h2 className="text-xl font-semibold">
-              Turnos registrados
-            </h2>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <h2 className="text-xl font-semibold">
+                Turnos registrados
+              </h2>
+
+              <button
+                type="button"
+                onClick={handleDownloadCsv}
+                disabled={dashboardAppointments.length === 0}
+                className="flex min-h-11 items-center justify-center rounded-full border border-white/10 px-4 py-2 text-sm text-slate-300 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Descargar turnos (CSV)
+              </button>
+            </div>
 
             <input
               type="text"
@@ -665,12 +706,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                 const end = start + (service?.duration ?? 0);
                 const endTime = minutesToTime(end);
 
-                const statusText =
-                  appointment.status === "confirmed"
-                    ? "Confirmado"
-                    : appointment.status === "cancelled"
-                    ? "Cancelado"
-                    : "Pendiente";
+                const statusText = STATUS_NAMES[appointment.status];
 
                     const statusClass =
                       appointment.status === "confirmed"

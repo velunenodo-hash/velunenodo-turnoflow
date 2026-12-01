@@ -1189,6 +1189,48 @@ async function scenarioA(browser) {
   });
   await resetMock();
 
+  await addAppointments([
+    { customer: 'Ñandú, María "Mari"', customer_phone: "+54 9 11 5555 0000", date: isoDay(40), time: "09:00", status: "pending" },
+    { customer: '=HYPERLINK("http://malo.test";"Tocá acá")', customer_phone: "11 5555 0000", date: isoDay(41), time: "09:00", status: "cancelled" },
+  ]);
+
+  await check(browser, "Panel: descargar turnos en CSV, con encabezados, comillas, comas y acentos correctos", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    const rows = await (await fetch(`http://localhost:${MOCK_PORT}/rest/v1/appointments?business_id=eq.1`)).json();
+    await assertFits(page);
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Descargar turnos (CSV)" }).click(),
+    ]);
+    if (download.suggestedFilename() !== `turnos-glowesthetic-${isoDay(0)}.csv`) throw new Error(`Nombre de archivo: ${download.suggestedFilename()}`);
+    const text = fs.readFileSync(await download.path(), "utf8");
+    if (!text.startsWith("\uFEFF")) throw new Error("Falta la marca UTF-8: Excel mostraría mal los acentos");
+    const lines = text.slice(1).trimEnd().split("\r\n");
+    if (lines[0] !== '"Fecha";"Hora";"Clienta";"Teléfono";"Servicio";"Profesional";"Estado"') throw new Error(`Encabezados: ${lines[0]}`);
+    if (lines.length !== rows.length + 1) throw new Error(`Se esperaban ${rows.length} turnos y hay ${lines.length - 1}`);
+    for (const expected of [
+      `"${isoDay(40)}";"09:00";"Ñandú, María ""Mari""";"+54 9 11 5555 0000";"Uñas semipermanentes";"Sofía";"Pendiente"`,
+      `"${isoDay(41)}";"09:00";"'=HYPERLINK(""http://malo.test"";""Tocá acá"")";"11 5555 0000";"Uñas semipermanentes";"Sofía";"Cancelado"`,
+    ]) {
+      if (!lines.includes(expected)) throw new Error(`Falta la fila ${expected}. Hay: ${lines.slice(-2).join(" / ")}`);
+    }
+    const dates = lines.slice(1).map((line) => line.split('"')[1] + line.split('"')[3]);
+    if (dates.join() !== [...dates].sort().join()) throw new Error("Las filas no están ordenadas por fecha y hora");
+  });
+  await resetMock();
+
+  await check(browser, "Panel en modo ejemplo: el CSV avisa en el nombre que son datos de ejemplo", async (page) => {
+    await page.route("**/rest/v1/appointments*", (route) => route.abort());
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText(/MODO EJEMPLO/).waitFor();
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Descargar turnos (CSV)" }).click(),
+    ]);
+    if (!download.suggestedFilename().startsWith("turnos-de-ejemplo-glowesthetic-")) throw new Error(`Nombre de archivo: ${download.suggestedFilename()}`);
+  });
+
   const panelPages = [
     ["/dashboard/glowesthetic/settings", "Configuración"],
     ["/dashboard/glowesthetic/settings/services", "Kapping gel"],
