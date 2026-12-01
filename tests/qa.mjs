@@ -150,6 +150,15 @@ async function check(browser, name, fn, { session = "glowesthetic", expectedErro
     ? { cookies: [], origins: [{ origin: BASE, localStorage: [{ name: SESSION_KEY, value: JSON.stringify(qaSession(session)) }] }] }
     : undefined;
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, storageState, ...contextOptions });
+  // El botón "N" de Next en modo desarrollo flota abajo a la izquierda y taparía la barra inferior del panel
+  // (no existe en producción). Se esconde; los errores de Next se siguen detectando por su texto.
+  await context.addInitScript(() => {
+    document.addEventListener("DOMContentLoaded", () => {
+      const style = document.createElement("style");
+      style.textContent = "nextjs-portal { pointer-events: none !important; }";
+      document.head.appendChild(style);
+    });
+  });
   const page = await context.newPage();
   page.setDefaultTimeout(25000);
   const problems = [];
@@ -2276,7 +2285,8 @@ async function scenarioA(browser) {
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     console.log(`      (alto de "Hoy" con 3 turnos en 390px: ${height}px)`);
     // El máximo subió de 1850 a 1920 por los dos atajos de arriba de la lista (confirmar pendientes y próximo turno).
-    if (height > 1920) throw new Error(`La pestaña "Hoy" mide ${height}px (máximo ~1900)`);
+    // (Subió a 2020: abajo hay 96px de margen para que la barra fija de pestañas no tape nada.)
+    if (height > 2020) throw new Error(`La pestaña "Hoy" mide ${height}px (máximo ~2000)`);
     await openTab(page, "Semana");
     await expectOnly("Semana");
     await openTab(page, "Mi negocio");
@@ -2902,6 +2912,44 @@ async function scenarioA(browser) {
     ]);
     await expectChange("Igual que ayer");
   });
+
+  section("Panel: barra de navegación");
+  await check(browser, "Panel en 390px: barra inferior fija con 4 pestañas con ícono y texto, zonas de 44px y sin tapar el contenido", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    const bar = page.getByTestId("panel-tabbar");
+    const info = await bar.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return { position: getComputedStyle(el).position, bottom: Math.round(box.bottom), top: box.top, width: Math.round(box.width),
+        tabs: [...el.querySelectorAll('[role="tab"]')].map((tab) => ({ text: tab.textContent.trim().replace(/\d+$/, ""), h: tab.getBoundingClientRect().height, w: tab.getBoundingClientRect().width, icon: !!tab.querySelector("svg") })) };
+    });
+    if (info.position !== "fixed" || info.bottom !== 844 || info.width !== 390) throw new Error(`La barra no está fija abajo: ${JSON.stringify(info)}`);
+    if (info.tabs.map((tab) => tab.text).join("|") !== "Hoy|Semana|Clientes|Mi negocio") throw new Error(`Pestañas: ${info.tabs.map((tab) => tab.text).join(", ")}`);
+    if (info.tabs.some((tab) => tab.h < 44 || tab.w < 44 || !tab.icon)) throw new Error(`Zona táctil o ícono faltante: ${JSON.stringify(info.tabs)}`);
+    // Al llegar al final de cada pestaña, el contenido queda por encima de la barra
+    for (const name of ["Hoy", "Semana", "Clientes", "Mi negocio"]) {
+      await openTab(page, name);
+      await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+      await twoFrames(page);
+      const covered = await page.evaluate(() => {
+        const top = document.querySelector('[data-testid="panel-tabbar"]').getBoundingClientRect().top;
+        const panel = document.querySelector('[role="tabpanel"]');
+        return panel.getBoundingClientRect().bottom > top ? Math.round(panel.getBoundingClientRect().bottom - top) : 0;
+      });
+      if (covered) throw new Error(`"${name}": la barra tapa ${covered}px del final del contenido`);
+    }
+    await page.getByRole("tab", { name: "Clientes", exact: true }).waitFor();
+    if ((await page.getByRole("tab", { selected: true }).innerText()).trim() !== "Mi negocio") throw new Error("No marca la pestaña elegida");
+    await assertFits(page);
+  });
+
+  await check(browser, "Panel en 1280px: las pestañas siguen arriba, en la página y sin íconos", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    const info = await page.getByTestId("panel-tabbar").evaluate((el) => ({ position: getComputedStyle(el).position, top: el.getBoundingClientRect().top,
+      icons: [...el.querySelectorAll("svg")].filter((svg) => getComputedStyle(svg).display !== "none").length }));
+    if (info.position === "fixed" || info.top > 500 || info.icons) throw new Error(`Barra en compu: ${JSON.stringify(info)}`);
+  }, { viewport: VIEWPORTS[1] });
 
   section("Panel: pestaña Clientes");
   for (const viewport of VIEWPORTS) {
