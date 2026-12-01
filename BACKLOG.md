@@ -52,11 +52,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 72. Botón "Cómo llegar" en las tarjetas y en el sitio de cada negocio
-- **Qué hacer:** un botón "Cómo llegar" que abre Google Maps con una búsqueda armada con la dirección si existe (campo opcional `direccion`) o, si no, con nombre del negocio y zona (`https://www.google.com/maps/search/?api=1&query=...`, con `encodeURIComponent`), abriendo en pestaña nueva con `rel="noopener noreferrer"`. Sin librerías de mapas ni claves. En el sitio del negocio, mostrar la dirección solo si está cargada. No inventar direcciones.
-- **Archivos permitidos:** `data/businesses.ts` (solo campos opcionales), componentes de tarjeta y de sitio, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el botón aparece en tarjetas y sitio, el link es correcto (lo verifica qa) y no se muestra nada inventado.
-
 ### [ ] 55. /negocios: filtros por rubro y orden
 - **Qué hacer:** chips de rubro (derivados de los datos, sin inventar), orden (destacados, nombre) y contador de resultados, con el estado guardado en la URL (`?rubro=`) para poder compartir. Mantener la búsqueda actual.
 - **Archivos permitidos:** `app/negocios/*`, `app/components/*` de la lista, `tests/qa.mjs`, `BACKLOG.md`.
@@ -142,6 +137,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 72. Botón "Cómo llegar" en las tarjetas y en el sitio de cada negocio (PR #44)
+- **Qué hacer:** un botón "Cómo llegar" que abre Google Maps con una búsqueda armada con la dirección si existe (campo opcional `direccion`) o, si no, con nombre del negocio y zona (`https://www.google.com/maps/search/?api=1&query=...`, con `encodeURIComponent`), abriendo en pestaña nueva con `rel="noopener noreferrer"`. Sin librerías de mapas ni claves. En el sitio del negocio, mostrar la dirección solo si está cargada. No inventar direcciones.
+- **Archivos permitidos:** `data/businesses.ts` (solo campos opcionales), componentes de tarjeta y de sitio, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el botón aparece en tarjetas y sitio, el link es correcto (lo verifica qa) y no se muestra nada inventado.
+- **Hecho (2026-12-01):** botón "Cómo llegar" en cada tarjeta y en cada sitio (`DirectionsLink` + `mapsLink.ts`); campo opcional `direccion` (hoy ningún negocio la tiene, así que el mapa busca nombre y zona y no se muestra ninguna dirección). Con negocios de ejemplo (ficticios) Google Maps puede no encontrarlos.
 
 ### [x] 71. Escaparate: filtrar por zona (barrio) (PR #44)
 - **Qué hacer:** agregar a cada negocio de `data/businesses.ts` un campo opcional `zona` (barrio o localidad) usando solo lo que ya figura en los datos (la tarjeta de Brisa Spa ya muestra "Núñez"); chips de zona derivados de los datos junto a los de rubro, combinables, con el estado en la URL (`?zona=`), contador de resultados y mensaje amable si no hay negocios.

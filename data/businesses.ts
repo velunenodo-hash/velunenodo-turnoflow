@@ -45,6 +45,11 @@ export type Business = {
   city: string;
   /** Barrio o localidad, para filtrar en el directorio. Sin zona, no aparece en esos filtros. */
   zona?: string;
+  /**
+   * Dirección para "Cómo llegar". Solo la real del negocio: sin dirección, el mapa busca por nombre
+   * y zona, y el sitio no muestra ninguna.
+   */
+  direccion?: string;
   /** Línea corta debajo del nombre */
   category: string;
   description: string;

@@ -12,6 +12,7 @@ import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
 import { businesses, getFeaturedBusinesses } from "../data/businesses.ts";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../lib/format.ts";
 import { buildIcs } from "../lib/calendar.ts";
+import { buildMapsLink } from "../app/components/mapsLink.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
 // Puertos por debajo de los que el sistema usa para conexiones salientes (32768 en adelante):
@@ -561,16 +562,16 @@ function checkFeatured() {
 async function expectCentered(page, index) {
   await page.waitForFunction((i) => {
     const slides = [...document.querySelectorAll('[data-testid="carousel-track"] > li')];
-    const card = slides[i].querySelector("a").getBoundingClientRect();
+    const card = slides[i].querySelector('[data-testid="business-card"]').getBoundingClientRect();
     const dots = [...document.querySelectorAll('[aria-label="Negocios destacados"] button[aria-label^="Ver "]')];
-    const style = getComputedStyle(slides[i].querySelector("a"));
+    const style = getComputedStyle(slides[i].querySelector('[data-testid="business-card"]'));
     return Math.abs(card.left + card.width / 2 - document.documentElement.clientWidth / 2) <= 3 &&
       style.opacity === "1" && ["none", "1"].includes(style.scale) &&
       dots.findIndex((dot) => dot.getAttribute("aria-current") === "true") === i;
   }, index, { timeout: 10000 }).catch(() => { throw new Error(`La tarjeta ${index + 1} del carrusel no quedó centrada y marcada`); });
 }
 
-const slideBoxes = (page) => page.locator('[data-testid="carousel-track"] > li a').evaluateAll((els) => els.map((el) => {
+const slideBoxes = (page) => page.locator('[data-testid="carousel-track"] > li [data-testid="business-card"]').evaluateAll((els) => els.map((el) => {
   const box = el.getBoundingClientRect();
   return { left: box.left, right: box.right, top: box.top, width: box.width, height: box.height, opacity: Number(getComputedStyle(el).opacity) };
 }));
@@ -667,7 +668,7 @@ async function scenarioA(browser) {
       await go(page, "/");
       await assertFits(page);
       // Las tarjetas de una misma fila miden lo mismo
-      const boxes = await page.locator('a[href^="/site/"]').evaluateAll((els) =>
+      const boxes = await page.getByTestId("business-card").evaluateAll((els) =>
         els.map((e) => e.getBoundingClientRect()).map((b) => [Math.round(b.top), Math.round(b.height)]));
       for (const [top, height] of boxes) {
         if (boxes.some(([t, h]) => t === top && Math.abs(h - height) > 1)) throw new Error("Hay tarjetas de distinta altura en la misma fila");
@@ -721,10 +722,11 @@ async function scenarioA(browser) {
     await next.click();
     await expectCentered(page, 1);
     // Teclado: desde una tarjeta, las flechas mueven el carrusel y el foco
-    await page.locator('[data-testid="carousel-track"] a').nth(1).focus();
+    const cardLinks = '[data-testid="carousel-track"] a[href^="/site/"]';
+    await page.locator(cardLinks).nth(1).focus();
     await page.keyboard.press("ArrowRight");
     await expectCentered(page, 2);
-    const focused = await page.evaluate(() => [...document.querySelectorAll('[data-testid="carousel-track"] a')].indexOf(document.activeElement));
+    const focused = await page.evaluate((selector) => [...document.querySelectorAll(selector)].indexOf(document.activeElement), cardLinks);
     if (focused !== 2) throw new Error(`El foco quedó en la tarjeta ${focused + 1}`);
     await page.keyboard.press("ArrowLeft");
     await expectCentered(page, 1);
@@ -738,7 +740,7 @@ async function scenarioA(browser) {
     const expectList = async (count, when) => {
       await page.getByTestId("business-list").waitFor();
       if ((await carousel.count()) !== 0) throw new Error(`${when}: sigue el carrusel`);
-      const boxes = await page.locator('[data-testid="business-list"] a').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((b) => ({ left: b.left, height: b.height })));
+      const boxes = await page.locator('[data-testid="business-list"] [data-testid="business-card"]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((b) => ({ left: b.left, height: b.height })));
       if (boxes.length !== count) throw new Error(`${when}: hay ${boxes.length} negocios en la lista`);
       if (new Set(boxes.map((b) => b.left)).size > 1 || boxes.some((b) => b.height > 240)) throw new Error(`${when}: no es una lista vertical compacta (${boxes.map((b) => Math.round(b.height)).join(", ")}px)`);
       await assertFits(page);
@@ -794,6 +796,39 @@ async function scenarioA(browser) {
     await page.getByRole("link", { name: "Conocer TurnoFlow" }).click();
     await page.waitForURL("**/negocios");
   });
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `"Cómo llegar" en ${viewport.width}px: en cada tarjeta y en cada sitio, con la búsqueda correcta y en otra pestaña`, async (page) => {
+      // Con dirección se busca la dirección; sin ella, nombre y zona (o ciudad), siempre codificado
+      const base = { name: "Ñandú & Cía", city: "Boedo" };
+      const query = (place) => new URL(buildMapsLink(place)).searchParams.get("query");
+      if (query(base) !== "Ñandú & Cía, Boedo") throw new Error(`Sin dirección: ${query(base)}`);
+      if (query({ ...base, zona: "Almagro" }) !== "Ñandú & Cía, Almagro") throw new Error("No usa la zona");
+      if (query({ ...base, direccion: "  " }) !== "Ñandú & Cía, Boedo") throw new Error("Una dirección vacía no cuenta");
+      if (query({ ...base, direccion: "Calle 1 #23" }) !== "Calle 1 #23, Boedo") throw new Error(`Con dirección: ${query({ ...base, direccion: "Calle 1 #23" })}`);
+      const checkLink = async (link, business, where) => {
+        const expected = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${business.direccion ?? business.name}, ${business.zona ?? business.city}`)}`;
+        const [href, target, rel] = await Promise.all(["href", "target", "rel"].map((a) => link.getAttribute(a)));
+        if (href !== expected) throw new Error(`${where}: el link es ${href}`);
+        if (target !== "_blank" || !/noopener/.test(rel) || !/noreferrer/.test(rel)) throw new Error(`${where}: no abre aparte de forma segura (${target}, ${rel})`);
+        const box = await link.boundingBox();
+        if (!box || box.height < 44) throw new Error(`${where}: el botón es muy chico (${box?.height}px)`);
+      };
+      await go(page, "/");
+      await page.waitForLoadState("networkidle");
+      if (await page.locator("a a").count()) throw new Error("Hay un link dentro de otro");
+      for (const business of businesses) {
+        const card = page.getByTestId("business-card").filter({ hasText: business.name });
+        await checkLink(card.getByRole("link", { name: `Cómo llegar a ${business.name}` }), business, `Tarjeta ${business.name}`);
+      }
+      for (const business of businesses) {
+        await go(page, `/site/${business.slug}`);
+        await checkLink(page.getByRole("link", { name: `Cómo llegar a ${business.name}` }).first(), business, `Sitio ${business.slug}`);
+        if ((await page.getByTestId("business-address").count()) !== (business.direccion ? 1 : 0)) throw new Error(`${business.slug}: muestra una dirección que no está cargada`);
+      }
+      await assertFits(page);
+    }, { viewport });
+  }
 
   await check(browser, "Portada: búsqueda sin resultados avisa y permite volver a ver todo", async (page) => {
     await go(page, "/");

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getAllServices, getBusinessBySlug } from "../../../data/businesses";
 import { formatPrice } from "../../../lib/format";
 import { buildWhatsAppLink } from "../../../lib/whatsapp";
+import DirectionsLink from "../../components/DirectionsLink";
 import StaffAvatar from "./StaffAvatar";
 
 type PublicBusinessPageProps = {
@@ -85,6 +86,12 @@ export default async function PublicBusinessPage({
 
             <p className="mt-3 max-w-xl leading-7">{business.description}</p>
 
+            {business.direccion && (
+              <p data-testid="business-address" className="mt-3 font-semibold">
+                {business.direccion}
+              </p>
+            )}
+
             <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link href={`/site/${slug}/services`} className="ui-btn ui-btn-light">
                 Ver horarios y reservar
@@ -95,6 +102,8 @@ export default async function PublicBusinessPage({
                   Escribinos por WhatsApp
                 </a>
               )}
+
+              <DirectionsLink business={business} className="ui-btn ui-btn-on-accent" />
             </div>
           </div>
 
