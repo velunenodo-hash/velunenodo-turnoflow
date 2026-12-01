@@ -53,6 +53,17 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
+### [ ] 67b. Editar mi página, parte 2: la página del negocio lee la base
+- **Contexto:** el SQL de `docs/editar-pagina.md` ya está aplicado en Supabase (1/12): `businesses` tiene `description`, `whatsapp`, `address` y `accent`, y el dueño solo puede editar esas columnas. **No ejecutar SQL.**
+- **Qué hacer:** (1) antes de leer horarios de la base, comparar `staff.start_hour`/`end_hour` con los del archivo y anotar diferencias en la descripción del PR; (2) que la página del negocio (inicio, servicios, reserva, colores, tarjeta para compartir y datos para buscadores) lea esas columnas y las combine con los datos de ejemplo según la tabla de la sección 3 del documento (la base manda si hay dato; `whatsapp` o `address` vacíos ocultan el botón o la dirección); (3) si la base no responde en 3 segundos, mostrar todo con el archivo; (4) antes de programarlo, leer en `node_modules/next/dist/docs/` la guía sobre cuánto tiempo se guardan las páginas, para que un cambio del dueño se vea rápido.
+- **Archivos permitidos:** `app/site/[slug]/*`, `lib/*` de datos, componentes del sitio, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
+- **Listo cuando:** con la base simulada con descripción, WhatsApp, dirección y color distintos a los del archivo, el sitio muestra los de la base; con campos vacíos muestra los del archivo; y qa lo prueba.
+
+### [ ] 67c. Editar mi página, parte 3: formulario en el panel
+- **Qué hacer:** en la pestaña "Mi negocio" del panel, un formulario "Editar mi página" con descripción (contador de 500), WhatsApp, dirección y selector de los 5 colores (`frambuesa`, `coral`, `bosque`, `terracota`, `oceano`) con vista previa; botón "Guardar" que avisa claramente si se guardó o falló; link "Ver mi página". Además, en la pantalla **Personal**: avisar cuando falla guardar un horario y rechazar un fin anterior al inicio.
+- **Archivos permitidos:** componentes del panel, `lib/*`, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en la base simulada se edita y se guarda, se ve el aviso de éxito y de error, y qa lo prueba.
+
 ### [ ] 81. QA: chequeo de links rotos
 - **Qué hacer:** una prueba que recorra los links internos (`<a href="/...">`) de portada, /negocios, un sitio y el panel y verifique que ninguno devuelva 404, y que los de `wa.me` y Google Maps estén bien armados.
 - **Archivos permitidos:** `tests/qa.mjs`, `BACKLOG.md`.
@@ -87,6 +98,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Pedido de Matias (1/12):** que al lanzar la página al mercado tenga la mejor aceptación posible por parte de los negocios y de sus clientes.
 - **Qué hacer:** escribir `docs/lanzamiento.md` en lenguaje simple con lo que falta para salir al mercado, en categorías: producto (qué pantallas y funciones tienen que estar sólidas), confianza (términos y privacidad revisados por un profesional, seguridad y permisos, copias de seguridad), operación (dominio propio, correo de contacto, WhatsApp del negocio, qué pasa si algo falla, a quién avisa un dueño), primer negocio real (datos que pedirle, carga, prueba con él, ajustes; apoyarse en `docs/alta-de-negocios.md`), promoción (dónde y cómo mostrar la página, sin prometer cifras) y medición (qué mirar los primeros 30 días). Cada ítem lleva: quién lo hace (Matias, Claude o el agente), si ya está hecho según el backlog y qué lo bloquea. Dejar preguntas abiertas para Matias al final.
 - **Archivos permitidos:** `docs/lanzamiento.md`, `BACKLOG.md`.
+- **Agregar al checklist:** activar la protección contra contraseñas filtradas en Supabase Auth (Authentication → Sign In / Providers → Password) y cambiar las claves compartidas de los dueños de ejemplo antes de cargar datos reales.
 - **Listo cuando:** el documento existe, refleja el estado real del backlog y se entiende sin saber programar.
 
 ### [ ] 47. Reseñas y reputación: documento de diseño (solo documento, sin código)
@@ -101,41 +113,41 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ## Tareas terminadas
 
-### [x] 80. Reserva: recordar mis datos en este dispositivo (PR #52)
+### [x] 80. Reserva: recordar mis datos en este dispositivo (PR #53)
 - **Qué hacer:** casilla opcional "Recordar mis datos en este dispositivo" que guarda nombre y teléfono en el navegador para la próxima reserva, con un link "Borrar mis datos". Sin enviar nada a ningún servidor.
 - **Archivos permitidos:** componentes de reserva, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** la segunda reserva trae los datos y "Borrar" los elimina (qa lo prueba).
-- **Hecho (2026-12-01, PR #52):** En la pantalla de confirmar la reserva hay una casilla "Recordar mis datos en este dispositivo": la próxima reserva trae nombre y teléfono, y un link "Borrar mis datos" los elimina. Todo queda en el navegador, no se envía a ningún servidor.
+- **Hecho (2026-12-01, PR #53):** En la pantalla de confirmar la reserva hay una casilla "Recordar mis datos en este dispositivo": la próxima reserva trae nombre y teléfono, y un link "Borrar mis datos" los elimina. Todo queda en el navegador, no se envía a ningún servidor.
 
-### [x] 79. Sitio de negocio: botón compartir (PR #52)
+### [x] 79. Sitio de negocio: botón compartir (PR #53)
 - **Qué hacer:** botón "Compartir" que usa `navigator.share` cuando existe y, si no, copia el link y ofrece WhatsApp, con aviso "Link copiado".
 - **Archivos permitidos:** componentes del sitio, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** funciona en los dos caminos (qa simula ambos).
-- **Hecho (2026-12-01, PR #52):** Cada sitio de negocio tiene un botón "Compartir": abre la ventana de compartir del celular y, si no existe, copia el link con aviso "Link copiado" y ofrece mandarlo por WhatsApp.
+- **Hecho (2026-12-01, PR #53):** Cada sitio de negocio tiene un botón "Compartir": abre la ventana de compartir del celular y, si no existe, copia el link con aviso "Link copiado" y ofrece mandarlo por WhatsApp.
 
-### [x] 78. SEO: sitemap, robots y datos estructurados por negocio (PR #52)
+### [x] 78. SEO: sitemap, robots y datos estructurados por negocio (PR #53)
 - **Qué hacer:** `app/sitemap.ts` con portada, /negocios y cada sitio de negocio; `app/robots.ts` que bloquee `/dashboard` e `/ingresar`; y JSON-LD `LocalBusiness` en cada sitio con los datos que existan (sin inventar teléfono, dirección ni horarios).
 - **Archivos permitidos:** `app/sitemap.ts`, `app/robots.ts`, `app/site/[slug]/*`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** `/sitemap.xml` y `/robots.txt` responden bien y el JSON-LD es válido (qa lo verifica).
-- **Hecho (2026-12-01, PR #52):** sitemap y robots ya existían (tarea 31); ahora cada sitio de negocio suma datos estructurados LocalBusiness para buscadores, solo con datos reales (sin teléfono, horarios ni calle inventados).
+- **Hecho (2026-12-01, PR #53):** sitemap y robots ya existían (tarea 31); ahora cada sitio de negocio suma datos estructurados LocalBusiness para buscadores, solo con datos reales (sin teléfono, horarios ni calle inventados).
 
-### [x] 77. App instalable (manifest) para el panel y los sitios (PR #52)
+### [x] 77. App instalable (manifest) para el panel y los sitios (PR #53)
 - **Qué hacer:** `app/manifest.ts` con nombre, colores y los íconos ya existentes, para que se pueda "Agregar a pantalla de inicio"; `theme-color` en el layout. Sin service worker.
 - **Archivos permitidos:** `app/manifest.ts`, `app/layout.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** `/manifest.webmanifest` responde con JSON válido (qa lo verifica).
-- **Hecho (2026-12-01, PR #52):** Se puede "Agregar a pantalla de inicio" en el celular: la página tiene manifest con nombre, colores e ícono, y color de barra del navegador. No funciona sin internet (no hay service worker).
+- **Hecho (2026-12-01, PR #53):** Se puede "Agregar a pantalla de inicio" en el celular: la página tiene manifest con nombre, colores e ícono, y color de barra del navegador. No funciona sin internet (no hay service worker).
 
-### [x] 76. Panel móvil: barra de navegación inferior (PR #52)
+### [x] 76. Panel móvil: barra de navegación inferior (PR #53)
 - **Qué hacer:** en celular, barra fija abajo con Hoy, Semana y Mi negocio (y Clientes si existe), con ícono y texto, zona táctil ≥ 44px, que respete el área segura del teléfono y no tape el contenido; en compu se mantiene la barra de pestañas de arriba.
 - **Archivos permitidos:** componentes del panel, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** a 390px la barra funciona y no se superpone con botones, y qa pasa.
-- **Hecho (2026-12-01, PR #52):** En el celular, las pestañas del panel (Hoy, Semana, Clientes, Mi negocio) pasan a una barra fija abajo con ícono y texto, zonas de 44px o más, que respeta el área segura y no tapa el contenido. En compu siguen arriba como antes.
+- **Hecho (2026-12-01, PR #53):** En el celular, las pestañas del panel (Hoy, Semana, Clientes, Mi negocio) pasan a una barra fija abajo con ícono y texto, zonas de 44px o más, que respeta el área segura y no tapa el contenido. En compu siguen arriba como antes.
 
-### [x] 75. Panel: estadísticas más útiles (PR #52)
+### [x] 75. Panel: estadísticas más útiles (PR #53)
 - **Qué hacer:** en "Semana", sumar horarios pico (por hora), ocupación por profesional (turnos del período) e ingresos estimados por servicio, con barras simples en CSS y sin librerías, usando solo los turnos existentes, con textos vacíos amables cuando no hay datos.
 - **Archivos permitidos:** `app/components/StatsPanel.tsx` y relacionados, `lib/*` de cálculo, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** los números coinciden con los datos simulados (qa lo verifica) y se ve bien a 390px.
-- **Hecho (2026-12-01, PR #52):** En "Semana" se suman tres bloques con barras: horarios pico por hora, ocupación por profesional (turnos de los 7 días) e ingresos estimados por servicio. Con textos amables cuando no hay datos.
+- **Hecho (2026-12-01, PR #53):** En "Semana" se suman tres bloques con barras: horarios pico por hora, ocupación por profesional (turnos de los 7 días) e ingresos estimados por servicio. Con textos amables cuando no hay datos.
 
 ### [x] 74. Panel: pestaña "Clientes" (PR #51)
 - **Qué hacer:** con los turnos ya cargados, armar una lista de clientes únicos (por nombre y teléfono) con cantidad de visitas, último turno y servicio más pedido, buscador, y botón "WhatsApp" que abre `wa.me`. Sin tocar la base.
