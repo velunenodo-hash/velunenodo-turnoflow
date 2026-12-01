@@ -1592,6 +1592,22 @@ async function scenarioA(browser) {
     if (descriptions.size !== expected.length) throw new Error("Hay descripciones repetidas");
   }, { session: null });
 
+  await check(browser, "SEO: cada sitio trae datos estructurados LocalBusiness válidos, sin teléfono ni calle inventados", async (page) => {
+    for (const business of businesses) {
+      await go(page, `/site/${business.slug}`);
+      const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
+      if (blocks.length !== 1) throw new Error(`${business.slug}: hay ${blocks.length} bloques JSON-LD`);
+      const data = JSON.parse(blocks[0]);
+      if (data["@context"] !== "https://schema.org" || data["@type"] !== "LocalBusiness") throw new Error(`${business.slug}: tipo ${data["@type"]}`);
+      if (data.name !== business.name || new URL(data.url).pathname !== `/site/${business.slug}`) throw new Error(`${business.slug}: nombre o url incorrectos`);
+      if (data.address.addressLocality !== (business.zona ?? business.city)) throw new Error(`${business.slug}: zona incorrecta`);
+      if (!business.address && "streetAddress" in data.address) throw new Error(`${business.slug}: inventó una calle`);
+      for (const forbidden of ["telephone", "openingHours", "openingHoursSpecification", "geo", "aggregateRating"]) {
+        if (forbidden in data) throw new Error(`${business.slug}: tiene "${forbidden}" y no hay dato real`);
+      }
+    }
+  }, { session: null });
+
   await check(browser, "SEO: sitemap.xml lista los negocios y robots.txt oculta el panel y el ingreso", async (page) => {
     const sitemap = await (await page.request.get(`${BASE}/sitemap.xml`)).text();
     const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => new URL(m[1]).pathname).sort();

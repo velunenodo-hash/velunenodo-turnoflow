@@ -53,11 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 78. SEO: sitemap, robots y datos estructurados por negocio
-- **Qué hacer:** `app/sitemap.ts` con portada, /negocios y cada sitio de negocio; `app/robots.ts` que bloquee `/dashboard` e `/ingresar`; y JSON-LD `LocalBusiness` en cada sitio con los datos que existan (sin inventar teléfono, dirección ni horarios).
-- **Archivos permitidos:** `app/sitemap.ts`, `app/robots.ts`, `app/site/[slug]/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** `/sitemap.xml` y `/robots.txt` responden bien y el JSON-LD es válido (qa lo verifica).
-
 ### [ ] 79. Sitio de negocio: botón compartir
 - **Qué hacer:** botón "Compartir" que usa `navigator.share` cuando existe y, si no, copia el link y ofrece WhatsApp, con aviso "Link copiado".
 - **Archivos permitidos:** componentes del sitio, `tests/qa.mjs`, `BACKLOG.md`.
@@ -115,6 +110,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 78. SEO: sitemap, robots y datos estructurados por negocio (PR #52)
+- **Qué hacer:** `app/sitemap.ts` con portada, /negocios y cada sitio de negocio; `app/robots.ts` que bloquee `/dashboard` e `/ingresar`; y JSON-LD `LocalBusiness` en cada sitio con los datos que existan (sin inventar teléfono, dirección ni horarios).
+- **Archivos permitidos:** `app/sitemap.ts`, `app/robots.ts`, `app/site/[slug]/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** `/sitemap.xml` y `/robots.txt` responden bien y el JSON-LD es válido (qa lo verifica).
+- **Hecho (2026-12-01, PR #52):** sitemap y robots ya existían (tarea 31); ahora cada sitio de negocio suma datos estructurados LocalBusiness para buscadores, solo con datos reales (sin teléfono, horarios ni calle inventados).
 
 ### [x] 77. App instalable (manifest) para el panel y los sitios (PR #52)
 - **Qué hacer:** `app/manifest.ts` con nombre, colores y los íconos ya existentes, para que se pueda "Agregar a pantalla de inicio"; `theme-color` en el layout. Sin service worker.
