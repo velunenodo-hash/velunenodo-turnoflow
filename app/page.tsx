@@ -56,6 +56,8 @@ export default function Home() {
         links={[
           { href: "/negocios", label: "Para negocios" },
           { href: "/ingresar", label: "Ingresar al panel" },
+          { href: "/terminos", label: "Términos" },
+          { href: "/privacidad", label: "Privacidad" },
         ]}
       >
         Velune Nodo · Turnos online de cuidado personal

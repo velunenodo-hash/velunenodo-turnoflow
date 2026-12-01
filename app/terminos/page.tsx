@@ -1,0 +1,100 @@
+import ButtonLink from "../components/ButtonLink";
+import SiteFooter from "../components/SiteFooter";
+import SiteHeader from "../components/SiteHeader";
+
+// WhatsApp de contacto de TurnoFlow
+const WHATSAPP_URL = "https://wa.me/5491157501801?text=Hola%2C%20tengo%20una%20consulta%20sobre%20TurnoFlow";
+
+export const metadata = {
+  title: "Términos de uso | Velune Nodo",
+  description: "Cómo funcionan las reservas de turnos en Velune Nodo y TurnoFlow.",
+};
+
+const sections = [
+  {
+    title: "Qué es este servicio",
+    paragraphs: [
+      "Velune Nodo reúne negocios de cuidado personal. TurnoFlow es el sistema con el que esos negocios reciben y ordenan sus turnos.",
+      "Cada servicio lo presta el negocio que elegís, que es quien fija sus precios, horarios y condiciones.",
+    ],
+  },
+  {
+    title: "Reservas",
+    paragraphs: [
+      "Al reservar, el turno queda pendiente hasta que el negocio lo confirme.",
+      "Dejá un nombre y un teléfono reales y que sean tuyos, o de alguien que te dio permiso, para que el negocio pueda comunicarse.",
+    ],
+  },
+  {
+    title: "Cambios, cancelaciones y pagos",
+    paragraphs: [
+      "Para cambiar o cancelar un turno, comunicate con el negocio. La seña y la devolución del dinero se acuerdan con el negocio: esta página no cobra nada.",
+    ],
+  },
+  {
+    title: "Uso correcto",
+    paragraphs: [
+      "No reserves turnos falsos ni uses la página para molestar o para afectar su funcionamiento. El negocio puede cancelar esos turnos.",
+    ],
+  },
+  {
+    title: "Disponibilidad y cambios",
+    paragraphs: [
+      "Procuramos que la página funcione bien, pero puede haber interrupciones o errores. Si algo cambia en estos términos, se publica en esta misma página.",
+    ],
+  },
+  {
+    title: "Contacto",
+    paragraphs: [
+      "Ante cualquier duda, escribinos por WhatsApp al contacto de TurnoFlow.",
+    ],
+  },
+];
+
+export default function TermsPage() {
+  return (
+    <div className="theme-dark min-h-screen overflow-x-clip">
+      <SiteHeader brand="Velune Nodo">
+        <ButtonLink href="/" variant="outline" size="sm">
+          Ver negocios
+        </ButtonLink>
+      </SiteHeader>
+
+      <main className="ui-container py-10 md:py-16">
+        <div className="mx-auto max-w-3xl">
+          <p role="note" data-testid="legal-draft" className="ui-card p-4 font-semibold">
+            Texto base: revisar con un profesional antes de lanzar
+          </p>
+
+          <h1 className="ui-section-title mt-8">Términos de uso</h1>
+
+          {sections.map((section) => (
+            <section key={section.title} className="mt-8">
+              <h2 className="text-xl font-bold">{section.title}</h2>
+
+              {section.paragraphs.map((paragraph) => (
+                <p key={paragraph} className="mt-3 leading-7 text-[var(--ui-muted)]">
+                  {paragraph}
+                </p>
+              ))}
+            </section>
+          ))}
+
+          <ButtonLink href={WHATSAPP_URL} className="mt-10 w-full sm:w-auto">
+            Escribirnos por WhatsApp
+          </ButtonLink>
+        </div>
+      </main>
+
+      <SiteFooter
+        links={[
+          { href: "/", label: "Ver negocios" },
+          { href: "/negocios", label: "Para negocios" },
+          { href: "/privacidad", label: "Privacidad" },
+        ]}
+      >
+        Velune Nodo · Turnos online de cuidado personal
+      </SiteFooter>
+    </div>
+  );
+}

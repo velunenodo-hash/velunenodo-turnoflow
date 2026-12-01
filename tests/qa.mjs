@@ -64,7 +64,7 @@ async function startApp(env) {
   });
   await waitForServer(`${BASE}/`);
   // calienta las rutas principales para que la primera compilación no frene las pruebas
-  for (const route of ["/", "/negocios", "/ingresar", "/site/glowesthetic", "/site/glowesthetic/services",
+  for (const route of ["/", "/negocios", "/terminos", "/privacidad", "/ingresar", "/site/glowesthetic", "/site/glowesthetic/services",
     "/site/glowesthetic/booking", "/site/glowesthetic/booking/confirmation", "/dashboard",
     "/dashboard/glowesthetic/settings", "/dashboard/glowesthetic/settings/services", "/dashboard/glowesthetic/settings/staff",
     "/dashboard/glowesthetic/new-appointment", "/dashboard/glowesthetic/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes", "/api/keepalive",
@@ -593,6 +593,39 @@ async function scenarioA(browser) {
       await page.waitForURL("**/site/glowesthetic");
     }, { viewport, session: null });
   }
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Términos y privacidad en ${viewport.width}px: se llega desde la portada y /negocios, con aviso y sin cortes`, async (page) => {
+      for (const from of ["/", "/negocios"]) {
+        for (const [link, path, title] of [["Términos", "/terminos", "Términos de uso"], ["Privacidad", "/privacidad", "Política de privacidad"]]) {
+          await go(page, from);
+          await page.getByRole("contentinfo").getByRole("link", { name: link }).click();
+          await page.waitForURL(`**${path}`);
+          await page.getByRole("heading", { level: 1, name: title }).waitFor();
+          await page.getByText("Texto base: revisar con un profesional antes de lanzar").waitFor();
+          await assertFits(page);
+        }
+      }
+      const contact = await page.getByRole("link", { name: "Pedir que borren mis datos" }).getAttribute("href");
+      if (!contact?.startsWith("https://wa.me/5491157501801?text=")) throw new Error(`Contacto incorrecto: ${contact}`);
+    }, { viewport, session: null });
+  }
+
+  await check(browser, "Reserva: aviso de términos y privacidad bajo el botón, sin perder lo escrito", async (page) => {
+    await go(page, `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${isoDay(3)}&time=10:00`);
+    await page.locator('input[name="customer"]').fill("Ana Prueba");
+    const notice = page.getByTestId("booking-legal");
+    if (!/Al reservar aceptás los términos y la política de privacidad/.test(await notice.innerText())) throw new Error("Falta el aviso");
+    const button = await page.getByRole("button", { name: "Confirmar reserva" }).boundingBox();
+    if ((await notice.boundingBox()).y < button.y + button.height) throw new Error("El aviso no está debajo del botón");
+    for (const [name, path] of [["términos", "/terminos"], ["política de privacidad", "/privacidad"]]) {
+      const [popup] = await Promise.all([page.waitForEvent("popup"), notice.getByRole("link", { name }).click()]);
+      await popup.waitForURL(`**${path}`);
+      await popup.getByRole("heading", { level: 1 }).waitFor();
+      await popup.close();
+    }
+    if ((await page.locator('input[name="customer"]').inputValue()) !== "Ana Prueba") throw new Error("Se perdió lo escrito");
+  }, { session: null });
 
   async function ingresar(page, email, password) {
     await go(page, "/ingresar");

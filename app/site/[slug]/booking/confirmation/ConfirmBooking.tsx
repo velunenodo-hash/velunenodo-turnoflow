@@ -160,6 +160,19 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
             {saving && <Spinner />}
             {saving ? "Guardando..." : "Confirmar reserva"}
           </button>
+
+          {/* Se abren aparte para no perder lo que ya se escribió */}
+          <p data-testid="booking-legal" className="text-center text-sm leading-6 text-[var(--ui-muted)]">
+            Al reservar aceptás los{" "}
+            <Link href="/terminos" target="_blank" className="font-semibold text-[var(--ui-accent)] underline">
+              términos
+            </Link>{" "}
+            y la{" "}
+            <Link href="/privacidad" target="_blank" className="font-semibold text-[var(--ui-accent)] underline">
+              política de privacidad
+            </Link>
+            .
+          </p>
         </form>
       )}
 

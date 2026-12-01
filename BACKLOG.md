@@ -51,11 +51,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
-### [ ] 30. Páginas de términos y privacidad
-- **Qué hacer:** `app/terminos/page.tsx` y `app/privacidad/page.tsx` con texto simple y honesto en español: qué datos se guardan de las clientas (nombre, teléfono, turno), que solo los ve el negocio, que no se venden ni comparten, y cómo pedir que se borren (por WhatsApp al contacto de TurnoFlow). Dejar al principio de cada página el aviso "Texto base: revisar con un profesional antes de lanzar". Links en el pie de la portada y de `/negocios`, y un aviso corto debajo del botón "Confirmar reserva" ("Al reservar aceptás los términos y la política de privacidad", con links).
-- **Archivos permitidos:** `app/terminos/page.tsx`, `app/privacidad/page.tsx`, `app/page.tsx`, `app/negocios/page.tsx`, `app/site/[slug]/booking/confirmation/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** las dos páginas cargan, están enlazadas desde la portada, `/negocios` y la reserva (verificado en QA); tsc, lint y qa pasan.
-
 ### [ ] 31. SEO básico: títulos, descripciones, sitemap y robots
 - **Qué hacer:** `generateMetadata` en `app/site/[slug]/page.tsx` (título "<Negocio> · <rubro> en <ciudad>" y descripción), metadata de la portada y de `/negocios`, `app/sitemap.ts` con la portada, `/negocios` y los 5 sitios, y `app/robots.ts` que permita todo menos `/dashboard` y `/ingresar`.
 - **Archivos permitidos:** `app/site/[slug]/page.tsx`, `app/page.tsx`, `app/negocios/page.tsx`, `app/layout.tsx`, `app/sitemap.ts`, `app/robots.ts`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -74,6 +69,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 30. Páginas de términos y privacidad (PR #34)
+- **Qué hacer:** `app/terminos/page.tsx` y `app/privacidad/page.tsx` con texto simple y honesto en español: qué datos se guardan de las clientas (nombre, teléfono, turno), que solo los ve el negocio, que no se venden ni comparten, y cómo pedir que se borren (por WhatsApp al contacto de TurnoFlow). Dejar al principio de cada página el aviso "Texto base: revisar con un profesional antes de lanzar". Links en el pie de la portada y de `/negocios`, y un aviso corto debajo del botón "Confirmar reserva" ("Al reservar aceptás los términos y la política de privacidad", con links).
+- **Archivos permitidos:** `app/terminos/page.tsx`, `app/privacidad/page.tsx`, `app/page.tsx`, `app/negocios/page.tsx`, `app/site/[slug]/booking/confirmation/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** las dos páginas cargan, están enlazadas desde la portada, `/negocios` y la reserva (verificado en QA); tsc, lint y qa pasan.
+- **Hecho (PR #34):** páginas `/terminos` y `/privacidad` con el aviso "Texto base: revisar con un profesional antes de lanzar", enlazadas desde el pie de la portada y de `/negocios`, y aviso con links (se abren aparte) debajo de "Confirmar reserva". El texto aclara además que TurnoFlow, como administrador, puede acceder a la base y que se usan Supabase y Vercel.
 
 ### [x] 29. Páginas de error y carga amigables (PR #33)
 - **Qué hacer:** `app/not-found.tsx` global con link a la portada, `app/error.tsx` con botón "Reintentar" y mensaje simple, y un `loading.tsx` donde falte (panel y sitio). Mismo estilo que el resto.

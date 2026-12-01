@@ -243,6 +243,8 @@ export default function BusinessLandingPage() {
         links={[
           { href: "/", label: "Ver negocios" },
           { href: "/ingresar", label: "Ingresar al panel" },
+          { href: "/terminos", label: "Términos" },
+          { href: "/privacidad", label: "Privacidad" },
         ]}
       >
         TurnoFlow · Turnos online para negocios de belleza y bienestar
