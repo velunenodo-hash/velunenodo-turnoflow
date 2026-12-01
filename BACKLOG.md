@@ -53,6 +53,24 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
+### [ ] 90. Cuatro negocios de ejemplo más, fuera del carrusel (pedido de Matias, 1/12)
+- **Para qué:** ver cómo se ve la portada con más de 5 negocios: lista de abajo, filtros de rubro y zona con más opciones, "Explorar", `/negocios` y el sitemap.
+- **Qué hacer:** agregar 4 negocios ficticios en `data/businesses.ts` con `featured: false` (no entran al carrusel): una barbería (rubro nuevo "Barbería", zona Palermo), una peluquería (rubro nuevo "Peluquería", zona Caballito), un estudio de uñas (rubro "Manicura y pedicura", zona Flores) y un centro de masajes (rubro "Masajes", zona Parque Patricios). Cada uno completo como los actuales: descripción, 2 profesionales con horarios distintos entre sí, 2 categorías con 2 o 3 servicios cada una (ids propios), galería de 4 y colores propios (que no repitan los de otros negocios; son solo del archivo, no de la lista de colores de la base). Ilustraciones SVG de ejemplo en `public/demo/<slug>/` con el mismo formato que las de `brisa-spa` (nada de fotos de personas reales). Nombres inventados, sin `address` ni `instagram`, WhatsApp de ejemplo `+5491100000006` a `…09`. Sumar sus ids en `lib/dbIds.ts` (6 a 9) y sus filas en `tests/mock-supabase.mjs`. Actualizar en `tests/qa.mjs` todo lo que hoy asume "5 negocios" (portada, sitemap, carrusel = solo los destacados, sitios, reserva), sumar una prueba de que el carrusel sigue mostrando solo los 5 destacados, de que los 9 aparecen en la lista y de que el filtro "Barbería" deja solo 1. **No ejecutar SQL**: Claude (planificador) crea las filas en Supabase después.
+- **Archivos permitidos:** `data/businesses.ts`, `lib/dbIds.ts`, `public/demo/*`, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la portada muestra 9 negocios (5 en el carrusel, los 9 en la lista), los filtros de rubro y zona incluyen los nuevos, cada sitio nuevo permite llegar a "Reserva confirmada" en la base simulada, y qa pasa.
+
+### [ ] 88. Panel en celular: que lo primero sea lo importante (observación de capturas a 390px)
+- **Problema:** antes del primer turno hay ~700px de botones y números: "Nuevo turno", "Configuración"/"Cerrar sesión" en dos filas grandes, día anterior/siguiente + fecha + "Ir a hoy" en dos filas, y cuatro tarjetas de números en 2x2.
+- **Qué hacer:** a 390px, juntar "Configuración" y "Cerrar sesión" en un menú chico (o íconos) al lado del título; "Nuevo turno" queda como botón principal fijo; navegación de día en una sola fila (‹ fecha ›, con "Hoy" como chip); las 4 tarjetas de números en una tira compacta (2 filas bajas o scroll horizontal). Que el primer turno se vea sin hacer scroll en 390x844. En compu no cambia.
+- **Archivos permitidos:** componentes y estilos del panel, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390x844 el primer turno de "Hoy" aparece dentro de la primera pantalla (qa lo mide) y nada se desborda.
+
+### [ ] 89. Portada en celular: menos filtros antes de los negocios (observación a 390px)
+- **Problema:** los chips de rubro ocupan 3 filas, después van zonas, "Orden", "Explorar" y recién ahí aparece el primer negocio (~540px de filtros).
+- **Qué hacer:** a 390px, los rubros en una sola fila con scroll horizontal (con un degradé que indique que hay más), las zonas igual, y "Orden" junto al contador de negocios; "Explorar" y "Ver todos como lista" en una fila. Mantener la zona táctil ≥ 44px y el foco visible.
+- **Archivos permitidos:** componentes de la portada, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el primer negocio queda visible en 390x844 sin scroll (qa lo mide) y los filtros siguen funcionando.
+
 ### [ ] 82. Zonas táctiles y tamaños de texto
 - **Qué hacer:** revisar que todo lo que se toca mida al menos 44×44 px en celular y que el texto no baje de 14 px (salvo etiquetas), arreglar lo que no cumpla y agregar un chequeo automático en `tests/qa.mjs`.
 - **Archivos permitidos:** componentes, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
