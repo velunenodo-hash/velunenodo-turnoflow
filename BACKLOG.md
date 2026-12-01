@@ -53,11 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 69. Contraste del texto secundario en todo el sitio
-- **Qué hacer:** revisar los grises claros sobre fondo oscuro (subtítulos, detalles de tarjetas, texto de ayuda) en portada, `/negocios`, sitios y panel, subir los que no lleguen a 4.5:1 usando las variables de `app/globals.css`, y agregar un chequeo automático en `tests/qa.mjs` que calcule el contraste de los textos secundarios principales.
-- **Archivos permitidos:** `app/globals.css`, componentes visuales, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** sin textos por debajo de 4.5:1 en esas pantallas y qa pasa.
-
 ### [ ] 73. Portada: modo "Explorar" tipo feed (idea de Matias)
 - **Idea:** que explorar negocios se sienta como una red social: un modo a pantalla completa en celular donde se desliza verticalmente de un negocio a otro (una tarjeta grande por pantalla, con scroll-snap), con nombre, rubro, zona, servicios y botones "Ver y reservar", "Cómo llegar" y "WhatsApp".
 - **Qué hacer:** botón "Explorar" en la portada que abre la vista; CSS scroll-snap vertical (sin librerías), indicador de posición, respeta `prefers-reduced-motion`, cierra con un botón y con Escape, y respeta los filtros activos (rubro y zona). No inventar fotos: usar las tarjetas con color e inicial que ya existen.
@@ -146,6 +141,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 69. Contraste del texto secundario en todo el sitio (PR #51)
+- **Qué hacer:** revisar los grises claros sobre fondo oscuro (subtítulos, detalles de tarjetas, texto de ayuda) en portada, `/negocios`, sitios y panel, subir los que no lleguen a 4.5:1 usando las variables de `app/globals.css`, y agregar un chequeo automático en `tests/qa.mjs` que calcule el contraste de los textos secundarios principales.
+- **Archivos permitidos:** `app/globals.css`, componentes visuales, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** sin textos por debajo de 4.5:1 en esas pantallas y qa pasa.
+- **Hecho (2026-12-01, PR #51):** Los textos secundarios ya llegaban a 4,5:1 en portada, /negocios y panel; el chequeo nuevo (sitios, reserva y ajustes del panel) encontró y arregló las dos tarjetas "próximamente" de Ajustes, que estaban apagadas con opacidad 60%. Ahora llevan borde punteado y la etiqueta "(próximamente)".
 
 ### [x] 68. Portada: la sección "Para negocios" no puede verse apagada (PR #51)
 - **Problema (visto en capturas a 390px):** la tarjeta "¿Tenés un negocio? Organizá tus turnos con TurnoFlow" se ve con poca opacidad.

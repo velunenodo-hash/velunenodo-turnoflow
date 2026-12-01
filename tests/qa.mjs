@@ -2899,6 +2899,21 @@ async function scenarioA(browser) {
       }
       if (found.length) throw new Error(found.join(" | "));
     }, { viewport });
+
+    await check(browser, `Contraste en ${viewport.width}px: sitios, reserva y ajustes del panel (textos secundarios de 4,5:1 o más)`, async (page) => {
+      const found = [];
+      for (const route of ["/site/glowesthetic", "/site/manos-de-seda", "/site/glowesthetic/services",
+        `/site/glowesthetic/booking?serviceId=101&staffId=1&date=${isoDay(3)}`,
+        "/dashboard/glowesthetic/settings", "/dashboard/glowesthetic/settings/services",
+        "/dashboard/glowesthetic/settings/staff", "/dashboard/glowesthetic/settings/account"]) {
+        await go(page, route);
+        await page.waitForLoadState("networkidle");
+        await page.evaluate(() => document.querySelectorAll("details").forEach((el) => { el.open = true; }));
+        await scrollToEnd(page); // después de abrir las respuestas, para que todo haya terminado de aparecer
+        found.push(...(await contrastProblems(page)).filter((p) => !/solo se pudieron medir/.test(p)).map((problem) => `${route}: ${problem}`));
+      }
+      if (found.length) throw new Error(found.join(" | "));
+    }, { viewport });
   }
 
   for (const reducedMotion of ["no-preference", "reduce"]) {
