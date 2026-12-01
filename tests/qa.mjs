@@ -434,7 +434,8 @@ async function contrastProblems(page) {
   });
 }
 
-const REVEAL_ROUTES = ["/", "/negocios", "/site/glowesthetic"];
+// (La portada ya no usa la aparición con scroll: su bloque para dueños se ve entero desde el principio.)
+const REVEAL_ROUTES = ["/negocios", "/site/glowesthetic"];
 
 const VIEWPORTS = [{ width: 390, height: 844 }, { width: 1280, height: 800 }];
 
