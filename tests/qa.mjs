@@ -155,8 +155,8 @@ async function assertFits(page) {
       if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
       const box = el.getBoundingClientRect();
       if (box.width <= 1 || el.closest("nextjs-portal, script, style, select")) continue;
-      // En el carrusel de la portada las tarjetas vecinas asoman a propósito (se desliza hacia el costado).
-      const scroller = el.closest('[data-testid="carousel-track"]');
+      // En el carrusel y en las filas de filtros de la portada algo asoma a propósito (se desliza hacia el costado).
+      const scroller = el.closest('[data-testid="carousel-track"], [data-chip-row]');
       if (scroller && scroller.scrollWidth > scroller.clientWidth) continue;
       const style = getComputedStyle(el);
       const clipped =
@@ -662,6 +662,56 @@ async function scenarioA(browser) {
       await go(page, "/?rubro=no-existe");
       await page.locator('[data-testid="carousel-track"][data-ready]').waitFor();
       if ((await pressed("Todos")) !== "true") throw new Error("Con un rubro inexistente no queda marcado 'Todos'");
+    }, { viewport });
+  }
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Portada en ${viewport.width}px: filtro por zona combinado con rubro, guardado en la dirección`, async (page) => {
+      const shows = async (count, query, when) => {
+        await page.waitForFunction(([n, search]) => location.search === search && document.querySelectorAll('#negocios a[href^="/site/"]').length === n,
+          [count, query], { timeout: 10000 })
+          .catch(async () => { throw new Error(`${when}: hay ${await page.locator('#negocios a[href^="/site/"]').count()} negocios y la dirección es "${new URL(page.url()).search}" (se esperaban ${count} y "${query}")`); });
+        const label = count === 1 ? "1 negocio" : `${count} negocios`;
+        if ((await page.locator("#negocios").getByRole("status").innerText()).trim() !== label) throw new Error(`${when}: el contador no dice "${label}"`);
+      };
+      const press = (name) => page.getByRole("button", { name, exact: true }).click();
+      const pressed = async (name) => (await page.getByRole("button", { name, exact: true }).getAttribute("aria-pressed")) === "true";
+
+      await go(page, "/");
+      await page.locator('[data-testid="carousel-track"][data-ready]').waitFor();
+      const zones = [...new Set(businesses.flatMap((b) => b.zona ?? []))];
+      const chips = await page.getByRole("group", { name: "Filtrar por zona" }).getByRole("button").allInnerTexts();
+      if (chips.map((c) => c.trim()).join("|") !== ["Todas las zonas", ...zones].join("|")) throw new Error(`Zonas: ${chips.join(", ")}`);
+      if (businesses.some((b) => b.zona && b.zona !== b.city)) throw new Error("Hay una zona que no coincide con la ciudad cargada");
+      await press("Palermo");
+      await shows(1, "?zona=palermo", "Zona Palermo");
+      await page.reload({ waitUntil: "load" });
+      await shows(1, "?zona=palermo", "Al recargar");
+      if (!(await pressed("Palermo"))) throw new Error("Al recargar se perdió la zona elegida");
+      await assertFits(page);
+      // Combinado con el rubro: uno que está en la zona y otro que no
+      await press("Manicura y pedicura");
+      await shows(1, "?zona=palermo&rubro=manicura-y-pedicura", "Palermo + Manicura");
+      await press("Masajes");
+      await shows(0, "?zona=palermo&rubro=masajes", "Palermo + Masajes");
+      await page.getByText("No encontramos negocios").waitFor();
+      await press("Ver todos los negocios");
+      await shows(5, "", "Al limpiar");
+      // Un link compartido: la zona elegida queda marcada y a la vista, sin mover la página
+      await go(page, "/?zona=nunez&rubro=spa&orden=nombre");
+      await shows(1, "?zona=nunez&rubro=spa&orden=nombre", "Link con los tres");
+      await page.waitForFunction(() => [...document.querySelectorAll('#negocios [aria-pressed="true"]')].map((chip) => chip.textContent.trim()).join("|") === "Spa|Núñez" &&
+        [...document.querySelectorAll('#negocios [aria-pressed="true"]')].every((chip) => {
+          const box = chip.getBoundingClientRect();
+          return box.left >= 0 && box.right <= document.documentElement.clientWidth;
+        }) && window.scrollY === 0, null, { timeout: 5000 })
+        .catch(() => { throw new Error("Los filtros del link no quedan marcados y a la vista"); });
+      // El logo vuelve a la portada completa
+      await page.getByRole("banner").getByRole("link", { name: "Velune Nodo" }).click();
+      await shows(5, "", "Al tocar el logo");
+      await go(page, "/?zona=marte");
+      await shows(5, "?zona=marte", "Zona que no existe");
+      if (!(await pressed("Todas las zonas"))) throw new Error("Con una zona inexistente no queda marcado 'Todas las zonas'");
     }, { viewport });
   }
 

@@ -52,11 +52,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 71. Escaparate: filtrar por zona (barrio)
-- **Qué hacer:** agregar a cada negocio de `data/businesses.ts` un campo opcional `zona` (barrio o localidad) usando solo lo que ya figura en los datos (la tarjeta de Brisa Spa ya muestra "Núñez"); chips de zona derivados de los datos junto a los de rubro, combinables, con el estado en la URL (`?zona=`), contador de resultados y mensaje amable si no hay negocios.
-- **Archivos permitidos:** `data/businesses.ts`, componentes de la portada y de `/negocios`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** filtrar por zona y rubro a la vez funciona, la URL conserva el filtro al recargar y qa lo prueba.
-
 ### [ ] 72. Botón "Cómo llegar" en las tarjetas y en el sitio de cada negocio
 - **Nota (PR #44):** la tarea 56 ya agregó el campo opcional `address` y el botón "Ver en el mapa" en el sitio; usar ese campo en lugar de crear `direccion`.
 - **Qué hacer:** un botón "Cómo llegar" que abre Google Maps con una búsqueda armada con la dirección si existe (campo opcional `direccion`) o, si no, con nombre del negocio y zona (`https://www.google.com/maps/search/?api=1&query=...`, con `encodeURIComponent`), abriendo en pestaña nueva con `rel="noopener noreferrer"`. Sin librerías de mapas ni claves. En el sitio del negocio, mostrar la dirección solo si está cargada. No inventar direcciones.
@@ -139,6 +134,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 71. Escaparate: filtrar por zona (barrio) (PR #45)
+- **Qué hacer:** agregar a cada negocio de `data/businesses.ts` un campo opcional `zona` (barrio o localidad) usando solo lo que ya figura en los datos (la tarjeta de Brisa Spa ya muestra "Núñez"); chips de zona derivados de los datos junto a los de rubro, combinables, con el estado en la URL (`?zona=`), contador de resultados y mensaje amable si no hay negocios.
+- **Archivos permitidos:** `data/businesses.ts`, componentes de la portada y de `/negocios`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** filtrar por zona y rubro a la vez funciona, la URL conserva el filtro al recargar y qa lo prueba.
+- **Hecho (2026-12-01):** campo `zona` en `data/businesses.ts` (igual al barrio que ya figuraba); chips de zona combinables con rubro, orden y buscador (`?zona=caballito`); en el celular cada grupo de filtros es una fila que se desliza. Además se corrigió un error que venía del PR #44: al tocar el logo volvían los filtros con los que se había entrado (la portada ahora se arma en cada visita).
 
 ### [x] 70. Portada: el aviso para dueños de negocio, sutil y al final (PR #44)
 - **Idea de Matias (1/12):** la portada funciona como un escaparate (tipo red social): el consumidor explora negocios y reserva; el dueño de un negocio mira todo eso, piensa "quiero estar acá" y baja hasta el final, donde encuentra cómo sumarse. El mensaje para dueños no debe competir con el escaparate.

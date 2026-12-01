@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { Business } from "../../data/businesses";
 import BusinessCard, { rubroIcon } from "./BusinessCard";
 import BusinessCarousel from "./BusinessCarousel";
@@ -14,6 +14,12 @@ type BusinessDirectoryProps = {
 };
 
 const ALL = "Todos";
+const ALL_ZONES = "Todas las zonas";
+
+// En el celular cada grupo de filtros es una sola fila que se desliza; en compu, se acomodan.
+const CHIP_ROW =
+  "-mx-[var(--space-gutter)] flex gap-2 overflow-x-auto overscroll-x-contain scroll-px-[var(--space-gutter)] px-[var(--space-gutter)] py-1.5 md:mx-0 md:flex-wrap md:overflow-visible md:px-0";
+const CHIP = "ui-chip shrink-0 whitespace-nowrap";
 
 const SORTS = [
   { value: "destacados", label: "Destacados" },
@@ -26,11 +32,11 @@ type Sort = (typeof SORTS)[number]["value"];
 const normalize = (text: string) =>
   text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-// Cómo se escribe un rubro en la dirección: "Manicura y pedicura" → "manicura-y-pedicura"
-const toParam = (rubro: string) => normalize(rubro).replace(/[^a-z0-9]+/g, "-");
+// Cómo se escribe un rubro o una zona en la dirección: "Manicura y pedicura" → "manicura-y-pedicura"
+const toParam = (value: string) => normalize(value).replace(/[^a-z0-9]+/g, "-");
 
 /*
-  El rubro y el orden viven en la dirección (?rubro=masajes&orden=nombre): así se pueden compartir
+  El rubro, la zona y el orden viven en la dirección (?rubro=masajes&zona=caballito&orden=nombre): así se pueden compartir
   y siguen ahí al recargar o al volver desde un negocio.
   Esto solo avisa qué dice la dirección. Va aparte, dentro de <Suspense>, para que el servidor siga
   armando la lista completa de negocios.
@@ -63,6 +69,7 @@ export default function BusinessDirectory({
   const [query, setQuery] = useState("");
   const params = new URLSearchParams(query);
   const rubroParam = params.get("rubro");
+  const zoneParam = params.get("zona");
   const sort: Sort = params.get("orden") === "nombre" ? "nombre" : "destacados";
   const [searchTerm, setSearchTerm] = useState("");
   // Solo en el celular: ver todo en una lista en lugar del carrusel.
@@ -82,11 +89,37 @@ export default function BusinessDirectory({
   // Un rubro que no existe en la dirección se ignora: se ven todos.
   const selectedRubro =
     (rubroParam && rubros.find((rubro) => rubro !== ALL && toParam(rubro) === toParam(rubroParam))) || ALL;
-  const isFiltering = selectedRubro !== ALL || searchTerm.trim().length > 0;
+  const zones = useMemo(
+    () => Array.from(new Set(businesses.flatMap((item) => item.zona ?? []))),
+    [businesses],
+  );
+  // Igual que con el rubro: una zona que no existe se ignora.
+  const selectedZone =
+    (zoneParam && zones.find((zone) => toParam(zone) === toParam(zoneParam))) || ALL_ZONES;
+  const isFiltering =
+    selectedRubro !== ALL || selectedZone !== ALL_ZONES || searchTerm.trim().length > 0;
   // Ordenando por nombre se ve la lista: el carrusel tiene el orden de los destacados.
   const showAsList = isFiltering || sort === "nombre";
 
   const selectRubro = (rubro: string) => writeFilters({ rubro: rubro === ALL ? null : toParam(rubro) });
+  const selectZone = (zone: string) => writeFilters({ zona: zone === ALL_ZONES ? null : toParam(zone) });
+
+  const filtersRef = useRef<HTMLDivElement>(null);
+
+  // En el celular, el filtro elegido (por ejemplo, el de un link compartido) queda a la vista.
+  useEffect(() => {
+    for (const row of filtersRef.current?.querySelectorAll<HTMLElement>("[data-chip-row]") ?? []) {
+      const chip = row.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (!chip) continue;
+
+      const box = chip.getBoundingClientRect();
+      const frame = row.getBoundingClientRect();
+      // Se mueve solo la fila: la página no se desplaza.
+      if (box.left < frame.left || box.right > frame.right) {
+        row.scrollLeft += box.left - frame.left - (frame.width - box.width) / 2;
+      }
+    }
+  }, [selectedRubro, selectedZone]);
 
   const visibleBusinesses = useMemo(() => {
     const search = normalize(searchTerm.trim());
@@ -94,17 +127,19 @@ export default function BusinessDirectory({
     const matches = ordered.filter((item) => {
       const matchesRubro = selectedRubro === ALL || item.rubro === selectedRubro;
 
+      const matchesZone = selectedZone === ALL_ZONES || item.zona === selectedZone;
+
       const matchesSearch =
         search.length === 0 ||
         normalize(
-          [item.name, item.city, item.rubro, item.category].join(" "),
+          [item.name, item.city, item.zona, item.rubro, item.category].join(" "),
         ).includes(search);
 
-      return matchesRubro && matchesSearch;
+      return matchesRubro && matchesZone && matchesSearch;
     });
 
     return sort === "nombre" ? matches.sort((a, b) => a.name.localeCompare(b.name, "es")) : matches;
-  }, [ordered, selectedRubro, searchTerm, sort]);
+  }, [ordered, selectedRubro, selectedZone, searchTerm, sort]);
 
   const list = (items: Business[], headingLevel: "h2" | "h3") => (
     <div data-testid="business-list" className="mt-3 grid gap-3 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
@@ -141,19 +176,38 @@ export default function BusinessDirectory({
         />
       </div>
 
-      <div className="mt-5 flex flex-wrap gap-2">
-        {rubros.map((rubro) => (
-          <button
-            key={rubro}
-            type="button"
-            aria-pressed={selectedRubro === rubro}
-            onClick={() => selectRubro(rubro)}
-            className="ui-chip"
-          >
-            <Icon name={rubro === ALL ? "grid" : rubroIcon(rubro)} className="h-4 w-4" />
-            {rubro}
-          </button>
-        ))}
+      <div ref={filtersRef}>
+        <div role="group" aria-label="Filtrar por rubro" data-chip-row className={`mt-4 ${CHIP_ROW}`}>
+          {rubros.map((rubro) => (
+            <button
+              key={rubro}
+              type="button"
+              aria-pressed={selectedRubro === rubro}
+              onClick={() => selectRubro(rubro)}
+              className={CHIP}
+            >
+              <Icon name={rubro === ALL ? "grid" : rubroIcon(rubro)} className="h-4 w-4" />
+              {rubro}
+            </button>
+          ))}
+        </div>
+
+        {zones.length > 0 && (
+          <div role="group" aria-label="Filtrar por zona" data-chip-row className={`mt-1 ${CHIP_ROW}`}>
+            {[ALL_ZONES, ...zones].map((zone) => (
+              <button
+                key={zone}
+                type="button"
+                aria-pressed={selectedZone === zone}
+                onClick={() => selectZone(zone)}
+                className={CHIP}
+              >
+                <Icon name="pin" className="h-4 w-4" />
+                {zone}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="mt-4 flex min-h-11 flex-wrap items-center justify-between gap-2">
@@ -194,14 +248,14 @@ export default function BusinessDirectory({
           <p className="text-lg font-semibold">No encontramos negocios</p>
 
           <p className="mt-2 text-sm text-[var(--ui-muted)]">
-            Probá con otra búsqueda o con otro rubro.
+            Probá con otra búsqueda, otro rubro u otra zona.
           </p>
 
           <button
             type="button"
             onClick={() => {
               setSearchTerm("");
-              selectRubro(ALL);
+              writeFilters({ rubro: null, zona: null });
             }}
             className="ui-btn ui-btn-primary mt-5 text-sm"
           >
