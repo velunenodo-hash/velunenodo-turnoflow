@@ -76,7 +76,8 @@ async function startApp(env) {
 
 // Por defecto cada prueba arranca con la sesión iniciada como dueño de Glow Esthetic.
 // Con { session: null } arranca sin iniciar sesión; con { session: "<negocio>" }, como dueño de ese negocio.
-async function check(browser, name, fn, { session = "glowesthetic", ...contextOptions } = {}) {
+// `expectedErrors`: errores que la prueba provoca a propósito y no cuentan como falla.
+async function check(browser, name, fn, { session = "glowesthetic", expectedErrors, ...contextOptions } = {}) {
   const storageState = session
     ? { cookies: [], origins: [{ origin: BASE, localStorage: [{ name: SESSION_KEY, value: JSON.stringify(qaSession(session)) }] }] }
     : undefined;
@@ -91,11 +92,12 @@ async function check(browser, name, fn, { session = "glowesthetic", ...contextOp
   try {
     await fn(page);
     await page.waitForTimeout(300);
-    const overlay = await page.getByText(/Runtime Error|Build Error|Unhandled Runtime Error/).count();
+    const overlay = expectedErrors ? 0 : await page.getByText(/Runtime Error|Build Error|Unhandled Runtime Error/).count();
     if (overlay > 0) problems.push("Next muestra un error en pantalla");
     const text = (await page.locator("body").innerText()).trim();
     if (text.length < 15) problems.push("La pantalla quedó en blanco");
-    if (problems.length) throw new Error(problems.join(" | "));
+    const unexpected = problems.filter((p) => !expectedErrors?.test(p));
+    if (unexpected.length) throw new Error(unexpected.join(" | "));
     results.push({ name, ok: true });
     console.log(`  ✔ ${name}`);
   } catch (e) {
@@ -523,6 +525,36 @@ async function scenarioA(browser) {
     if (res.status() !== 404) throw new Error(`Devolvió ${res.status()} en vez de 404`);
     await page.getByText("Negocio no encontrado").waitFor();
   });
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Dirección inexistente en ${viewport.width}px: página amigable con link al inicio`, async (page) => {
+      for (const route of ["/esta-pagina-no-existe", "/dashboard/no-existe", "/site/glowesthetic/otra-cosa"]) {
+        const res = await go(page, route);
+        if (res.status() !== 404) throw new Error(`${route} devolvió ${res.status()} en vez de 404`);
+        await page.getByRole("heading", { level: 1, name: "No encontramos esa página" }).waitFor();
+        if ((await page.getByText("This page could not be found").count()) > 0) throw new Error("Muestra la página en inglés de Next");
+        await assertFits(page);
+      }
+      await page.getByRole("link", { name: "Volver al inicio" }).click();
+      await page.waitForURL(BASE + "/");
+      await page.locator('a[href^="/site/"]').first().waitFor();
+    }, { viewport, expectedErrors: /404/ });
+  }
+
+  await check(browser, "Si una pantalla se rompe: aviso simple, 'Reintentar' la recupera y hay link al inicio", async (page) => {
+    // Un turno de hoy sin hora (un dato roto) hace que el panel no se pueda dibujar.
+    await page.route("**/rest/v1/appointments*", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
+        body: JSON.stringify([{ id: 1, business_id: 1, customer: "Dato Roto QA", date: isoDay(0), time: null, status: "confirmed", service_id: 1, staff_id: 1 }]) }));
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByRole("heading", { level: 1, name: "Algo salió mal" }).waitFor();
+    if ((await page.getByRole("link", { name: "Volver al inicio" }).getAttribute("href")) !== "/") throw new Error("No hay link al inicio");
+    await assertFits(page);
+    await page.unroute("**/rest/v1/appointments*");
+    await page.getByRole("button", { name: "Reintentar" }).click();
+    await page.getByText("Datos reales de Supabase").waitFor();
+    await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
+  }, { expectedErrors: /split|Cannot read properties of null|error boundary|ErrorBoundary/i });
 
   await checkKeepalive("Keepalive: responde ok con la base disponible", { ok: true });
 
