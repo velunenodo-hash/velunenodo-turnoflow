@@ -53,11 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 61. Rendimiento: revisar carga de páginas
-- **Qué hacer:** revisar imágenes (`next/image` con tamaños), fuentes, componentes que podrían ser de servidor y bundles; medir con `npm run build` (si Google Fonts bloquea, anotarlo) y reducir lo más pesado sin cambiar lo que se ve.
-- **Archivos permitidos:** componentes y `next.config.*` solo si hace falta, `BACKLOG.md`.
-- **Listo cuando:** hay una lista de lo que mejoró en la descripción del PR y qa pasa.
-
 ### [ ] 62. QA más estable y rápida
 - **Qué hacer:** revisar `tests/qa.mjs` por esperas fijas o lecturas antes de tiempo (como las del "Editar turno"), reemplazarlas por esperas por condición y ordenar las pruebas por pantalla con nombres claros.
 - **Visto en la tarea 44:** una corrida usó estilos viejos guardados en `.next` (fallaron pruebas de estilos nuevos y pasaron al borrar la carpeta). Revisar si la QA tiene que arrancar con una caché propia o limpia.
@@ -191,6 +186,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 61. Rendimiento: revisar carga de páginas (PR #49)
+- **Qué hacer:** revisar imágenes (`next/image` con tamaños), fuentes, componentes que podrían ser de servidor y bundles; medir con `npm run build` (si Google Fonts bloquea, anotarlo) y reducir lo más pesado sin cambiar lo que se ve.
+- **Archivos permitidos:** componentes y `next.config.*` solo si hace falta, `BACKLOG.md`.
+- **Listo cuando:** hay una lista de lo que mejoró en la descripción del PR y qa pasa.
+- **Hecho (2026-12-01, PR #49):** Se quitó la letra Geist Mono, que se descargaba en todas las pantallas y no se usaba (unos 30 KB menos por primera visita), y las fotos de los sitios ahora se piden al tamaño en que se muestran (en pantallas grandes: la principal de 828 a 640 px de ancho y la galería de 640 a 384). La foto principal usa la forma nueva de Next para cargarla primero. Para medir sin Google Fonts: `NEXT_FONT_GOOGLE_MOCKED_RESPONSES` + `next build --webpack`. Queda por evaluar: `public/demo/team3.jpg` (818 KB) no se usa.
 
 ### [x] 60. Guía simple para dueños de negocio (documento) (PR #49)
 - **Qué hacer:** `docs/guia-del-negocio.md` en lenguaje simple: cómo ingresar, cambiar la clave, cargar servicios y personal, ver y confirmar turnos, mandar recordatorios por WhatsApp, y qué hacer si algo falla. Con capturas descritas en texto (sin imágenes).

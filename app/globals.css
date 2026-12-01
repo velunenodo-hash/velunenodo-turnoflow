@@ -127,7 +127,6 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
   /* Serif elegante para los títulos de los negocios (clase font-serif) */
   --font-serif: var(--font-fraunces), Georgia, serif;
 }
