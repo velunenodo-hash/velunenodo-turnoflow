@@ -52,12 +52,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 41. Panel: acciones de cada turno más sobrias
-- **Problema:** cada turno tiene 4 botones de colores distintos (azul, amarillo, rojo, rosa) que compiten entre sí.
-- **Qué hacer:** dejar a la vista una sola acción principal según el estado (Confirmar si está pendiente; Editar si está confirmado), y el resto (Pendiente, Cancelar, Eliminar) en un menú "Más". Eliminar siempre pide confirmación con un mensaje claro. Mismos estilos de botón del sistema de diseño.
-- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la QA recorre confirmar, cancelar, editar y eliminar desde el nuevo menú con los mismos resultados que antes; tsc, lint y qa pasan.
-
 ### [ ] 42. Sitios: avatar con iniciales cuando falta la foto del profesional
 - **Problema:** en el sitio de cada negocio, la sección "Profesionales" muestra un recuadro vacío arriba del nombre cuando no hay foto.
 - **Qué hacer:** si el profesional no tiene foto, mostrar un círculo con sus iniciales usando el color de acento del negocio, y un diseño de tarjeta compacto (avatar al costado del nombre y la especialidad).
@@ -111,6 +105,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 41. Panel: acciones de cada turno más sobrias (PR #PRNUM)
+- **Problema:** cada turno tiene 4 botones de colores distintos (azul, amarillo, rojo, rosa) que compiten entre sí.
+- **Qué hacer:** dejar a la vista una sola acción principal según el estado (Confirmar si está pendiente; Editar si está confirmado), y el resto (Pendiente, Cancelar, Eliminar) en un menú "Más". Eliminar siempre pide confirmación con un mensaje claro. Mismos estilos de botón del sistema de diseño.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA recorre confirmar, cancelar, editar y eliminar desde el nuevo menú con los mismos resultados que antes; tsc, lint y qa pasan.
+- **Hecho (PR #PRNUM):** cada turno muestra una sola acción principal ("Confirmar" si está pendiente; "Editar" si está confirmado o cancelado) y un botón "Más" con "Marcar como pendiente", "Cancelar turno" y "Eliminar" (y "Editar" en los pendientes); "Avisar por WhatsApp" quedó con borde, sin competir. El menú se cierra con Escape, al tocar afuera o al elegir, y hay uno solo abierto. Eliminar siempre pregunta, con nombre, día y hora, y los botones dicen "No, volver" y "Sí, eliminar". Estilos: `.ui-btn` con la variante `.theme-panel` en `globals.css`.
 
 ### [x] 40. Formato único de fechas y precios (panel y sitios) (PR #PRNUM)
 - **Problema:** el panel muestra fechas técnicas ("2026-11-30 - 10:00", "Resumen... del día 2026-11-30") y precios sin separador ("$12000", "$18000"), mientras los sitios muestran "$14.000". Se ve poco profesional.

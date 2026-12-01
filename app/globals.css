@@ -404,6 +404,47 @@ body {
     transform: scale(0.98);
   }
 
+  /*
+    Panel del negocio: los mismos botones .ui-btn (principal y con borde) sobre su fondo oscuro,
+    más el de eliminar y las opciones del menú "Más" de cada turno.
+  */
+  .theme-panel {
+    --ui-gradient: linear-gradient(#34d399, #34d399);
+    --ui-border-strong: rgb(255 255 255 / 0.2);
+    --ui-surface-hover: rgb(255 255 255 / 0.1);
+    --ui-text: #e2e8f0;
+    --ui-shadow-button: none;
+  }
+
+  .theme-panel .ui-btn-primary {
+    color: #020617;
+  }
+
+  .panel-btn-delete {
+    background-color: #f87171;
+    color: #020617;
+  }
+
+  .panel-menu-item {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border-radius: 0.75rem;
+    color: #e2e8f0;
+    font-size: 0.875rem;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .panel-menu-item:hover {
+    background-color: rgb(255 255 255 / 0.1);
+  }
+
+  .panel-menu-item-delete {
+    color: #fca5a5;
+  }
+
   /* Resplandor de fondo, solo decorativo. El padre necesita position: relative. */
   .ui-glow {
     position: absolute;

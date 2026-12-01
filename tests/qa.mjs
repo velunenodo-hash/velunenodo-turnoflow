@@ -228,6 +228,12 @@ async function focusProblems(page) {
 const PANEL_TABS = ["Hoy", "Semana", "Mi negocio"];
 const openTab = (page, name) => page.getByRole("tab", { name, exact: true }).click();
 
+// Las acciones secundarias de cada turno están en su menú "Más".
+async function menuAction(card, name) {
+  await card.getByRole("button", { name: "Más" }).click();
+  await card.getByRole("button", { name, exact: true }).click();
+}
+
 const VIEWPORTS = [{ width: 390, height: 844 }, { width: 1280, height: 800 }];
 
 // Frena los pedidos que coinciden hasta llamar a la función que devuelve (para ver qué se muestra mientras carga).
@@ -786,7 +792,9 @@ async function scenarioA(browser) {
             problems.push(...(await focusProblems(page)));
           }
           await openTab(page, "Hoy");
-          await page.getByRole("button", { name: "Eliminar" }).first().click();
+          await page.getByRole("button", { name: "Más" }).first().click();
+          problems.push(...(await accessibilityProblems(page)));
+          await page.getByRole("button", { name: "Eliminar" }).click();
           await page.getByText(/¿Eliminar/).first().waitFor();
           problems.push(...(await accessibilityProblems(page)));
           await go(page, route);
@@ -868,7 +876,7 @@ async function scenarioA(browser) {
     if (!(await txt("stat-top")).includes("Uñas semipermanentes (2)")) throw new Error(`Servicio más pedido incorrecto: ${await txt("stat-top")}`);
     if ((await txt("stat-cancelled")).trim() !== "1") throw new Error("Cancelados: se esperaba 1");
     await openTab(page, "Hoy");
-    await page.getByRole("button", { name: "Cancelar", exact: true }).first().click();
+    await menuAction(page.getByTestId("appointment-card").first(), "Cancelar turno");
     await page.getByText("Turno cancelado correctamente.").waitFor();
     await openTab(page, "Semana");
     await page.waitForFunction(() => document.querySelector('[data-testid="stat-week"]')?.textContent?.trim() === "2");
@@ -1094,7 +1102,11 @@ async function scenarioA(browser) {
         await assertFits(page);
       }
       await openTab(page, "Hoy");
-      await page.getByRole("button", { name: "Eliminar" }).first().click();
+      await page.getByRole("button", { name: "Más" }).first().click();
+      await assertFits(page);
+      const options = await page.locator('[data-testid="appointment-card"] [role="group"] > *').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+      if (!options.length || options.some((height) => height < 43.5)) throw new Error(`Opciones del menú demasiado chicas: ${options.join(", ")}`);
+      await page.getByRole("button", { name: "Eliminar" }).click();
       await page.getByText("¿Eliminar este turno?").waitFor();
       await assertFits(page);
     }, { viewport });
@@ -1179,7 +1191,7 @@ async function scenarioA(browser) {
     const { text } = readWhatsApp(await reminder.getByRole("link").getAttribute("href"));
     if (!text.includes("a las 17:30.")) throw new Error(`El recordatorio no escribe la hora como 17:30: ${text}`);
     await look("Hoy");
-    await page.getByRole("button", { name: "Eliminar" }).first().click();
+    await menuAction(page.getByTestId("appointment-card").first(), "Eliminar");
     await look("¿Eliminar?");
     await go(page, "/dashboard/glowesthetic");
     await page.getByText("Datos reales de Supabase").waitFor();
@@ -1202,6 +1214,67 @@ async function scenarioA(browser) {
       await look(`Configuración/${route}`);
     }
     if (found.length) throw new Error(found.join(" | "));
+  });
+  await resetMock();
+
+  await check(browser, "Panel: cada turno muestra una acción principal y el resto en 'Más' (confirmar, pendiente, cancelar, editar y eliminar)", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    const card = (name) => page.getByTestId("appointment-card").filter({ hasText: name });
+    const actions = async (name) => (await card(name).locator("a, button").allInnerTexts()).map((t) => t.replace(/[▾▴]/g, "").trim()).join(" | ");
+    const expect = async (name, expected, what) => {
+      const found = await actions(name);
+      if (found !== expected) throw new Error(`${what}: se esperaba "${expected}" y hay "${found}"`);
+    };
+    const status = (name, text) => card(name).getByText(text, { exact: true }).waitFor();
+    const more = (name) => card(name).getByRole("button", { name: "Más" });
+    await expect("Camila Pérez", "Confirmar | Más", "Pendiente");
+    await expect("María López", "Editar | Más", "Confirmado");
+    await expect("Lucía Gómez", "Editar | Más", "Cancelado");
+    await more("María López").click();
+    await expect("María López", "Editar | Más | Marcar como pendiente | Cancelar turno | Eliminar", "Menú de un confirmado");
+    await more("Camila Pérez").click(); // abre otro: el primero se cierra
+    await expect("María López", "Editar | Más", "Al abrir otro menú");
+    await expect("Camila Pérez", "Confirmar | Más | Editar | Cancelar turno | Eliminar", "Menú de un pendiente");
+    await page.keyboard.press("Escape");
+    await expect("Camila Pérez", "Confirmar | Más", "Con Escape");
+    if (!(await more("Camila Pérez").evaluate((el) => el === document.activeElement))) throw new Error("Con Escape el foco no vuelve a 'Más'");
+    await more("Lucía Gómez").click();
+    await expect("Lucía Gómez", "Editar | Más | Eliminar", "Menú de un cancelado");
+    await page.getByRole("heading", { name: "Turnos registrados" }).click();
+    await expect("Lucía Gómez", "Editar | Más", "Al tocar afuera");
+    await card("Camila Pérez").getByRole("button", { name: "Confirmar" }).click();
+    await status("Camila Pérez", "Confirmado");
+    await menuAction(card("Camila Pérez"), "Marcar como pendiente");
+    await status("Camila Pérez", "Pendiente");
+    await page.getByText("Turno marcado como pendiente.").waitFor();
+    await menuAction(card("Camila Pérez"), "Cancelar turno");
+    await status("Camila Pérez", "Cancelado");
+    // Eliminar siempre pregunta, y "No, volver" no borra nada
+    await menuAction(card("María López"), "Eliminar");
+    const question = await page.getByText(/Vas a eliminar/).innerText();
+    for (const expected of ["María López", formatDateShort(isoDay(0)), "10:00", "No se puede deshacer"]) {
+      if (!question.includes(expected)) throw new Error(`La pregunta no dice "${expected}": ${question}`);
+    }
+    await page.getByRole("button", { name: "No, volver" }).click();
+    await card("María López").waitFor();
+    await menuAction(card("María López"), "Eliminar");
+    await page.getByRole("button", { name: "Sí, eliminar" }).click();
+    await page.getByText("Turno eliminado correctamente.").waitFor();
+    if ((await card("María López").count()) > 0) throw new Error("El turno eliminado sigue en la lista");
+    const saved = await (await fetch(`http://localhost:${MOCK_PORT}/rest/v1/appointments?business_id=eq.1`)).json();
+    if (saved.some((a) => a.customer === "María López") || saved.find((a) => a.customer === "Camila Pérez")?.status !== "cancelled") {
+      throw new Error("La base no quedó como la pantalla");
+    }
+  });
+  await resetMock();
+  await check(browser, "Panel: un turno pendiente se edita desde 'Más'", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    const card = page.getByTestId("appointment-card").filter({ hasText: "Camila Pérez" });
+    await card.getByRole("button", { name: "Más" }).click();
+    await card.getByRole("link", { name: "Editar" }).click();
+    await page.waitForURL("**/edit-appointment/2");
+    await page.getByRole("button", { name: "Guardar cambios" }).waitFor();
   });
   await resetMock();
 
@@ -1229,11 +1302,11 @@ async function scenarioA(browser) {
     };
     for (const [failure, reason] of [["sin permisos", /no aceptó el cambio/], ["sin conexión", /no hay conexión/], ["ninguna fila", /no aceptó el cambio/]]) {
       await breakWrites(page, failure);
-      await card("María López").getByRole("button", { name: "Cancelar", exact: true }).click();
+      await menuAction(card("María López"), "Cancelar turno");
       await expectFailure("María López", reason, "Confirmado");
       await card("Camila Pérez").getByRole("button", { name: "Confirmar" }).click();
       await expectFailure("Camila Pérez", reason, "Pendiente");
-      await card("María López").getByRole("button", { name: "Eliminar" }).click();
+      await menuAction(card("María López"), "Eliminar");
       await page.getByRole("button", { name: "Sí, eliminar" }).click();
       await expectFailure("María López", reason, "Confirmado");
       await assertFits(page);
@@ -1244,7 +1317,7 @@ async function scenarioA(browser) {
     // Con la base bien, todo sigue igual y queda guardado
     await card("Camila Pérez").getByRole("button", { name: "Confirmar" }).click();
     await page.getByText("Turno confirmado correctamente.").waitFor();
-    await card("María López").getByRole("button", { name: "Eliminar" }).click();
+    await menuAction(card("María López"), "Eliminar");
     await page.getByRole("button", { name: "Sí, eliminar" }).click();
     await page.getByText("Turno eliminado correctamente.").waitFor();
     await page.reload();
@@ -1382,7 +1455,7 @@ async function scenarioA(browser) {
       if ((await card(name).getByRole("link", { name: "Avisar por WhatsApp" }).count()) > 0) throw new Error(`Muestra el botón para ${name}`);
     }
     // Si cambia el estado, el mensaje deja de decir "confirmado"
-    await card("Con Telefono QA").getByRole("button", { name: "Cancelar", exact: true }).click();
+    await menuAction(card("Con Telefono QA"), "Cancelar turno");
     await page.waitForFunction(() => [...document.querySelectorAll('a[href^="https://wa.me/"]')].some((a) => decodeURIComponent(a.href).includes("quedó cancelado")));
     await assertFits(page);
   });
@@ -1704,17 +1777,20 @@ async function scenarioD(browser) {
     await cards.first().waitFor();
     const snapshot = () => cards.evaluateAll((els) => els.map((e) => e.querySelector("span").textContent + "|" + e.querySelector("p").textContent));
     const before = await snapshot();
-    for (const action of ["Confirmar", "Cancelar", "Eliminar"]) {
+    // Turnos en los que cada acción existe: los pendientes se confirman; los no cancelados se cancelan.
+    const pending = () => cards.filter({ has: page.getByRole("button", { name: "Confirmar" }) }).first();
+    const confirmed = () => cards.filter({ has: page.getByText("Confirmado", { exact: true }) }).first();
+    for (const action of ["Confirmar", "Cancelar turno", "Eliminar"]) {
       await page.reload();
       await cards.first().waitFor();
-      const card = cards.filter({ has: page.getByRole("button", { name: action, exact: true }) }).first();
-      await card.getByRole("button", { name: action, exact: true }).click();
+      if (action === "Confirmar") await pending().getByRole("button", { name: action }).click();
+      else await menuAction(confirmed(), action);
       if (action === "Eliminar") await page.getByRole("button", { name: "Sí, eliminar" }).click();
       await page.getByTestId("save-error").getByText(/No se pudo guardar/).waitFor();
       const after = await snapshot();
       if (after.join() !== before.join()) throw new Error(`${action} cambió los turnos: ${after.join(", ")}`);
     }
-    await cards.first().getByRole("link", { name: "Editar" }).click();
+    await confirmed().getByRole("link", { name: "Editar" }).click();
     await page.getByRole("button", { name: "Guardar cambios" }).click();
     await page.getByTestId("save-error").getByText(/No se pudo guardar/).waitFor();
     if (!page.url().includes("/edit-appointment/")) throw new Error("Salió de la pantalla aunque no se guardó");

@@ -110,6 +110,8 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
   const [appointmentToDelete, setAppointmentToDelete] =
     useState<Appointment | null>(null);
   const [message, setMessage] = useState("");
+  // Turno con el menú "Más" abierto (uno solo a la vez).
+  const [openMenuId, setOpenMenuId] = useState<number | null>(null);
   // Turnos con un cambio en camino y, por turno, el motivo si no se pudo guardar.
   const [savingIds, setSavingIds] = useState<number[]>([]);
   const [saveErrors, setSaveErrors] = useState<Record<number, string>>({});
@@ -184,6 +186,42 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
     setSelectedDate(date);
     chooseTab("today");
     tabButtons.current.today?.focus();
+  }
+
+  // El menú "Más" se cierra con Escape o al tocar afuera.
+  useEffect(() => {
+    if (openMenuId === null) {
+      return;
+    }
+
+    const menu = () => document.querySelector<HTMLElement>(`[data-menu="${openMenuId}"]`);
+    // Con "click" (y no al apoyar el dedo): si se cerrara antes, la pantalla se correría
+    // y el toque podría errarle al botón. Si se tocó el "Más" de otro turno, ese queda abierto.
+    const handleClick = (event: MouseEvent) => {
+      if (!menu()?.contains(event.target as Node)) {
+        setOpenMenuId((current) => (current === openMenuId ? null : current));
+      }
+    };
+    const handleKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      menu()?.querySelector<HTMLElement>("[aria-expanded]")?.focus();
+      setOpenMenuId(null);
+    };
+
+    document.addEventListener("click", handleClick);
+    document.addEventListener("keydown", handleKey);
+
+    return () => {
+      document.removeEventListener("click", handleClick);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [openMenuId]);
+
+  // Al elegir algo del menú se cierra y el foco vuelve a "Más" del mismo turno.
+  function chooseFromMenu(appointmentId: number, action: () => void) {
+    document.querySelector<HTMLElement>(`[data-menu="${appointmentId}"] [aria-expanded]`)?.focus();
+    setOpenMenuId(null);
+    action();
   }
 
   // La pantalla solo cambia cuando la base confirma que guardó.
@@ -387,27 +425,35 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
               ¿Eliminar este turno?
             </h2>
 
-            <p className="mt-3 text-slate-300">
-              Vas a eliminar el turno de{" "}
+            <p className="mt-3 break-words text-slate-300">
+              Vas a eliminar para siempre el turno de{" "}
               <span className="font-semibold text-white">
                 {appointmentToDelete.customer}
-              </span>
-              . Esta acción no se puede deshacer.
+              </span>{" "}
+              ({formatDateShort(appointmentToDelete.date)} a las{" "}
+              {formatTime(appointmentToDelete.time)}). No se puede deshacer.
             </p>
 
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:flex sm:justify-end">
+            {appointmentToDelete.status !== "cancelled" && (
+              <p className="mt-2 text-sm text-slate-400">
+                Si solo se suspende, usá “Cancelar turno”: así queda registrado.
+              </p>
+            )}
+
+            <div className="theme-panel mt-6 grid grid-cols-2 gap-3 sm:flex sm:justify-end">
               <button
                 type="button"
+                autoFocus
                 onClick={() => setAppointmentToDelete(null)}
-                className="min-h-11 rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-300 transition hover:bg-white/10"
+                className="ui-btn ui-btn-sm ui-btn-outline"
               >
-                Cancelar
+                No, volver
               </button>
 
               <button
                 type="button"
                 onClick={() => handleDeleteAppointment(appointmentToDelete.id)}
-                className="min-h-11 rounded-xl bg-red-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-red-300"
+                className="ui-btn ui-btn-sm panel-btn-delete"
               >
                 Sí, eliminar
               </button>
@@ -696,6 +742,8 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                       : null;
 
                     const isSaving = savingIds.includes(appointment.id);
+                const isMenuOpen = openMenuId === appointment.id && !isSaving;
+                const editHref = `/dashboard/${slug}/edit-appointment/${appointment.id}`;
 
                     const start = timeToMinutes(appointment.time);
                     const end = start + (service?.duration ?? 0);
@@ -765,66 +813,93 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                           </p>
                         )}
 
-                        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-                          {whatsappLink && (
-                            <a
-                              href={whatsappLink}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={`${actionClass} col-span-2 bg-emerald-400 font-semibold text-slate-950 hover:bg-emerald-300`}
-                            >
-                              Avisar por WhatsApp
-                            </a>
-                          )}
+                        <div data-menu={appointment.id} className="theme-panel flex flex-col gap-2">
+                          {/* A la vista, una sola acción principal según el estado; el resto va en "Más". */}
+                          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                            {appointment.status === "pending" ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuId(null);
+                                  handleStatusChange(appointment, "confirmed");
+                                }}
+                                disabled={isSaving}
+                                className="ui-btn ui-btn-sm ui-btn-primary disabled:cursor-wait disabled:opacity-60"
+                              >
+                                Confirmar
+                              </button>
+                            ) : (
+                              <Link href={editHref} className="ui-btn ui-btn-sm ui-btn-primary">
+                                Editar
+                              </Link>
+                            )}
 
-                          <Link
-                            href={`/dashboard/${slug}/edit-appointment/${appointment.id}`}
-                            className={`${actionClass} bg-sky-400/10 text-sky-300 hover:bg-sky-400/20`}
-                          >
-                            Editar
-                          </Link>
-
-                          {appointment.status === "confirmed" && (
                             <button
                               type="button"
-                              onClick={() => handleStatusChange(appointment, "pending")}
+                              aria-expanded={isMenuOpen}
+                              aria-controls={isMenuOpen ? `menu-${appointment.id}` : undefined}
+                              onClick={() => setOpenMenuId(isMenuOpen ? null : appointment.id)}
                               disabled={isSaving}
-                              className={`${actionClass} bg-yellow-400/10 text-yellow-300 hover:bg-yellow-400/20`}
+                              className="ui-btn ui-btn-sm ui-btn-outline disabled:cursor-wait disabled:opacity-60"
                             >
-                              Pendiente
+                              Más
+                              <span aria-hidden="true">{isMenuOpen ? "▴" : "▾"}</span>
                             </button>
-                          )}
 
-                          {appointment.status === "pending" && (
-                            <button
-                              type="button"
-                              onClick={() => handleStatusChange(appointment, "confirmed")}
-                              disabled={isSaving}
-                              className={`${actionClass} bg-emerald-400/10 text-emerald-300 hover:bg-emerald-400/20`}
+                            {whatsappLink && (
+                              <a
+                                href={whatsappLink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="ui-btn ui-btn-sm ui-btn-outline col-span-2"
+                              >
+                                Avisar por WhatsApp
+                              </a>
+                            )}
+                          </div>
+
+                          {isMenuOpen && (
+                            <div
+                              id={`menu-${appointment.id}`}
+                              role="group"
+                              aria-label={`Más acciones para el turno de ${appointment.customer}`}
+                              className="ui-appear flex flex-col gap-1 rounded-2xl border border-white/10 bg-slate-900 p-2 sm:max-w-xs"
                             >
-                              Confirmar
-                            </button>
-                          )}
+                              {appointment.status === "pending" && (
+                                <Link href={editHref} className="panel-menu-item">
+                                  Editar
+                                </Link>
+                              )}
 
-                          {appointment.status !== "cancelled" && (
-                            <button
-                              type="button"
-                              onClick={() => handleStatusChange(appointment, "cancelled")}
-                              disabled={isSaving}
-                              className={`${actionClass} bg-yellow-400/10 text-yellow-300 hover:bg-yellow-400/20`}
-                            >
-                              Cancelar
-                            </button>
-                          )}
+                              {appointment.status === "confirmed" && (
+                                <button
+                                  type="button"
+                                  onClick={() => chooseFromMenu(appointment.id, () => handleStatusChange(appointment, "pending"))}
+                                  className="panel-menu-item"
+                                >
+                                  Marcar como pendiente
+                                </button>
+                              )}
 
-                          <button
-                            type="button"
-                            onClick={() => setAppointmentToDelete(appointment)}
-                            disabled={isSaving}
-                            className={`${actionClass} bg-red-400/10 text-red-300 hover:bg-red-400/20`}
-                          >
-                            Eliminar
-                          </button>
+                              {appointment.status !== "cancelled" && (
+                                <button
+                                  type="button"
+                                  onClick={() => chooseFromMenu(appointment.id, () => handleStatusChange(appointment, "cancelled"))}
+                                  className="panel-menu-item"
+                                >
+                                  Cancelar turno
+                                </button>
+                              )}
+
+                              <button
+                                type="button"
+                                onClick={() => chooseFromMenu(appointment.id, () => setAppointmentToDelete(appointment))}
+                                className="panel-menu-item panel-menu-item-delete"
+                              >
+                                Eliminar
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </article>
                     );
