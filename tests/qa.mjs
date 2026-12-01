@@ -156,7 +156,8 @@ async function assertFits(page) {
       const box = el.getBoundingClientRect();
       if (box.width <= 1 || el.closest("nextjs-portal, script, style, select")) continue;
       // En el carrusel de la portada las tarjetas vecinas asoman a propósito (se desliza hacia el costado).
-      const scroller = el.closest('[data-testid="carousel-track"]');
+      // Lo mismo la fila de zonas, que en el celular se desliza.
+      const scroller = el.closest('[data-testid="carousel-track"], [data-testid="zone-chips"]');
       if (scroller && scroller.scrollWidth > scroller.clientWidth) continue;
       const style = getComputedStyle(el);
       const clipped =
@@ -662,6 +663,55 @@ async function scenarioA(browser) {
       await go(page, "/?rubro=no-existe");
       await page.locator('[data-testid="carousel-track"][data-ready]').waitFor();
       if ((await pressed("Todos")) !== "true") throw new Error("Con un rubro inexistente no queda marcado 'Todos'");
+    }, { viewport });
+  }
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Portada en ${viewport.width}px: filtro por zona, combinado con rubro, en la dirección y con aviso si no hay nada`, async (page) => {
+      const zones = page.getByRole("group", { name: "Zona" });
+      const chip = (name) => zones.getByRole("button", { name, exact: true });
+      const names = () => page.locator('[data-testid="business-list"] h2').allInnerTexts();
+      const expect = async (query, expected, when) => {
+        await page.waitForFunction(([search, list]) => window.location.search === search &&
+          [...document.querySelectorAll('[data-testid="business-list"] h2')].map((el) => el.innerText.trim()).join("|") === list,
+          [query, expected.join("|")], { timeout: 5000 })
+          .catch(async () => { throw new Error(`${when}: "${new URL(page.url()).search}" con "${(await names()).join(", ")}"`); });
+        const count = expected.length === 1 ? "1 negocio" : `${expected.length} negocios`;
+        if ((await page.locator("#negocios").getByRole("status").innerText()).trim() !== count) throw new Error(`${when}: el contador no dice "${count}"`);
+      };
+      await go(page, "/");
+      await page.locator('[data-testid="carousel-track"][data-ready]').waitFor();
+      const wanted = ["Todas las zonas", ...new Set(businesses.map((b) => b.zona ?? b.city))];
+      const shown = (await zones.getByRole("button").allInnerTexts()).map((text) => text.trim());
+      if (shown.join("|") !== wanted.join("|")) throw new Error(`Zonas: ${shown.join(", ")}`);
+      if (businesses.some((b) => b.zona && b.zona !== b.city)) throw new Error("Hay una zona que no sale de los datos del negocio");
+
+      await chip("Núñez").click();
+      await expect("?zona=nunez", ["Brisa Spa"], "Al elegir una zona");
+      await page.reload({ waitUntil: "load" });
+      await expect("?zona=nunez", ["Brisa Spa"], "Al recargar");
+      if ((await chip("Núñez").getAttribute("aria-pressed")) !== "true") throw new Error("La zona no queda marcada");
+      // La zona elegida queda a la vista (en el celular la fila se desliza)
+      await page.waitForFunction(() => {
+        const box = document.querySelector('[data-testid="zone-chips"] [aria-pressed="true"]').getBoundingClientRect();
+        return box.left >= 0 && box.right <= document.documentElement.clientWidth;
+      }, undefined, { timeout: 5000 }).catch(() => { throw new Error("La zona elegida queda fuera de la pantalla"); });
+      await assertFits(page);
+
+      await page.getByRole("button", { name: "Spa", exact: true }).click();
+      await expect("?zona=nunez&rubro=spa", ["Brisa Spa"], "Zona y rubro");
+      await page.getByRole("button", { name: "Masajes", exact: true }).click();
+      await expect("?zona=nunez&rubro=masajes", [], "Combinación sin negocios");
+      await page.getByText("No encontramos negocios").waitFor();
+      await assertFits(page);
+      await page.getByRole("button", { name: "Ver todos los negocios" }).click();
+      await page.locator('[data-testid="carousel-track"]').waitFor();
+      if (new URL(page.url()).search) throw new Error("'Ver todos' no limpia la dirección");
+
+      await go(page, "/?zona=caballito&rubro=masajes");
+      await expect("?zona=caballito&rubro=masajes", ["Calma Masajes"], "Con un link compartido");
+      await chip("Todas las zonas").click();
+      await expect("?rubro=masajes", ["Calma Masajes"], "Al quitar la zona");
     }, { viewport });
   }
 
