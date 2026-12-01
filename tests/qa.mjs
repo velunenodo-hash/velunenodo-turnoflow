@@ -1044,6 +1044,89 @@ async function scenarioA(browser) {
     }, { viewport, session: null });
   }
 
+  section("Portada: modo Explorar");
+  for (const reducedMotion of ["no-preference", "reduce"]) {
+    await check(browser, `Explorar en 390px (${reducedMotion}): una tarjeta por pantalla, contador, botones y se cierra con Escape`, async (page) => {
+      await go(page, "/");
+      await page.waitForLoadState("networkidle");
+      const opener = page.getByTestId("explore-open");
+      await opener.click();
+      const dialog = page.getByRole("dialog", { name: "Explorar negocios" });
+      await dialog.waitFor();
+      const feed = page.getByTestId("explore-feed");
+      const slides = page.getByTestId("explore-slide");
+      if ((await slides.count()) !== businesses.length) throw new Error(`Hay ${await slides.count()} tarjetas y se esperaban ${businesses.length}`);
+      const viewportHeight = page.viewportSize().height;
+      const heights = await slides.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
+      if (heights.some((h) => h !== viewportHeight)) throw new Error(`Cada tarjeta debe ocupar la pantalla (${viewportHeight}px): ${heights.join(", ")}`);
+      const snap = await feed.evaluate((el) => getComputedStyle(el).scrollSnapType);
+      if (!/y mandatory/.test(snap)) throw new Error(`No hay scroll-snap vertical: "${snap}"`);
+      if (await page.evaluate(() => document.body.style.overflow) !== "hidden") throw new Error("La portada de atrás sigue moviéndose");
+      const position = page.getByTestId("explore-position");
+      const total = businesses.length;
+      await until(() => position.innerText(), `1 de ${total}`, "El contador no empieza en 1");
+      // Se desliza de a un negocio
+      const second = slides.nth(1);
+      await second.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+      await until(() => position.innerText(), `2 de ${total}`, "El contador no pasó a 2");
+      // Botones del negocio que se ve
+      const secondName = await second.getAttribute("aria-label");
+      const business = businesses.find((b) => b.name === secondName);
+      const book = second.getByRole("link", { name: "Ver y reservar" });
+      if ((await book.getAttribute("href")) !== `/site/${business.slug}`) throw new Error("'Ver y reservar' no lleva al sitio del negocio");
+      await expectDirections(second.getByRole("link", { name: /Cómo llegar/ }), [business], "Explorar");
+      const { number } = readWhatsApp(await second.getByRole("link", { name: `WhatsApp de ${business.name}` }).getAttribute("href"));
+      if (number !== BUSINESS_WHATSAPP[business.slug]) throw new Error(`WhatsApp: número ${number}`);
+      if (!(await second.getByTestId("explore-services").locator("li").count())) throw new Error("No muestra servicios");
+      const noOverflow = await feed.evaluate((el) => el.scrollWidth <= el.clientWidth);
+      if (!noOverflow) throw new Error("Hay scroll horizontal");
+      // Contraste del texto de la tarjeta (sobre el color del negocio, medido a mano)
+      // Escape cierra, y el foco vuelve al botón "Explorar"
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "detached" });
+      if (!(await opener.evaluate((el) => el === document.activeElement))) throw new Error("El foco no volvió al botón Explorar");
+      if (await page.evaluate(() => document.body.style.overflow) === "hidden") throw new Error("La portada quedó bloqueada");
+      // También se cierra con el botón
+      await opener.click();
+      await dialog.waitFor();
+      await dialog.getByRole("button", { name: "Cerrar" }).click();
+      await dialog.waitFor({ state: "detached" });
+    }, { viewport: VIEWPORTS[0], session: null, reducedMotion });
+  }
+
+  await check(browser, "Explorar respeta los filtros de la portada y la lista queda como estaba", async (page) => {
+    await go(page, "/?rubro=masajes");
+    await page.waitForLoadState("networkidle");
+    const expected = businesses.filter((b) => b.rubro === "Masajes");
+    await page.getByTestId("explore-open").click();
+    const slides = page.getByTestId("explore-slide");
+    await slides.first().waitFor();
+    const names = await slides.evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")));
+    if (names.join("|") !== expected.map((b) => b.name).join("|")) throw new Error(`Explorar muestra "${names.join(", ")}"`);
+    if ((await page.getByTestId("explore-position").innerText()) !== `1 de ${expected.length}`) throw new Error("El contador no cuenta solo los filtrados");
+    // Tab no se escapa de la ventana
+    for (let i = 0; i < 12; i++) await page.keyboard.press("Tab");
+    if (!(await page.evaluate(() => !!document.activeElement?.closest("[data-testid=explore]")))) throw new Error("El foco se escapó de Explorar");
+    await page.keyboard.press("Escape");
+    await page.getByTestId("explore").waitFor({ state: "detached" });
+    if (!page.url().includes("rubro=masajes")) throw new Error("Se perdió el filtro al cerrar");
+    // Sin resultados no hay botón
+    await go(page, "/");
+    await page.getByRole("searchbox", { name: "Buscar negocios" }).fill("zzzz");
+    await page.getByText("No encontramos negocios").waitFor();
+    if (await page.getByTestId("explore-open").count()) throw new Error("Hay botón Explorar sin negocios");
+  }, { viewport: VIEWPORTS[0], session: null });
+
+  await check(browser, "Explorar en 1280px: se ve centrado y sin cortes", async (page) => {
+    await go(page, "/");
+    await page.waitForLoadState("networkidle");
+    await page.getByTestId("explore-open").click();
+    await page.getByTestId("explore-slide").first().waitFor();
+    const box = await page.getByTestId("explore-slide").first().locator("h2").boundingBox();
+    if (!box || box.x < 0 || box.x + box.width > 1280) throw new Error("El título se corta");
+    await page.keyboard.press("Escape");
+  }, { viewport: VIEWPORTS[1], session: null });
+
   await check(browser, "Portada: 'Soy un negocio' lleva a /ingresar", async (page) => {
     await go(page, "/");
     await page.getByRole("link", { name: "Soy un negocio" }).click();

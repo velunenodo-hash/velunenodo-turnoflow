@@ -53,12 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 73. Portada: modo "Explorar" tipo feed (idea de Matias)
-- **Idea:** que explorar negocios se sienta como una red social: un modo a pantalla completa en celular donde se desliza verticalmente de un negocio a otro (una tarjeta grande por pantalla, con scroll-snap), con nombre, rubro, zona, servicios y botones "Ver y reservar", "Cómo llegar" y "WhatsApp".
-- **Qué hacer:** botón "Explorar" en la portada que abre la vista; CSS scroll-snap vertical (sin librerías), indicador de posición, respeta `prefers-reduced-motion`, cierra con un botón y con Escape, y respeta los filtros activos (rubro y zona). No inventar fotos: usar las tarjetas con color e inicial que ya existen.
-- **Archivos permitidos:** componentes de portada, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390px se desliza de a un negocio por vez, los botones funcionan y qa lo prueba.
-
 ### [ ] 74. Panel: pestaña "Clientes"
 - **Qué hacer:** con los turnos ya cargados, armar una lista de clientes únicos (por nombre y teléfono) con cantidad de visitas, último turno y servicio más pedido, buscador, y botón "WhatsApp" que abre `wa.me`. Sin tocar la base.
 - **Archivos permitidos:** componentes del panel (pestaña nueva), `tests/qa.mjs`, `tests/mock-supabase.mjs` si hace falta, `BACKLOG.md`.
@@ -141,6 +135,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 73. Portada: modo "Explorar" tipo feed (idea de Matias) (PR #51)
+- **Idea:** que explorar negocios se sienta como una red social: un modo a pantalla completa en celular donde se desliza verticalmente de un negocio a otro (una tarjeta grande por pantalla, con scroll-snap), con nombre, rubro, zona, servicios y botones "Ver y reservar", "Cómo llegar" y "WhatsApp".
+- **Qué hacer:** botón "Explorar" en la portada que abre la vista; CSS scroll-snap vertical (sin librerías), indicador de posición, respeta `prefers-reduced-motion`, cierra con un botón y con Escape, y respeta los filtros activos (rubro y zona). No inventar fotos: usar las tarjetas con color e inicial que ya existen.
+- **Archivos permitidos:** componentes de portada, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390px se desliza de a un negocio por vez, los botones funcionan y qa lo prueba.
+- **Hecho (2026-12-01, PR #51):** Botón "Explorar" en la portada: abre una vista a pantalla completa donde se desliza de un negocio a otro (una tarjeta por pantalla, con contador "2 de 5", servicios y botones Ver y reservar / Cómo llegar / WhatsApp). Respeta los filtros activos, se cierra con "Cerrar" o Escape y no usa fotos.
 
 ### [x] 69. Contraste del texto secundario en todo el sitio (PR #51)
 - **Qué hacer:** revisar los grises claros sobre fondo oscuro (subtítulos, detalles de tarjetas, texto de ayuda) en portada, `/negocios`, sitios y panel, subir los que no lleguen a 4.5:1 usando las variables de `app/globals.css`, y agregar un chequeo automático en `tests/qa.mjs` que calcule el contraste de los textos secundarios principales.
