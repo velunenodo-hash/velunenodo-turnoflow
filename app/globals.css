@@ -260,6 +260,94 @@ body {
     color: #ffffff;
   }
 
+  /* Marca de los negocios destacados de la portada */
+  .ui-featured {
+    padding: 0.2rem 0.65rem;
+    border: 1px solid rgb(252 211 77 / 0.45);
+    border-radius: var(--radius-control);
+    background-color: rgb(251 191 36 / 0.14);
+    color: #fcd34d;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  /*
+    Carrusel de destacados (solo en el celular): la tarjeta del medio va grande y las vecinas más
+    chicas y apagadas. La transparencia no baja de 0,65 para que el texto se siga leyendo.
+  */
+  .ui-carousel {
+    scrollbar-width: none;
+  }
+
+  .ui-carousel::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (max-width: 47.999rem) {
+    .ui-carousel[data-ready] > li:not([data-active]) .ui-carousel-card {
+      opacity: 0.65;
+    }
+  }
+
+  @media (max-width: 47.999rem) and (prefers-reduced-motion: no-preference) {
+    .ui-carousel .ui-carousel-card {
+      transition: scale 0.2s ease, opacity 0.2s ease, transform-origin 0.2s ease;
+    }
+
+    /* Las vecinas se achican hacia el medio, para que sigan asomando por los costados. */
+    .ui-carousel[data-ready] > li:not([data-active]) .ui-carousel-card {
+      scale: 0.9;
+      transform-origin: right center;
+    }
+
+    .ui-carousel[data-ready] > li[data-active] ~ li .ui-carousel-card {
+      transform-origin: left center;
+    }
+  }
+
+  .ui-carousel-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--ui-border-strong);
+    border-radius: 50%;
+    color: var(--ui-text);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .ui-carousel-arrow:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  /* Puntito: chico a la vista, con una zona cómoda para tocar */
+  .ui-carousel-dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2.75rem;
+    cursor: pointer;
+  }
+
+  .ui-carousel-dot::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: var(--radius-control);
+    background-color: var(--ui-border-strong);
+  }
+
+  .ui-carousel-dot[aria-current="true"]::before {
+    width: 1.5rem;
+    background-image: var(--ui-gradient);
+  }
+
   /* Etiqueta chica, solo informativa */
   .ui-badge {
     display: inline-block;

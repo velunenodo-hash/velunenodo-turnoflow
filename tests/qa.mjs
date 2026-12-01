@@ -9,7 +9,7 @@ import path from "node:path";
 import { chromium } from "playwright-core";
 import { startMockSupabase, QA_USERS, QA_PASSWORD, qaSession } from "./mock-supabase.mjs";
 import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
-import { businesses } from "../data/businesses.ts";
+import { businesses, getFeaturedBusinesses } from "../data/businesses.ts";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../lib/format.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
@@ -151,6 +151,9 @@ async function assertFits(page) {
       if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
       const box = el.getBoundingClientRect();
       if (box.width <= 1 || el.closest("nextjs-portal, script, style, select")) continue;
+      // En el carrusel de la portada las tarjetas vecinas asoman a propósito (se desliza hacia el costado).
+      const scroller = el.closest('[data-testid="carousel-track"]');
+      if (scroller && scroller.scrollWidth > scroller.clientWidth) continue;
       const style = getComputedStyle(el);
       const clipped =
         (style.overflowX !== "visible" && el.scrollWidth > el.clientWidth + 1) ||
@@ -486,6 +489,51 @@ function checkAccents() {
   console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
 }
 
+// Negocios destacados de la portada: reglas de la rotación diaria.
+function checkFeatured() {
+  const name = "Destacados: hasta 6, sin los no destacados, y el orden rota cada día";
+  try {
+    const noon = (day) => new Date(Date.UTC(2026, 2, day, 15)); // mediodía en Argentina
+    const first = [1, 2, 3, 4, 5].map((day) => getFeaturedBusinesses(noon(day))[0].slug);
+    if (new Set(first).size !== 5) throw new Error(`En 5 días no pasaron los 5 por el primer lugar: ${first.join(", ")}`);
+    // 22:30 en Argentina ya es el día siguiente en hora universal: el orden no tiene que cambiar todavía
+    const night = getFeaturedBusinesses(new Date(Date.UTC(2026, 2, 2, 1, 30)))[0].slug;
+    if (night !== first[0]) throw new Error("De noche el orden se adelanta un día");
+    const many = Array.from({ length: 8 }, (_, i) => ({ ...businesses[0], slug: `negocio-${i}`, featured: i !== 7 }));
+    const seen = new Set();
+    for (let day = 1; day <= 7; day++) {
+      const list = getFeaturedBusinesses(noon(day), many);
+      if (list.length !== 6) throw new Error(`Devolvió ${list.length} destacados`);
+      list.forEach((item) => seen.add(item.slug));
+    }
+    if (seen.size !== 7 || seen.has("negocio-7")) throw new Error(`Pasaron ${[...seen].join(", ")}`);
+    if (getFeaturedBusinesses(noon(1), []).length) throw new Error("Sin negocios debería devolver una lista vacía");
+    results.push({ name, ok: true });
+    console.log(`  ✔ ${name}`);
+  } catch (e) {
+    results.push({ name, ok: false, detail: e.message, url: "data/businesses.ts" });
+    console.log(`  ✘ ${name}\n      → ${e.message}`);
+  }
+}
+
+// Espera a que la tarjeta número `index` del carrusel quede centrada, grande y con su puntito marcado.
+async function expectCentered(page, index) {
+  await page.waitForFunction((i) => {
+    const slides = [...document.querySelectorAll('[data-testid="carousel-track"] > li')];
+    const card = slides[i].querySelector("a").getBoundingClientRect();
+    const dots = [...document.querySelectorAll('[aria-label="Negocios destacados"] button[aria-label^="Ver "]')];
+    const style = getComputedStyle(slides[i].querySelector("a"));
+    return Math.abs(card.left + card.width / 2 - document.documentElement.clientWidth / 2) <= 3 &&
+      style.opacity === "1" && ["none", "1"].includes(style.scale) &&
+      dots.findIndex((dot) => dot.getAttribute("aria-current") === "true") === i;
+  }, index, { timeout: 10000 }).catch(() => { throw new Error(`La tarjeta ${index + 1} del carrusel no quedó centrada y marcada`); });
+}
+
+const slideBoxes = (page) => page.locator('[data-testid="carousel-track"] > li a').evaluateAll((els) => els.map((el) => {
+  const box = el.getBoundingClientRect();
+  return { left: box.left, right: box.right, top: box.top, width: box.width, height: box.height, opacity: Number(getComputedStyle(el).opacity) };
+}));
+
 async function scenarioA(browser) {
   console.log("\nEscenario A: con base de datos simulada");
   const slugs = [];
@@ -525,6 +573,110 @@ async function scenarioA(browser) {
 
   checkFormats();
   checkAccents();
+  checkFeatured();
+
+  await check(browser, "Portada en 390px: carrusel con la primera tarjeta al centro, la segunda asomando y 'Destacado' en todas", async (page) => {
+    await go(page, "/");
+    await page.locator('[data-testid="carousel-track"][data-ready]').waitFor();
+    await expectCentered(page, 0);
+    await page.waitForTimeout(300); // termina de achicarse la vecina
+    const boxes = await slideBoxes(page);
+    if (boxes.length !== 5) throw new Error(`El carrusel tiene ${boxes.length} tarjetas`);
+    const [first, second] = boxes;
+    if (first.width < 390 * 0.72 || first.width > 390 * 0.84) throw new Error(`La tarjeta del centro mide ${Math.round(first.width)}px`);
+    if (!(second.left < 390 - 12 && second.right > 390)) throw new Error(`La segunda no asoma (empieza en ${Math.round(second.left)}px)`);
+    if (!(second.width < first.width * 0.95 && second.opacity < 1 && second.opacity >= 0.65)) throw new Error("La vecina no se ve más chica y apagada");
+    const names = await page.locator('[data-testid="carousel-track"] h2').allInnerTexts();
+    const expected = getFeaturedBusinesses().map((item) => item.name);
+    if (names.join() !== expected.join()) throw new Error(`Orden del día incorrecto: ${names.join(", ")}`);
+    if ((await page.locator('[data-testid="carousel-track"] a').getByText("Destacado", { exact: true }).count()) !== 5) throw new Error("Falta la etiqueta 'Destacado'");
+    if ((await page.getByRole("heading", { name: "Todos los negocios" }).count()) !== 0) throw new Error("Muestra 'Todos los negocios' aunque todos son destacados");
+    await assertFits(page);
+  });
+
+  await check(browser, "Portada en 390px: se desliza hasta la quinta, con puntitos, flechas y teclado", async (page) => {
+    await go(page, "/");
+    const track = page.locator('[data-testid="carousel-track"][data-ready]');
+    await track.waitFor();
+    const previous = page.getByRole("button", { name: "Negocio anterior" });
+    const next = page.getByRole("button", { name: "Negocio siguiente" });
+    if (!(await previous.isDisabled())) throw new Error("En la primera, 'anterior' debería estar apagado");
+    // Deslizando como con el dedo
+    for (let i = 1; i < 5; i++) {
+      await track.evaluate((el) => el.scrollBy({ left: el.querySelector("li").offsetWidth + 12, behavior: "smooth" }));
+      await expectCentered(page, i);
+    }
+    if (!(await next.isDisabled())) throw new Error("En la quinta, 'siguiente' debería estar apagado");
+    await page.waitForTimeout(300);
+    const boxes = await slideBoxes(page);
+    if (!(boxes[3].right > 0 && boxes[3].left < 0)) throw new Error("En la quinta no asoma la cuarta a la izquierda");
+    await previous.click();
+    await expectCentered(page, 3);
+    await page.getByRole("button", { name: /\(1 de 5\)/ }).click();
+    await expectCentered(page, 0);
+    await next.click();
+    await expectCentered(page, 1);
+    // Teclado: desde una tarjeta, las flechas mueven el carrusel y el foco
+    await page.locator('[data-testid="carousel-track"] a').nth(1).focus();
+    await page.keyboard.press("ArrowRight");
+    await expectCentered(page, 2);
+    const focused = await page.evaluate(() => [...document.querySelectorAll('[data-testid="carousel-track"] a')].indexOf(document.activeElement));
+    if (focused !== 2) throw new Error(`El foco quedó en la tarjeta ${focused + 1}`);
+    await page.keyboard.press("ArrowLeft");
+    await expectCentered(page, 1);
+  });
+
+  await check(browser, "Portada en 390px: al buscar o filtrar se ve una lista, al limpiar vuelve el carrusel; 'Ver todos como lista'", async (page) => {
+    await go(page, "/");
+    const carousel = page.getByTestId("carousel-track");
+    await page.locator('[data-testid="carousel-track"][data-ready]').waitFor();
+    const search = page.getByPlaceholder(/Buscar/);
+    const expectList = async (count, when) => {
+      await page.getByTestId("business-list").waitFor();
+      if ((await carousel.count()) !== 0) throw new Error(`${when}: sigue el carrusel`);
+      const boxes = await page.locator('[data-testid="business-list"] a').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((b) => ({ left: b.left, height: b.height })));
+      if (boxes.length !== count) throw new Error(`${when}: hay ${boxes.length} negocios en la lista`);
+      if (new Set(boxes.map((b) => b.left)).size > 1 || boxes.some((b) => b.height > 240)) throw new Error(`${when}: no es una lista vertical compacta (${boxes.map((b) => Math.round(b.height)).join(", ")}px)`);
+      await assertFits(page);
+    };
+    await search.fill("a");
+    await expectList(5, "Al buscar");
+    await search.fill("");
+    await carousel.waitFor();
+    await page.getByRole("button", { name: "Spa", exact: true }).click();
+    await expectList(1, "Al filtrar");
+    await page.getByRole("button", { name: "Todos", exact: true }).click();
+    await carousel.waitFor();
+    await page.getByRole("button", { name: "Ver todos como lista" }).click();
+    await expectList(5, "Como lista");
+    await page.getByRole("button", { name: "Ver destacados" }).click();
+    await carousel.waitFor();
+  });
+
+  await check(browser, 'Portada en 390px con "reducir movimiento": las tarjetas no cambian de tamaño y se salta sin animación', async (page) => {
+    await go(page, "/");
+    await page.locator('[data-testid="carousel-track"][data-ready]').waitFor();
+    const boxes = await slideBoxes(page);
+    if (Math.abs(boxes[0].width - boxes[1].width) > 1) throw new Error("La vecina cambia de tamaño");
+    await page.getByRole("button", { name: /\(5 de 5\)/ }).click();
+    // Sin desplazamiento suave, ya está en su lugar al instante
+    const offset = await page.locator('[data-testid="carousel-track"] > li').last().evaluate((li) => {
+      const box = li.getBoundingClientRect();
+      return Math.abs(box.left + box.width / 2 - document.documentElement.clientWidth / 2);
+    });
+    if (offset > 3) throw new Error(`Se desplazó con animación (quedó a ${Math.round(offset)}px)`);
+    await assertStill(page, "Carrusel");
+  }, { reducedMotion: "reduce" });
+
+  await check(browser, "Portada en 1280px: grilla de tarjetas con 'Destacado', sin flechas ni puntitos", async (page) => {
+    await go(page, "/");
+    await page.locator('[data-testid="carousel-track"][data-ready]').waitFor();
+    const boxes = await slideBoxes(page);
+    if (new Set(boxes.slice(0, 3).map((b) => Math.round(b.top))).size !== 1 || boxes[3].top <= boxes[0].top) throw new Error("No es una grilla de 3 columnas");
+    if (boxes.some((b) => b.opacity !== 1 || Math.abs(b.width - boxes[0].width) > 1 || b.right > 1280)) throw new Error("Hay tarjetas apagadas, distintas o fuera de la pantalla");
+    if (await page.getByRole("button", { name: /Negocio (anterior|siguiente)|de 5\)|Ver todos como lista/ }).count()) throw new Error("Se ven controles del carrusel");
+    if ((await page.locator('[data-testid="carousel-track"] a').getByText("Destacado", { exact: true }).count()) !== 5) throw new Error("Falta la etiqueta 'Destacado'");
+  }, { viewport: VIEWPORTS[1] });
 
   await check(browser, "Portada: cada negocio con su portada de color, 'Ver y reservar' y rubros con ícono", async (page) => {
     await go(page, "/");
@@ -1883,6 +2035,27 @@ async function scenarioB(browser) {
     await go(page, "/dashboard/glowesthetic/settings/account");
     await page.getByTestId("password-unavailable").waitFor();
   });
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Portada en ${viewport.width}px: un negocio no destacado aparece abajo, en "Todos los negocios"`, async (page) => {
+      await go(page, "/");
+      const others = page.getByRole("region", { name: "Todos los negocios" });
+      await others.waitFor();
+      const card = others.locator('a[href="/site/brisa-spa"]');
+      if ((await card.count()) !== 1 || (await others.locator('a[href^="/site/"]').count()) !== 1) throw new Error("'Todos los negocios' no muestra solo a Brisa Spa");
+      if ((await card.getByText("Destacado", { exact: true }).count()) !== 0) throw new Error("El no destacado tiene la etiqueta 'Destacado'");
+      if ((await page.locator('[data-testid="carousel-track"] > li').count()) !== 4) throw new Error("Los destacados no son 4");
+      if ((await page.locator('a[href^="/site/"]').count()) !== 5) throw new Error("No están los 5 negocios");
+      const top = (locator) => locator.evaluate((el) => el.getBoundingClientRect().top);
+      if ((await top(card)) <= (await top(page.getByTestId("carousel-track")))) throw new Error("La lista no está debajo de los destacados");
+      await assertFits(page);
+      // Al buscar, aparece junto a los demás
+      await page.waitForLoadState("networkidle");
+      await page.getByPlaceholder(/Buscar/).fill("Brisa");
+      await page.getByTestId("carousel-track").waitFor({ state: "detached" });
+      if ((await page.locator('a[href="/site/brisa-spa"]').count()) !== 1) throw new Error("No aparece al buscarlo");
+    }, { viewport });
+  }
+
   await check(browser, "Sitio público sin base de datos sigue funcionando", async (page) => {
     await go(page, "/site/glowesthetic");
     await page.getByRole("heading", { level: 1 }).first().waitFor();
@@ -1975,7 +2148,8 @@ async function main() {
   try { await scenarioA(browser); } finally { stop(); }
   await new Promise((r) => setTimeout(r, 2500));
 
-  stop = await startApp({ NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_ANON_KEY: "" });
+  // En este escenario, además, un negocio deja de ser destacado (para probar "Todos los negocios").
+  stop = await startApp({ NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_ANON_KEY: "", QA_NOT_FEATURED: "brisa-spa" });
   try { await scenarioB(browser); } finally { stop(); }
 
   const hung = await startMockSupabase(MOCK_PORT + 1, { hang: true });
