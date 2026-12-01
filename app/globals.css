@@ -677,6 +677,20 @@ body {
     outline-offset: 2px;
   }
 
+  /* Color de cada profesional: punto junto al nombre y franja al costado de sus turnos */
+  .staff-dot {
+    display: inline-block;
+    width: 0.625rem;
+    height: 0.625rem;
+    flex: none;
+    border-radius: 9999px;
+  }
+
+  .staff-stripe {
+    border-left-width: 4px;
+    border-left-style: solid;
+  }
+
   .panel-filter-selected {
     border-color: var(--tf-accent);
     background-color: var(--tf-tint);

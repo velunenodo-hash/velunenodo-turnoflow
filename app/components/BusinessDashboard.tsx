@@ -2,8 +2,12 @@
 
 import Link from "next/link";
 import SignOutButton from "./SignOutButton";
+import FirstSteps from "./FirstSteps";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Appointment } from "../../data/appointments";
+import ShareCard from "./ShareCard";
+import { StaffDot, StaffLegend } from "./StaffColors";
+import ReminderSettings, { type ReminderPrefs } from "./ReminderSettings";
 import StatsPanel from "./StatsPanel";
 import WeekView from "./WeekView";
 import { PanelSkeleton, Spinner } from "./Loading";
@@ -12,7 +16,14 @@ import { downloadCsv } from "../../lib/csv";
 import { toLocalISODate } from "../../lib/dates";
 import { businessDbId } from "../../lib/dbIds";
 import { getExampleDashboardData } from "../../lib/exampleData";
-import { appointmentMessage, buildWhatsAppLink, reminderMessage } from "../../lib/whatsapp";
+import { staffColor } from "../../lib/staffColors";
+import { readPref, reminderDayKey, reminderTemplateKey, sharedKey, writePref } from "../../lib/panelPrefs";
+import {
+  appointmentMessage,
+  buildWhatsAppLink,
+  DEFAULT_REMINDER_TEMPLATE,
+  reminderMessage,
+} from "../../lib/whatsapp";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../../lib/format";
 
 import {
@@ -116,7 +127,7 @@ function addDays(date: string, days: number) {
   return toLocalISODate(currentDate);
 }
 
-export default function BusinessDashboard({ slug }: { slug: string }) {
+export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; siteOrigin?: string }) {
   const site = getBusinessBySlug(slug);
   const businessId = businessDbId(slug) ?? 1;
   const [example] = useState(() => getExampleDashboardData(slug));
@@ -138,6 +149,12 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
   const [isConfirmingAll, setIsConfirmingAll] = useState(false);
   const [bulkFailedIds, setBulkFailedIds] = useState<number[]>([]);
   const confirmAllButton = useRef<HTMLButtonElement>(null);
+  const [reminder, setReminder] = useState<ReminderPrefs>(() => ({
+    template: readPref(reminderTemplateKey(slug)) ?? DEFAULT_REMINDER_TEMPLATE,
+    day: readPref(reminderDayKey(slug)) === "hoy" ? "hoy" : "mañana",
+  }));
+  // "Primeros pasos": si ya se copió o compartió el link desde este navegador.
+  const [hasShared, setHasShared] = useState(() => readPref(sharedKey(slug)) === "1");
   // Turno resaltado al saltar al próximo.
   const [highlightId, setHighlightId] = useState<number | null>(null);
   const [tab, setTab] = useState<Tab>(() => rememberedTabs.get(slug) ?? "today");
@@ -192,6 +209,24 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
 
     return () => clearTimeout(timer);
   }, [highlightId]);
+
+  function markShared() {
+    writePref(sharedKey(slug), "1");
+    setHasShared(true);
+  }
+
+  // El mensaje original no se guarda: así, si mejora, el negocio recibe la versión nueva.
+  function changeReminder(next: ReminderPrefs) {
+    writePref(reminderTemplateKey(slug), next.template === DEFAULT_REMINDER_TEMPLATE ? null : next.template);
+    writePref(reminderDayKey(slug), next.day);
+    setReminder(next);
+  }
+
+  function goToShareCard() {
+    chooseTab("business");
+    // Cuando la pestaña ya está dibujada.
+    setTimeout(() => document.getElementById("share-title")?.focus());
+  }
 
   function chooseTab(next: Tab) {
     rememberedTabs.set(slug, next);
@@ -483,12 +518,12 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
     return dateA.getTime() - dateB.getTime();
   });
 
-  // Siempre "mañana" de verdad, aunque en el panel se esté mirando otro día.
-  const tomorrow = addDays(getTodayDate(), 1);
-  const tomorrowAppointments = dashboardAppointments
+  // Siempre "hoy" o "mañana" de verdad, aunque en el panel se esté mirando otro día.
+  const reminderDate = reminder.day === "hoy" ? getTodayDate() : addDays(getTodayDate(), 1);
+  const reminderAppointments = dashboardAppointments
     .filter(
       (appointment) =>
-        appointment.date === tomorrow && appointment.status !== "cancelled"
+        appointment.date === reminderDate && appointment.status !== "cancelled"
     )
     .sort((a, b) => a.time.localeCompare(b.time));
 
@@ -514,6 +549,47 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
     (appointment) => bulkFailedIds.includes(appointment.id) && saveErrors[appointment.id]
   ).length;
   const nextAppointment = findNextAppointment(dashboardAppointments);
+
+  // Cada paso se tilda según lo cargado. Un negocio que ya junta varios turnos está en marcha,
+  // aunque el link no se haya copiado desde este navegador.
+  const firstSteps = [
+    {
+      id: "services",
+      title: "Cargar tus servicios",
+      help: "Con su precio y duración. Por ahora los carga quien te dio el alta.",
+      done: dashboardServices.length > 0,
+      action: "Ver servicios",
+      href: `/dashboard/${slug}/settings/services`,
+    },
+    {
+      id: "staff",
+      title: "Cargar tu personal y sus horarios",
+      help: "Quiénes atienden y a qué hora. Por ahora los carga quien te dio el alta.",
+      done:
+        dashboardStaff.length > 0 &&
+        dashboardStaff.every((employee) => employee.workingHours.start && employee.workingHours.end),
+      action: "Ver personal",
+      href: `/dashboard/${slug}/settings/staff`,
+    },
+    {
+      id: "share",
+      title: "Compartir tu página",
+      help: "Copiá el link y ponelo en Instagram o mandalo por WhatsApp.",
+      done: hasShared || dashboardAppointments.length >= 3,
+      action: "Ir a compartir",
+      onClick: goToShareCard,
+    },
+    {
+      id: "booking",
+      title: "Hacer una reserva de prueba",
+      help: "Reservá desde tu página como si fueras cliente y mirá cómo aparece acá.",
+      done: dashboardAppointments.length > 0,
+      action: "Abrir mi página",
+      href: `/site/${slug}/services`,
+    },
+  ];
+  // En modo ejemplo no se muestra: los datos no son los del negocio.
+  const showFirstSteps = !loadFailed && firstSteps.some((step) => !step.done);
 
   const dateNav = (
     <div
@@ -783,6 +859,8 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
         >
           {tab === "today" && (
             <>
+              {showFirstSteps && <FirstSteps steps={firstSteps} />}
+
               {dateNav}
 
               <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-5 xl:grid-cols-4">
@@ -972,7 +1050,13 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                   ))}
                 </div>
 
-                <div className="mt-4 space-y-3">
+                {sortedAppointments.length > 0 && (
+                  <div className="mt-3">
+                    <StaffLegend staff={dashboardStaff} />
+                  </div>
+                )}
+
+                <div className="mt-3 space-y-3">
                   {sortedAppointments.length === 0 ? (
                     <div className="panel-empty">
                       <p className="font-semibold text-[var(--ui-text)]">
@@ -1063,7 +1147,8 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                         tabIndex={-1}
                         data-testid="appointment-card"
                         data-highlighted={highlightId === appointment.id || undefined}
-                        className={`flex flex-col gap-4 p-4 sm:p-5 ${cardClass}`}
+                        className={`staff-stripe flex flex-col gap-4 p-4 sm:p-5 ${cardClass}`}
+                        style={{ borderLeftColor: staffColor(appointment.staffId) }}
                       >
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-start justify-between gap-2">
@@ -1087,7 +1172,8 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                             <span className="text-[var(--ui-accent)]"> · Termina: {endTime}</span>
                           </p>
 
-                          <p className="text-sm text-[var(--ui-muted)]">
+                          <p className="flex items-center gap-2 text-sm text-[var(--ui-muted)]">
+                            <StaffDot staffId={appointment.staffId} />
                             Atiende: {employee?.name}
                           </p>
                         </div>
@@ -1208,23 +1294,23 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                 data-testid="reminders"
                 className="panel-card mt-6 p-4 sm:mt-8 sm:p-6"
               >
-                <h2 className="panel-title">Recordatorios para mañana</h2>
+                <h2 className="panel-title">Recordatorios para {reminder.day}</h2>
 
                 <p className="mt-1 text-sm text-[var(--ui-muted)]">
-                  {formatDateLong(tomorrow)}
+                  {formatDateLong(reminderDate)}
                 </p>
 
-                {tomorrowAppointments.length === 0 ? (
+                {reminderAppointments.length === 0 ? (
                   <div className="panel-empty mt-4">
-                    <p className="font-semibold text-[var(--ui-text)]">No hay turnos para mañana</p>
+                    <p className="font-semibold text-[var(--ui-text)]">No hay turnos para {reminder.day}</p>
                     <p className="mt-1 text-sm">Cuando haya, vas a poder recordárselos por WhatsApp desde acá.</p>
                     <Link href={`/dashboard/${slug}/new-appointment`} className="ui-btn ui-btn-sm ui-btn-outline mt-4">
-                      Anotar un turno para mañana
+                      Anotar un turno para {reminder.day}
                     </Link>
                   </div>
                 ) : (
                   <ul className="mt-4 space-y-3">
-                    {tomorrowAppointments.map((appointment) => {
+                    {reminderAppointments.map((appointment) => {
                       const serviceName =
                         dashboardServices.find(
                           (service) => service.id === appointment.serviceId
@@ -1236,11 +1322,11 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                             reminderMessage({
                               customer: appointment.customer,
                               service: serviceName,
-                              date: dateForMessage(tomorrow),
+                              date: dateForMessage(reminderDate),
                               time: formatTime(appointment.time),
                               business: site?.name ?? "el negocio",
                               status: appointment.status,
-                            })
+                            }, reminder)
                           )
                         : null;
 
@@ -1287,6 +1373,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
             <div className="[&>section:first-child]:mt-0">
               <WeekView
                 appointments={dashboardAppointments}
+                staff={dashboardStaff}
                 selectedDate={selectedDate}
                 onSelectDate={openDay}
               />
@@ -1349,7 +1436,24 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
 
           {tab === "business" && (
             <>
-              <section className="panel-card p-4 sm:p-6">
+              <ShareCard
+                slug={slug}
+                businessName={site?.name ?? "mi negocio"}
+                siteOrigin={siteOrigin}
+                onShared={markShared}
+              />
+
+              <ReminderSettings
+                prefs={reminder}
+                onChange={changeReminder}
+                example={{
+                  business: site?.name ?? "tu negocio",
+                  service: dashboardServices[0]?.name ?? "tu servicio",
+                  date: dateForMessage(reminder.day === "hoy" ? getTodayDate() : addDays(getTodayDate(), 1)),
+                }}
+              />
+
+              <section className="panel-card mt-6 p-4 sm:mt-8 sm:p-6">
                 <h2 className="panel-title">Servicios configurados</h2>
 
                 {dashboardServices.length === 0 ? (
@@ -1430,6 +1534,10 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
 
                 <div className="mt-4">{dateNav}</div>
 
+                <div className="mt-4">
+                  <StaffLegend staff={dashboardStaff} />
+                </div>
+
                 <div className="panel-fill mt-5">
                   {dashboardStaff.map((employee) => {
                     const employeeAppointments = dashboardAppointments
@@ -1441,7 +1549,10 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
 
                     return (
                       <div key={employee.id} className="panel-item min-w-0 p-4">
-                        <h3 className="font-semibold">{employee.name}</h3>
+                        <h3 className="flex items-center gap-2 font-semibold">
+                          <StaffDot staffId={employee.id} />
+                          {employee.name}
+                        </h3>
 
                         <p className="mt-1 text-sm text-[var(--ui-muted)]">
                           Horario: {formatTime(employee.workingHours.start)} -{" "}
@@ -1461,7 +1572,8 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                             return (
                               <div
                                 key={appointment.id}
-                                className="min-w-0 rounded-xl bg-black/25 p-3"
+                                className="staff-stripe min-w-0 rounded-xl bg-black/25 p-3"
+                                style={{ borderLeftColor: staffColor(employee.id) }}
                               >
                                 <p className="break-words font-medium">
                                   {formatTime(appointment.time)} -{" "}

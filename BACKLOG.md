@@ -53,33 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 63. Panel: "Compartir mi página" (link, copiar y texto listo)
-- **Por qué:** los sistemas competidores se integran con Instagram y Google; que el dueño lleve su página a sus redes es lo que trae reservas. Ver `docs/competencia.md`.
-- **Qué hacer:** en la pestaña "Mi negocio" del panel, una tarjeta con el link público del sitio del negocio, botón "Copiar link", y dos textos listos para copiar (uno para la bio de Instagram y uno para mandar por WhatsApp) con el nombre del negocio. Botón "Compartir por WhatsApp" con `wa.me`. QR solo si se puede sin dependencias nuevas; si no, anotarlo en el PR.
-- **Archivos permitidos:** `app/components/BusinessDashboard.tsx` y componentes nuevos del panel, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el link y los textos se copian, hay prueba en qa y tsc, lint y qa pasan.
-
-### [ ] 64. Panel: "Primeros pasos" para configurar rápido
-- **Qué hacer:** tarjeta en "Hoy" (se oculta cuando todo está hecho) con 4 pasos tildables según los datos reales: cargar servicios, cargar personal con horarios, compartir la página, hacer una reserva de prueba. Cada paso lleva a donde se resuelve.
-- **Archivos permitidos:** componentes del panel, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** con la base simulada vacía aparece y avanza; con datos completos no aparece; qa lo prueba.
-
-### [ ] 65. Recordatorios de WhatsApp editables
-- **Qué hacer:** en "Mi negocio", permitir editar la plantilla del mensaje de recordatorio (con variables como nombre, hora y servicio, y vista previa) y elegir si el aviso es para mañana o para hoy. Guardar en el navegador por ahora (sin tocar Supabase; si hace falta columna, escribir el SQL en `docs/` para Matias).
-- **Archivos permitidos:** componentes de recordatorios, `lib/*` de mensajes, `tests/qa.mjs`, `BACKLOG.md`, y un doc con SQL si hace falta.
-- **Listo cuando:** el mensaje editado se usa en el link `wa.me` del recordatorio y qa lo prueba.
-
-### [ ] 66. Agenda con un color por profesional
-- **Qué hacer:** asignar a cada profesional un color estable (derivado de su id, con buen contraste) y usarlo en los turnos de la lista, la semana y la agenda por personal, con una leyenda. No cambiar `data-testid`.
-- **Archivos permitidos:** componentes del panel, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se distingue el profesional de cada turno a simple vista en 390px y 1280px y qa pasa.
-
-### [ ] 67. Editar mi página desde el panel, parte 1: documento con el SQL
-- **Pedido de Matias (1/12):** el dueño tiene que poder cambiar por sí mismo lo que ven sus clientes (descripción, WhatsApp, dirección, color, horarios de atención), sin tocar código.
-- **Qué hacer:** leer cómo se arma hoy la página del negocio (`data/businesses.ts`, `app/site/[slug]/*`, tabla `businesses` en `docs/supabase-schema.md`) y escribir `docs/editar-pagina.md` con: (1) qué campos se podrán editar y cuáles ya existen en la base; (2) el SQL (columnas nuevas opcionales en `businesses` y la política de RLS para que solo el dueño pueda actualizar su fila, usando `is_business_owner`); (3) cómo se combinan con los datos de ejemplo (la base manda si el campo está cargado; si no, se usa el archivo). **No ejecutar SQL**: lo aplica Claude (planificador) después.
-- **Archivos permitidos:** `docs/editar-pagina.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento existe, el SQL es idempotente (`if not exists`) y no rompe lo actual.
-
 ### [ ] 68. Portada: la sección "Para negocios" no puede verse apagada
 - **Problema (visto en capturas a 390px):** la tarjeta "¿Tenés un negocio? Organizá tus turnos con TurnoFlow" se ve con poca opacidad.
 - **Qué hacer:** revisar la animación de aparición al hacer scroll de esa sección; si depende de que el scroll dispare algo, asegurarse de que el contenido sea siempre legible (contraste ≥ 4.5:1) aun sin animación o con `prefers-reduced-motion`. Agregar en `tests/qa.mjs` una verificación de opacidad y contraste de esa sección.
@@ -179,6 +152,38 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 67. Editar mi página desde el panel, parte 1: documento con el SQL (PR #50)
+- **Pedido de Matias (1/12):** el dueño tiene que poder cambiar por sí mismo lo que ven sus clientes (descripción, WhatsApp, dirección, color, horarios de atención), sin tocar código.
+- **Qué hacer:** leer cómo se arma hoy la página del negocio (`data/businesses.ts`, `app/site/[slug]/*`, tabla `businesses` en `docs/supabase-schema.md`) y escribir `docs/editar-pagina.md` con: (1) qué campos se podrán editar y cuáles ya existen en la base; (2) el SQL (columnas nuevas opcionales en `businesses` y la política de RLS para que solo el dueño pueda actualizar su fila, usando `is_business_owner`); (3) cómo se combinan con los datos de ejemplo (la base manda si el campo está cargado; si no, se usa el archivo). **No ejecutar SQL**: lo aplica Claude (planificador) después.
+- **Archivos permitidos:** `docs/editar-pagina.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe, el SQL es idempotente (`if not exists`) y no rompe lo actual.
+- **Hecho (2026-12-01, PR #50):** documento `docs/editar-pagina.md` con los campos editables, SQL idempotente (columnas opcionales, checks, política de RLS y permisos de columna), cómo se combina con los datos de ejemplo y 4 preguntas para Matias. El SQL se probó solo en una base local descartable; falta que Claude lo aplique en Supabase.
+
+### [x] 66. Agenda con un color por profesional (PR #50)
+- **Qué hacer:** asignar a cada profesional un color estable (derivado de su id, con buen contraste) y usarlo en los turnos de la lista, la semana y la agenda por personal, con una leyenda. No cambiar `data-testid`.
+- **Archivos permitidos:** componentes del panel, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se distingue el profesional de cada turno a simple vista en 390px y 1280px y qa pasa.
+- **Hecho (2026-12-01, PR #50):** Cada profesional tiene un color fijo (sale de su número): franja y punto en la lista de turnos y en la agenda, un punto por turno en "Semana" y leyenda en las tres. Con más de 8 profesionales se repiten.
+
+### [x] 65. Recordatorios de WhatsApp editables (PR #50)
+- **Qué hacer:** en "Mi negocio", permitir editar la plantilla del mensaje de recordatorio (con variables como nombre, hora y servicio, y vista previa) y elegir si el aviso es para mañana o para hoy. Guardar en el navegador por ahora (sin tocar Supabase; si hace falta columna, escribir el SQL en `docs/` para Matias).
+- **Archivos permitidos:** componentes de recordatorios, `lib/*` de mensajes, `tests/qa.mjs`, `BACKLOG.md`, y un doc con SQL si hace falta.
+- **Listo cuando:** el mensaje editado se usa en el link `wa.me` del recordatorio y qa lo prueba.
+- **Hecho (2026-12-01, PR #50):** En "Mi negocio" se puede reescribir el mensaje de recordatorio (con variables y vista previa) y elegir si avisa los turnos de mañana o los de hoy. Se guarda en el navegador de quien lo cambia (no hizo falta tocar la base). Si el turno está pendiente, el mensaje lo aclara siempre.
+
+### [x] 64. Panel: "Primeros pasos" para configurar rápido (PR #50)
+- **Qué hacer:** tarjeta en "Hoy" (se oculta cuando todo está hecho) con 4 pasos tildables según los datos reales: cargar servicios, cargar personal con horarios, compartir la página, hacer una reserva de prueba. Cada paso lleva a donde se resuelve.
+- **Archivos permitidos:** componentes del panel, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** con la base simulada vacía aparece y avanza; con datos completos no aparece; qa lo prueba.
+- **Hecho (2026-12-01, PR #50):** En "Hoy", un negocio que recién empieza ve 4 pasos que se tildan solos y llevan a donde se resuelven. Se oculta cuando están todos. "Compartir" cuenta como hecho al copiar o compartir el link desde ese navegador, o cuando el negocio ya junta 3 turnos. Servicios y personal todavía no se pueden agregar desde el panel, y la tarjeta lo dice.
+
+### [x] 63. Panel: "Compartir mi página" (link, copiar y texto listo) (PR #50)
+- **Por qué:** los sistemas competidores se integran con Instagram y Google; que el dueño lleve su página a sus redes es lo que trae reservas. Ver `docs/competencia.md`.
+- **Qué hacer:** en la pestaña "Mi negocio" del panel, una tarjeta con el link público del sitio del negocio, botón "Copiar link", y dos textos listos para copiar (uno para la bio de Instagram y uno para mandar por WhatsApp) con el nombre del negocio. Botón "Compartir por WhatsApp" con `wa.me`. QR solo si se puede sin dependencias nuevas; si no, anotarlo en el PR.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx` y componentes nuevos del panel, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el link y los textos se copian, hay prueba en qa y tsc, lint y qa pasan.
+- **Hecho (2026-12-01, PR #50):** En "Mi negocio" hay una tarjeta con el link público, botón "Copiar link", un texto para la bio de Instagram y otro para WhatsApp (con botón para compartirlo). El código QR no se hizo: requería sumar una dependencia.
 
 ### [x] 62. QA más estable y rápida (PR #49)
 - **Qué hacer:** revisar `tests/qa.mjs` por esperas fijas o lecturas antes de tiempo (como las del "Editar turno"), reemplazarlas por esperas por condición y ordenar las pruebas por pantalla con nombres claros.

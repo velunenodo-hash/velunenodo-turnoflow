@@ -1968,6 +1968,107 @@ async function scenarioA(browser) {
   }
 
   // Como puede venir de la base: hora con segundos
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en ${viewport.width}px: 'Compartir mi página' muestra el link y copia el link y los textos`, async (page) => {
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      await openTab(page, "Mi negocio");
+      const card = page.getByTestId("share-card");
+      const link = `${BASE}/site/glowesthetic`;
+      await until(async () => (await card.getByTestId("share-link").innerText()).trim(), link, "El link público no es el del negocio");
+      const copied = () => page.evaluate(() => navigator.clipboard.readText());
+      await card.getByRole("button", { name: "Copiar link" }).click();
+      await card.getByText("Link copiado.").waitFor();
+      await until(copied, link, "No se copió el link");
+      for (const [id, button] of [["instagram", "Copiar texto para la bio de instagram"], ["whatsapp", "Copiar texto para mandar por whatsapp"]]) {
+        await card.getByRole("button", { name: button }).click();
+        const shown = await card.getByTestId(`share-${id}`).locator("p").innerText();
+        if (!shown.includes("Glow Esthetic") || !shown.includes(link)) throw new Error(`El texto de ${id} no tiene el nombre y el link: ${shown}`);
+        await until(copied, shown, `No se copió el texto de ${id}`);
+      }
+      const href = new URL(await card.getByRole("link", { name: "Compartir por WhatsApp" }).getAttribute("href"));
+      if (href.origin !== "https://wa.me" || href.pathname !== "/" || !href.searchParams.get("text").includes(link)) throw new Error(`Link de WhatsApp incorrecto: ${href}`);
+      // Si el navegador no deja copiar, lo explica
+      await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error("bloqueado")); });
+      await card.getByRole("button", { name: "Copiar link" }).click();
+      await card.getByText(/No se pudo copiar/).waitFor();
+      await assertFits(page);
+    }, { viewport });
+  }
+
+  for (const viewport of VIEWPORTS) {
+    // Calma Masajes no tiene nada cargado en la base simulada.
+    await check(browser, `Panel en ${viewport.width}px: 'Primeros pasos' aparece en un negocio vacío y avanza con lo que se hace`, async (page) => {
+      await go(page, "/dashboard/calma-masajes");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      const card = page.getByTestId("first-steps");
+      const state = async () => (await card.locator("li").evaluateAll((items) => items.map((item) => item.dataset.done))).join();
+      await card.getByText("0 de 4 listos").waitFor();
+      for (const [name, path] of [["Ver servicios", "settings/services"], ["Ver personal", "settings/staff"]]) {
+        const href = await card.getByRole("link", { name }).getAttribute("href");
+        if (href !== `/dashboard/calma-masajes/${path}`) throw new Error(`"${name}" lleva a ${href}`);
+      }
+      if ((await card.getByRole("link", { name: "Abrir mi página" }).getAttribute("href")) !== "/site/calma-masajes/services") throw new Error("La reserva de prueba no abre la página del negocio");
+      await assertFits(page);
+      // "Ir a compartir" lleva a la tarjeta; al copiar el link, el paso queda tildado
+      await card.getByRole("button", { name: "Ir a compartir" }).click();
+      await page.waitForFunction(() => document.activeElement?.textContent === "Compartir mi página");
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
+      await page.getByRole("button", { name: "Copiar link" }).click();
+      await page.getByText("Link copiado.").waitFor();
+      await openTab(page, "Hoy");
+      await card.getByText("1 de 4 listos").waitFor();
+      await until(state, "false,false,true,false", "No se tildó solo 'Compartir'");
+      // Con una reserva hecha desde la página se tilda la prueba (y queda tildado lo compartido)
+      await addAppointments([{ business_id: 3, customer: "Prueba QA", date: isoDay(1), time: "10:00", status: "pending" }]);
+      await page.reload();
+      await card.getByText("2 de 4 listos").waitFor();
+      await until(state, "false,false,true,true", "No se tildó la reserva de prueba");
+    }, { viewport, session: "calma-masajes" });
+  }
+
+  await check(browser, "Panel: 'Primeros pasos' no aparece con todo cargado", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    await page.getByTestId("appointment-card").first().waitFor();
+    if ((await page.getByTestId("first-steps").count()) > 0) throw new Error("Muestra 'Primeros pasos' a un negocio en marcha");
+  });
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en ${viewport.width}px: cada profesional con su color en la lista, la semana y la agenda, con leyenda`, async (page) => {
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      const colorOf = (locator, property = "backgroundColor") => locator.evaluate((el, key) => getComputedStyle(el)[key], property);
+      const legend = async (where) => {
+        const items = page.getByTestId("staff-legend").first().locator("li");
+        await items.first().waitFor();
+        const found = new Map();
+        for (const item of await items.all()) found.set((await item.innerText()).trim(), await colorOf(item.locator(".staff-dot")));
+        if ([...found.keys()].join() !== "Sofía,Camila" || new Set(found.values()).size !== 2) throw new Error(`Leyenda de ${where}: ${JSON.stringify([...found])}`);
+        return found;
+      };
+      const colors = await legend("Hoy");
+      for (const card of await page.getByTestId("appointment-card").all()) {
+        const name = (await card.innerText()).match(/Atiende: (\S+)/)[1];
+        if ((await colorOf(card, "borderLeftColor")) !== colors.get(name)) throw new Error(`La franja del turno de ${name} no tiene su color`);
+        if ((await colorOf(card.locator(".staff-dot"))) !== colors.get(name)) throw new Error(`El punto de ${name} no tiene su color`);
+      }
+      await assertFits(page);
+      await openTab(page, "Semana");
+      if (JSON.stringify([...(await legend("Semana"))]) !== JSON.stringify([...colors])) throw new Error("La semana usa otros colores");
+      // Hoy hay dos turnos activos, uno de cada una
+      const today = page.getByTestId("week-view").locator('button[aria-current="date"] .staff-dot');
+      await until(() => today.evaluateAll((dots) => dots.map((dot) => getComputedStyle(dot).backgroundColor).join(" ")), `${colors.get("Sofía")} ${colors.get("Camila")}`, "Los puntos de hoy no coinciden");
+      await assertFits(page);
+      await openTab(page, "Mi negocio");
+      if (JSON.stringify([...(await legend("la agenda"))]) !== JSON.stringify([...colors])) throw new Error("La agenda usa otros colores");
+      const item = page.getByText("12:30 - Camila Pérez").locator("..");
+      if ((await colorOf(item, "borderLeftColor")) !== colors.get("Camila")) throw new Error("El turno de la agenda no tiene el color de Camila");
+      await assertFits(page);
+    }, { viewport });
+  }
+
   const SECONDS_ROWS = [
     { customer: "Hora Con Segundos QA", date: isoDay(0), time: "16:00:00" },
     { customer: "Manana Segundos QA", customer_phone: "11 3333 0000", date: isoDay(1), time: "17:30:00" },
@@ -2603,6 +2704,40 @@ async function scenarioA(browser) {
     if ((await section.locator("li").count()) !== 3) throw new Error("Los recordatorios cambiaron al mirar otro día");
     await assertFits(page);
   }, { data: TOMORROW_ROWS });
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en ${viewport.width}px: el recordatorio se puede reescribir y elegir hoy o mañana`, async (page) => {
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      await openTab(page, "Mi negocio");
+      const settings = page.getByTestId("reminder-settings");
+      const preview = async () => (await settings.getByTestId("reminder-preview").innerText()).trim();
+      const original = await preview();
+      if (!original.includes("Hola Ana, te recordamos desde Glow Esthetic") || !original.includes("mañana")) throw new Error(`Vista previa original: ${original}`);
+      const field = settings.getByLabel("Tu mensaje");
+      await field.fill("{nombre}: te esperamos {dia} {hora} para {servicio}. $& {otra}");
+      await until(preview, "Ana: te esperamos mañana 10:00 para Uñas semipermanentes. $& {otra}", "La vista previa no usa las variables");
+      await assertFits(page);
+      const section = page.getByTestId("reminders");
+      const message = async (name) => readWhatsApp(await section.locator("li", { hasText: name }).getByRole("link", { name: "Recordar por WhatsApp" }).getAttribute("href")).text;
+      await openTab(page, "Hoy");
+      await until(() => message("Manana Temprano QA"), "Manana Temprano QA: te esperamos mañana 09:00 para Uñas semipermanentes. $& {otra}", "El link no usa el mensaje editado");
+      if (!(await message("Manana Tarde QA")).endsWith("Todavía está pendiente de confirmación.")) throw new Error("El mensaje propio no aclara que está pendiente");
+      // Avisar los de hoy, y que la elección siga al recargar
+      await openTab(page, "Mi negocio");
+      await settings.getByLabel("Los de hoy").check();
+      await page.reload();
+      await openTab(page, "Hoy");
+      await section.getByRole("heading", { name: "Recordatorios para hoy" }).waitFor();
+      await until(() => message("Hoy QA"), "Hoy QA: te esperamos hoy 09:00 para Uñas semipermanentes. $& {otra}", "El recordatorio de hoy no es correcto");
+      if ((await section.locator("li", { hasText: "Manana" }).count()) > 0) throw new Error("Mezcla turnos de mañana con los de hoy");
+      // Volver al mensaje original
+      await openTab(page, "Mi negocio");
+      await settings.getByRole("button", { name: "Volver al mensaje original" }).click();
+      await openTab(page, "Hoy");
+      await until(() => message("Hoy QA"), (text) => text.startsWith("Hola Hoy QA, te recordamos") && text.includes(" hoy, "), "No volvió al mensaje original");
+    }, { viewport, data: TOMORROW_ROWS });
+  }
 
   await check(browser, "Panel sin turnos para mañana: lo dice", async (page) => {
     await go(page, "/dashboard/brisa-spa");

@@ -63,9 +63,38 @@ export function appointmentMessage({ customer, service, date, time, business, st
   return `Hola ${customer}, te escribimos de ${business}. ${text}`;
 }
 
-// Recordatorio del turno de mañana. Si todavía está pendiente, lo aclara.
-export function reminderMessage({ customer, service, date, time, business, status }: AppointmentMessage) {
-  const pending = status === "pending" ? " Todavía está pendiente de confirmación." : "";
+export type ReminderDay = "hoy" | "mañana";
 
-  return `Hola ${customer}, te recordamos desde ${business} tu turno de ${service} mañana, ${date}, a las ${time}.${pending} Si no podés venir, avisanos. ¡Gracias!`;
+export const REMINDER_VARIABLES = ["nombre", "servicio", "dia", "fecha", "hora", "negocio"] as const;
+
+// El mensaje original, escrito con las mismas variables que puede usar el negocio.
+export const DEFAULT_REMINDER_TEMPLATE =
+  "Hola {nombre}, te recordamos desde {negocio} tu turno de {servicio} {dia}, {fecha}, a las {hora}. Si no podés venir, avisanos. ¡Gracias!";
+
+// Recordatorio de un turno de hoy o de mañana, con el texto del negocio si lo cambió.
+// Si el turno todavía está pendiente, lo aclara siempre.
+export function reminderMessage(
+  { customer, service, date, time, business, status }: AppointmentMessage,
+  { template = DEFAULT_REMINDER_TEMPLATE, day = "mañana" }: { template?: string; day?: ReminderDay } = {}
+) {
+  const values: Record<string, string> = {
+    nombre: customer,
+    servicio: service,
+    dia: day,
+    fecha: date,
+    hora: time,
+    negocio: business,
+  };
+  const custom = template.trim() && template !== DEFAULT_REMINDER_TEMPLATE;
+  const pending = status === "pending" ? " Todavía está pendiente de confirmación." : "";
+  // En el mensaje original la aclaración va antes de la despedida; en uno propio, al final.
+  const text = custom
+    ? template.trim() + pending
+    : DEFAULT_REMINDER_TEMPLATE.replace(" Si no podés venir", `${pending} Si no podés venir`);
+
+  // Una variable mal escrita queda a la vista, para que se note en la vista previa.
+  return text.replace(/\{(\p{L}+)\}/gu, (found, name: string) => {
+    const key = name.toLowerCase().replace("í", "i");
+    return Object.hasOwn(values, key) ? values[key] : found;
+  });
 }
