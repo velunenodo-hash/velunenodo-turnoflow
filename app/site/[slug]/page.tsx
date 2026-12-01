@@ -105,8 +105,9 @@ export default async function PublicBusinessPage({
                 src={business.heroImage}
                 alt={business.name}
                 fill
-                priority
-                sizes="(max-width: 768px) 100vw, 40vw"
+                loading="eager"
+                fetchPriority="high"
+                sizes="(max-width: 767px) 100vw, 400px"
                 className="object-cover"
               />
 
@@ -153,7 +154,7 @@ export default async function PublicBusinessPage({
                 src={item.image}
                 alt={item.title}
                 fill
-                sizes="(max-width: 768px) 50vw, 25vw"
+                sizes="(max-width: 767px) 50vw, (max-width: 1099px) 25vw, 256px"
                 className="object-cover"
               />
 

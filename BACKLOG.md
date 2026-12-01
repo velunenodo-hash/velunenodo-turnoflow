@@ -53,28 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 59. Panel: aviso de turnos pendientes y atajos
-- **Qué hacer:** insignia con la cantidad de turnos pendientes en la pestaña "Hoy" y arriba de la lista, botón "Confirmar todos los pendientes de hoy" con confirmación, y atajo para saltar al próximo turno.
-- **Archivos permitidos:** `app/components/BusinessDashboard.tsx` y relacionados, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** funciona con la base simulada y qa lo prueba.
-
-### [ ] 60. Guía simple para dueños de negocio (documento)
-- **Qué hacer:** `docs/guia-del-negocio.md` en lenguaje simple: cómo ingresar, cambiar la clave, cargar servicios y personal, ver y confirmar turnos, mandar recordatorios por WhatsApp, y qué hacer si algo falla. Con capturas descritas en texto (sin imágenes).
-- **Archivos permitidos:** `docs/guia-del-negocio.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento existe y lo entiende alguien sin conocimientos técnicos.
-
-### [ ] 61. Rendimiento: revisar carga de páginas
-- **Qué hacer:** revisar imágenes (`next/image` con tamaños), fuentes, componentes que podrían ser de servidor y bundles; medir con `npm run build` (si Google Fonts bloquea, anotarlo) y reducir lo más pesado sin cambiar lo que se ve.
-- **Archivos permitidos:** componentes y `next.config.*` solo si hace falta, `BACKLOG.md`.
-- **Listo cuando:** hay una lista de lo que mejoró en la descripción del PR y qa pasa.
-
-### [ ] 62. QA más estable y rápida
-- **Qué hacer:** revisar `tests/qa.mjs` por esperas fijas o lecturas antes de tiempo (como las del "Editar turno"), reemplazarlas por esperas por condición y ordenar las pruebas por pantalla con nombres claros.
-- **Visto en la tarea 44:** una corrida usó estilos viejos guardados en `.next` (fallaron pruebas de estilos nuevos y pasaron al borrar la carpeta). Revisar si la QA tiene que arrancar con una caché propia o limpia.
-- **Visto en el PR #44:** en una corrida completa, "Con la base fallando, confirmar/cancelar/eliminar/editar avisan…" no llegó a tocar "Guardar cambios" en Editar turno (25 s); sola pasó 4 de 4 veces. La corrida completa tarda cerca de 10 minutos.
-- **Archivos permitidos:** `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
-- **Listo cuando:** `npm run qa` pasa 3 veces seguidas sin fallos intermitentes.
-
 ### [ ] 63. Panel: "Compartir mi página" (link, copiar y texto listo)
 - **Por qué:** los sistemas competidores se integran con Instagram y Google; que el dueño lleve su página a sus redes es lo que trae reservas. Ver `docs/competencia.md`.
 - **Qué hacer:** en la pestaña "Mi negocio" del panel, una tarjeta con el link público del sitio del negocio, botón "Copiar link", y dos textos listos para copiar (uno para la bio de Instagram y uno para mandar por WhatsApp) con el nombre del negocio. Botón "Compartir por WhatsApp" con `wa.me`. QR solo si se puede sin dependencias nuevas; si no, anotarlo en el PR.
@@ -201,6 +179,32 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 62. QA más estable y rápida (PR #49)
+- **Qué hacer:** revisar `tests/qa.mjs` por esperas fijas o lecturas antes de tiempo (como las del "Editar turno"), reemplazarlas por esperas por condición y ordenar las pruebas por pantalla con nombres claros.
+- **Visto en la tarea 44:** una corrida usó estilos viejos guardados en `.next` (fallaron pruebas de estilos nuevos y pasaron al borrar la carpeta). Revisar si la QA tiene que arrancar con una caché propia o limpia.
+- **Visto en el PR #44:** en una corrida completa, "Con la base fallando, confirmar/cancelar/eliminar/editar avisan…" no llegó a tocar "Guardar cambios" en Editar turno (25 s); sola pasó 4 de 4 veces. La corrida completa tarda cerca de 10 minutos.
+- **Archivos permitidos:** `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
+- **Listo cuando:** `npm run qa` pasa 3 veces seguidas sin fallos intermitentes.
+- **Hecho (2026-12-01, PR #49):** Cada prueba arranca con la base simulada recién creada y trae sus propios turnos (ya no dependen del orden); las lecturas que podían llegar antes de tiempo y casi todas las esperas fijas ahora esperan una condición; las pruebas van agrupadas por pantalla; cada corrida compila de cero (borra `.next/dev`), apaga bien la app entre escenarios y guarda una foto de cada falla. 3 corridas completas seguidas: 155 de 155 (unos 11 minutos cada una; no quedó más rápida). Visto de paso: en la portada, un filtro tocado antes de que la página termine de prepararse puede cambiar la dirección sin filtrar la lista (pasó 1 vez); la prueba ahora espera, pero conviene arreglarlo en la página.
+
+### [x] 61. Rendimiento: revisar carga de páginas (PR #49)
+- **Qué hacer:** revisar imágenes (`next/image` con tamaños), fuentes, componentes que podrían ser de servidor y bundles; medir con `npm run build` (si Google Fonts bloquea, anotarlo) y reducir lo más pesado sin cambiar lo que se ve.
+- **Archivos permitidos:** componentes y `next.config.*` solo si hace falta, `BACKLOG.md`.
+- **Listo cuando:** hay una lista de lo que mejoró en la descripción del PR y qa pasa.
+- **Hecho (2026-12-01, PR #49):** Se quitó la letra Geist Mono, que se descargaba en todas las pantallas y no se usaba (unos 30 KB menos por primera visita), y las fotos de los sitios ahora se piden al tamaño en que se muestran (en pantallas grandes: la principal de 828 a 640 px de ancho y la galería de 640 a 384). La foto principal usa la forma nueva de Next para cargarla primero. Para medir sin Google Fonts: `NEXT_FONT_GOOGLE_MOCKED_RESPONSES` + `next build --webpack`. Queda por evaluar: `public/demo/team3.jpg` (818 KB) no se usa.
+
+### [x] 60. Guía simple para dueños de negocio (documento) (PR #49)
+- **Qué hacer:** `docs/guia-del-negocio.md` en lenguaje simple: cómo ingresar, cambiar la clave, cargar servicios y personal, ver y confirmar turnos, mandar recordatorios por WhatsApp, y qué hacer si algo falla. Con capturas descritas en texto (sin imágenes).
+- **Archivos permitidos:** `docs/guia-del-negocio.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe y lo entiende alguien sin conocimientos técnicos.
+- **Hecho (2026-12-01, PR #49):** Guía en `docs/guia-del-negocio.md`, escrita según lo que hace hoy el panel (incluye lo que todavía no se puede hacer). Al escribirla se vio que las pantallas Servicios y Personal no avisan si falla el guardado, que los cambios del panel no llegan a la página pública y que "Nuevo turno" no pide teléfono.
+
+### [x] 59. Panel: aviso de turnos pendientes y atajos (PR #49)
+- **Qué hacer:** insignia con la cantidad de turnos pendientes en la pestaña "Hoy" y arriba de la lista, botón "Confirmar todos los pendientes de hoy" con confirmación, y atajo para saltar al próximo turno.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx` y relacionados, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** funciona con la base simulada y qa lo prueba.
+- **Hecho (2026-12-01, PR #49):** La pestaña "Hoy" muestra cuántos turnos de hoy están sin confirmar. Arriba de la lista hay un botón para confirmarlos todos (pide confirmación y, si alguno no se guarda, lo avisa) y "Próximo turno", que salta al siguiente que todavía no empezó. Los pendientes de días futuros no se cuentan en la insignia.
 
 ### [x] 58. Tokens de diseño unificados (PR #48)
 - **Qué hacer:** reunir colores, radios, sombras y espaciados repetidos en variables CSS en `app/globals.css` (por ejemplo `--radius-card`, `--shadow-soft`, `--grad-brand`) y usarlas en los componentes, sin cambiar cómo se ve nada.
