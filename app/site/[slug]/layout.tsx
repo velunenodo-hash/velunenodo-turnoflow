@@ -1,5 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
-import { getBusinessBySlug } from "../../../data/businesses";
+import { getSiteBusiness } from "../../../lib/siteBusiness";
+
+// Los cambios del dueño se ven en el sitio en menos de un minuto (la página se rearma cada 30 s).
+export const revalidate = 30;
 
 type BusinessLayoutProps = {
   children: ReactNode;
@@ -9,7 +12,7 @@ type BusinessLayoutProps = {
 // Todo el sitio de un negocio (inicio, servicios y reserva) usa su color propio.
 export default async function BusinessLayout({ children, params }: BusinessLayoutProps) {
   const { slug } = await params;
-  const accent = getBusinessBySlug(slug)?.accent;
+  const accent = (await getSiteBusiness(slug))?.accent;
 
   const colors = accent
     ? ({

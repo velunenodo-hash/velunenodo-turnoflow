@@ -1,14 +1,17 @@
 import { ImageResponse } from "next/og";
 import { notFound } from "next/navigation";
-import { getBusinessBySlug } from "../../../data/businesses";
+import { getSiteBusiness } from "../../../lib/siteBusiness";
 
 // Tarjeta que se ve al compartir el link de un negocio: nombre, rubro, barrio y su color.
 export const alt = "Reservá tu turno online";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
+// Se rearma cada 30 s, igual que la página del negocio.
+export const revalidate = 30;
+
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
-  const business = getBusinessBySlug((await params).slug);
+  const business = await getSiteBusiness((await params).slug);
 
   if (!business) {
     notFound();

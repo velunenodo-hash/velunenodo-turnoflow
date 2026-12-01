@@ -3,10 +3,8 @@ import { notFound } from "next/navigation";
 import ConfirmBooking from "./ConfirmBooking";
 import BookingSteps from "../BookingSteps";
 import { formatDateLong } from "../../../../../lib/format";
-import {
-  getAllServices,
-  getBusinessBySlug,
-} from "../../../../../data/businesses";
+import { getAllServices } from "../../../../../data/businesses";
+import { getSiteBusiness } from "../../../../../lib/siteBusiness";
 
 type ConfirmationPageProps = {
   params: Promise<{ slug: string }>;
@@ -25,7 +23,7 @@ export default async function ConfirmationPage({
   const { slug } = await params;
   const { serviceId, staffId, date, time } = await searchParams;
 
-  const business = getBusinessBySlug(slug);
+  const business = await getSiteBusiness(slug);
 
   if (!business) {
     notFound();

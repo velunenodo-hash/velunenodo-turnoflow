@@ -261,12 +261,51 @@ export async function updateStaffInSupabase(
       start_hour: startHour,
       end_hour: endHour,
     })
-    .eq("id", id);
+    .eq("id", id)
+    .select("id");
 
   console.log("SUPABASE STAFF UPDATE:", data);
   console.log("SUPABASE STAFF ERROR:", error);
 
-  return { data, error };
+  // Sin permiso la base no da error: simplemente no cambia ninguna fila.
+  return { data, error: error ?? (data?.length ? null : NO_ROWS) };
+}
+
+// Lo que el dueño cargó para su página pública (docs/editar-pagina.md). Vacío (null) = se usa el archivo.
+export type BusinessPageRow = {
+  description: string | null;
+  whatsapp: string | null;
+  address: string | null;
+  accent: string | null;
+};
+
+// Devuelve null si el negocio no está en la base. Lanza si no se pudo leer.
+export async function getBusinessPageFromSupabase(businessId: number): Promise<BusinessPageRow | null> {
+  if (!isSupabaseConfigured) {
+    throw NOT_CONFIGURED;
+  }
+
+  const { data, error } = await supabase
+    .from("businesses")
+    .select("description, whatsapp, address, accent")
+    .eq("id", businessId)
+    .limit(1);
+
+  if (error) {
+    throw new Error(`Supabase respondió con error en "businesses": ${error.message}`);
+  }
+
+  return (data?.[0] as BusinessPageRow | undefined) ?? null;
+}
+
+export async function updateBusinessPageInSupabase(businessId: number, fields: BusinessPageRow) {
+  if (!isSupabaseConfigured) {
+    return { data: null, error: NOT_CONFIGURED };
+  }
+
+  const { data, error } = await supabase.from("businesses").update(fields).eq("id", businessId).select("id");
+
+  return { data, error: error ?? (data?.length ? null : NO_ROWS) };
 }
 
 export async function deleteAppointmentInSupabase(appointmentId: number) {
