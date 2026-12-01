@@ -2,19 +2,23 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { getAllServices, getBusinessBySlug } from "../../../data/businesses";
+import { getAllServices } from "../../../data/businesses";
+import { getSiteBusiness } from "../../../lib/siteBusiness";
 import { formatPrice } from "../../../lib/format";
 import { buildWhatsAppLink } from "../../../lib/whatsapp";
 import BusinessInfo from "./BusinessInfo";
 import ShareButton from "./ShareButton";
 import StaffAvatar from "./StaffAvatar";
 
+// Se rearma cada 30 s para que un cambio del dueño se vea rápido.
+export const revalidate = 30;
+
 type PublicBusinessPageProps = {
   params: Promise<{ slug: string }>;
 };
 
 export async function generateMetadata({ params }: PublicBusinessPageProps): Promise<Metadata> {
-  const business = getBusinessBySlug((await params).slug);
+  const business = await getSiteBusiness((await params).slug);
 
   if (!business) {
     return { title: "Negocio no encontrado | Velune Nodo" };
@@ -33,7 +37,7 @@ export default async function PublicBusinessPage({
   params,
 }: PublicBusinessPageProps) {
   const { slug } = await params;
-  const business = getBusinessBySlug(slug);
+  const business = await getSiteBusiness(slug);
 
   if (!business) {
     notFound();

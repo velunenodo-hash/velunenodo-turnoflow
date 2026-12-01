@@ -498,6 +498,31 @@ async function resetMock() {
   await fetch(`http://localhost:${MOCK_PORT}/__reset`);
 }
 
+// Cambia una fila de la base simulada (por ejemplo, lo que cargó el dueño en su negocio).
+async function patchMock(table, id, body) {
+  const res = await fetch(`http://localhost:${MOCK_PORT}/rest/v1/${table}?id=eq.${id}`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`No se pudo cambiar ${table} ${id} en la base simulada (${res.status})`);
+}
+
+// Lo que muestra hoy el sitio de Glow: descripción, color, botones de WhatsApp y mapa, dirección.
+async function readGlowSite(page) {
+  await go(page, "/site/glowesthetic");
+  await page.getByRole("heading", { level: 1 }).first().waitFor();
+  const hrefs = await page.getByRole("link", { name: "Escribinos por WhatsApp" }).evaluateAll((els) => els.map((e) => e.getAttribute("href")));
+  return {
+    description: (await page.locator("section").first().locator("p.leading-7").innerText()).trim(),
+    metaDescription: await page.locator('meta[name="description"]').getAttribute("content"),
+    accent: await page.getByTestId("business-theme").evaluate((el) => el.style.getPropertyValue("--biz-accent")),
+    whatsapp: hrefs.map((href) => readWhatsApp(href).number),
+    map: await page.getByRole("link", { name: "Cómo llegar a Glow Esthetic" }).first().getAttribute("href"),
+    visit: await page.getByTestId("business-visit").innerText(),
+  };
+}
+
 // Carga turnos directo en la base simulada (para armar casos puntuales).
 async function addAppointments(rows) {
   const res = await fetch(`http://localhost:${MOCK_PORT}/rest/v1/appointments`, {
@@ -574,6 +599,12 @@ async function expectAccent(locator, slug, what) {
     return `${style.backgroundImage} ${style.backgroundColor} ${style.color}`;
   });
   if (!painted.includes(rgb)) throw new Error(`${what} de ${slug} no usa su color ${accent.main}: ${painted}`);
+}
+
+// El sitio usa este color de acento (variable CSS del negocio).
+async function expectAccentColor(locator, color) {
+  const value = await locator.evaluate((el) => el.style.getPropertyValue("--biz-accent"));
+  if (value !== color) throw new Error(`El color del sitio es ${value} y se esperaba ${color}`);
 }
 
 // Cada link "Cómo llegar" busca en Google Maps la dirección cargada o, sin ella, el nombre y el barrio,
@@ -1464,6 +1495,81 @@ async function scenarioA(browser) {
     const res = await go(page, "/site/no-existe");
     if (res.status() !== 404) throw new Error(`Devolvió ${res.status()} en vez de 404`);
     await page.getByText("Negocio no encontrado").waitFor();
+  });
+
+  section("Sitio del negocio con datos de la base");
+  const glow = businesses.find((b) => b.slug === "glowesthetic");
+  const glowMap = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${glow.name}, ${glow.zona ?? glow.city}`)}`;
+
+  await check(browser, "Sitio con datos de la base: muestra descripción, WhatsApp, dirección y color del dueño", async (page) => {
+    await patchMock("businesses", 1, {
+      description: "  Descripción de QA escrita por la dueña  ",
+      whatsapp: "11 5555-0101",
+      address: "Av. Corrientes 1234",
+      accent: "oceano",
+    });
+    const site = await readGlowSite(page);
+    if (site.description !== "Descripción de QA escrita por la dueña") throw new Error(`Descripción: ${site.description}`);
+    if (!site.metaDescription?.includes("Descripción de QA escrita por la dueña")) throw new Error(`Datos para buscadores: ${site.metaDescription}`);
+    if (site.accent !== "#1d4ed8") throw new Error(`Color: ${site.accent}`);
+    if (site.whatsapp.length !== 2 || site.whatsapp.some((n) => n !== "5491155550101")) throw new Error(`WhatsApp: ${site.whatsapp}`);
+    if (!site.visit.includes("Av. Corrientes 1234")) throw new Error("No muestra la dirección");
+    const wanted = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("Av. Corrientes 1234, " + (glow.zona ?? glow.city))}`;
+    if (site.map !== wanted) throw new Error(`Mapa: ${site.map}`);
+    // El color también llega a los servicios y a la reserva
+    await go(page, "/site/glowesthetic/services");
+    await page.locator('[aria-current="step"]').waitFor();
+    await expectAccentColor(page.getByTestId("business-theme"), "#1d4ed8");
+    // Y a la tarjeta para compartir
+    const image = await fetch(`${BASE}/site/glowesthetic/opengraph-image`);
+    if (image.status !== 200 || !/image\/png/.test(image.headers.get("content-type") || "")) throw new Error("La tarjeta para compartir no se genera");
+  });
+
+  await check(browser, "Sitio con campos vacíos (null) en la base: muestra lo del archivo", async (page) => {
+    await patchMock("businesses", 1, { description: null, whatsapp: null, address: null, accent: null });
+    const site = await readGlowSite(page);
+    if (site.description !== glow.description) throw new Error(`Descripción: ${site.description}`);
+    if (site.accent !== glow.accent.main) throw new Error(`Color: ${site.accent}`);
+    if (site.whatsapp.join() !== "5491100000001,5491100000001") throw new Error(`WhatsApp: ${site.whatsapp}`);
+    if (site.map !== glowMap) throw new Error(`Mapa: ${site.map}`);
+  });
+
+  await check(browser, "Sitio con texto vacío en la base: descripción del archivo, y sin WhatsApp ni dirección", async (page) => {
+    await patchMock("businesses", 1, { description: "   ", whatsapp: "", address: "" });
+    const site = await readGlowSite(page);
+    if (site.description !== glow.description) throw new Error(`La descripción vacía no usó la del archivo: ${site.description}`);
+    if (site.whatsapp.length !== 0) throw new Error("Sigue mostrando WhatsApp aunque el dueño lo borró");
+    if (site.map !== glowMap) throw new Error(`Mapa: ${site.map}`);
+    if ((await page.getByTestId("business-contact").count()) !== 0) throw new Error("Muestra el bloque de contacto sin ningún medio");
+  });
+
+  await check(browser, "Sitio con valores inválidos en la base: ignora el color, el teléfono y el horario que no sirven", async (page) => {
+    // Teléfono que no sirve (se oculta), color fuera de la lista (archivo), fin anterior al inicio (archivo)
+    await patchMock("businesses", 1, { whatsapp: "abc", accent: "violeta", description: "x".repeat(501) });
+    await patchMock("staff", 1, { start_hour: "17:00", end_hour: "09:00" });
+    await patchMock("staff", 2, { start_hour: "nada", end_hour: "19:00" });
+    const site = await readGlowSite(page);
+    if (site.whatsapp.length !== 0) throw new Error("Muestra un teléfono que no sirve");
+    if (site.accent !== glow.accent.main) throw new Error(`Color: ${site.accent}`);
+    if (site.description !== glow.description) throw new Error("Usó una descripción de más de 500 letras");
+    for (const member of glow.staff) {
+      const { start, end } = member.workingHours;
+      if (!site.visit.includes(`${start} a ${end}`)) throw new Error(`Horario de ${member.name}: se esperaba ${start} a ${end}`);
+    }
+  });
+
+  await check(browser, "Reserva con horarios de la base: ofrece los horarios que cargó el dueño (también en formato 09:00:00)", async (page) => {
+    await patchMock("staff", 1, { start_hour: "10:00:00", end_hour: "17:00:00" });
+    await go(page, "/site/glowesthetic");
+    await page.getByTestId("business-visit").getByText("10:00 a 17:00").waitFor();
+    await go(page, `/site/glowesthetic/booking?serviceId=101&staffId=1&date=${isoDay(5)}`);
+    await page.locator('a[href*="time="]').first().waitFor();
+    const times = await page.locator('a[href*="time="]').evaluateAll((els) => els.map((e) => new URL(e.href).searchParams.get("time")));
+    if (times[0] !== "10:00") throw new Error(`El primer horario es ${times[0]} y se esperaba 10:00`);
+    if (times.some((time) => time >= "17:00")) throw new Error(`Ofrece horarios fuera del turno: ${times.join(", ")}`);
+    // El horario de Camila (otra fila, sin cambios) sigue igual
+    await go(page, "/site/glowesthetic");
+    await page.getByTestId("business-visit").getByText("10:00 a 19:00").waitFor();
   });
 
   section("Errores y base");
@@ -3485,6 +3591,14 @@ async function scenarioC(browser) {
     await page.getByTestId("password-error").getByText(/no respondió/).waitFor({ timeout: 20000 });
     if ((await page.getByTestId("password-success").count()) > 0) throw new Error("Dice que cambió la clave");
   });
+  await check(browser, "Sitio con Supabase colgado: a los pocos segundos se muestra completo con los datos del archivo", async (page) => {
+    const started = Date.now();
+    await go(page, "/site/glowesthetic");
+    await page.getByRole("heading", { level: 1 }).first().waitFor();
+    if (Date.now() - started > 20000) throw new Error("El sitio tardó más de 20 s en aparecer");
+    await page.getByText(businesses.find((b) => b.slug === "glowesthetic").description).first().waitFor();
+    await checkBusinessWhatsApp(page, "glowesthetic", [], 2);
+  });
   await checkKeepalive("Keepalive con Supabase colgado: avisa sin romper", { ok: false, reason: /tardó demasiado/ });
 }
 
@@ -3527,6 +3641,12 @@ async function scenarioD(browser) {
     await page.getByTestId("save-error").getByText(/No se pudo guardar/).waitFor();
     if (!page.url().includes("/edit-appointment/")) throw new Error("Salió de la pantalla aunque no se guardó");
   }, { session: "manos-de-seda" });
+  await check(browser, "Sitio con error de permisos en la base: se muestra completo con los datos del archivo", async (page) => {
+    await go(page, "/site/glowesthetic");
+    await page.getByText(businesses.find((b) => b.slug === "glowesthetic").description).first().waitFor();
+    await expectAccentColor(page.getByTestId("business-theme"), businesses.find((b) => b.slug === "glowesthetic").accent.main);
+    await checkBusinessWhatsApp(page, "glowesthetic", [], 2);
+  });
   await checkKeepalive("Keepalive con error de permisos: avisa sin romper", { ok: false, reason: /permission denied/ });
 }
 

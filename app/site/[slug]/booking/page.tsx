@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getAllServices, getBusinessBySlug } from "../../../../data/businesses";
+import { getAllServices } from "../../../../data/businesses";
+import { getSiteBusiness } from "../../../../lib/siteBusiness";
 import { SlotsSkeleton } from "../../../components/Loading";
 import BookingSteps from "./BookingSteps";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../../../../lib/format";
@@ -26,7 +27,7 @@ export default async function BookingPage({
   const { slug } = await params;
   const { serviceId, staffId, date, time } = await searchParams;
 
-  const business = getBusinessBySlug(slug);
+  const business = await getSiteBusiness(slug);
 
   if (!business) {
     notFound();
