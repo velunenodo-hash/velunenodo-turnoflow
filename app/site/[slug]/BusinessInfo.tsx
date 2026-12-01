@@ -1,6 +1,6 @@
 import type { Business } from "../../../data/businesses";
-import { formatTime } from "../../../lib/format";
 import DirectionsLink from "../../components/DirectionsLink";
+import { formatTime } from "../../../lib/format";
 
 /*
   "Cómo llegar y horarios" y preguntas frecuentes. Solo muestra datos cargados del negocio:
@@ -51,7 +51,7 @@ export default function BusinessInfo({ business }: { business: Business }) {
               </div>
             </dl>
 
-            <DirectionsLink business={business} className="ui-btn ui-btn-outline mt-5 w-full sm:w-auto" />
+            <DirectionsLink business={business} className="ui-btn ui-btn-outline mt-5" />
           </div>
 
           <div className="ui-card p-6">

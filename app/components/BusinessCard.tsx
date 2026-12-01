@@ -32,17 +32,14 @@ export default function BusinessCard({
 }: BusinessCardProps) {
   const compact = variant === "compact";
 
-  // Dos links separados (no se puede poner uno dentro de otro): la tarjeta entra al sitio y,
-  // abajo, "Cómo llegar" abre el mapa.
   return (
-    <div
-      data-testid="business-card"
-      className={`ui-card ui-card-hover group flex h-full flex-col overflow-hidden ${className}`}
-    >
+    // Dos links separados (el negocio y el mapa): un link no puede ir dentro de otro.
+    <div data-testid="business-card" className={`ui-card ui-card-hover flex h-full flex-col overflow-hidden ${className}`}>
       <Link
         href={`/site/${business.slug}`}
-        // El foco se dibuja hacia adentro: por fuera lo recortaría la tarjeta.
-        className={`flex flex-1 rounded-t-[var(--radius-card)] focus-visible:-outline-offset-4! ${compact ? "flex-row md:flex-col" : "flex-col"}`}
+        // El contorno del foco va por dentro (la tarjeta recorta lo que sobresale) y se repite en una
+        // capa de arriba, porque la portada de color lo taparía.
+        className={`group relative flex flex-1 rounded-t-[var(--radius-card)] focus-visible:-outline-offset-4! focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:z-10 focus-visible:after:rounded-t-[var(--radius-card)] focus-visible:after:border-[3px] focus-visible:after:border-[var(--ui-focus)] ${compact ? "flex-row md:flex-col" : "flex-col"}`}
       >
         {/* Portada dibujada con el color propio del negocio, sin fotos */}
         <div
@@ -90,7 +87,7 @@ export default function BusinessCard({
 
       <DirectionsLink
         business={business}
-        className="flex min-h-11 items-center justify-center gap-2 rounded-b-[var(--radius-card)] border-t border-[var(--ui-border)] px-4 text-sm font-semibold text-[var(--ui-accent)] underline-offset-4 hover:underline focus-visible:-outline-offset-4!"
+        className="flex min-h-11 items-center justify-center gap-2 rounded-b-[var(--radius-card)] border-t border-[var(--ui-border)] text-sm font-semibold hover:bg-[var(--ui-surface-hover)] focus-visible:-outline-offset-4!"
       />
     </div>
   );

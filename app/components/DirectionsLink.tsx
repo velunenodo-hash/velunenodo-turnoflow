@@ -1,6 +1,12 @@
 import type { Business } from "../../data/businesses";
 import Icon from "./Icon";
-import { buildMapsLink } from "./mapsLink";
+
+// Búsqueda en Google Maps: con la dirección si está cargada; si no, con el nombre y el barrio.
+export function directionsUrl({ name, address, zona, city }: Business) {
+  const query = `${address || name}, ${zona ?? city}`;
+
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
 
 type DirectionsLinkProps = {
   business: Business;
@@ -10,13 +16,14 @@ type DirectionsLinkProps = {
 export default function DirectionsLink({ business, className = "" }: DirectionsLinkProps) {
   return (
     <a
-      href={buildMapsLink(business)}
+      href={directionsUrl(business)}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`Cómo llegar a ${business.name} (se abre en otra pestaña)`}
+      // Quien usa lector de pantalla sabe de qué negocio es cada botón.
+      aria-label={`Cómo llegar a ${business.name}`}
       className={className}
     >
-      <Icon name="pin" className="h-5 w-5" />
+      <Icon name="pin" className="h-4 w-4" />
       Cómo llegar
     </a>
   );

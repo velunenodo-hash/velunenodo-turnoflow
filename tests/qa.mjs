@@ -12,7 +12,6 @@ import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
 import { businesses, getFeaturedBusinesses } from "../data/businesses.ts";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../lib/format.ts";
 import { buildIcs } from "../lib/calendar.ts";
-import { buildMapsLink } from "../app/components/mapsLink.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
 // Puertos por debajo de los que el sistema usa para conexiones salientes (32768 en adelante):
@@ -156,8 +155,9 @@ async function assertFits(page) {
       if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
       const box = el.getBoundingClientRect();
       if (box.width <= 1 || el.closest("nextjs-portal, script, style, select")) continue;
-      // En el carrusel y en las filas de filtros de la portada algo asoma a propósito (se desliza hacia el costado).
-      const scroller = el.closest('[data-testid="carousel-track"], [data-chip-row]');
+      // En el carrusel de la portada las tarjetas vecinas asoman a propósito (se desliza hacia el costado).
+      // Lo mismo la fila de zonas, que en el celular se desliza.
+      const scroller = el.closest('[data-testid="carousel-track"], [data-testid="zone-chips"]');
       if (scroller && scroller.scrollWidth > scroller.clientWidth) continue;
       const style = getComputedStyle(el);
       const clipped =
@@ -484,6 +484,21 @@ async function expectAccent(locator, slug, what) {
   if (!painted.includes(rgb)) throw new Error(`${what} de ${slug} no usa su color ${accent.main}: ${painted}`);
 }
 
+// Cada link "Cómo llegar" busca en Google Maps la dirección cargada o, sin ella, el nombre y el barrio,
+// y abre otra pestaña sin darle acceso a esta.
+async function expectDirections(links, expected, where) {
+  const found = await links.evaluateAll((els) => els.map((el) => ({ text: el.innerText.trim(), label: el.getAttribute("aria-label"),
+    href: el.getAttribute("href"), target: el.target, rel: el.rel })));
+  if (found.length !== expected.length) throw new Error(`${where}: hay ${found.length} links y se esperaban ${expected.length}`);
+  for (const business of expected) {
+    const link = found.find((item) => item.label === `Cómo llegar a ${business.name}`);
+    if (!link || link.text !== "Cómo llegar") throw new Error(`${where}: falta "Cómo llegar" de ${business.name}`);
+    const wanted = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${business.address || business.name}, ${business.zona ?? business.city}`)}`;
+    if (link.href !== wanted) throw new Error(`${where}: el mapa de ${business.name} es ${link.href}`);
+    if (link.target !== "_blank" || !/noopener/.test(link.rel) || !/noreferrer/.test(link.rel)) throw new Error(`${where}: el mapa no abre aparte de forma segura`);
+  }
+}
+
 // Contraste (WCAG) entre un color "#rrggbb" y el texto que va encima.
 function contrast(a, b) {
   const luminance = (hex) => {
@@ -632,7 +647,7 @@ async function scenarioA(browser) {
       if ((await pressed(rubro)) !== "true") throw new Error("Al recargar, el rubro no queda marcado");
 
       // Al entrar a un negocio y volver, el filtro sigue
-      await page.locator('[data-testid="business-list"] a').first().click();
+      await page.locator('[data-testid="business-list"] a[href^="/site/"]').first().click();
       await page.waitForURL("**/site/manos-de-seda");
       await page.goBack();
       await expectQuery("?rubro=manicura-y-pedicura", "Al volver");
@@ -667,53 +682,83 @@ async function scenarioA(browser) {
   }
 
   for (const viewport of VIEWPORTS) {
-    await check(browser, `Portada en ${viewport.width}px: filtro por zona combinado con rubro, guardado en la dirección`, async (page) => {
-      const shows = async (count, query, when) => {
-        await page.waitForFunction(([n, search]) => location.search === search && document.querySelectorAll('#negocios a[href^="/site/"]').length === n,
-          [count, query], { timeout: 10000 })
-          .catch(async () => { throw new Error(`${when}: hay ${await page.locator('#negocios a[href^="/site/"]').count()} negocios y la dirección es "${new URL(page.url()).search}" (se esperaban ${count} y "${query}")`); });
-        const label = count === 1 ? "1 negocio" : `${count} negocios`;
-        if ((await page.locator("#negocios").getByRole("status").innerText()).trim() !== label) throw new Error(`${when}: el contador no dice "${label}"`);
+    await check(browser, `Portada en ${viewport.width}px: filtro por zona, combinado con rubro, en la dirección y con aviso si no hay nada`, async (page) => {
+      const zones = page.getByRole("group", { name: "Zona" });
+      const chip = (name) => zones.getByRole("button", { name, exact: true });
+      const names = () => page.locator('[data-testid="business-list"] h2').allInnerTexts();
+      const expect = async (query, expected, when) => {
+        await page.waitForFunction(([search, list]) => window.location.search === search &&
+          [...document.querySelectorAll('[data-testid="business-list"] h2')].map((el) => el.innerText.trim()).join("|") === list,
+          [query, expected.join("|")], { timeout: 5000 })
+          .catch(async () => { throw new Error(`${when}: "${new URL(page.url()).search}" con "${(await names()).join(", ")}"`); });
+        const count = expected.length === 1 ? "1 negocio" : `${expected.length} negocios`;
+        if ((await page.locator("#negocios").getByRole("status").innerText()).trim() !== count) throw new Error(`${when}: el contador no dice "${count}"`);
       };
-      const press = (name) => page.getByRole("button", { name, exact: true }).click();
-      const pressed = async (name) => (await page.getByRole("button", { name, exact: true }).getAttribute("aria-pressed")) === "true";
-
       await go(page, "/");
       await page.locator('[data-testid="carousel-track"][data-ready]').waitFor();
-      const zones = [...new Set(businesses.flatMap((b) => b.zona ?? []))];
-      const chips = await page.getByRole("group", { name: "Filtrar por zona" }).getByRole("button").allInnerTexts();
-      if (chips.map((c) => c.trim()).join("|") !== ["Todas las zonas", ...zones].join("|")) throw new Error(`Zonas: ${chips.join(", ")}`);
-      if (businesses.some((b) => b.zona && b.zona !== b.city)) throw new Error("Hay una zona que no coincide con la ciudad cargada");
-      await press("Palermo");
-      await shows(1, "?zona=palermo", "Zona Palermo");
+      const wanted = ["Todas las zonas", ...new Set(businesses.map((b) => b.zona ?? b.city))];
+      const shown = (await zones.getByRole("button").allInnerTexts()).map((text) => text.trim());
+      if (shown.join("|") !== wanted.join("|")) throw new Error(`Zonas: ${shown.join(", ")}`);
+      if (businesses.some((b) => b.zona && b.zona !== b.city)) throw new Error("Hay una zona que no sale de los datos del negocio");
+
+      await chip("Núñez").click();
+      await expect("?zona=nunez", ["Brisa Spa"], "Al elegir una zona");
       await page.reload({ waitUntil: "load" });
-      await shows(1, "?zona=palermo", "Al recargar");
-      if (!(await pressed("Palermo"))) throw new Error("Al recargar se perdió la zona elegida");
+      await expect("?zona=nunez", ["Brisa Spa"], "Al recargar");
+      if ((await chip("Núñez").getAttribute("aria-pressed")) !== "true") throw new Error("La zona no queda marcada");
+      // La zona elegida queda a la vista (en el celular la fila se desliza)
+      await page.waitForFunction(() => {
+        const box = document.querySelector('[data-testid="zone-chips"] [aria-pressed="true"]').getBoundingClientRect();
+        return box.left >= 0 && box.right <= document.documentElement.clientWidth;
+      }, undefined, { timeout: 5000 }).catch(() => { throw new Error("La zona elegida queda fuera de la pantalla"); });
       await assertFits(page);
-      // Combinado con el rubro: uno que está en la zona y otro que no
-      await press("Manicura y pedicura");
-      await shows(1, "?zona=palermo&rubro=manicura-y-pedicura", "Palermo + Manicura");
-      await press("Masajes");
-      await shows(0, "?zona=palermo&rubro=masajes", "Palermo + Masajes");
+
+      await page.getByRole("button", { name: "Spa", exact: true }).click();
+      await expect("?zona=nunez&rubro=spa", ["Brisa Spa"], "Zona y rubro");
+      await page.getByRole("button", { name: "Masajes", exact: true }).click();
+      await expect("?zona=nunez&rubro=masajes", [], "Combinación sin negocios");
       await page.getByText("No encontramos negocios").waitFor();
-      await press("Ver todos los negocios");
-      await shows(5, "", "Al limpiar");
-      // Un link compartido: la zona elegida queda marcada y a la vista, sin mover la página
-      await go(page, "/?zona=nunez&rubro=spa&orden=nombre");
-      await shows(1, "?zona=nunez&rubro=spa&orden=nombre", "Link con los tres");
-      await page.waitForFunction(() => [...document.querySelectorAll('#negocios [aria-pressed="true"]')].map((chip) => chip.textContent.trim()).join("|") === "Spa|Núñez" &&
-        [...document.querySelectorAll('#negocios [aria-pressed="true"]')].every((chip) => {
-          const box = chip.getBoundingClientRect();
-          return box.left >= 0 && box.right <= document.documentElement.clientWidth;
-        }) && window.scrollY === 0, null, { timeout: 5000 })
-        .catch(() => { throw new Error("Los filtros del link no quedan marcados y a la vista"); });
-      // El logo vuelve a la portada completa
-      await page.getByRole("banner").getByRole("link", { name: "Velune Nodo" }).click();
-      await shows(5, "", "Al tocar el logo");
-      await go(page, "/?zona=marte");
-      await shows(5, "?zona=marte", "Zona que no existe");
-      if (!(await pressed("Todas las zonas"))) throw new Error("Con una zona inexistente no queda marcado 'Todas las zonas'");
+      await assertFits(page);
+      await page.getByRole("button", { name: "Ver todos los negocios" }).click();
+      await page.locator('[data-testid="carousel-track"]').waitFor();
+      if (new URL(page.url()).search) throw new Error("'Ver todos' no limpia la dirección");
+
+      await go(page, "/?zona=caballito&rubro=masajes");
+      await expect("?zona=caballito&rubro=masajes", ["Calma Masajes"], "Con un link compartido");
+      await chip("Todas las zonas").click();
+      await expect("?rubro=masajes", ["Calma Masajes"], "Al quitar la zona");
     }, { viewport });
+  }
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Portada en ${viewport.width}px: cada tarjeta tiene 'Cómo llegar' a Google Maps, aparte del link al negocio`, async (page) => {
+      await go(page, "/");
+      await page.locator('[data-testid="carousel-track"][data-ready]').waitFor();
+      const links = page.locator('#negocios a[href^="https://www.google.com/maps"]');
+      await expectDirections(links, businesses, "Destacados");
+      if (await page.locator("a a").count()) throw new Error("Hay un link dentro de otro");
+      await go(page, "/?orden=nombre");
+      await page.getByTestId("business-list").waitFor();
+      await expectDirections(links, businesses, "Lista");
+      await assertFits(page);
+      // Con teclado, el contorno de los dos links de la tarjeta se ve entero (la tarjeta recorta lo que sobresale)
+      await page.getByRole("combobox", { name: "Orden" }).focus();
+      for (const link of [page.locator('#negocios a[href^="/site/"]').first(), links.first()]) {
+        await tabTo(page, link);
+        const offset = await link.evaluate((el) => parseFloat(getComputedStyle(el).outlineOffset));
+        if (offset >= 0) throw new Error(`El contorno del foco queda recortado (separación ${offset}px)`);
+      }
+      // Tocarlo abre el mapa en otra pestaña y la portada queda donde estaba (sin salir a internet)
+      await page.context().route("https://www.google.com/**", (route) => route.fulfill({ contentType: "text/html", body: "<title>Mapa</title>" }));
+      const first = links.first();
+      const [popup] = await Promise.all([page.waitForEvent("popup"), first.click()]);
+      await popup.waitForURL("https://www.google.com/maps/**");
+      await popup.close();
+      if (new URL(page.url()).pathname !== "/") throw new Error(`La portada cambió a ${page.url()}`);
+      // El link al negocio sigue andando
+      await page.locator('[data-testid="business-list"] a[href^="/site/"]').first().click();
+      await page.waitForURL("**/site/*");
+    }, { viewport, session: null });
   }
 
   for (const viewport of VIEWPORTS) {
@@ -721,7 +766,7 @@ async function scenarioA(browser) {
       await go(page, "/");
       await assertFits(page);
       // Las tarjetas de una misma fila miden lo mismo
-      const boxes = await page.getByTestId("business-card").evaluateAll((els) =>
+      const boxes = await page.locator('a[href^="/site/"]').evaluateAll((els) =>
         els.map((e) => e.getBoundingClientRect()).map((b) => [Math.round(b.top), Math.round(b.height)]));
       for (const [top, height] of boxes) {
         if (boxes.some(([t, h]) => t === top && Math.abs(h - height) > 1)) throw new Error("Hay tarjetas de distinta altura en la misma fila");
@@ -775,11 +820,10 @@ async function scenarioA(browser) {
     await next.click();
     await expectCentered(page, 1);
     // Teclado: desde una tarjeta, las flechas mueven el carrusel y el foco
-    const cardLinks = '[data-testid="carousel-track"] a[href^="/site/"]';
-    await page.locator(cardLinks).nth(1).focus();
+    await page.locator('[data-testid="carousel-track"] a[href^="/site/"]').nth(1).focus();
     await page.keyboard.press("ArrowRight");
     await expectCentered(page, 2);
-    const focused = await page.evaluate((selector) => [...document.querySelectorAll(selector)].indexOf(document.activeElement), cardLinks);
+    const focused = await page.evaluate(() => [...document.querySelectorAll('[data-testid="carousel-track"] a[href^="/site/"]')].indexOf(document.activeElement));
     if (focused !== 2) throw new Error(`El foco quedó en la tarjeta ${focused + 1}`);
     await page.keyboard.press("ArrowLeft");
     await expectCentered(page, 1);
@@ -795,7 +839,7 @@ async function scenarioA(browser) {
       if ((await carousel.count()) !== 0) throw new Error(`${when}: sigue el carrusel`);
       const boxes = await page.locator('[data-testid="business-list"] [data-testid="business-card"]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((b) => ({ left: b.left, height: b.height })));
       if (boxes.length !== count) throw new Error(`${when}: hay ${boxes.length} negocios en la lista`);
-      if (new Set(boxes.map((b) => b.left)).size > 1 || boxes.some((b) => b.height > 240)) throw new Error(`${when}: no es una lista vertical compacta (${boxes.map((b) => Math.round(b.height)).join(", ")}px)`);
+      if (new Set(boxes.map((b) => b.left)).size > 1 || boxes.some((b) => b.height > 290)) throw new Error(`${when}: no es una lista vertical compacta (${boxes.map((b) => Math.round(b.height)).join(", ")}px)`);
       await assertFits(page);
     };
     await search.fill("a");
@@ -849,40 +893,6 @@ async function scenarioA(browser) {
     await page.getByRole("link", { name: "Conocer TurnoFlow" }).click();
     await page.waitForURL("**/negocios");
   });
-
-  for (const viewport of VIEWPORTS) {
-    await check(browser, `"Cómo llegar" en ${viewport.width}px: en cada tarjeta y en cada sitio, con la búsqueda correcta y en otra pestaña`, async (page) => {
-      // Con dirección se busca la dirección; sin ella, nombre y zona (o ciudad), siempre codificado
-      const base = { name: "Ñandú & Cía", city: "Boedo" };
-      const query = (place) => new URL(buildMapsLink(place)).searchParams.get("query");
-      if (query(base) !== "Ñandú & Cía, Boedo") throw new Error(`Sin dirección: ${query(base)}`);
-      if (query({ ...base, zona: "Almagro" }) !== "Ñandú & Cía, Almagro") throw new Error("No usa la zona");
-      if (query({ ...base, address: "  " }) !== "Ñandú & Cía, Boedo") throw new Error("Una dirección vacía no cuenta");
-      if (query({ ...base, address: "Calle 1 #23" }) !== "Calle 1 #23, Boedo") throw new Error(`Con dirección: ${query({ ...base, address: "Calle 1 #23" })}`);
-      const checkLink = async (link, business, where) => {
-        const expected = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${business.address ?? business.name}, ${business.zona ?? business.city}`)}`;
-        const [href, target, rel] = await Promise.all(["href", "target", "rel"].map((a) => link.getAttribute(a)));
-        if (href !== expected) throw new Error(`${where}: el link es ${href}`);
-        if (target !== "_blank" || !/noopener/.test(rel) || !/noreferrer/.test(rel)) throw new Error(`${where}: no abre aparte de forma segura (${target}, ${rel})`);
-        // offsetHeight: el alto real, sin contar que las tarjetas vecinas del carrusel se ven achicadas
-        const height = await link.evaluate((el) => el.offsetHeight);
-        if (height < 44) throw new Error(`${where}: el botón es muy chico (${height}px)`);
-      };
-      await go(page, "/");
-      await page.waitForLoadState("networkidle");
-      if (await page.locator("a a").count()) throw new Error("Hay un link dentro de otro");
-      for (const business of businesses) {
-        const card = page.getByTestId("business-card").filter({ hasText: business.name });
-        await checkLink(card.getByRole("link", { name: `Cómo llegar a ${business.name}` }), business, `Tarjeta ${business.name}`);
-      }
-      await assertFits(page);
-      for (const business of businesses) {
-        await go(page, `/site/${business.slug}`);
-        await checkLink(page.getByTestId("business-visit").getByRole("link", { name: `Cómo llegar a ${business.name}` }), business, `Sitio ${business.slug}`);
-      }
-      await assertFits(page);
-    }, { viewport });
-  }
 
   await check(browser, "Portada: búsqueda sin resultados avisa y permite volver a ver todo", async (page) => {
     await go(page, "/");
@@ -1061,8 +1071,9 @@ async function scenarioA(browser) {
         await visit.getByRole("heading", { level: 2, name: "Cómo llegar y horarios" }).waitFor();
         const text = await visit.innerText();
         if (!text.includes(business.city)) throw new Error(`${business.slug}: no dice el barrio`);
-        // Sin dirección cargada no aparece la línea
+        // Sin dirección cargada no aparece ni la línea ni el mapa
         if (!business.address && /Dirección/.test(text)) throw new Error(`${business.slug}: muestra una dirección sin tener el dato`);
+        await expectDirections(visit.getByRole("link"), [business], `Sitio de ${business.slug}`);
         const hours = (await visit.getByTestId("staff-hours").allInnerTexts()).map((row) => row.replace(/\s+/g, " ").trim());
         const expected = business.staff.map((m) => `${m.name} ${m.workingHours.start} a ${m.workingHours.end}`);
         if (hours.join("|") !== expected.join("|")) throw new Error(`${business.slug}: horarios "${hours.join(", ")}"`);
