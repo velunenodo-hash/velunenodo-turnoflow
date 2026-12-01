@@ -64,7 +64,7 @@ async function startApp(env) {
   });
   await waitForServer(`${BASE}/`);
   // calienta las rutas principales para que la primera compilación no frene las pruebas
-  for (const route of ["/", "/negocios", "/ingresar", "/site/glowesthetic", "/site/glowesthetic/services",
+  for (const route of ["/", "/negocios", "/terminos", "/privacidad", "/ingresar", "/site/glowesthetic", "/site/glowesthetic/services",
     "/site/glowesthetic/booking", "/site/glowesthetic/booking/confirmation", "/dashboard",
     "/dashboard/glowesthetic/settings", "/dashboard/glowesthetic/settings/services", "/dashboard/glowesthetic/settings/staff",
     "/dashboard/glowesthetic/new-appointment", "/dashboard/glowesthetic/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes", "/api/keepalive",
@@ -159,6 +159,68 @@ async function assertFits(page) {
     return null;
   });
   if (problem) throw new Error(`En ${page.viewportSize().width}px hay ${problem}`);
+}
+
+// Accesibilidad básica de la pantalla: un solo h1, campos con etiqueta, botones y links con texto
+// que un lector de pantalla pueda decir, e imágenes con alt. Devuelve la lista de fallas.
+async function accessibilityProblems(page) {
+  await page.waitForLoadState("networkidle");
+  await page.locator("h1").first().waitFor();
+  await page.waitForFunction(() => !document.querySelector('[data-testid$="skeleton"]'));
+  return page.evaluate(() => {
+    const visible = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+    const describe = (el) => `<${el.tagName.toLowerCase()}${["type", "name", "href", "src"]
+      .filter((a) => el.getAttribute(a)).map((a) => ` ${a}="${el.getAttribute(a).slice(0, 40)}"`).join("")}>`;
+    const byIds = (el) => (el.getAttribute("aria-labelledby") || "").split(/\s+/)
+      .map((id) => (id && document.getElementById(id)?.textContent) || "").join(" ").trim();
+    const ariaName = (el) => byIds(el) || (el.getAttribute("aria-label") || "").trim();
+    const textName = (el) => {
+      const copy = el.cloneNode(true);
+      copy.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
+      copy.querySelectorAll("img[alt]").forEach((img) => img.replaceWith(` ${img.alt} `));
+      return copy.textContent.trim();
+    };
+    const found = [];
+    const h1 = [...document.querySelectorAll("h1")].filter(visible).length;
+    if (h1 !== 1) found.push(`${h1} títulos h1`);
+    for (const el of document.querySelectorAll('input:not([type="hidden"], [type="submit"], [type="button"]), select, textarea')) {
+      if (!visible(el)) continue;
+      const labelled = [...(el.labels || [])].some((label) => textName(label.querySelector("span") ?? label));
+      if (!labelled && !ariaName(el)) found.push(`campo sin etiqueta ${describe(el)}`);
+    }
+    for (const el of document.querySelectorAll('button, a[href], summary, [role="button"], input[type="submit"], input[type="button"]')) {
+      if (!visible(el)) continue;
+      // Un botón de solo ícono o símbolo ("×", "←") necesita aria-label.
+      const name = ariaName(el) || textName(el) || el.value || "";
+      if (!/[\p{L}\p{N}]/u.test(name)) found.push(`botón o link sin texto ${describe(el)}`);
+    }
+    for (const img of document.querySelectorAll("img:not([alt])")) found.push(`imagen sin alt ${describe(img)}`);
+    return found;
+  });
+}
+
+// Recorre la pantalla con la tecla Tab y devuelve los elementos que no muestran dónde está el foco.
+async function focusProblems(page) {
+  const found = [];
+  let reached = 0;
+  for (let i = 0; i < 80; i++) {
+    await page.keyboard.press("Tab");
+    const state = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body || el.closest("nextjs-portal")) return null;
+      if (el.dataset.qaFocus) return "repetido";
+      el.dataset.qaFocus = "1";
+      const style = getComputedStyle(el);
+      const outline = style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 2 && !/, 0\)$|transparent/.test(style.outlineColor);
+      return outline || style.boxShadow !== "none" ? "ok" : `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") || el.textContent || el.name || "").trim().slice(0, 30)}"`;
+    });
+    if (state === null) { if (reached) break; continue; }
+    if (state === "repetido") continue;
+    reached++;
+    if (state !== "ok") found.push(`foco invisible en ${state}`);
+  }
+  if (!reached) found.push("no se puede llegar a nada con el teclado");
+  return found;
 }
 
 const VIEWPORTS = [{ width: 390, height: 844 }, { width: 1280, height: 800 }];
@@ -592,6 +654,117 @@ async function scenarioA(browser) {
       await page.getByRole("link", { name: "Ver un negocio de ejemplo" }).click();
       await page.waitForURL("**/site/glowesthetic");
     }, { viewport, session: null });
+  }
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Términos y privacidad en ${viewport.width}px: se llega desde la portada y /negocios, con aviso y sin cortes`, async (page) => {
+      for (const from of ["/", "/negocios"]) {
+        for (const [link, path, title] of [["Términos", "/terminos", "Términos de uso"], ["Privacidad", "/privacidad", "Política de privacidad"]]) {
+          await go(page, from);
+          // El botón de herramientas de Next (solo en desarrollo) tapa la esquina del pie en el celular.
+          await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
+          await page.getByRole("contentinfo").getByRole("link", { name: link }).click();
+          await page.waitForURL(`**${path}`);
+          await page.getByRole("heading", { level: 1, name: title }).waitFor();
+          await page.getByText("Texto base: revisar con un profesional antes de lanzar").waitFor();
+          await assertFits(page);
+        }
+      }
+      const contact = await page.getByRole("link", { name: "Pedir que borren mis datos" }).getAttribute("href");
+      if (!contact?.startsWith("https://wa.me/5491157501801?text=")) throw new Error(`Contacto incorrecto: ${contact}`);
+    }, { viewport, session: null });
+  }
+
+  await check(browser, "Reserva: aviso de términos y privacidad bajo el botón, sin perder lo escrito", async (page) => {
+    await go(page, `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${isoDay(3)}&time=10:00`);
+    await page.locator('input[name="customer"]').fill("Ana Prueba");
+    const notice = page.getByTestId("booking-legal");
+    if (!/Al reservar aceptás los términos y la política de privacidad/.test(await notice.innerText())) throw new Error("Falta el aviso");
+    const button = await page.getByRole("button", { name: "Confirmar reserva" }).boundingBox();
+    if ((await notice.boundingBox()).y < button.y + button.height) throw new Error("El aviso no está debajo del botón");
+    for (const [name, path] of [["términos", "/terminos"], ["política de privacidad", "/privacidad"]]) {
+      const [popup] = await Promise.all([page.waitForEvent("popup"), notice.getByRole("link", { name }).click()]);
+      await popup.waitForURL(`**${path}`);
+      await popup.getByRole("heading", { level: 1 }).waitFor();
+      await popup.close();
+    }
+    if ((await page.locator('input[name="customer"]').inputValue()) !== "Ana Prueba") throw new Error("Se perdió lo escrito");
+  }, { session: null });
+
+  await check(browser, "SEO: cada pantalla pública tiene su título y descripción", async (page) => {
+    const expected = [
+      ["/", "Velune Nodo | Turnos online de estética, masajes y manicura"],
+      ["/negocios", "TurnoFlow | Turnos online para tu negocio"],
+      ...["glowesthetic", "manos-de-seda"].map((slug) => {
+        const b = businesses.find((item) => item.slug === slug);
+        return [`/site/${slug}`, `${b.name} · ${b.rubro} en ${b.city}`];
+      }),
+    ];
+    const descriptions = new Set();
+    for (const [route, title] of expected) {
+      await go(page, route);
+      await page.waitForFunction((t) => document.title === t, title)
+        .catch(async () => { throw new Error(`${route}: título "${await page.title()}"`); });
+      const description = await page.locator('meta[name="description"]').getAttribute("content");
+      if (!description || description.length < 40) throw new Error(`${route}: sin descripción`);
+      descriptions.add(description);
+    }
+    if (descriptions.size !== expected.length) throw new Error("Hay descripciones repetidas");
+  }, { session: null });
+
+  await check(browser, "SEO: sitemap.xml lista los negocios y robots.txt oculta el panel y el ingreso", async (page) => {
+    const sitemap = await (await page.request.get(`${BASE}/sitemap.xml`)).text();
+    const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => new URL(m[1]).pathname).sort();
+    const wanted = ["/", "/negocios", ...businesses.map((b) => `/site/${b.slug}`)].sort();
+    if (businesses.length !== 5 || paths.join() !== wanted.join()) throw new Error(`sitemap: ${paths.join(", ")}`);
+    const robots = await (await page.request.get(`${BASE}/robots.txt`)).text();
+    for (const line of [/^Allow: \/$/m, /^Disallow: \/dashboard$/m, /^Disallow: \/ingresar$/m, /^Sitemap: https:\/\/.+\/sitemap\.xml$/m]) {
+      if (!line.test(robots)) throw new Error(`robots.txt sin ${line}: ${robots}`);
+    }
+    await go(page, "/");
+  }, { session: null });
+
+  const booking = `/site/glowesthetic/booking`;
+  const accessibleScreens = [
+    ["portada y páginas de TurnoFlow", null, ["/", "/negocios", "/terminos", "/privacidad", "/no-existe"]],
+    ["un sitio y su reserva", null, ["/site/glowesthetic", "/site/glowesthetic/services", `${booking}?serviceId=101`,
+      `${booking}?serviceId=101&staffId=1&date=${isoDay(4)}`, `${booking}/confirmation?serviceId=101&staffId=1&date=${isoDay(4)}&time=10:00`,
+      `${booking}/confirmation`, "/site/no-existe"]],
+    ["ingreso", null, ["/ingresar"]],
+    ["panel", "glowesthetic", ["/dashboard/glowesthetic", "/dashboard/glowesthetic/new-appointment",
+      "/dashboard/glowesthetic/edit-appointment/1", "/dashboard/glowesthetic/settings", "/dashboard/glowesthetic/settings/services",
+      "/dashboard/glowesthetic/settings/staff", "/dashboard/glowesthetic/settings/account"]],
+  ];
+  for (const [what, session, routes] of accessibleScreens) {
+    await check(browser, `Accesibilidad (${what}): etiquetas, textos de botones, un solo h1, alt y foco visible`, async (page) => {
+      const found = [];
+      for (const route of routes) {
+        await go(page, route);
+        const problems = await accessibilityProblems(page);
+        // En servicios y personal, los campos aparecen recién al tocar "Editar".
+        if (/settings\/(services|staff)$/.test(route)) {
+          await page.getByRole("button", { name: "Editar" }).first().click();
+          await page.locator("input").first().waitFor();
+          problems.push(...(await accessibilityProblems(page)));
+          await go(page, route);
+          await accessibilityProblems(page);
+        }
+        // La ventana de "¿Eliminar?" del panel
+        if (route === "/dashboard/glowesthetic") {
+          await page.getByRole("button", { name: "Eliminar" }).first().click();
+          await page.getByText(/¿Eliminar/).first().waitFor();
+          problems.push(...(await accessibilityProblems(page)));
+          await go(page, route);
+          await accessibilityProblems(page);
+        }
+        problems.push(...(await focusProblems(page)));
+        if (problems.length) found.push(`${route}: ${[...new Set(problems)].join("; ")}`);
+      }
+      if (found.length) {
+        console.log(found.map((f) => `      · ${f}`).join("\n"));
+        throw new Error(found.join(" || "));
+      }
+    }, { session, reducedMotion: "reduce" });
   }
 
   async function ingresar(page, email, password) {

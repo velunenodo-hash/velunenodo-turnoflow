@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -7,6 +8,19 @@ import { buildWhatsAppLink } from "../../../lib/whatsapp";
 type PublicBusinessPageProps = {
   params: Promise<{ slug: string }>;
 };
+
+export async function generateMetadata({ params }: PublicBusinessPageProps): Promise<Metadata> {
+  const business = getBusinessBySlug((await params).slug);
+
+  if (!business) {
+    return { title: "Negocio no encontrado | Velune Nodo" };
+  }
+
+  const title = `${business.name} · ${business.rubro} en ${business.city}`;
+  const description = `Reservá tu turno online en ${business.name}, ${business.city}. ${business.description}`;
+
+  return { title, description, openGraph: { title, description, type: "website", locale: "es_AR" } };
+}
 
 export default async function PublicBusinessPage({
   params,

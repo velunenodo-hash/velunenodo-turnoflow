@@ -82,11 +82,11 @@ export default function ServicesPage() {
               {editingServiceId === service.id && (
   <div className="mt-6 grid gap-4 md:grid-cols-2">
     <div>
-      <label className="text-sm text-slate-300">
+      <label htmlFor={`servicio-${service.id}-duracion`} className="text-sm text-slate-300">
         Duración
       </label>
 
-      <input
+      <input id={`servicio-${service.id}-duracion`}
         type="number"
         value={service.duration}
         onChange={(event) => {
@@ -105,11 +105,11 @@ export default function ServicesPage() {
     </div>
 
     <div>
-      <label className="text-sm text-slate-300">
+      <label htmlFor={`servicio-${service.id}-precio`} className="text-sm text-slate-300">
         Precio
       </label>
 
-      <input
+      <input id={`servicio-${service.id}-precio`}
         type="number"
         value={service.price}
         onChange={(event) => {

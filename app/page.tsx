@@ -1,8 +1,19 @@
+import type { Metadata } from "next";
 import BusinessDirectory from "./components/BusinessDirectory";
 import ButtonLink from "./components/ButtonLink";
 import SiteFooter from "./components/SiteFooter";
 import SiteHeader from "./components/SiteHeader";
 import { businesses } from "../data/businesses";
+
+const title = "Velune Nodo | Turnos online de estética, masajes y manicura";
+const description =
+  "Elegí un negocio de cuidado personal, mirá sus servicios y precios y reservá tu turno online.";
+
+export const metadata: Metadata = {
+  title,
+  description,
+  openGraph: { title, description, type: "website", locale: "es_AR" },
+};
 
 export default function Home() {
   return (
@@ -56,6 +67,8 @@ export default function Home() {
         links={[
           { href: "/negocios", label: "Para negocios" },
           { href: "/ingresar", label: "Ingresar al panel" },
+          { href: "/terminos", label: "Términos" },
+          { href: "/privacidad", label: "Privacidad" },
         ]}
       >
         Velune Nodo · Turnos online de cuidado personal

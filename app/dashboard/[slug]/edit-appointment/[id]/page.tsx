@@ -243,9 +243,9 @@ export default function EditAppointment() {
           ) : (
             <form className="mt-6 space-y-6">
               <div>
-                <label className="text-sm text-slate-300">Cliente</label>
+                <label htmlFor="turno-cliente" className="text-sm text-slate-300">Cliente</label>
 
-                <input
+                <input id="turno-cliente"
                   type="text"
                   value={customer}
                   onChange={(event) => setCustomer(event.target.value)}
@@ -254,9 +254,9 @@ export default function EditAppointment() {
               </div>
 
               <div>
-                <label className="text-sm text-slate-300">Servicio</label>
+                <label htmlFor="turno-servicio" className="text-sm text-slate-300">Servicio</label>
 
-                <select
+                <select id="turno-servicio"
                   value={serviceId ?? ""}
                   onChange={(event) => handleServiceChange(Number(event.target.value))}
                   className="mt-2 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white"
@@ -270,9 +270,9 @@ export default function EditAppointment() {
               </div>
 
               <div>
-                <label className="text-sm text-slate-300">Empleado</label>
+                <label htmlFor="turno-personal" className="text-sm text-slate-300">Empleado</label>
 
-                <select
+                <select id="turno-personal"
                   value={staffId ?? ""}
                   onChange={(event) => setStaffId(Number(event.target.value))}
                   className="mt-2 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white"
@@ -286,9 +286,9 @@ export default function EditAppointment() {
               </div>
 
               <div>
-                <label className="text-sm text-slate-300">Fecha</label>
+                <label htmlFor="turno-fecha" className="text-sm text-slate-300">Fecha</label>
 
-                <input
+                <input id="turno-fecha"
                   type="date"
                   value={date}
                   onChange={(event) => setDate(event.target.value)}
@@ -297,7 +297,7 @@ export default function EditAppointment() {
               </div>
 
               <div>
-                <label className="text-sm text-slate-300">Hora</label>
+                <label htmlFor="turno-hora" className="text-sm text-slate-300">Hora</label>
 
                 {endTime && (
                   <div className="rounded-xl bg-emerald-400/10 p-4">
@@ -311,7 +311,7 @@ export default function EditAppointment() {
                   </div>
                 )}
 
-                <input
+                <input id="turno-hora"
                   type="time"
                   value={time}
                   onChange={(event) => setTime(event.target.value)}
@@ -320,9 +320,9 @@ export default function EditAppointment() {
               </div>
 
               <div>
-                <label className="text-sm text-slate-300">Estado</label>
+                <label htmlFor="turno-estado" className="text-sm text-slate-300">Estado</label>
 
-                <select
+                <select id="turno-estado"
                   value={status}
                   onChange={(event) =>
                     setStatus(

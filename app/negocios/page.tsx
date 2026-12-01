@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import ButtonLink from "../components/ButtonLink";
 import Icon, { type IconName } from "../components/Icon";
 import PanelMockup from "../components/PanelMockup";
@@ -82,10 +83,14 @@ const questions = [
   },
 ];
 
-export const metadata = {
-  title: "TurnoFlow | Turnos online para tu negocio",
-  description:
-    "Tus clientas reservan online y vos ordenás los turnos desde un panel simple, con avisos por WhatsApp.",
+const title = "TurnoFlow | Turnos online para tu negocio";
+const description =
+  "Tus clientas reservan online y vos ordenás los turnos desde un panel simple, con avisos por WhatsApp.";
+
+export const metadata: Metadata = {
+  title,
+  description,
+  openGraph: { title, description, type: "website", locale: "es_AR" },
 };
 
 export default function BusinessLandingPage() {
@@ -243,6 +248,8 @@ export default function BusinessLandingPage() {
         links={[
           { href: "/", label: "Ver negocios" },
           { href: "/ingresar", label: "Ingresar al panel" },
+          { href: "/terminos", label: "Términos" },
+          { href: "/privacidad", label: "Privacidad" },
         ]}
       >
         TurnoFlow · Turnos online para negocios de belleza y bienestar

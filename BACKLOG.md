@@ -51,29 +51,33 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
-### [ ] 30. Páginas de términos y privacidad
-- **Qué hacer:** `app/terminos/page.tsx` y `app/privacidad/page.tsx` con texto simple y honesto en español: qué datos se guardan de las clientas (nombre, teléfono, turno), que solo los ve el negocio, que no se venden ni comparten, y cómo pedir que se borren (por WhatsApp al contacto de TurnoFlow). Dejar al principio de cada página el aviso "Texto base: revisar con un profesional antes de lanzar". Links en el pie de la portada y de `/negocios`, y un aviso corto debajo del botón "Confirmar reserva" ("Al reservar aceptás los términos y la política de privacidad", con links).
-- **Archivos permitidos:** `app/terminos/page.tsx`, `app/privacidad/page.tsx`, `app/page.tsx`, `app/negocios/page.tsx`, `app/site/[slug]/booking/confirmation/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** las dos páginas cargan, están enlazadas desde la portada, `/negocios` y la reserva (verificado en QA); tsc, lint y qa pasan.
-
-### [ ] 31. SEO básico: títulos, descripciones, sitemap y robots
-- **Qué hacer:** `generateMetadata` en `app/site/[slug]/page.tsx` (título "<Negocio> · <rubro> en <ciudad>" y descripción), metadata de la portada y de `/negocios`, `app/sitemap.ts` con la portada, `/negocios` y los 5 sitios, y `app/robots.ts` que permita todo menos `/dashboard` y `/ingresar`.
-- **Archivos permitidos:** `app/site/[slug]/page.tsx`, `app/page.tsx`, `app/negocios/page.tsx`, `app/layout.tsx`, `app/sitemap.ts`, `app/robots.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la QA comprueba el `<title>` de dos sitios distintos, que `/sitemap.xml` lista los 5 negocios y que `/robots.txt` bloquea `/dashboard`; tsc, lint y qa pasan.
-
-### [ ] 32. Accesibilidad básica con prueba automática
-- **Qué hacer:** revisar formularios y botones de ingreso, reserva y panel: que cada campo tenga etiqueta asociada, cada botón de solo ícono tenga `aria-label`, haya un solo `h1` por pantalla, y el foco con teclado sea visible. Agregar a `tests/qa.mjs` un chequeo que recorra las pantallas principales y falle si hay inputs sin etiqueta, botones sin texto accesible o imágenes sin `alt`.
-- **Archivos permitidos:** `app/**` (solo para arreglar lo que la prueba detecte), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el chequeo recorre portada, un sitio, reserva, ingreso y panel sin fallas; tsc, lint y qa pasan.
-
-### [ ] 33. Página /negocios más completa
-- **Qué hacer:** en `app/negocios/page.tsx`: qué incluye TurnoFlow (reservas online, panel, avisos por WhatsApp), una sección de preguntas frecuentes (4 a 6, texto simple, sin precios inventados), y el botón de WhatsApp de contacto. Diseño consistente con la portada y legible en 390px.
-- **Archivos permitidos:** `app/negocios/page.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la página muestra las secciones, sin scroll horizontal en 390px (verificado en QA); tsc, lint y qa pasan.
-
 ---
 
 ## Tareas terminadas
+
+### [x] 33. Página /negocios más completa (PR #34)
+- **Qué hacer:** en `app/negocios/page.tsx`: qué incluye TurnoFlow (reservas online, panel, avisos por WhatsApp), una sección de preguntas frecuentes (4 a 6, texto simple, sin precios inventados), y el botón de WhatsApp de contacto. Diseño consistente con la portada y legible en 390px.
+- **Archivos permitidos:** `app/negocios/page.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la página muestra las secciones, sin scroll horizontal en 390px (verificado en QA); tsc, lint y qa pasan.
+- **Hecho (PR #34):** ya estaba hecha por la tarea 35 (PR #31): `/negocios` muestra qué incluye TurnoFlow (reservas online, panel, avisos por WhatsApp), 6 preguntas frecuentes sin precios y el botón de WhatsApp, y la QA la revisa en 390px y 1280px. En este PR solo se marca.
+
+### [x] 32. Accesibilidad básica con prueba automática (PR #34)
+- **Qué hacer:** revisar formularios y botones de ingreso, reserva y panel: que cada campo tenga etiqueta asociada, cada botón de solo ícono tenga `aria-label`, haya un solo `h1` por pantalla, y el foco con teclado sea visible. Agregar a `tests/qa.mjs` un chequeo que recorra las pantallas principales y falle si hay inputs sin etiqueta, botones sin texto accesible o imágenes sin `alt`.
+- **Archivos permitidos:** `app/**` (solo para arreglar lo que la prueba detecte), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el chequeo recorre portada, un sitio, reserva, ingreso y panel sin fallas; tsc, lint y qa pasan.
+- **Hecho (PR #34):** la QA ahora revisa en portada, `/negocios`, términos, privacidad, 404, un sitio, la reserva, el ingreso y las pantallas del panel (incluidas la edición de servicios y personal y la ventana de "¿Eliminar?"): campos con etiqueta, botones y links con texto, un solo título principal, imágenes con `alt` y foco visible con Tab. Solo detectó campos sin etiqueta en "Nuevo turno" y "Editar turno"; se unieron las etiquetas a sus campos ahí y también en la edición de servicios y personal.
+
+### [x] 31. SEO básico: títulos, descripciones, sitemap y robots (PR #34)
+- **Qué hacer:** `generateMetadata` en `app/site/[slug]/page.tsx` (título "<Negocio> · <rubro> en <ciudad>" y descripción), metadata de la portada y de `/negocios`, `app/sitemap.ts` con la portada, `/negocios` y los 5 sitios, y `app/robots.ts` que permita todo menos `/dashboard` y `/ingresar`.
+- **Archivos permitidos:** `app/site/[slug]/page.tsx`, `app/page.tsx`, `app/negocios/page.tsx`, `app/layout.tsx`, `app/sitemap.ts`, `app/robots.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA comprueba el `<title>` de dos sitios distintos, que `/sitemap.xml` lista los 5 negocios y que `/robots.txt` bloquea `/dashboard`; tsc, lint y qa pasan.
+- **Hecho (PR #34):** cada sitio tiene su título ("<Negocio> · <rubro> en <ciudad>") y descripción propios, igual que la portada y `/negocios`; `/sitemap.xml` lista la portada, `/negocios` y los 5 sitios; `/robots.txt` permite todo menos `/dashboard` y `/ingresar`. La dirección usada es el dominio principal que informa Vercel (si se compra un dominio propio, se actualiza solo).
+
+### [x] 30. Páginas de términos y privacidad (PR #34)
+- **Qué hacer:** `app/terminos/page.tsx` y `app/privacidad/page.tsx` con texto simple y honesto en español: qué datos se guardan de las clientas (nombre, teléfono, turno), que solo los ve el negocio, que no se venden ni comparten, y cómo pedir que se borren (por WhatsApp al contacto de TurnoFlow). Dejar al principio de cada página el aviso "Texto base: revisar con un profesional antes de lanzar". Links en el pie de la portada y de `/negocios`, y un aviso corto debajo del botón "Confirmar reserva" ("Al reservar aceptás los términos y la política de privacidad", con links).
+- **Archivos permitidos:** `app/terminos/page.tsx`, `app/privacidad/page.tsx`, `app/page.tsx`, `app/negocios/page.tsx`, `app/site/[slug]/booking/confirmation/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** las dos páginas cargan, están enlazadas desde la portada, `/negocios` y la reserva (verificado en QA); tsc, lint y qa pasan.
+- **Hecho (PR #34):** páginas `/terminos` y `/privacidad` con el aviso "Texto base: revisar con un profesional antes de lanzar", enlazadas desde el pie de la portada y de `/negocios`, y aviso con links (se abren aparte) debajo de "Confirmar reserva". El texto aclara además que TurnoFlow, como administrador, puede acceder a la base y que se usan Supabase y Vercel.
 
 ### [x] 29. Páginas de error y carga amigables (PR #33)
 - **Qué hacer:** `app/not-found.tsx` global con link a la portada, `app/error.tsx` con botón "Reintentar" y mensaje simple, y un `loading.tsx` donde falte (panel y sitio). Mismo estilo que el resto.
