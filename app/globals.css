@@ -129,6 +129,9 @@
   --font-sans: var(--font-geist-sans);
   /* Serif elegante para los títulos de los negocios (clase font-serif) */
   --font-serif: var(--font-fraunces), Georgia, serif;
+  /* Nada de texto por debajo de 14 px (salvo etiquetas en mayúsculas) */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.25rem;
 }
 
 body {
@@ -299,7 +302,7 @@ body {
     border-radius: var(--radius-control);
     background-color: rgb(251 191 36 / 0.14);
     color: #fcd34d;
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-weight: 700;
     white-space: nowrap;
   }
@@ -362,7 +365,7 @@ body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2rem;
+    width: 2.75rem;
     height: 2.75rem;
     cursor: pointer;
   }
@@ -387,7 +390,7 @@ body {
     border: 1px solid var(--ui-border);
     border-radius: var(--radius-control);
     background-color: var(--ui-glass);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 600;
   }
 
@@ -474,7 +477,7 @@ body {
     border-radius: var(--radius-control);
     background-color: var(--biz-accent-soft);
     color: var(--ui-accent);
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-weight: 700;
     white-space: nowrap;
   }
@@ -617,7 +620,7 @@ body {
 
   .panel-stat-label {
     color: var(--tf-muted);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 500;
   }
 
@@ -634,7 +637,7 @@ body {
     display: none;
     margin-top: 0.5rem;
     color: var(--tf-muted);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
 
   @media (min-width: 40rem) {
@@ -667,7 +670,7 @@ body {
     background: #fde047;
     padding: 0 0.375rem;
     color: #1c1917;
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-weight: 800;
   }
 
@@ -713,7 +716,7 @@ body {
     border-radius: var(--radius-control);
     background-color: var(--tf-tint-soft);
     color: var(--tf-accent);
-    font-size: 0.75rem;
+    font-size: 0.875rem;
     font-weight: 600;
   }
 

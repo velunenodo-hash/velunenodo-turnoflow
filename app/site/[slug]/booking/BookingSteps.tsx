@@ -33,7 +33,7 @@ export default function BookingSteps({ current }: { current: 1 | 2 | 3 | 4 | 5 }
             <li
               key={label}
               aria-current={active ? "step" : undefined}
-              className={`text-center text-[0.6875rem] leading-snug sm:text-sm ${
+              className={`text-center text-sm leading-snug sm:text-sm ${
                 active
                   ? "font-bold text-[var(--ui-accent)]"
                   : done

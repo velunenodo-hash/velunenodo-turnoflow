@@ -261,6 +261,50 @@ async function assertFits(page) {
   if (problem) throw new Error(`En ${page.viewportSize().width}px hay ${problem}`);
 }
 
+// Zonas táctiles (44×44 px) y tamaño del texto (14 px) de lo que hay en pantalla, pensado para el celular.
+// Quedan afuera los links dentro de un párrafo, lo que no se ve y las etiquetas (texto en mayúsculas o
+// con letra espaciada, como "SERVICIOS" o "Destacado").
+async function touchProblems(page) {
+  return page.evaluate(() => {
+    const found = [];
+    const describe = (el) => `${el.tagName.toLowerCase()}${el.getAttribute("data-testid") ? `[${el.getAttribute("data-testid")}]` : ""} "${(el.getAttribute("aria-label") || el.textContent || el.getAttribute("name") || "").trim().replace(/\s+/g, " ").slice(0, 30)}"`;
+    const visible = (el) => {
+      const box = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      return box.width > 1 && box.height > 1 && style.visibility !== "hidden" && style.display !== "none" && !el.closest("nextjs-portal, [aria-hidden='true'], [inert]");
+    };
+    const targets = new Set();
+    for (const el of document.querySelectorAll('a[href], button, select, textarea, [role="tab"], input:not([type="hidden"])')) {
+      if (!visible(el) && !(el.matches('input[type="radio"], input[type="checkbox"]') && el.labels?.[0] && visible(el.labels[0]))) continue;
+      const own = el.matches('input[type="radio"], input[type="checkbox"]') && el.labels?.[0] ? el.labels[0] : el;
+      if (el.matches("a")) {
+        const parent = el.parentElement;
+        const inText = getComputedStyle(el).display === "inline" && [...parent.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+        if (inText) continue;
+      }
+      if (getComputedStyle(el).position === "fixed" && el.getBoundingClientRect().right < 0) continue;
+      targets.add(own);
+    }
+    for (const el of targets) {
+      // Medida de diseño (sin la escala del carrusel, que achica a los vecinos del centro)
+      const width = el.offsetWidth || el.getBoundingClientRect().width;
+      const height = el.offsetHeight || el.getBoundingClientRect().height;
+      if (width < 43.5 || height < 43.5) found.push(`zona táctil de ${Math.round(width)}×${Math.round(height)} px: ${describe(el)}`);
+    }
+    for (const el of document.body.querySelectorAll("*")) {
+      if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+      // La ilustración del panel en /negocios es un dibujo, no una pantalla real
+      if (el.closest("script, style, nextjs-portal, svg, figure") || !visible(el)) continue;
+      const style = getComputedStyle(el);
+      const size = parseFloat(style.fontSize);
+      if (size >= 13.95) continue;
+      const label = style.textTransform === "uppercase" || parseFloat(style.letterSpacing) > 0.5;
+      if (!label) found.push(`texto de ${size} px: ${describe(el)}`);
+    }
+    return [...new Set(found)];
+  });
+}
+
 // Textos de ayuda dentro de los campos (placeholder) que no entran y quedan cortados.
 async function clippedPlaceholders(page) {
   return page.evaluate(() => {
@@ -3336,6 +3380,27 @@ async function scenarioA(browser) {
     await page.getByRole("button", { name: "Guardar cambios" }).click();
     await page.getByTestId("staff-save-error").getByText(/No se pudo guardar/).waitFor();
     if ((await page.locator("#personal-1-fin").count()) !== 1) throw new Error("Cerró la edición aunque no se guardó");
+  });
+
+  section("Zonas táctiles y tamaño de texto");
+  await check(browser, "Celular (390px): lo que se toca mide 44×44 px y el texto no baja de 14 px en portada, sitio, reserva y panel", async (page) => {
+    const found = [];
+    const scan = async (where) => {
+      await page.waitForLoadState("networkidle");
+      await settle(page);
+      found.push(...(await touchProblems(page)).map((problem) => `${where}: ${problem}`));
+    };
+    await goHome(page); await scan("/");
+    await go(page, "/negocios"); await scan("/negocios");
+    await go(page, "/ingresar"); await scan("/ingresar");
+    await go(page, "/site/glowesthetic"); await scan("/site/glowesthetic");
+    await go(page, "/site/glowesthetic/services"); await scan("/services");
+    await go(page, `/site/glowesthetic/booking?serviceId=101&staffId=1&date=${isoDay(5)}&time=09:00`); await scan("/booking");
+    await go(page, `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${isoDay(5)}&time=09:00`); await scan("/confirmation");
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    for (const tab of ["Hoy", "Semana", "Clientes", "Mi negocio"]) { await openTab(page, tab); await scan(`panel ${tab}`); }
+    if (found.length) { console.log(found.map((f) => `      · ${f}`).join("\n")); throw new Error(`${found.length} problemas: ${found.slice(0, 3).join(" | ")}`); }
   });
 
   section("Links de las pantallas principales");
