@@ -68,11 +68,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `data/businesses.ts` (solo campos opcionales), componentes de tarjeta y de sitio, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el botón aparece en tarjetas y sitio, el link es correcto (lo verifica qa) y no se muestra nada inventado.
 
-### [ ] 55. /negocios: filtros por rubro y orden
-- **Qué hacer:** chips de rubro (derivados de los datos, sin inventar), orden (destacados, nombre) y contador de resultados, con el estado guardado en la URL (`?rubro=`) para poder compartir. Mantener la búsqueda actual.
-- **Archivos permitidos:** `app/negocios/*`, `app/components/*` de la lista, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** filtrar cambia la URL, recargar mantiene el filtro y qa lo prueba.
-
 ### [ ] 56. Sitio de negocio: bloque de horarios, ubicación y preguntas frecuentes
 - **Qué hacer:** con datos que ya existan en `data/businesses.ts` (horarios del personal, dirección si existe), agregar un bloque "Cómo llegar y horarios" y un bloque de preguntas frecuentes genéricas (cómo reservo, puedo cancelar, cómo me avisan) con texto claro. No inventar direcciones, teléfonos ni políticas específicas de cada negocio; si falta un dato, no mostrar esa línea.
 - **Archivos permitidos:** `app/site/[slug]/*`, `data/businesses.ts` solo para agregar campos opcionales vacíos, `tests/qa.mjs`, `BACKLOG.md`.
@@ -153,6 +148,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 55. /negocios: filtros por rubro y orden (PR #44)
+- **Qué hacer:** chips de rubro (derivados de los datos, sin inventar), orden (destacados, nombre) y contador de resultados, con el estado guardado en la URL (`?rubro=`) para poder compartir. Mantener la búsqueda actual.
+- **Archivos permitidos:** `app/negocios/*`, `app/components/*` de la lista, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** filtrar cambia la URL, recargar mantiene el filtro y qa lo prueba.
+- **Hecho (PR #44):** La lista de negocios (que está en la portada `/`; `/negocios` es la página de venta y no tiene lista) guarda el rubro y el orden en la dirección (`?rubro=masajes&orden=nombre`), con selector "Orden" (Destacados / Nombre). Para correr solo algunas pruebas: `QA_ONLY="texto" npm run qa`.
 
 ### [x] 54. Accesibilidad, segunda vuelta (panel y reserva) (PR #41)
 - **Qué hacer:** foco visible en todo, etiquetas y `aria` en formularios y pestañas del panel, orden de tabulación lógico, mensajes de error asociados a sus campos, y que los modales atrapen el foco y cierren con Escape. Agregar chequeos en `tests/qa.mjs` (navegación con teclado de la reserva).
