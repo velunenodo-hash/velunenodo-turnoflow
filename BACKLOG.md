@@ -52,12 +52,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 42. Sitios: avatar con iniciales cuando falta la foto del profesional
-- **Problema:** en el sitio de cada negocio, la sección "Profesionales" muestra un recuadro vacío arriba del nombre cuando no hay foto.
-- **Qué hacer:** si el profesional no tiene foto, mostrar un círculo con sus iniciales usando el color de acento del negocio, y un diseño de tarjeta compacto (avatar al costado del nombre y la especialidad).
-- **Archivos permitidos:** `app/site/[slug]/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** ningún sitio muestra recuadros vacíos en Profesionales (verificado en QA para los 5 negocios); tsc, lint y qa pasan.
-
 ### [ ] 43. Que las secciones siempre se vean al hacer scroll (y con buen contraste)
 - **Problema:** con la aparición progresiva (tarea 38), en capturas de página completa las secciones inferiores de `/negocios`, de los sitios y la portada se ven casi transparentes. En un navegador real debería resolverse al hacer scroll, pero no hay prueba que lo asegure, y el texto de las tarjetas oscuras se ve apagado.
 - **Qué hacer:** (1) en la QA, recorrer `/`, `/negocios` y un sitio haciendo scroll hasta el final y comprobar que todos los elementos con animación de aparición terminan con opacidad 1; (2) asegurar que, si el navegador no soporta la técnica usada o no hay JavaScript, el contenido se vea igual (que oculto sea la excepción, no la base); (3) subir el contraste del texto secundario sobre fondo oscuro en `/negocios` y la portada a mínimo 4.5:1 (comprobarlo en la QA calculando el contraste del color calculado del texto).
@@ -105,6 +99,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 42. Sitios: avatar con iniciales cuando falta la foto del profesional (PR #PRNUM)
+- **Problema:** en el sitio de cada negocio, la sección "Profesionales" muestra un recuadro vacío arriba del nombre cuando no hay foto.
+- **Qué hacer:** si el profesional no tiene foto, mostrar un círculo con sus iniciales usando el color de acento del negocio, y un diseño de tarjeta compacto (avatar al costado del nombre y la especialidad).
+- **Archivos permitidos:** `app/site/[slug]/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** ningún sitio muestra recuadros vacíos en Profesionales (verificado en QA para los 5 negocios); tsc, lint y qa pasan.
+- **Hecho (PR #PRNUM):** en "Profesionales" cada tarjeta es compacta, con un círculo al lado del nombre y la especialidad: la foto si la tiene (Glow) o las iniciales sobre el color del negocio (las ilustraciones `.svg` de ejemplo no cuentan como foto). Las iniciales van debajo de la foto, así no queda hueco mientras carga o si falla. La QA lo verifica en los 5 negocios, en 390px y 1280px.
 
 ### [x] 41. Panel: acciones de cada turno más sobrias (PR #36)
 - **Problema:** cada turno tiene 4 botones de colores distintos (azul, amarillo, rojo, rosa) que compiten entre sí.

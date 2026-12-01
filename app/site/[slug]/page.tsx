@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getAllServices, getBusinessBySlug } from "../../../data/businesses";
 import { formatPrice } from "../../../lib/format";
 import { buildWhatsAppLink } from "../../../lib/whatsapp";
+import StaffAvatar from "./StaffAvatar";
 
 type PublicBusinessPageProps = {
   params: Promise<{ slug: string }>;
@@ -169,20 +170,12 @@ export default async function PublicBusinessPage({
 
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {business.staff.map((member) => (
-            <article key={member.id} className="ui-card overflow-hidden">
-              <div className="relative h-44 w-full">
-                <Image
-                  src={member.image}
-                  alt={member.name}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 33vw"
-                  className="object-cover"
-                />
-              </div>
+            <article key={member.id} data-testid="staff-card" className="ui-card flex items-center gap-4 p-4 md:p-5">
+              <StaffAvatar name={member.name} image={member.image} />
 
-              <div className="border-t-4 border-[var(--ui-accent)] p-5">
+              <div className="min-w-0">
                 <h3 className="ui-serif-title text-2xl">{member.name}</h3>
-                <p className="mt-1 text-[var(--ui-muted)]">{member.role}</p>
+                <p className="mt-1 text-sm text-[var(--ui-muted)]">{member.role}</p>
               </div>
             </article>
           ))}

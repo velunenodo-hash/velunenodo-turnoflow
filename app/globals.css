@@ -367,6 +367,24 @@ body {
     text-transform: uppercase;
   }
 
+  /* Círculo de un profesional: foto o iniciales sobre el color del negocio (texto blanco) */
+  .ui-avatar {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 4rem;
+    height: 4rem;
+    overflow: hidden;
+    border-radius: 50%;
+    background-color: var(--biz-accent);
+    color: #ffffff;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
   /* Serif elegante para el nombre y los títulos de cada negocio */
   .ui-serif-title {
     font-family: var(--font-serif);

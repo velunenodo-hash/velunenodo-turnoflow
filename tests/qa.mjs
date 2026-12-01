@@ -359,7 +359,7 @@ async function expectAccent(locator, slug, what) {
   const rgb = `rgb(${[1, 3, 5].map((i) => parseInt(accent.main.slice(i, i + 2), 16)).join(", ")})`;
   const painted = await locator.evaluate((el) => {
     const style = getComputedStyle(el);
-    return `${style.backgroundImage} ${style.color}`;
+    return `${style.backgroundImage} ${style.backgroundColor} ${style.color}`;
   });
   if (!painted.includes(rgb)) throw new Error(`${what} de ${slug} no usa su color ${accent.main}: ${painted}`);
 }
@@ -573,6 +573,32 @@ async function scenarioA(browser) {
       await page.locator("article").first().waitFor();
       await assertFits(page);
     });
+  }
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Profesionales en ${viewport.width}px: cada uno con foto o iniciales al lado del nombre, sin recuadros vacíos (5 negocios)`, async (page) => {
+      for (const business of businesses) {
+        await go(page, `/site/${business.slug}`);
+        const cards = page.getByTestId("staff-card");
+        if ((await cards.count()) !== business.staff.length) throw new Error(`${business.slug}: se esperaban ${business.staff.length} profesionales y hay ${await cards.count()}`);
+        for (const [index, member] of business.staff.entries()) {
+          const card = cards.nth(index);
+          await card.scrollIntoViewIfNeeded();
+          const avatar = card.getByTestId("staff-avatar");
+          const initials = (await avatar.innerText()).trim();
+          if (initials !== member.name[0]) throw new Error(`${business.slug}: iniciales de ${member.name}: "${initials}"`);
+          const hasPhoto = !member.image.endsWith(".svg");
+          if ((await card.locator("img").count()) !== (hasPhoto ? 1 : 0)) throw new Error(`${business.slug}: ${member.name} ${hasPhoto ? "no muestra su foto" : "no tiene foto y muestra una imagen"}`);
+          if (hasPhoto) await page.waitForFunction((el) => el.complete && el.naturalWidth > 0, await card.locator("img").elementHandle());
+          const [box, circle, name] = await Promise.all([card.boundingBox(), avatar.boundingBox(), card.getByRole("heading", { name: member.name }).boundingBox()]);
+          if (circle.width < 56 || Math.abs(circle.width - circle.height) > 1) throw new Error(`${business.slug}: el círculo mide ${circle.width}×${circle.height}`);
+          if (circle.x + circle.width > name.x) throw new Error(`${business.slug}: el nombre de ${member.name} no está al lado del círculo`);
+          if (box.height > 140) throw new Error(`${business.slug}: la tarjeta de ${member.name} mide ${Math.round(box.height)}px (no es compacta)`);
+          if (!hasPhoto) await expectAccent(avatar, business.slug, "El círculo con iniciales");
+        }
+        await assertFits(page);
+      }
+    }, { viewport });
   }
 
   await check(browser, "Sitio de un negocio en 1280px: sin cortes y sin barra fija", async (page) => {
