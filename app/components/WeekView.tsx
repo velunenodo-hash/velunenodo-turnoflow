@@ -36,10 +36,10 @@ export default function WeekView({
   const today = toLocalISODate();
 
   return (
-    <section data-testid="week-view" className="mt-8 rounded-2xl bg-slate-900 p-4 sm:p-6">
-      <h2 className="text-xl font-semibold">Esta semana</h2>
+    <section data-testid="week-view" className="panel-card mt-8 p-4 sm:p-6">
+      <h2 className="panel-title">Esta semana</h2>
 
-      <p className="mt-1 text-sm text-slate-400">Tocá un día para ver sus turnos.</p>
+      <p className="mt-1 text-sm text-[var(--ui-muted)]">Tocá un día para ver sus turnos.</p>
 
       <div className="mt-4 grid grid-cols-2 gap-2 min-[360px]:grid-cols-4 lg:grid-cols-7">
         {currentWeek().map((day) => {
@@ -57,17 +57,17 @@ export default function WeekView({
               aria-pressed={isSelected}
               aria-current={isToday ? "date" : undefined}
               onClick={() => onSelectDate(day.date)}
-              className={`flex min-h-20 min-w-0 flex-col items-center justify-center rounded-xl border px-1 py-2 text-center transition ${
+              className={`flex min-h-24 min-w-0 flex-col items-center justify-center rounded-2xl border px-1 py-2 text-center transition ${
                 isSelected
-                  ? "border-emerald-300 bg-emerald-400/10"
-                  : "border-transparent bg-slate-800 hover:bg-slate-700"
+                  ? "panel-filter-selected"
+                  : "border-transparent bg-white/5 hover:bg-white/10"
               }`}
             >
-              <span className={`text-xs ${isToday ? "font-semibold text-emerald-300" : "text-slate-400"}`}>
+              <span className={`text-xs ${isToday ? "font-semibold text-[var(--ui-accent)]" : "text-[var(--ui-muted)]"}`}>
                 {isToday ? "Hoy" : day.name} {day.label}
               </span>
-              <span className="mt-1 text-2xl font-bold">{count}</span>
-              <span className="text-xs text-slate-400">{count === 1 ? "turno" : "turnos"}</span>
+              <span className="mt-1 text-3xl font-extrabold">{count}</span>
+              <span className="text-xs text-[var(--ui-muted)]">{count === 1 ? "turno" : "turnos"}</span>
             </button>
           );
         })}

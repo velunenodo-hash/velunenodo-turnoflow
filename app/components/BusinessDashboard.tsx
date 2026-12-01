@@ -381,19 +381,19 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
       <button
         type="button"
         onClick={() => setSelectedDate(addDays(selectedDate, -1))}
-        className="order-1 min-h-11 rounded-xl border border-white/10 px-3 py-2 text-sm text-slate-300 transition hover:bg-white/10 sm:px-4"
+        className="order-1 ui-btn ui-btn-sm ui-btn-outline !px-3 font-medium sm:!px-4"
       >
         ← Día anterior
       </button>
 
-      <span className="order-3 flex min-h-11 items-center justify-center rounded-xl bg-slate-900 px-4 py-2 text-sm text-emerald-300 sm:order-2">
+      <span className="panel-card order-3 flex min-h-11 items-center justify-center !rounded-full px-4 py-2 text-sm font-semibold text-[var(--ui-accent)] sm:order-2">
         {formatDateShort(selectedDate)}
       </span>
 
       <button
         type="button"
         onClick={() => setSelectedDate(addDays(selectedDate, 1))}
-        className="order-2 min-h-11 rounded-xl border border-white/10 px-3 py-2 text-sm text-slate-300 transition hover:bg-white/10 sm:order-3 sm:px-4"
+        className="order-2 ui-btn ui-btn-sm ui-btn-outline !px-3 font-medium sm:order-3 sm:!px-4"
       >
         Día siguiente →
       </button>
@@ -401,7 +401,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
       <button
         type="button"
         onClick={() => setSelectedDate(getTodayDate())}
-        className="order-4 min-h-11 rounded-xl bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:opacity-90"
+        className="order-4 ui-btn ui-btn-sm panel-btn-accent"
       >
         Ir a hoy
       </button>
@@ -410,22 +410,25 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
 
   if (!isLoaded) {
     return (
-      <main className="min-h-screen bg-slate-950 px-4 py-6 text-white sm:px-6 sm:py-8">
+      <main className="theme-dark panel-page min-h-screen px-4 py-6 sm:px-6 sm:py-8">
         <PanelSkeleton label="Cargando panel..." />
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 px-4 py-6 text-white sm:px-6 sm:py-8">
+    <main className="theme-dark panel-page relative min-h-screen px-4 py-6 sm:px-6 sm:py-8">
+      {/* Resplandor violeta y coral de TurnoFlow, solo arriba */}
+      <div aria-hidden="true" className="ui-glow !bottom-auto h-96" />
+
       {appointmentToDelete && (
         <div className="fixed left-0 top-0 z-50 flex h-screen w-screen items-center justify-center bg-black/60 px-6">
-          <div className="ui-appear max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-slate-900 p-6 shadow-xl">
+          <div className="panel-card ui-appear max-h-full w-full max-w-md overflow-y-auto p-6 shadow-xl">
             <h2 className="text-xl font-bold text-white">
               ¿Eliminar este turno?
             </h2>
 
-            <p className="mt-3 break-words text-slate-300">
+            <p className="mt-3 break-words text-[var(--ui-muted)]">
               Vas a eliminar para siempre el turno de{" "}
               <span className="font-semibold text-white">
                 {appointmentToDelete.customer}
@@ -435,7 +438,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
             </p>
 
             {appointmentToDelete.status !== "cancelled" && (
-              <p className="mt-2 text-sm text-slate-400">
+              <p className="mt-2 text-sm text-[var(--ui-muted)]">
                 Si solo se suspende, usá “Cancelar turno”: así queda registrado.
               </p>
             )}
@@ -461,68 +464,69 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
           </div>
         </div>
       )}
-      <section className="mx-auto max-w-6xl">
+      <section className="relative mx-auto max-w-6xl">
         {loadFailed ? (
-          <div className="mb-4 rounded-xl border border-amber-300/40 bg-amber-300/10 px-4 py-3 text-sm text-amber-200">
+          <div className="mb-5 rounded-2xl border border-amber-300/40 bg-amber-300/10 px-4 py-3 text-sm text-amber-200">
             <p className="font-semibold">
               ⚠ MODO EJEMPLO: no se está usando Supabase
             </p>
             <p className="mt-1">
               Se muestran datos de ejemplo y los cambios no se guardan.
             </p>
-            <p className="mt-1 text-xs text-amber-200/80">
+            <p className="mt-1 text-xs">
               Motivo: {loadFailed}
             </p>
           </div>
         ) : (
-          <div className="mb-4 rounded-xl border border-emerald-300/30 bg-emerald-300/10 px-4 py-2 text-sm text-emerald-200">
+          <p className="mb-5 inline-block rounded-full border border-emerald-300/30 bg-emerald-300/10 px-3 py-1 text-xs font-semibold text-emerald-200">
             ✔ Datos reales de Supabase
-          </div>
+          </p>
         )}
 
-        <header>
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-            <div className="min-w-0">
-              <p className="text-sm text-emerald-300">{site?.name}</p>
+        <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0">
+            {/* El título dice las dos cosas: qué pantalla es y de qué negocio. */}
+            <h1>
+              <span className="panel-eyebrow">Panel del negocio</span>{" "}
+              <span className="mt-2 block break-words text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+                {site?.name}
+              </span>
+            </h1>
 
-              <h1 className="text-3xl font-bold">Panel del negocio</h1>
-
-              <p className="mt-2 hidden text-slate-400 sm:block">
-                Resumen de turnos, clientes y facturación del {dateForMessage(selectedDate)}.
-              </p>
-            </div>
-
-            <nav
-              aria-label="Acciones del panel"
-              className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap lg:shrink-0"
-            >
-              <Link
-                href={`/dashboard/${slug}/new-appointment`}
-                className="col-span-2 flex min-h-12 items-center justify-center rounded-xl bg-emerald-400 px-5 py-3 text-center font-semibold text-slate-950"
-              >
-                + Nuevo turno
-              </Link>
-
-              <Link
-                href={`/dashboard/${slug}/settings`}
-                className="flex min-h-12 items-center justify-center rounded-xl border border-white/10 px-4 py-3 text-center font-semibold text-white transition hover:bg-white/10"
-              >
-                Configuración
-              </Link>
-
-              <div className="flex empty:hidden [&>button]:min-h-12 [&>button]:w-full [&>button]:px-4">
-                <SignOutButton />
-              </div>
-            </nav>
+            <p data-testid="panel-today" className="mt-2 text-[var(--ui-muted)]">
+              Hoy es {dateForMessage(getTodayDate())}
+            </p>
           </div>
 
+          <nav
+            aria-label="Acciones del panel"
+            className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap lg:shrink-0"
+          >
+            <Link
+              href={`/dashboard/${slug}/new-appointment`}
+              className="ui-btn ui-btn-primary col-span-2"
+            >
+              + Nuevo turno
+            </Link>
+
+            <Link
+              href={`/dashboard/${slug}/settings`}
+              className="ui-btn ui-btn-outline !px-4"
+            >
+              Configuración
+            </Link>
+
+            <div className="flex empty:hidden [&>button]:min-h-12 [&>button]:w-full [&>button]:rounded-full [&>button]:border-[var(--ui-border-strong)] [&>button]:px-4 [&>button]:text-[var(--ui-text)]">
+              <SignOutButton />
+            </div>
+          </nav>
         </header>
 
         <div
           role="tablist"
           aria-label="Vistas del panel"
           onKeyDown={handleTabKey}
-          className="mt-4 grid grid-cols-3 gap-1 rounded-2xl bg-slate-900 p-1 sm:inline-grid sm:min-w-96"
+          className="panel-card mt-6 grid grid-cols-3 gap-1 !rounded-full p-1 sm:mt-8 sm:inline-grid sm:min-w-96"
         >
           {TABS.map((item) => (
             <button
@@ -537,10 +541,10 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
               aria-controls={tab === item.value ? `panel-${item.value}` : undefined}
               tabIndex={tab === item.value ? 0 : -1}
               onClick={() => chooseTab(item.value)}
-              className={`min-h-11 rounded-xl px-2 py-2 text-sm font-semibold transition ${
+              className={`min-h-11 rounded-full px-2 py-2 text-sm font-semibold transition ${
                 tab === item.value
-                  ? "bg-emerald-400 text-slate-950"
-                  : "text-slate-300 hover:bg-white/10"
+                  ? "panel-selected"
+                  : "text-[var(--ui-muted)] hover:bg-white/10"
               }`}
             >
               {item.label}
@@ -549,7 +553,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
         </div>
 
         {message && (
-          <div className="ui-appear mb-6 rounded-2xl bg-emerald-400/10 p-4 text-emerald-300">
+          <div className="ui-appear mt-4 rounded-2xl border border-emerald-300/30 bg-emerald-400/10 p-4 text-emerald-300">
             {message}
           </div>
         )}
@@ -558,18 +562,18 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
           role="tabpanel"
           id={`panel-${tab}`}
           aria-labelledby={`tab-${tab}`}
-          className="mt-4 sm:mt-6"
+          className="mt-4 sm:mt-8"
         >
           {tab === "today" && (
             <>
               {dateNav}
 
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:mt-6 sm:gap-6 xl:grid-cols-4">
-                <div className="min-w-0 rounded-2xl bg-slate-900 p-3 sm:p-6">
-                  <p className="text-sm text-slate-400">Facturación hoy</p>
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-5 xl:grid-cols-4">
+                <div className="panel-card panel-stat">
+                  <p className="panel-stat-label">Facturación hoy</p>
 
-                  <h2 className="mt-1 break-words text-2xl font-bold text-emerald-400 sm:mt-2 sm:text-3xl">
-                    {formatPrice(todayRevenue)}
+                  <h2 className="panel-stat-value">
+                    <span className="ui-gradient-text">{formatPrice(todayRevenue)}</span>
                   </h2>
 
                   {revenueChange !== null && (
@@ -584,48 +588,45 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                   )}
                 </div>
 
-                <div className="min-w-0 rounded-2xl bg-slate-900 p-3 sm:p-6">
-                  <p className="text-sm text-slate-400">Turnos de hoy</p>
+                <div className="panel-card panel-stat">
+                  <p className="panel-stat-label">Turnos de hoy</p>
 
-                  <h2 className="mt-1 text-2xl font-bold sm:mt-2 sm:text-3xl">
+                  <h2 className="panel-stat-value">
                     {todayAppointments.length}
                   </h2>
 
-                  <p className="mt-2 hidden text-sm text-slate-400 sm:block">
+                  <p className="panel-stat-note">
                     Turnos registrados
                   </p>
                 </div>
 
-                <div className="min-w-0 rounded-2xl bg-slate-900 p-3 sm:p-6">
-                  <p className="text-sm text-slate-400">Clientes atendidos</p>
+                <div className="panel-card panel-stat">
+                  <p className="panel-stat-label">Clientes atendidos</p>
 
-                  <h2 className="mt-1 text-2xl font-bold sm:mt-2 sm:text-3xl">
+                  <h2 className="panel-stat-value">
                     {uniqueTodayCustomers}
                   </h2>
 
-                  <p className="mt-2 hidden text-sm text-slate-400 sm:block">
+                  <p className="panel-stat-note">
                     Clientes únicos
                   </p>
                 </div>
 
-                <div className="min-w-0 rounded-2xl bg-slate-900 p-3 sm:p-6">
-                  <p className="text-sm text-slate-400">
-                    Cancelados hoy
-                  </p>
+                <div className="panel-card panel-stat">
+                  <p className="panel-stat-label">Cancelados hoy</p>
 
-                  <h2 data-testid="today-cancelled" className="mt-1 text-2xl font-bold text-yellow-300 sm:mt-2 sm:text-3xl">
+                  <h2 data-testid="today-cancelled" className="panel-stat-value text-yellow-300">
                     {cancelledTodayAppointments.length}
                   </h2>
 
-                  <p className="mt-2 hidden text-sm text-slate-400 sm:block">
+                  <p className="panel-stat-note">
                     Turnos cancelados
                   </p>
-               </div>
-
+                </div>
               </div>
 
               {scheduleConflicts.length > 0 && (
-                <section className="mt-8 rounded-2xl border border-red-400/20 bg-red-400/10 p-6">
+                <section className="mt-6 rounded-3xl border border-red-400/30 bg-red-400/10 p-4 sm:p-6">
                   <h2 className="text-xl font-semibold text-red-300">
                     Alertas de agenda
                   </h2>
@@ -639,13 +640,13 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                       return (
                         <div
                           key={conflict.id}
-                          className="rounded-xl bg-slate-950/60 p-4"
+                          className="rounded-2xl bg-black/30 p-4"
                         >
                           <p className="font-semibold text-red-200">
                             Conflicto de horario
                           </p>
 
-                          <p className="mt-1 text-sm text-slate-300">
+                          <p className="mt-1 text-sm text-[var(--ui-muted)]">
                             {employee?.name} tiene más de un turno el día{" "}
                             {formatDateShort(conflict.date)} a las{" "}
                                 {formatTime(conflict.time)}.
@@ -657,9 +658,9 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                 </section>
               )}
 
-              <div className="mt-4 min-w-0 rounded-2xl bg-slate-900 p-4 sm:mt-6 sm:p-6">
+              <div className="panel-card mt-4 min-w-0 p-4 sm:mt-6 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-xl font-semibold">
+                  <h2 className="panel-title">
                     Turnos registrados
                   </h2>
 
@@ -667,7 +668,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                     type="button"
                     onClick={handleDownloadCsv}
                     disabled={dashboardAppointments.length === 0}
-                    className="flex min-h-11 items-center justify-center rounded-full border border-white/10 px-4 py-2 text-sm text-slate-300 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="ui-btn ui-btn-sm ui-btn-outline !px-3 font-medium sm:!px-4 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     Descargar CSV
                   </button>
@@ -681,7 +682,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                   onChange={(event) =>
                     setSearchTerm(event.target.value)
                   }
-                  className="mt-4 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white outline-none placeholder:text-slate-500 focus-visible:border-emerald-300"
+                  className="ui-field panel-field mt-4"
                 />
 
                 <div
@@ -695,10 +696,10 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                       type="button"
                       aria-pressed={statusFilter === filter.value}
                       onClick={() => setStatusFilter(filter.value)}
-                      className={`${actionClass} ${
+                      className={`${actionClass} border ${
                         statusFilter === filter.value
-                          ? "bg-emerald-400 font-semibold text-slate-950"
-                          : "border border-white/10 text-slate-300 hover:bg-white/10"
+                          ? "panel-filter-selected font-semibold"
+                          : "border-[var(--ui-border)] text-[var(--ui-muted)] hover:bg-white/10"
                       }`}
                     >
                       {filter.label}
@@ -708,12 +709,27 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
 
                 <div className="mt-4 space-y-3">
                   {sortedAppointments.length === 0 ? (
-                    <div className="rounded-2xl bg-slate-800 p-6 text-center">
-                      <p className="text-slate-400">
-                        {dayAppointments.length === 0
-                          ? "No hay turnos para esta fecha"
-                          : "No hay turnos con ese filtro"}
+                    <div className="panel-empty">
+                      <p className="font-semibold text-[var(--ui-text)]">
+                        {dayAppointments.length > 0
+                          ? "No hay turnos con ese filtro"
+                          : selectedDate === getTodayDate()
+                            ? "Todavía no hay turnos hoy"
+                            : "No hay turnos para esta fecha"}
                       </p>
+                      <p className="mt-1 text-sm">
+                        {dayAppointments.length > 0
+                          ? "Probá con otro nombre o tocá “Todos”."
+                          : "Los que reserven desde tu página van a aparecer acá."}
+                      </p>
+                      {dayAppointments.length === 0 && (
+                        <Link
+                          href={`/dashboard/${slug}/new-appointment`}
+                          className="ui-btn ui-btn-sm ui-btn-outline mt-4"
+                        >
+                          Cargar un turno
+                        </Link>
+                      )}
                     </div>
                   ) : (
                     sortedAppointments.map((appointment) => {
@@ -758,20 +774,21 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                             ? "bg-red-400/10 text-red-300"
                             : "bg-yellow-400/10 text-yellow-300";
 
+                        // El cancelado se distingue sin bajarle la transparencia: así se sigue leyendo.
                         const cardClass =
                           appointment.status === "cancelled"
-                            ? "bg-slate-800/50 opacity-70"
-                            : "bg-slate-800";
+                            ? "panel-item-cancelled"
+                            : "panel-item";
 
                     return (
                       <article
                         key={appointment.id}
                         data-testid="appointment-card"
-                        className={`flex flex-col gap-4 rounded-xl p-4 ${cardClass}`}
+                        className={`flex flex-col gap-4 p-4 sm:p-5 ${cardClass}`}
                       >
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-start justify-between gap-2">
-                            <p className="min-w-0 break-words font-semibold">
+                            <p className="min-w-0 break-words text-lg font-bold">
                               {formatTime(appointment.time)} - {appointment.customer}
                             </p>
 
@@ -781,17 +798,17 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                           </div>
 
                           {appointment.customerPhone && (
-                            <p className="mt-1 break-words text-sm text-slate-400">
+                            <p className="mt-1 break-words text-sm text-[var(--ui-muted)]">
                               Tel: {appointment.customerPhone}
                             </p>
                           )}
 
-                          <p className="mt-1 break-words text-sm text-slate-400">
+                          <p className="mt-1 break-words text-sm text-[var(--ui-muted)]">
                             {service?.name}
-                            <span className="text-emerald-300"> · Termina: {endTime}</span>
+                            <span className="text-[var(--ui-accent)]"> · Termina: {endTime}</span>
                           </p>
 
-                          <p className="text-xs text-slate-400">
+                          <p className="text-sm text-[var(--ui-muted)]">
                             Atiende: {employee?.name}
                           </p>
                         </div>
@@ -807,7 +824,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                         )}
 
                         {isSaving && (
-                          <p role="status" className="text-sm text-slate-400">
+                          <p role="status" className="text-sm text-[var(--ui-muted)]">
                             <Spinner />
                             Guardando...
                           </p>
@@ -829,7 +846,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                                 Confirmar
                               </button>
                             ) : (
-                              <Link href={editHref} className="ui-btn ui-btn-sm ui-btn-primary">
+                              <Link href={editHref} className="ui-btn ui-btn-sm panel-btn-accent">
                                 Editar
                               </Link>
                             )}
@@ -863,7 +880,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                               id={`menu-${appointment.id}`}
                               role="group"
                               aria-label={`Más acciones para el turno de ${appointment.customer}`}
-                              className="ui-appear flex flex-col gap-1 rounded-2xl border border-white/10 bg-slate-900 p-2 sm:max-w-xs"
+                              className="panel-card ui-appear flex flex-col gap-1 !rounded-2xl p-2 sm:max-w-xs"
                             >
                               {appointment.status === "pending" && (
                                 <Link href={editHref} className="panel-menu-item">
@@ -910,18 +927,19 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
 
               <section
                 data-testid="reminders"
-                className="mt-8 rounded-2xl bg-slate-900 p-4 sm:p-6"
+                className="panel-card mt-6 p-4 sm:mt-8 sm:p-6"
               >
-                <h2 className="text-xl font-semibold">Recordatorios para mañana</h2>
+                <h2 className="panel-title">Recordatorios para mañana</h2>
 
-                <p className="mt-1 text-sm text-slate-400">
+                <p className="mt-1 text-sm text-[var(--ui-muted)]">
                   {formatDateLong(tomorrow)}
                 </p>
 
                 {tomorrowAppointments.length === 0 ? (
-                  <p className="mt-4 rounded-xl bg-slate-800 p-4 text-slate-400">
-                    No hay turnos para mañana
-                  </p>
+                  <div className="panel-empty mt-4">
+                    <p className="font-semibold text-[var(--ui-text)]">No hay turnos para mañana</p>
+                    <p className="mt-1 text-sm">Cuando haya, vas a poder recordárselos por WhatsApp desde acá.</p>
+                  </div>
                 ) : (
                   <ul className="mt-4 space-y-3">
                     {tomorrowAppointments.map((appointment) => {
@@ -947,14 +965,14 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                       return (
                         <li
                           key={appointment.id}
-                          className="flex flex-col gap-3 rounded-xl bg-slate-800 p-4 sm:flex-row sm:items-center sm:justify-between"
+                          className="panel-item flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
                         >
                           <div className="min-w-0">
                             <p className="break-words font-semibold">
                               {formatTime(appointment.time)} - {appointment.customer}
                             </p>
 
-                            <p className="text-sm text-slate-400">
+                            <p className="text-sm text-[var(--ui-muted)]">
                               {serviceName}
                               {appointment.status === "pending" && " · Pendiente"}
                             </p>
@@ -965,7 +983,7 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                               href={reminderLink}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className={`${actionClass} shrink-0 bg-emerald-400 font-semibold text-slate-950 hover:bg-emerald-300`}
+                              className="ui-btn ui-btn-sm panel-btn-accent shrink-0"
                             >
                               Recordar por WhatsApp
                             </a>
@@ -1003,111 +1021,133 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                 })}
               />
 
-            <div className="mt-8 min-w-0 rounded-2xl bg-slate-900 p-4 sm:p-6">
-              <h2 className="text-xl font-semibold">Servicios más pedidos</h2>
+            <div className="panel-card mt-6 min-w-0 p-4 sm:mt-8 sm:p-6">
+              <h2 className="panel-title">Servicios más pedidos</h2>
 
-              <p className="mt-1 text-sm text-slate-400">
+              <p className="mt-1 text-sm text-[var(--ui-muted)]">
                 Del día elegido: {formatDateShort(selectedDate)}.
               </p>
 
-              <div className="mt-6 space-y-4">
-                {dashboardServices.map((service) => {
-                  const count = dashboardAppointments.filter(
-                    (appointment) =>
-                      appointment.serviceId === service.id &&
-                      appointment.date === selectedDate &&
-                      appointment.status !== "cancelled"
-                  ).length;
+              {todayAppointments.length === 0 ? (
+                <div className="panel-empty mt-4">
+                  <p className="font-semibold text-[var(--ui-text)]">Sin turnos ese día</p>
+                  <p className="mt-1 text-sm">Tocá otro día de la semana para ver qué se pidió.</p>
+                </div>
+              ) : (
+                <div className="mt-6 grid gap-x-8 gap-y-4 lg:grid-cols-2">
+                  {dashboardServices.map((service) => {
+                    const count = todayAppointments.filter(
+                      (appointment) => appointment.serviceId === service.id
+                    ).length;
 
-                  return (
-                    <div key={service.id}>
-                      <div className="mb-2 flex justify-between gap-3 text-sm">
-                        <span>{service.name}</span>
-                        <span>{count}</span>
-                      </div>
+                    return (
+                      <div key={service.id}>
+                        <div className="mb-2 flex justify-between gap-3 text-sm">
+                          <span>{service.name}</span>
+                          <span className="font-bold">{count}</span>
+                        </div>
 
-                      <div className="h-2 rounded-full bg-slate-800">
-                        <div
-                          className="h-2 rounded-full bg-emerald-400"
-                          style={{
-                            width: `${Math.min(count * 20, 100)}%`,
-                          }}
-                        />
+                        <div className="h-2 rounded-full bg-white/10">
+                          <div
+                            className="panel-bar h-2 rounded-full"
+                            style={{
+                              width: `${Math.min(count * 20, 100)}%`,
+                            }}
+                          />
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
             </div>
           )}
 
           {tab === "business" && (
             <>
-              <section className="rounded-2xl bg-slate-900 p-4 sm:p-6">
-                <h2 className="text-xl font-semibold">Servicios configurados</h2>
+              <section className="panel-card p-4 sm:p-6">
+                <h2 className="panel-title">Servicios configurados</h2>
 
-                <div className="mt-6 grid gap-4 md:grid-cols-3">
-                  {dashboardServices.map((service) => (
-                    <div key={service.id} className="rounded-xl bg-slate-800 p-4">
-                      <h3 className="font-semibold">{service.name}</h3>
+                {dashboardServices.length === 0 ? (
+                  <div className="panel-empty mt-5">
+                    <p className="font-semibold text-[var(--ui-text)]">Todavía no hay servicios cargados</p>
+                    <Link href={`/dashboard/${slug}/settings/services`} className="ui-btn ui-btn-sm ui-btn-outline mt-4">
+                      Cargar servicios
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="panel-fill panel-fill-tight mt-5">
+                    {dashboardServices.map((service) => (
+                      <div key={service.id} className="panel-item p-4">
+                        <h3 className="font-semibold">{service.name}</h3>
 
-                      <p className="mt-2 text-sm text-slate-400">
-                        Duración: {service.duration} min
-                      </p>
-
-                      <p className="text-sm text-emerald-300">{formatPrice(service.price)}</p>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              <section className="mt-8 rounded-2xl bg-slate-900 p-4 sm:p-6">
-                <h2 className="text-xl font-semibold">Personal</h2>
-
-                <div className="mt-6 grid gap-4 md:grid-cols-2">
-                  {dashboardStaff.map((employee) => (
-                    <div key={employee.id} className="rounded-xl bg-slate-800 p-4">
-                      <h3 className="font-semibold">{employee.name}</h3>
-
-                      <p className="mt-2 text-sm text-slate-400">
-                        Horario: {formatTime(employee.workingHours.start)} -{" "}
-                        {formatTime(employee.workingHours.end)}
-                      </p>
-
-                      <div className="mt-3">
-                        <p className="mb-2 text-xs uppercase text-slate-500">
-                          Servicios
+                        <p className="mt-2 text-sm text-[var(--ui-muted)]">
+                          Duración: {service.duration} min
                         </p>
 
-                        <div className="flex flex-wrap gap-2">
-                          {employee.services.map((serviceId) => {
-                            const service = dashboardServices.find(
-                              (service) => service.id === serviceId
-                            );
-
-                            return (
-                              <span
-                                key={serviceId}
-                                className="rounded-full bg-emerald-400/10 px-2 py-1 text-xs text-emerald-300"
-                              >
-                                {service?.name}
-                              </span>
-                            );
-                          })}
-                        </div>
+                        <p className="mt-1 text-lg font-bold text-[var(--ui-accent)]">{formatPrice(service.price)}</p>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </section>
 
-              <section className="mt-8 rounded-2xl bg-slate-900 p-4 sm:p-6">
-                <h2 className="text-xl font-semibold">Agenda por personal</h2>
+              <section className="panel-card mt-6 p-4 sm:mt-8 sm:p-6">
+                <h2 className="panel-title">Personal</h2>
+
+                {dashboardStaff.length === 0 ? (
+                  <div className="panel-empty mt-5">
+                    <p className="font-semibold text-[var(--ui-text)]">Todavía no hay personal cargado</p>
+                    <Link href={`/dashboard/${slug}/settings/staff`} className="ui-btn ui-btn-sm ui-btn-outline mt-4">
+                      Cargar personal
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="panel-fill mt-5">
+                    {dashboardStaff.map((employee) => (
+                      <div key={employee.id} className="panel-item p-4">
+                        <h3 className="font-semibold">{employee.name}</h3>
+
+                        <p className="mt-2 text-sm text-[var(--ui-muted)]">
+                          Horario: {formatTime(employee.workingHours.start)} -{" "}
+                          {formatTime(employee.workingHours.end)}
+                        </p>
+
+                        <div className="mt-3">
+                          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--ui-muted)]">
+                            Servicios
+                          </p>
+
+                          <div className="flex flex-wrap gap-2">
+                            {employee.services.length === 0 && (
+                              <p className="text-sm text-[var(--ui-muted)]">Todavía sin servicios asignados</p>
+                            )}
+                            {employee.services.map((serviceId) => {
+                              const service = dashboardServices.find(
+                                (service) => service.id === serviceId
+                              );
+
+                              return (
+                                <span key={serviceId} className="panel-chip">
+                                  {service?.name}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              <section className="panel-card mt-6 p-4 sm:mt-8 sm:p-6">
+                <h2 className="panel-title">Agenda por personal</h2>
 
                 <div className="mt-4">{dateNav}</div>
 
-                <div className="mt-6 grid gap-4 md:grid-cols-2">
+                <div className="panel-fill mt-5">
                   {dashboardStaff.map((employee) => {
                     const employeeAppointments = dashboardAppointments
                       .filter(
@@ -1117,17 +1157,17 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                       );
 
                     return (
-                      <div key={employee.id} className="min-w-0 rounded-xl bg-slate-800 p-4">
+                      <div key={employee.id} className="panel-item min-w-0 p-4">
                         <h3 className="font-semibold">{employee.name}</h3>
 
-                        <p className="mt-1 text-sm text-slate-400">
+                        <p className="mt-1 text-sm text-[var(--ui-muted)]">
                           Horario: {formatTime(employee.workingHours.start)} -{" "}
                           {formatTime(employee.workingHours.end)}
                         </p>
 
                         <div className="mt-4 space-y-3">
                           {employeeAppointments.length === 0 && (
-                            <p className="text-sm text-slate-400">Sin turnos ese día</p>
+                            <p className="panel-empty !p-3 text-sm">Sin turnos ese día</p>
                           )}
 
                           {employeeAppointments.map((appointment) => {
@@ -1138,14 +1178,14 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
                             return (
                               <div
                                 key={appointment.id}
-                                className="min-w-0 rounded-lg bg-slate-900 p-3"
+                                className="min-w-0 rounded-xl bg-black/25 p-3"
                               >
                                 <p className="break-words font-medium">
                                   {formatTime(appointment.time)} -{" "}
                                   {appointment.customer}
                                 </p>
 
-                                <p className="text-sm text-slate-400">
+                                <p className="text-sm text-[var(--ui-muted)]">
                                   {service?.name}
                                 </p>
                               </div>

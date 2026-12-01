@@ -1598,6 +1598,54 @@ async function scenarioA(browser) {
     }
   });
   await resetMock();
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en ${viewport.width}px: identidad de la portada, nombre grande, fecha legible, contraste y sin cortes en las tres pestañas`, async (page) => {
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      const title = page.getByRole("heading", { level: 1 });
+      if (!/Panel del negocio\s+Glow Esthetic/i.test(await title.innerText())) throw new Error(`Título: ${await title.innerText()}`);
+      const size = await title.locator("span").last().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+      if (size < 32) throw new Error(`El nombre del negocio no se ve grande (${size}px)`);
+      const today = await page.getByTestId("panel-today").innerText();
+      if (today !== `Hoy es ${formatDateLong(isoDay(0)).toLowerCase()}`) throw new Error(`Fecha de la cabecera: ${today}`);
+      // Fondo profundo de TurnoFlow y el degradado solo en acentos
+      const style = (locator, property) => locator.evaluate((el, name) => getComputedStyle(el)[name], property);
+      if ((await style(page.locator("main"), "backgroundColor")) !== "rgb(10, 10, 22)") throw new Error("El panel no usa el fondo de la portada");
+      for (const accent of [page.getByRole("link", { name: "+ Nuevo turno" }), page.getByRole("tab", { selected: true })]) {
+        if (!(await style(accent, "backgroundImage")).includes("rgb(109, 40, 217)")) throw new Error("Falta el degradado violeta a coral en un acento");
+      }
+      if (viewport.width >= 1024) {
+        const [name, actions] = await Promise.all([title.boundingBox(), page.getByRole("navigation", { name: "Acciones del panel" }).boundingBox()]);
+        if (actions.x < name.x + name.width) throw new Error("En compu las acciones no están a la derecha del nombre");
+      }
+      const found = [];
+      for (const tab of PANEL_TABS) {
+        await openTab(page, tab);
+        await page.mouse.move(0, 0);
+        await page.waitForTimeout(300); // que terminen las transiciones de color
+        found.push(...(await contrastProblems(page)).map((problem) => `${tab}: ${problem}`));
+        await assertFits(page);
+      }
+      if (found.length) throw new Error(`Poco contraste: ${found.join(" | ")}`);
+    }, { viewport, reducedMotion: "reduce" });
+  }
+
+  await check(browser, "Panel sin turnos: mensajes amables con una acción, en vez de bloques vacíos", async (page) => {
+    await go(page, "/dashboard/manos-de-seda");
+    await page.getByText("Todavía no hay turnos hoy").waitFor();
+    await page.getByTestId("reminders").getByText("Cuando haya, vas a poder recordárselos").waitFor();
+    await assertFits(page);
+    await openTab(page, "Semana");
+    await page.getByText("Todavía no hay turnos para los próximos días").waitFor();
+    await page.getByText("Tocá otro día de la semana").waitFor();
+    await openTab(page, "Hoy");
+    await page.getByRole("button", { name: "Día siguiente →" }).click();
+    await page.getByText("No hay turnos para esta fecha").waitFor();
+    await page.getByRole("link", { name: "Cargar un turno" }).click();
+    await page.waitForURL("**/dashboard/manos-de-seda/new-appointment");
+  }, { session: "manos-de-seda" });
+
   await check(browser, "Panel: un turno pendiente se edita desde 'Más'", async (page) => {
     await go(page, "/dashboard/glowesthetic");
     const card = page.getByTestId("appointment-card").filter({ hasText: "Camila Pérez" });
