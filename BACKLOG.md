@@ -53,11 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 81. QA: chequeo de links rotos
-- **Qué hacer:** una prueba que recorra los links internos (`<a href="/...">`) de portada, /negocios, un sitio y el panel y verifique que ninguno devuelva 404, y que los de `wa.me` y Google Maps estén bien armados.
-- **Archivos permitidos:** `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la prueba existe y pasa.
-
 ### [ ] 82. Zonas táctiles y tamaños de texto
 - **Qué hacer:** revisar que todo lo que se toca mida al menos 44×44 px en celular y que el texto no baje de 14 px (salvo etiquetas), arreglar lo que no cumpla y agregar un chequeo automático en `tests/qa.mjs`.
 - **Archivos permitidos:** componentes, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -101,6 +96,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 81. QA: chequeo de links rotos
+- **Qué hacer:** una prueba que recorra los links internos (`<a href="/...">`) de portada, /negocios, un sitio y el panel y verifique que ninguno devuelva 404, y que los de `wa.me` y Google Maps estén bien armados.
+- **Archivos permitidos:** `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la prueba existe y pasa.
+- **Hecho (2026-12-01, PR pendiente):** Prueba nueva en `tests/qa.mjs`: recorre los links internos de portada, /negocios, un sitio, servicios y el panel (más de 8, ninguno puede dar 404) y revisa que los de WhatsApp (`wa.me/549…`) y Google Maps estén bien armados. No encontró links rotos.
 
 ### [x] 67c. Editar mi página, parte 3: formulario en el panel
 - **Qué hacer:** en la pestaña "Mi negocio" del panel, un formulario "Editar mi página" con descripción (contador de 500), WhatsApp, dirección y selector de los 5 colores (`frambuesa`, `coral`, `bosque`, `terracota`, `oceano`) con vista previa; botón "Guardar" que avisa claramente si se guardó o falló; link "Ver mi página". Además, en la pantalla **Personal**: avisar cuando falla guardar un horario y rechazar un fin anterior al inicio.

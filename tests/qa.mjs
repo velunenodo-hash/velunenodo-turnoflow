@@ -3338,6 +3338,35 @@ async function scenarioA(browser) {
     if ((await page.locator("#personal-1-fin").count()) !== 1) throw new Error("Cerró la edición aunque no se guardó");
   });
 
+  section("Links de las pantallas principales");
+  await check(browser, "Links: ninguno interno da 404 y los de WhatsApp y Google Maps están bien armados", async (page) => {
+    const seen = new Set();
+    const external = new Set();
+    for (const route of ["/", "/negocios", "/site/glowesthetic", "/site/glowesthetic/services", "/dashboard/glowesthetic"]) {
+      await go(page, route);
+      await page.waitForLoadState("networkidle");
+      if (route.startsWith("/dashboard")) await page.getByText("Datos reales de Supabase").waitFor();
+      const hrefs = await page.locator("a[href]").evaluateAll((els) => els.map((e) => e.getAttribute("href")));
+      for (const href of hrefs) {
+        if (href.startsWith("/")) seen.add(href.split("#")[0] || "/");
+        else if (/^https?:/.test(href)) external.add(href);
+      }
+    }
+    if (seen.size < 8) throw new Error(`Se encontraron solo ${seen.size} links internos`);
+    for (const href of seen) {
+      const res = await fetch(BASE + href, { redirect: "follow" });
+      if (res.status >= 400) throw new Error(`El link ${href} devuelve ${res.status}`);
+    }
+    if (![...external].some((href) => href.startsWith("https://wa.me/"))) throw new Error("No se encontró ningún link de WhatsApp para revisar");
+    for (const href of external) {
+      const url = new URL(href);
+      if (url.hostname === "wa.me" && !/^\/549\d{10}$/.test(url.pathname)) throw new Error(`Link de WhatsApp mal armado: ${href}`);
+      if (url.hostname === "www.google.com" && url.pathname === "/maps/search/" && !(url.searchParams.get("api") === "1" && url.searchParams.get("query")?.trim())) {
+        throw new Error(`Link de Google Maps mal armado: ${href}`);
+      }
+    }
+  });
+
   section("Panel: pestaña Clientes");
   for (const viewport of VIEWPORTS) {
     await check(browser, `Clientes en ${viewport.width}px: lista única por nombre y teléfono, visitas, último turno, servicio favorito, buscador y WhatsApp`, async (page) => {
