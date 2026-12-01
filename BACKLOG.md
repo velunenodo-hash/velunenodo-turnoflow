@@ -53,12 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 67. Editar mi página desde el panel, parte 1: documento con el SQL
-- **Pedido de Matias (1/12):** el dueño tiene que poder cambiar por sí mismo lo que ven sus clientes (descripción, WhatsApp, dirección, color, horarios de atención), sin tocar código.
-- **Qué hacer:** leer cómo se arma hoy la página del negocio (`data/businesses.ts`, `app/site/[slug]/*`, tabla `businesses` en `docs/supabase-schema.md`) y escribir `docs/editar-pagina.md` con: (1) qué campos se podrán editar y cuáles ya existen en la base; (2) el SQL (columnas nuevas opcionales en `businesses` y la política de RLS para que solo el dueño pueda actualizar su fila, usando `is_business_owner`); (3) cómo se combinan con los datos de ejemplo (la base manda si el campo está cargado; si no, se usa el archivo). **No ejecutar SQL**: lo aplica Claude (planificador) después.
-- **Archivos permitidos:** `docs/editar-pagina.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento existe, el SQL es idempotente (`if not exists`) y no rompe lo actual.
-
 ### [ ] 68. Portada: la sección "Para negocios" no puede verse apagada
 - **Problema (visto en capturas a 390px):** la tarjeta "¿Tenés un negocio? Organizá tus turnos con TurnoFlow" se ve con poca opacidad.
 - **Qué hacer:** revisar la animación de aparición al hacer scroll de esa sección; si depende de que el scroll dispare algo, asegurarse de que el contenido sea siempre legible (contraste ≥ 4.5:1) aun sin animación o con `prefers-reduced-motion`. Agregar en `tests/qa.mjs` una verificación de opacidad y contraste de esa sección.
@@ -158,6 +152,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 67. Editar mi página desde el panel, parte 1: documento con el SQL (PR #50)
+- **Pedido de Matias (1/12):** el dueño tiene que poder cambiar por sí mismo lo que ven sus clientes (descripción, WhatsApp, dirección, color, horarios de atención), sin tocar código.
+- **Qué hacer:** leer cómo se arma hoy la página del negocio (`data/businesses.ts`, `app/site/[slug]/*`, tabla `businesses` en `docs/supabase-schema.md`) y escribir `docs/editar-pagina.md` con: (1) qué campos se podrán editar y cuáles ya existen en la base; (2) el SQL (columnas nuevas opcionales en `businesses` y la política de RLS para que solo el dueño pueda actualizar su fila, usando `is_business_owner`); (3) cómo se combinan con los datos de ejemplo (la base manda si el campo está cargado; si no, se usa el archivo). **No ejecutar SQL**: lo aplica Claude (planificador) después.
+- **Archivos permitidos:** `docs/editar-pagina.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe, el SQL es idempotente (`if not exists`) y no rompe lo actual.
+- **Hecho (2026-12-01, PR #50):** documento `docs/editar-pagina.md` con los campos editables, SQL idempotente (columnas opcionales, checks, política de RLS y permisos de columna), cómo se combina con los datos de ejemplo y 4 preguntas para Matias. El SQL se probó solo en una base local descartable; falta que Claude lo aplique en Supabase.
 
 ### [x] 66. Agenda con un color por profesional (PR #50)
 - **Qué hacer:** asignar a cada profesional un color estable (derivado de su id, con buen contraste) y usarlo en los turnos de la lista, la semana y la agenda por personal, con una leyenda. No cambiar `data-testid`.
