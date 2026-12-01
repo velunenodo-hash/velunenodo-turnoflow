@@ -907,7 +907,7 @@ body {
   @supports (animation-timeline: view()) {
     @media screen {
       .ui-reveal,
-      .theme-dark main > section:not(:first-child) {
+      .theme-dark main > section:not(:first-child):not(#para-negocios) {
         animation-name: ui-reveal;
         animation-duration: 1ms; /* con scroll no cuenta el tiempo, pero Firefox pide uno */
         animation-timing-function: linear;

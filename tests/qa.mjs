@@ -1023,6 +1023,25 @@ async function scenarioA(browser) {
       const low = (await contrastProblems(page)).filter((p) => own.includes(p.slice(1, p.lastIndexOf('"'))));
       if (low.length) throw new Error(`Poco contraste: ${low.join(", ")}`);
     }, { viewport, session: null });
+
+    await check(browser, `Portada en ${viewport.width}px: el bloque para dueños se ve entero SIN bajar (opacidad 1, sin animación y contraste ≥ 4,5:1)`, async (page) => {
+      await go(page, "/");
+      await page.waitForLoadState("networkidle");
+      // Sin hacer scroll y con las animaciones activas: tal como sale en una captura de arriba a abajo
+      const state = await page.locator("#para-negocios").evaluate((el) => {
+        const items = [el, ...el.querySelectorAll("*")].map((node) => {
+          let opacity = 1;
+          for (let n = node; n && n !== el.parentElement; n = n.parentElement) opacity *= Number(getComputedStyle(n).opacity);
+          return opacity;
+        });
+        return { animation: getComputedStyle(el).animationName, min: Math.min(...items) };
+      });
+      if (state.animation !== "none") throw new Error(`El bloque tiene animación "${state.animation}"`);
+      if (state.min < 1) throw new Error(`El bloque se ve apagado (opacidad ${state.min})`);
+      const own = await page.locator("#para-negocios").innerText();
+      const low = (await contrastProblems(page)).filter((p) => own.includes(p.slice(1, p.lastIndexOf('"'))));
+      if (low.length) throw new Error(`Poco contraste: ${low.join(", ")}`);
+    }, { viewport, session: null });
   }
 
   await check(browser, "Portada: 'Soy un negocio' lleva a /ingresar", async (page) => {
