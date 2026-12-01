@@ -35,6 +35,11 @@ export type GalleryItem = {
 export type Business = {
   slug: string;
   name: string;
+  /**
+   * Aparece en el carrusel de destacados de la portada. Hoy es un dato fijo; más adelante va a
+   * depender del plan de cada negocio.
+   */
+  featured: boolean;
   /** Rubro corto, sirve para filtrar en el directorio */
   rubro: string;
   city: string;
@@ -336,6 +341,7 @@ export const businesses: Business[] = [
   {
     slug: "glowesthetic",
     name: "Glow Esthetic",
+    featured: true,
     rubro: "Estética",
     city: "Villa Lugano",
     category: "Uñas • Pestañas • Cejas • Facial",
@@ -361,6 +367,7 @@ export const businesses: Business[] = [
   {
     slug: "manos-de-seda",
     name: "Manos de Seda",
+    featured: true,
     rubro: "Manicura y pedicura",
     city: "Palermo",
     category: "Manicura • Pedicura • Spa de manos",
@@ -386,6 +393,7 @@ export const businesses: Business[] = [
   {
     slug: "calma-masajes",
     name: "Calma Masajes",
+    featured: true,
     rubro: "Masajes",
     city: "Caballito",
     category: "Descontracturantes • Relajantes • Reflexología",
@@ -411,6 +419,7 @@ export const businesses: Business[] = [
   {
     slug: "piel-suave",
     name: "Piel Suave",
+    featured: true,
     rubro: "Depilación",
     city: "Belgrano",
     category: "Depilación láser • Cera • Cuidado de la piel",
@@ -436,6 +445,7 @@ export const businesses: Business[] = [
   {
     slug: "brisa-spa",
     name: "Brisa Spa",
+    featured: true,
     rubro: "Spa",
     city: "Núñez",
     category: "Faciales • Rituales de relax • Exfoliación",
@@ -459,6 +469,35 @@ export const businesses: Business[] = [
     categories: brisaCategories,
   },
 ];
+
+const MAX_FEATURED = 6;
+
+// Día del año (0 = 1 de enero) con la fecha local de Argentina. El servidor puede estar en hora
+// universal, por eso no alcanza con su fecha.
+function dayOfYear(date: Date): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+  }).formatToParts(date);
+  const part = (type: string) => Number(parts.find((item) => item.type === type)?.value);
+
+  return (Date.UTC(part("year"), part("month") - 1, part("day")) - Date.UTC(part("year"), 0, 1)) / 86_400_000;
+}
+
+/**
+ * Hasta 6 negocios destacados. El orden rota cada día para que ninguno quede siempre primero
+ * (y, si hubiera más de 6, para que todos tengan sus días en el carrusel).
+ */
+export function getFeaturedBusinesses(today: Date = new Date(), list: Business[] = businesses): Business[] {
+  const featured = list.filter((business) => business.featured);
+  if (featured.length === 0) return [];
+
+  const start = dayOfYear(today) % featured.length;
+
+  return [...featured.slice(start), ...featured.slice(0, start)].slice(0, MAX_FEATURED);
+}
 
 export function getBusinessBySlug(slug: string): Business | undefined {
   return businesses.find((business) => business.slug === slug);

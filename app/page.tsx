@@ -3,7 +3,7 @@ import BusinessDirectory from "./components/BusinessDirectory";
 import ButtonLink from "./components/ButtonLink";
 import SiteFooter from "./components/SiteFooter";
 import SiteHeader from "./components/SiteHeader";
-import { businesses } from "../data/businesses";
+import { businesses, getFeaturedBusinesses } from "../data/businesses";
 
 const title = "Velune Nodo | Turnos online de estética, masajes y manicura";
 const description =
@@ -15,7 +15,15 @@ export const metadata: Metadata = {
   openGraph: { title, description, type: "website", locale: "es_AR" },
 };
 
+// El orden de los destacados cambia cada día: la portada se vuelve a armar cada hora.
+export const revalidate = 3600;
+
 export default function Home() {
+  // QA_NOT_FEATURED lo usa solo la prueba automática, para ver cómo queda un negocio no destacado.
+  const list = businesses.map((business) =>
+    business.slug === process.env.QA_NOT_FEATURED ? { ...business, featured: false } : business,
+  );
+
   return (
     <div className="theme-dark min-h-screen overflow-x-clip">
       <SiteHeader brand="Velune Nodo">
@@ -41,7 +49,7 @@ export default function Home() {
             </p>
           </section>
 
-          <BusinessDirectory businesses={businesses} />
+          <BusinessDirectory businesses={list} featured={getFeaturedBusinesses(new Date(), list)} />
         </div>
 
         <section className="ui-container pb-14">

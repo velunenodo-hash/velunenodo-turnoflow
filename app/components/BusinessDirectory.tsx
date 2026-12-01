@@ -1,26 +1,18 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { Business } from "../../data/businesses";
-import Icon, { type IconName } from "./Icon";
+import BusinessCard, { rubroIcon } from "./BusinessCard";
+import BusinessCarousel from "./BusinessCarousel";
+import Icon from "./Icon";
 
 type BusinessDirectoryProps = {
   businesses: Business[];
+  /** Los destacados de hoy, en el orden en que se muestran */
+  featured: Business[];
 };
 
 const ALL = "Todos";
-
-// Ícono de cada rubro; si aparece uno nuevo sin ícono propio, usa el genérico.
-const RUBRO_ICONS: Record<string, IconName> = {
-  [ALL]: "grid",
-  "Estética": "sparkles",
-  "Manicura y pedicura": "polish",
-  "Masajes": "leaf",
-  "Depilación": "feather",
-  "Spa": "drop",
-};
-const rubroIcon = (rubro: string): IconName => RUBRO_ICONS[rubro] ?? "sparkles";
 
 // Para que "depilacion" encuentre "Depilación"
 const normalize = (text: string) =>
@@ -28,9 +20,21 @@ const normalize = (text: string) =>
 
 export default function BusinessDirectory({
   businesses,
+  featured,
 }: BusinessDirectoryProps) {
   const [selectedRubro, setSelectedRubro] = useState(ALL);
   const [searchTerm, setSearchTerm] = useState("");
+  // Solo en el celular: ver todo en una lista en lugar del carrusel.
+  const [showList, setShowList] = useState(false);
+
+  const featuredSlugs = useMemo(() => new Set(featured.map((item) => item.slug)), [featured]);
+  const others = useMemo(
+    () => businesses.filter((item) => !featuredSlugs.has(item.slug)),
+    [businesses, featuredSlugs],
+  );
+  // Primero los destacados, después el resto.
+  const ordered = useMemo(() => [...featured, ...others], [featured, others]);
+  const isFiltering = selectedRubro !== ALL || searchTerm.trim().length > 0;
 
   const rubros = useMemo(
     () => [ALL, ...Array.from(new Set(businesses.map((item) => item.rubro)))],
@@ -40,7 +44,7 @@ export default function BusinessDirectory({
   const visibleBusinesses = useMemo(() => {
     const search = normalize(searchTerm.trim());
 
-    return businesses.filter((item) => {
+    return ordered.filter((item) => {
       const matchesRubro = selectedRubro === ALL || item.rubro === selectedRubro;
 
       const matchesSearch =
@@ -51,7 +55,21 @@ export default function BusinessDirectory({
 
       return matchesRubro && matchesSearch;
     });
-  }, [businesses, selectedRubro, searchTerm]);
+  }, [ordered, selectedRubro, searchTerm]);
+
+  const list = (items: Business[], headingLevel: "h2" | "h3") => (
+    <div data-testid="business-list" className="mt-3 grid gap-3 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
+      {items.map((item) => (
+        <BusinessCard
+          key={item.slug}
+          business={item}
+          featured={featuredSlugs.has(item.slug)}
+          variant="compact"
+          headingLevel={headingLevel}
+        />
+      ))}
+    </div>
+  );
 
   return (
     <section id="negocios" aria-label="Negocios" className="ui-container relative pb-16">
@@ -79,17 +97,29 @@ export default function BusinessDirectory({
             onClick={() => setSelectedRubro(rubro)}
             className="ui-chip"
           >
-            <Icon name={rubroIcon(rubro)} className="h-4 w-4" />
+            <Icon name={rubro === ALL ? "grid" : rubroIcon(rubro)} className="h-4 w-4" />
             {rubro}
           </button>
         ))}
       </div>
 
-      <p role="status" className="mt-6 text-sm text-[var(--ui-muted)]">
-        {visibleBusinesses.length === 1
-          ? "1 negocio"
-          : `${visibleBusinesses.length} negocios`}
-      </p>
+      <div className="mt-4 flex min-h-11 flex-wrap items-center justify-between gap-2">
+        <p role="status" className="text-sm text-[var(--ui-muted)]">
+          {visibleBusinesses.length === 1
+            ? "1 negocio"
+            : `${visibleBusinesses.length} negocios`}
+        </p>
+
+        {!isFiltering && featured.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowList((value) => !value)}
+            className="ui-btn ui-btn-outline ui-btn-sm md:hidden"
+          >
+            {showList ? "Ver destacados" : "Ver todos como lista"}
+          </button>
+        )}
+      </div>
 
       {visibleBusinesses.length === 0 ? (
         <div className="ui-card mt-3 p-8 text-center">
@@ -110,47 +140,25 @@ export default function BusinessDirectory({
             Ver todos los negocios
           </button>
         </div>
+      ) : isFiltering || showList ? (
+        list(visibleBusinesses, "h2")
       ) : (
-        <div className="mt-3 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleBusinesses.map((item) => (
-            <Link
-              key={item.slug}
-              href={`/site/${item.slug}`}
-              className="ui-card ui-card-hover group flex h-full flex-col overflow-hidden"
-            >
-              {/* Portada dibujada con el color propio del negocio, sin fotos */}
-              <div
-                data-testid="business-cover"
-                className="relative flex h-36 shrink-0 items-center justify-center overflow-hidden text-white sm:h-40"
-                style={{ backgroundImage: `linear-gradient(135deg, ${item.accent.main}, ${item.accent.to})` }}
-              >
-                <span aria-hidden="true" className="absolute -right-8 -top-10 h-36 w-36 rounded-full bg-white/10" />
-                <span aria-hidden="true" className="absolute -bottom-14 -left-6 h-32 w-32 rounded-full border border-white/20" />
-                <span aria-hidden="true" className="relative font-serif text-7xl leading-none">
-                  {item.name.charAt(0)}
-                </span>
-                <span className="absolute bottom-3 right-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-black/25">
-                  <Icon name={rubroIcon(item.rubro)} />
-                </span>
-                <span className="absolute left-3 top-3 rounded-full bg-black/35 px-3 py-1 text-xs font-semibold">
-                  {item.rubro}
-                </span>
-              </div>
+        <>
+          {featured.length > 0 && (
+            <div className="mt-2">
+              <BusinessCarousel businesses={featured} />
+            </div>
+          )}
 
-              <div className="flex flex-1 flex-col p-5">
-                <p className="ui-eyebrow text-xs">{item.city}</p>
-
-                <h2 className="mt-2 text-2xl font-bold">{item.name}</h2>
-
-                <p className="mb-5 mt-2 text-sm leading-6 text-[var(--ui-muted)]">{item.category}</p>
-
-                <span className="ui-btn ui-btn-outline ui-btn-sm mt-auto w-full group-hover:bg-[var(--ui-surface-hover)]">
-                  Ver y reservar
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
+          {others.length > 0 && (
+            <section aria-labelledby="todos-los-negocios" className="mt-10">
+              <h2 id="todos-los-negocios" className="text-2xl font-bold">
+                Todos los negocios
+              </h2>
+              {list(others, "h3")}
+            </section>
+          )}
+        </>
       )}
     </section>
   );

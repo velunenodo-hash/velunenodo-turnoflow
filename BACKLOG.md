@@ -21,7 +21,7 @@ Desde la portada hay un botón "Soy un negocio" para que el dueño ingrese a su 
 - **El dashboard ya usa Supabase** para turnos, servicios y personal (`lib/storage.ts`), pero asume **un solo negocio** (Glow). La tabla `services` de Supabase usa ids 1 a 3, distintos de los del sitio público.
 - **Las reservas del sitio público no se guardan.** La pantalla de confirmación solo arma una dirección con los datos; nunca llega a Supabase ni al dashboard. No se pide ni el nombre del cliente.
 - **El sitio público ya lee los datos desde `data/businesses.ts`** (5 negocios de ejemplo, uno por dirección). `data/catalog.ts` se eliminó.
-- **La portada `/` ya es el directorio** (tarjetas con filtro que llevan a cada negocio). La página de venta de TurnoFlow pasó a `/negocios`.
+- **La portada `/` ya es el directorio** (carrusel de destacados en el celular y grilla en compu, con buscador y filtro; `featured` en `data/businesses.ts`). La página de venta de TurnoFlow pasó a `/negocios`.
 - **Imágenes:** Glow usa fotos; los otros 4 negocios usan ilustraciones propias en `public/demo/<slug>/`. Los agentes no pueden bajar fotos de internet (red bloqueada): si hacen falta imágenes nuevas, usar ilustraciones SVG o dejar un aviso para Matias.
 - El dashboard todavía usa `data/business.ts` (solo Glow) como valor inicial. Se resuelve junto con Supabase multi-negocio.
 - El nombre de la plataforma en el código es **"Velune Nodo"** (con espacio), en el encabezado del sitio.
@@ -51,19 +51,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
-
-### [ ] 44. Portada: carrusel de negocios destacados (idea de Matias) + lista de todos abajo
-- **Idea de Matias:** en el celular, los negocios **destacados** se ven en un carrusel horizontal deslizable: uno grande al centro (por ejemplo Glow Esthetic) y los otros asomando a izquierda y derecha, más chicos y apagados; al deslizar, el siguiente se agranda y pasa al centro. Más adelante "destacado" será un beneficio de un plan pago (tipo VIP). Los demás negocios aparecen abajo, en "Todos los negocios".
-- **Qué hacer:**
-  1. En `data/businesses.ts` agregar a cada negocio el campo `featured: boolean` (los 5 actuales en `true`) y una función `getFeaturedBusinesses()` que devuelve como máximo 6, con un **orden que rota cada día** (por ejemplo, desplazamiento según el día del año con fecha local, sin `toISOString`), para que ninguno quede siempre primero.
-  2. En `app/page.tsx` y un componente nuevo `app/components/BusinessCarousel.tsx`, en pantallas de menos de 768px: carrusel horizontal con `scroll-snap` (`snap-x snap-mandatory`, tarjetas `snap-center`, ancho ~78% para que asomen las vecinas), escala y opacidad según la distancia al centro (con `IntersectionObserver` o CSS scroll-driven si está disponible; sin librerías), puntitos indicadores tocables, botones de flecha accesibles y teclado (flechas izquierda y derecha). Cada tarjeta lleva una etiqueta chica "Destacado".
-  3. Debajo, sección "Todos los negocios" con los que no son destacados (lista vertical de tarjetas compactas); si no hay ninguno, no se muestra la sección. Botón "Ver todos como lista" que alterna a la lista vertical con todos.
-  4. En 768px o más se mantiene la grilla de tarjetas (con la etiqueta "Destacado").
-  5. El buscador y los filtros siguen arriba: al filtrar o buscar, se muestran los resultados en lista (sin carrusel) para que sean fáciles de comparar; al limpiar el filtro vuelve el carrusel.
-  6. Respetar `prefers-reduced-motion` (sin escalas animadas ni desplazamiento suave).
-- **Archivos permitidos:** `data/businesses.ts`, `app/page.tsx`, `app/components/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la QA (390px) comprueba que se ve la primera tarjeta centrada con parte de la segunda visible, que al desplazar se llega a la quinta, que los puntitos cambian, que cada tarjeta tiene la etiqueta "Destacado", que con un negocio de prueba no destacado aparece en "Todos los negocios", que al buscar se muestra la lista y al limpiar vuelve el carrusel, y que en 1280px se ve la grilla; tsc, lint y qa pasan.
-- **Para más adelante (no hacer ahora):** pasar `featured` a la base de datos atado al plan de cada negocio (Matias decidirá precios y condiciones).
 
 ### [ ] 45. Reserva confirmada: agregar al calendario y compartir
 - **Qué hacer:** en la pantalla "Reserva confirmada", sumar dos botones: "Agregar a mi calendario" (genera en el navegador un archivo `.ics` con servicio, negocio, dirección/barrio, fecha y hora local, y un aviso 1 hora antes) y "Compartir por WhatsApp" (enlace `wa.me` con el resumen del turno, usando `lib/whatsapp.ts`). Sin librerías nuevas.
@@ -143,6 +130,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ### [ ] 62. QA más estable y rápida
 - **Qué hacer:** revisar `tests/qa.mjs` por esperas fijas o lecturas antes de tiempo (como las del "Editar turno"), reemplazarlas por esperas por condición y ordenar las pruebas por pantalla con nombres claros.
+- **Visto en la tarea 44:** una corrida usó estilos viejos guardados en `.next` (fallaron pruebas de estilos nuevos y pasaron al borrar la carpeta). Revisar si la QA tiene que arrancar con una caché propia o limpia.
 - **Archivos permitidos:** `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
 - **Listo cuando:** `npm run qa` pasa 3 veces seguidas sin fallos intermitentes.
 
@@ -178,6 +166,20 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 44. Portada: carrusel de negocios destacados (idea de Matias) + lista de todos abajo (PR #39)
+- **Idea de Matias:** en el celular, los negocios **destacados** se ven en un carrusel horizontal deslizable: uno grande al centro (por ejemplo Glow Esthetic) y los otros asomando a izquierda y derecha, más chicos y apagados; al deslizar, el siguiente se agranda y pasa al centro. Más adelante "destacado" será un beneficio de un plan pago (tipo VIP). Los demás negocios aparecen abajo, en "Todos los negocios".
+- **Qué hacer:**
+  1. En `data/businesses.ts` agregar a cada negocio el campo `featured: boolean` (los 5 actuales en `true`) y una función `getFeaturedBusinesses()` que devuelve como máximo 6, con un **orden que rota cada día** (por ejemplo, desplazamiento según el día del año con fecha local, sin `toISOString`), para que ninguno quede siempre primero.
+  2. En `app/page.tsx` y un componente nuevo `app/components/BusinessCarousel.tsx`, en pantallas de menos de 768px: carrusel horizontal con `scroll-snap` (`snap-x snap-mandatory`, tarjetas `snap-center`, ancho ~78% para que asomen las vecinas), escala y opacidad según la distancia al centro (con `IntersectionObserver` o CSS scroll-driven si está disponible; sin librerías), puntitos indicadores tocables, botones de flecha accesibles y teclado (flechas izquierda y derecha). Cada tarjeta lleva una etiqueta chica "Destacado".
+  3. Debajo, sección "Todos los negocios" con los que no son destacados (lista vertical de tarjetas compactas); si no hay ninguno, no se muestra la sección. Botón "Ver todos como lista" que alterna a la lista vertical con todos.
+  4. En 768px o más se mantiene la grilla de tarjetas (con la etiqueta "Destacado").
+  5. El buscador y los filtros siguen arriba: al filtrar o buscar, se muestran los resultados en lista (sin carrusel) para que sean fáciles de comparar; al limpiar el filtro vuelve el carrusel.
+  6. Respetar `prefers-reduced-motion` (sin escalas animadas ni desplazamiento suave).
+- **Archivos permitidos:** `data/businesses.ts`, `app/page.tsx`, `app/components/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA (390px) comprueba que se ve la primera tarjeta centrada con parte de la segunda visible, que al desplazar se llega a la quinta, que los puntitos cambian, que cada tarjeta tiene la etiqueta "Destacado", que con un negocio de prueba no destacado aparece en "Todos los negocios", que al buscar se muestra la lista y al limpiar vuelve el carrusel, y que en 1280px se ve la grilla; tsc, lint y qa pasan.
+- **Para más adelante (no hacer ahora):** pasar `featured` a la base de datos atado al plan de cada negocio (Matias decidirá precios y condiciones).
+- **Hecho (PR #39):** en el celular la portada muestra un carrusel: el destacado del medio grande, los vecinos asomando, más chicos y apagados, con puntitos, flechas y teclado. Cada uno dice "Destacado" y el orden cambia cada día (fecha de Argentina; la portada se rearma cada hora). Los no destacados van abajo en "Todos los negocios" (hoy no se ve: los 5 son destacados). Al buscar o filtrar, o con "Ver todos como lista", se ve una lista compacta; desde 768px, la grilla de siempre. Componentes nuevos `BusinessCarousel.tsx` y `BusinessCard.tsx`. La variable `QA_NOT_FEATURED` la usa solo la QA para probar un negocio no destacado: no cargarla en Vercel.
 
 ### [x] 43. Que las secciones siempre se vean al hacer scroll (y con buen contraste) (PR #38)
 - **Problema:** con la aparición progresiva (tarea 38), en capturas de página completa las secciones inferiores de `/negocios`, de los sitios y la portada se ven casi transparentes. En un navegador real debería resolverse al hacer scroll, pero no hay prueba que lo asegure, y el texto de las tarjetas oscuras se ve apagado.
