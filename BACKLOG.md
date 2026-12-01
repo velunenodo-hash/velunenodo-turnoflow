@@ -53,13 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 62. QA más estable y rápida
-- **Qué hacer:** revisar `tests/qa.mjs` por esperas fijas o lecturas antes de tiempo (como las del "Editar turno"), reemplazarlas por esperas por condición y ordenar las pruebas por pantalla con nombres claros.
-- **Visto en la tarea 44:** una corrida usó estilos viejos guardados en `.next` (fallaron pruebas de estilos nuevos y pasaron al borrar la carpeta). Revisar si la QA tiene que arrancar con una caché propia o limpia.
-- **Visto en el PR #44:** en una corrida completa, "Con la base fallando, confirmar/cancelar/eliminar/editar avisan…" no llegó a tocar "Guardar cambios" en Editar turno (25 s); sola pasó 4 de 4 veces. La corrida completa tarda cerca de 10 minutos.
-- **Archivos permitidos:** `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
-- **Listo cuando:** `npm run qa` pasa 3 veces seguidas sin fallos intermitentes.
-
 ### [ ] 63. Panel: "Compartir mi página" (link, copiar y texto listo)
 - **Por qué:** los sistemas competidores se integran con Instagram y Google; que el dueño lleve su página a sus redes es lo que trae reservas. Ver `docs/competencia.md`.
 - **Qué hacer:** en la pestaña "Mi negocio" del panel, una tarjeta con el link público del sitio del negocio, botón "Copiar link", y dos textos listos para copiar (uno para la bio de Instagram y uno para mandar por WhatsApp) con el nombre del negocio. Botón "Compartir por WhatsApp" con `wa.me`. QR solo si se puede sin dependencias nuevas; si no, anotarlo en el PR.
@@ -186,6 +179,14 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 62. QA más estable y rápida (PR #49)
+- **Qué hacer:** revisar `tests/qa.mjs` por esperas fijas o lecturas antes de tiempo (como las del "Editar turno"), reemplazarlas por esperas por condición y ordenar las pruebas por pantalla con nombres claros.
+- **Visto en la tarea 44:** una corrida usó estilos viejos guardados en `.next` (fallaron pruebas de estilos nuevos y pasaron al borrar la carpeta). Revisar si la QA tiene que arrancar con una caché propia o limpia.
+- **Visto en el PR #44:** en una corrida completa, "Con la base fallando, confirmar/cancelar/eliminar/editar avisan…" no llegó a tocar "Guardar cambios" en Editar turno (25 s); sola pasó 4 de 4 veces. La corrida completa tarda cerca de 10 minutos.
+- **Archivos permitidos:** `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
+- **Listo cuando:** `npm run qa` pasa 3 veces seguidas sin fallos intermitentes.
+- **Hecho (2026-12-01, PR #49):** Cada prueba arranca con la base simulada recién creada y trae sus propios turnos (ya no dependen del orden); las lecturas que podían llegar antes de tiempo y casi todas las esperas fijas ahora esperan una condición; las pruebas van agrupadas por pantalla; cada corrida compila de cero (borra `.next/dev`), apaga bien la app entre escenarios y guarda una foto de cada falla. 3 corridas completas seguidas: 155 de 155 (unos 11 minutos cada una; no quedó más rápida). Visto de paso: en la portada, un filtro tocado antes de que la página termine de prepararse puede cambiar la dirección sin filtrar la lista (pasó 1 vez); la prueba ahora espera, pero conviene arreglarlo en la página.
 
 ### [x] 61. Rendimiento: revisar carga de páginas (PR #49)
 - **Qué hacer:** revisar imágenes (`next/image` con tamaños), fuentes, componentes que podrían ser de servidor y bundles; medir con `npm run build` (si Google Fonts bloquea, anotarlo) y reducir lo más pesado sin cambiar lo que se ve.
