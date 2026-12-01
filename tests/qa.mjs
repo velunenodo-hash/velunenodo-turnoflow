@@ -1060,6 +1060,35 @@ async function scenarioA(browser) {
     await go(page, "/");
   }, { session: null });
 
+  await check(browser, "Compartir links: tarjeta PNG de TurnoFlow y de cada negocio, ícono de la app y etiquetas en las páginas", async (page) => {
+    const png = async (url, width, height) => {
+      const res = await page.request.get(url, { timeout: 60000 });
+      if (res.status() !== 200 || !res.headers()["content-type"]?.startsWith("image/png")) {
+        throw new Error(`${url}: ${res.status()} ${res.headers()["content-type"]}`);
+      }
+      const body = await res.body();
+      // Firma de PNG y, en el encabezado, ancho y alto
+      if (body.subarray(1, 4).toString() !== "PNG" || body.readUInt32BE(16) !== width || body.readUInt32BE(20) !== height) {
+        throw new Error(`${url}: no es un PNG de ${width}x${height}`);
+      }
+      return body;
+    };
+    const cards = [await png(`${BASE}/opengraph-image`, 1200, 630)];
+    for (const { slug } of businesses) cards.push(await png(`${BASE}/site/${slug}/opengraph-image`, 1200, 630));
+    if (new Set(cards.map((card) => card.toString("base64"))).size !== cards.length) throw new Error("Hay tarjetas repetidas");
+    const missing = await page.request.get(`${BASE}/site/no-existe/opengraph-image`);
+    if (missing.status() !== 404) throw new Error(`Un negocio inexistente devuelve ${missing.status()}`);
+
+    for (const [route, card] of [["/", "/opengraph-image"], ["/terminos", "/opengraph-image"],
+      ["/site/glowesthetic", "/site/glowesthetic/opengraph-image"], ["/site/calma-masajes/services", "/site/calma-masajes/opengraph-image"]]) {
+      await go(page, route);
+      const image = await page.locator('meta[property="og:image"]').getAttribute("content");
+      if (new URL(image).pathname !== card) throw new Error(`${route}: la tarjeta para compartir es ${image}`);
+    }
+    const icon = await page.locator('link[rel="icon"][type="image/png"]').getAttribute("href");
+    await png(new URL(icon, BASE).href, 192, 192);
+  }, { session: null });
+
   const booking = `/site/glowesthetic/booking`;
   const accessibleScreens = [
     ["portada y páginas de TurnoFlow", null, ["/", "/negocios", "/terminos", "/privacidad", "/no-existe"]],

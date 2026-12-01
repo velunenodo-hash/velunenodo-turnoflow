@@ -52,11 +52,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 46. Imagen para compartir los links y ícono de la app
-- **Qué hacer:** crear `app/opengraph-image.tsx` (con `next/og`, que ya viene con Next) para TurnoFlow y `app/site/[slug]/opengraph-image.tsx` para cada negocio (nombre, rubro, ciudad y su color de acento), más `app/icon.tsx` con un ícono sencillo. Así, al compartir un link por WhatsApp o redes, se ve una tarjeta atractiva.
-- **Archivos permitidos:** `app/opengraph-image.tsx`, `app/site/[slug]/opengraph-image.tsx`, `app/icon.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la QA pide `/opengraph-image` y `/site/glowesthetic/opengraph-image` y recibe imágenes PNG (status 200); tsc, lint y qa pasan.
-
 ### [ ] 49. Panel: repaso visual con la identidad de la portada
 - **Pedido de Matias (1/12):** el panel del negocio quedó con la estética de antes; tiene que sentirse parte del mismo producto que la portada.
 - **Qué hacer (después de las tareas 39 a 43):** en el panel, cabecera con más jerarquía (nombre del negocio grande, fecha legible, acciones principales a la derecha), un detalle de la identidad de TurnoFlow (degradado violeta a coral en acentos, no de fondo completo), tarjetas de números con más contraste entre cifra y rótulo, espaciado más generoso y consistente, estados vacíos amables ("Todavía no hay turnos hoy") en lugar de bloques vacíos, y que las columnas en compu no queden con huecos. Respetar `docs/direccion-visual.md`, no cambiar `data-testid` ni funciones, sin librerías nuevas.
@@ -161,6 +156,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 46. Imagen para compartir los links y ícono de la app (PR #40)
+- **Qué hacer:** crear `app/opengraph-image.tsx` (con `next/og`, que ya viene con Next) para TurnoFlow y `app/site/[slug]/opengraph-image.tsx` para cada negocio (nombre, rubro, ciudad y su color de acento), más `app/icon.tsx` con un ícono sencillo. Así, al compartir un link por WhatsApp o redes, se ve una tarjeta atractiva.
+- **Archivos permitidos:** `app/opengraph-image.tsx`, `app/site/[slug]/opengraph-image.tsx`, `app/icon.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA pide `/opengraph-image` y `/site/glowesthetic/opengraph-image` y recibe imágenes PNG (status 200); tsc, lint y qa pasan.
+- **Hecho (PR #40):** al compartir el link de TurnoFlow o de un negocio aparece una tarjeta de 1200x630 (la de cada negocio con su nombre, rubro, barrio y color) y hay un ícono nuevo (`app/icon.tsx`). Pendiente, por archivos no permitidos: `/negocios` no muestra la tarjeta (define sus datos para redes y pierde la imagen; se arregla en la tarea 55 o con un archivo `app/negocios/opengraph-image.tsx`), y sigue `app/favicon.ico` (el triángulo de Vercel), que el navegador puede preferir en la pestaña: conviene borrarlo.
 
 ### [x] 45. Reserva confirmada: agregar al calendario y compartir (PR #40)
 - **Qué hacer:** en la pantalla "Reserva confirmada", sumar dos botones: "Agregar a mi calendario" (genera en el navegador un archivo `.ics` con servicio, negocio, dirección/barrio, fecha y hora local, y un aviso 1 hora antes) y "Compartir por WhatsApp" (enlace `wa.me` con el resumen del turno, usando `lib/whatsapp.ts`). Sin librerías nuevas.
