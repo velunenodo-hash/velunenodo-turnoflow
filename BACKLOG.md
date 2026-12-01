@@ -51,6 +51,75 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
+
+### [ ] 39. Panel: ordenar en pestañas (Hoy / Semana / Mi negocio)
+- **Problema (visto en capturas a 390px):** el panel mide casi 4.800 px de alto: estadísticas, recordatorios, gráfico, turnos, servicios, personal y agenda por personal, todo en una sola columna. Lo principal (los turnos del día) queda lejos.
+- **Qué hacer:** en `BusinessDashboard.tsx`, pestañas arriba con tres vistas: **Hoy** (resumen de números + lista de turnos + recordatorios de mañana), **Semana** (vista de la semana, estadísticas de 7 días, servicios más pedidos) y **Mi negocio** (servicios configurados, personal y agenda por personal). Que recuerde la pestaña elegida mientras la página esté abierta. No cambiar los `data-testid` ni las funciones; si alguna prueba de la QA busca algo en una pestaña oculta, ajustar la prueba para abrir la pestaña primero.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/components/StatsPanel.tsx`, `app/components/WeekView.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390px la pestaña "Hoy" muestra los turnos sin pasar de ~1.800 px de alto con 3 turnos y las otras dos pestañas muestran el resto; tsc, lint y qa pasan.
+
+### [ ] 40. Formato único de fechas y precios (panel y sitios)
+- **Problema:** el panel muestra fechas técnicas ("2026-11-30 - 10:00", "Resumen... del día 2026-11-30") y precios sin separador ("$12000", "$18000"), mientras los sitios muestran "$14.000". Se ve poco profesional.
+- **Qué hacer:** crear `lib/format.ts` con `formatPrice(n)` ("$14.000", separador de miles argentino) y `formatDateLong/Short(isoLocal)` ("lun 30/11", "Lunes 30 de noviembre"), sin usar `toISOString` (fechas locales). Usarlas en el panel, "Editar/Nuevo turno", recordatorios, CSV (el CSV puede seguir con fecha ISO) y los sitios. Que el panel muestre siempre la hora como "10:00".
+- **Archivos permitidos:** `lib/format.ts`, `app/components/**`, `app/dashboard/**`, `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA comprueba que ninguna pantalla muestra fechas con formato `AAAA-MM-DD` ni precios de 4+ cifras sin separador; tsc, lint y qa pasan.
+
+### [ ] 41. Panel: acciones de cada turno más sobrias
+- **Problema:** cada turno tiene 4 botones de colores distintos (azul, amarillo, rojo, rosa) que compiten entre sí.
+- **Qué hacer:** dejar a la vista una sola acción principal según el estado (Confirmar si está pendiente; Editar si está confirmado), y el resto (Pendiente, Cancelar, Eliminar) en un menú "Más". Eliminar siempre pide confirmación con un mensaje claro. Mismos estilos de botón del sistema de diseño.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA recorre confirmar, cancelar, editar y eliminar desde el nuevo menú con los mismos resultados que antes; tsc, lint y qa pasan.
+
+### [ ] 42. Sitios: avatar con iniciales cuando falta la foto del profesional
+- **Problema:** en el sitio de cada negocio, la sección "Profesionales" muestra un recuadro vacío arriba del nombre cuando no hay foto.
+- **Qué hacer:** si el profesional no tiene foto, mostrar un círculo con sus iniciales usando el color de acento del negocio, y un diseño de tarjeta compacto (avatar al costado del nombre y la especialidad).
+- **Archivos permitidos:** `app/site/[slug]/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** ningún sitio muestra recuadros vacíos en Profesionales (verificado en QA para los 5 negocios); tsc, lint y qa pasan.
+
+### [ ] 43. Que las secciones siempre se vean al hacer scroll (y con buen contraste)
+- **Problema:** con la aparición progresiva (tarea 38), en capturas de página completa las secciones inferiores de `/negocios`, de los sitios y la portada se ven casi transparentes. En un navegador real debería resolverse al hacer scroll, pero no hay prueba que lo asegure, y el texto de las tarjetas oscuras se ve apagado.
+- **Qué hacer:** (1) en la QA, recorrer `/`, `/negocios` y un sitio haciendo scroll hasta el final y comprobar que todos los elementos con animación de aparición terminan con opacidad 1; (2) asegurar que, si el navegador no soporta la técnica usada o no hay JavaScript, el contenido se vea igual (que oculto sea la excepción, no la base); (3) subir el contraste del texto secundario sobre fondo oscuro en `/negocios` y la portada a mínimo 4.5:1 (comprobarlo en la QA calculando el contraste del color calculado del texto).
+- **Archivos permitidos:** `app/globals.css`, `app/components/**`, `app/negocios/page.tsx`, `app/page.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA pasa los tres chequeos en 390px y 1280px; tsc, lint y qa pasan.
+
+### [ ] 44. Portada: carrusel de negocios destacados (idea de Matias) + lista de todos abajo
+- **Idea de Matias:** en el celular, los negocios **destacados** se ven en un carrusel horizontal deslizable: uno grande al centro (por ejemplo Glow Esthetic) y los otros asomando a izquierda y derecha, más chicos y apagados; al deslizar, el siguiente se agranda y pasa al centro. Más adelante "destacado" será un beneficio de un plan pago (tipo VIP). Los demás negocios aparecen abajo, en "Todos los negocios".
+- **Qué hacer:**
+  1. En `data/businesses.ts` agregar a cada negocio el campo `featured: boolean` (los 5 actuales en `true`) y una función `getFeaturedBusinesses()` que devuelve como máximo 6, con un **orden que rota cada día** (por ejemplo, desplazamiento según el día del año con fecha local, sin `toISOString`), para que ninguno quede siempre primero.
+  2. En `app/page.tsx` y un componente nuevo `app/components/BusinessCarousel.tsx`, en pantallas de menos de 768px: carrusel horizontal con `scroll-snap` (`snap-x snap-mandatory`, tarjetas `snap-center`, ancho ~78% para que asomen las vecinas), escala y opacidad según la distancia al centro (con `IntersectionObserver` o CSS scroll-driven si está disponible; sin librerías), puntitos indicadores tocables, botones de flecha accesibles y teclado (flechas izquierda y derecha). Cada tarjeta lleva una etiqueta chica "Destacado".
+  3. Debajo, sección "Todos los negocios" con los que no son destacados (lista vertical de tarjetas compactas); si no hay ninguno, no se muestra la sección. Botón "Ver todos como lista" que alterna a la lista vertical con todos.
+  4. En 768px o más se mantiene la grilla de tarjetas (con la etiqueta "Destacado").
+  5. El buscador y los filtros siguen arriba: al filtrar o buscar, se muestran los resultados en lista (sin carrusel) para que sean fáciles de comparar; al limpiar el filtro vuelve el carrusel.
+  6. Respetar `prefers-reduced-motion` (sin escalas animadas ni desplazamiento suave).
+- **Archivos permitidos:** `data/businesses.ts`, `app/page.tsx`, `app/components/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA (390px) comprueba que se ve la primera tarjeta centrada con parte de la segunda visible, que al desplazar se llega a la quinta, que los puntitos cambian, que cada tarjeta tiene la etiqueta "Destacado", que con un negocio de prueba no destacado aparece en "Todos los negocios", que al buscar se muestra la lista y al limpiar vuelve el carrusel, y que en 1280px se ve la grilla; tsc, lint y qa pasan.
+- **Para más adelante (no hacer ahora):** pasar `featured` a la base de datos atado al plan de cada negocio (Matias decidirá precios y condiciones).
+
+### [ ] 45. Reserva confirmada: agregar al calendario y compartir
+- **Qué hacer:** en la pantalla "Reserva confirmada", sumar dos botones: "Agregar a mi calendario" (genera en el navegador un archivo `.ics` con servicio, negocio, dirección/barrio, fecha y hora local, y un aviso 1 hora antes) y "Compartir por WhatsApp" (enlace `wa.me` con el resumen del turno, usando `lib/whatsapp.ts`). Sin librerías nuevas.
+- **Archivos permitidos:** `lib/calendar.ts` (nuevo), `app/site/[slug]/booking/confirmation/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA descarga el `.ics` y comprueba que tiene `BEGIN:VEVENT`, la fecha y hora correctas (hora local, no UTC) y que el link de WhatsApp lleva el resumen; tsc, lint y qa pasan.
+
+### [ ] 46. Imagen para compartir los links y ícono de la app
+- **Qué hacer:** crear `app/opengraph-image.tsx` (con `next/og`, que ya viene con Next) para TurnoFlow y `app/site/[slug]/opengraph-image.tsx` para cada negocio (nombre, rubro, ciudad y su color de acento), más `app/icon.tsx` con un ícono sencillo. Así, al compartir un link por WhatsApp o redes, se ve una tarjeta atractiva.
+- **Archivos permitidos:** `app/opengraph-image.tsx`, `app/site/[slug]/opengraph-image.tsx`, `app/icon.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA pide `/opengraph-image` y `/site/glowesthetic/opengraph-image` y recibe imágenes PNG (status 200); tsc, lint y qa pasan.
+
+### [ ] 47. Reseñas y reputación: documento de diseño (solo documento, sin código)
+- **Requiere okey de Matias:** solo se escribe el documento; no se implementa nada hasta que él y Claude lo revisen.
+- **Idea de Matias:** que los negocios tengan reputación visible (estrellas, comentarios, respuestas del negocio), como Google Maps, y que ser "Destacado" pueda exigir un mínimo de calidad además del pago.
+- **Qué hacer:** escribir `docs/resenas.md`, en lenguaje simple, explicando: (1) cómo funciona: solo puede opinar quien tuvo un turno marcado como realizado, con un enlace único enviado por WhatsApp (usar `lib/whatsapp.ts`); (2) calificación de 1 a 5 estrellas, comentario opcional, nombre con inicial del apellido; (3) promedio visible desde 3 reseñas, cantidad y últimos comentarios en el sitio del negocio; (4) el negocio puede responder en público pero no borrar ni editar reseñas, y puede reportarlas; (5) corazones solo para la galería de trabajos, no para el servicio; (6) tabla `reviews` y campos nuevos, con el SQL propuesto (sin ejecutarlo) y las políticas RLS (público lee reseñas aprobadas, la clienta crea una sola por turno con su token, el dueño responde solo las de su negocio); (7) cómo evitar reseñas falsas, spam y abuso, y cómo moderar; (8) cambios en la política de privacidad y el consentimiento; (9) cómo se conecta con "Destacado" (calificación mínima); (10) lista de tareas chicas para implementarlo, en orden; (11) riesgos y preguntas para Matias.
+- **Decisiones de Matias (1/12):** el negocio no puede borrar, editar ni pedir reseñas, solo responder; hay un botón "Reportar" que llega al dueño de la plataforma; para reseñar hay que estar registrado (email con código) y tener un turno realizado.
+- **Archivos permitidos:** `docs/resenas.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe, es entendible sin saber programar y termina con las preguntas para Matias.
+
+
+
+### [ ] 48. Reservas con pago de compromiso y clientes registrados (solo documento)
+- **Requiere okey de Matias.**
+- Crear `docs/reservas-con-pago.md` (sin tocar código ni Supabase). Decisiones de Matias: las reseñas no se pueden borrar ni editar ni pedir desde el negocio (el negocio solo responde); para reseñar hay que estar registrado y tener un turno realizado; se cobra un anticipo mínimo al reservar que va a la plataforma y el resto se paga en el local. Cubrir: monto fijo vs porcentaje (configurable), costo de Mercado Pago sobre montos chicos, qué pasa si el cliente cancela o no va (reglas de devolución), registro liviano (email con código), qué se muestra al cliente antes de pagar, tablas necesarias (SQL para que Matias aplique) y plan por fases. Incluir aviso de consultar contador/abogado (monotributo, facturación, defensa del consumidor).
+- **Listo cuando:** el documento existe y deja las preguntas abiertas para Matias.
+
 ---
 
 ## Tareas terminadas
