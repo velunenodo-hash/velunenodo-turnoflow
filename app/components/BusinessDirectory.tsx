@@ -5,6 +5,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { Business } from "../../data/businesses";
 import BusinessCard, { rubroIcon } from "./BusinessCard";
 import BusinessCarousel from "./BusinessCarousel";
+import ExploreFeed from "./ExploreFeed";
 import Icon from "./Icon";
 
 type BusinessDirectoryProps = {
@@ -73,6 +74,8 @@ export default function BusinessDirectory({
   const [searchTerm, setSearchTerm] = useState("");
   // Solo en el celular: ver todo en una lista en lugar del carrusel.
   const [showList, setShowList] = useState(false);
+  // Modo "Explorar": una tarjeta grande por pantalla, con los filtros de ahora.
+  const [exploring, setExploring] = useState(false);
 
   const featuredSlugs = useMemo(() => new Set(featured.map((item) => item.slug)), [featured]);
   const others = useMemo(
@@ -221,6 +224,18 @@ export default function BusinessDirectory({
           </select>
         </label>
 
+        {visibleBusinesses.length > 0 && (
+          <button
+            type="button"
+            data-testid="explore-open"
+            onClick={() => setExploring(true)}
+            className="ui-btn ui-btn-primary ui-btn-sm"
+          >
+            <Icon name="sparkles" className="h-4 w-4" />
+            Explorar
+          </button>
+        )}
+
         {!showAsList && featured.length > 0 && (
           <button
             type="button"
@@ -270,6 +285,10 @@ export default function BusinessDirectory({
             </section>
           )}
         </>
+      )}
+
+      {exploring && visibleBusinesses.length > 0 && (
+        <ExploreFeed businesses={visibleBusinesses} onClose={() => setExploring(false)} />
       )}
     </section>
   );

@@ -434,7 +434,8 @@ async function contrastProblems(page) {
   });
 }
 
-const REVEAL_ROUTES = ["/", "/negocios", "/site/glowesthetic"];
+// (La portada ya no usa la aparición con scroll: su bloque para dueños se ve entero desde el principio.)
+const REVEAL_ROUTES = ["/negocios", "/site/glowesthetic"];
 
 const VIEWPORTS = [{ width: 390, height: 844 }, { width: 1280, height: 800 }];
 
@@ -1023,7 +1024,109 @@ async function scenarioA(browser) {
       const low = (await contrastProblems(page)).filter((p) => own.includes(p.slice(1, p.lastIndexOf('"'))));
       if (low.length) throw new Error(`Poco contraste: ${low.join(", ")}`);
     }, { viewport, session: null });
+
+    await check(browser, `Portada en ${viewport.width}px: el bloque para dueños se ve entero SIN bajar (opacidad 1, sin animación y contraste ≥ 4,5:1)`, async (page) => {
+      await go(page, "/");
+      await page.waitForLoadState("networkidle");
+      // Sin hacer scroll y con las animaciones activas: tal como sale en una captura de arriba a abajo
+      const state = await page.locator("#para-negocios").evaluate((el) => {
+        const items = [el, ...el.querySelectorAll("*")].map((node) => {
+          let opacity = 1;
+          for (let n = node; n && n !== el.parentElement; n = n.parentElement) opacity *= Number(getComputedStyle(n).opacity);
+          return opacity;
+        });
+        return { animation: getComputedStyle(el).animationName, min: Math.min(...items) };
+      });
+      if (state.animation !== "none") throw new Error(`El bloque tiene animación "${state.animation}"`);
+      if (state.min < 1) throw new Error(`El bloque se ve apagado (opacidad ${state.min})`);
+      const own = await page.locator("#para-negocios").innerText();
+      const low = (await contrastProblems(page)).filter((p) => own.includes(p.slice(1, p.lastIndexOf('"'))));
+      if (low.length) throw new Error(`Poco contraste: ${low.join(", ")}`);
+    }, { viewport, session: null });
   }
+
+  section("Portada: modo Explorar");
+  for (const reducedMotion of ["no-preference", "reduce"]) {
+    await check(browser, `Explorar en 390px (${reducedMotion}): una tarjeta por pantalla, contador, botones y se cierra con Escape`, async (page) => {
+      await go(page, "/");
+      await page.waitForLoadState("networkidle");
+      const opener = page.getByTestId("explore-open");
+      await opener.click();
+      const dialog = page.getByRole("dialog", { name: "Explorar negocios" });
+      await dialog.waitFor();
+      const feed = page.getByTestId("explore-feed");
+      const slides = page.getByTestId("explore-slide");
+      if ((await slides.count()) !== businesses.length) throw new Error(`Hay ${await slides.count()} tarjetas y se esperaban ${businesses.length}`);
+      const viewportHeight = page.viewportSize().height;
+      const heights = await slides.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
+      if (heights.some((h) => h !== viewportHeight)) throw new Error(`Cada tarjeta debe ocupar la pantalla (${viewportHeight}px): ${heights.join(", ")}`);
+      const snap = await feed.evaluate((el) => getComputedStyle(el).scrollSnapType);
+      if (!/y mandatory/.test(snap)) throw new Error(`No hay scroll-snap vertical: "${snap}"`);
+      if (await page.evaluate(() => document.body.style.overflow) !== "hidden") throw new Error("La portada de atrás sigue moviéndose");
+      const position = page.getByTestId("explore-position");
+      const total = businesses.length;
+      await until(() => position.innerText(), `1 de ${total}`, "El contador no empieza en 1");
+      // Se desliza de a un negocio
+      const second = slides.nth(1);
+      await second.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+      await until(() => position.innerText(), `2 de ${total}`, "El contador no pasó a 2");
+      // Botones del negocio que se ve
+      const secondName = await second.getAttribute("aria-label");
+      const business = businesses.find((b) => b.name === secondName);
+      const book = second.getByRole("link", { name: "Ver y reservar" });
+      if ((await book.getAttribute("href")) !== `/site/${business.slug}`) throw new Error("'Ver y reservar' no lleva al sitio del negocio");
+      await expectDirections(second.getByRole("link", { name: /Cómo llegar/ }), [business], "Explorar");
+      const { number } = readWhatsApp(await second.getByRole("link", { name: `WhatsApp de ${business.name}` }).getAttribute("href"));
+      if (number !== BUSINESS_WHATSAPP[business.slug]) throw new Error(`WhatsApp: número ${number}`);
+      if (!(await second.getByTestId("explore-services").locator("li").count())) throw new Error("No muestra servicios");
+      const noOverflow = await feed.evaluate((el) => el.scrollWidth <= el.clientWidth);
+      if (!noOverflow) throw new Error("Hay scroll horizontal");
+      // Contraste del texto de la tarjeta (sobre el color del negocio, medido a mano)
+      // Escape cierra, y el foco vuelve al botón "Explorar"
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "detached" });
+      if (!(await opener.evaluate((el) => el === document.activeElement))) throw new Error("El foco no volvió al botón Explorar");
+      if (await page.evaluate(() => document.body.style.overflow) === "hidden") throw new Error("La portada quedó bloqueada");
+      // También se cierra con el botón
+      await opener.click();
+      await dialog.waitFor();
+      await dialog.getByRole("button", { name: "Cerrar" }).click();
+      await dialog.waitFor({ state: "detached" });
+    }, { viewport: VIEWPORTS[0], session: null, reducedMotion });
+  }
+
+  await check(browser, "Explorar respeta los filtros de la portada y la lista queda como estaba", async (page) => {
+    await go(page, "/?rubro=masajes");
+    await page.waitForLoadState("networkidle");
+    const expected = businesses.filter((b) => b.rubro === "Masajes");
+    await page.getByTestId("explore-open").click();
+    const slides = page.getByTestId("explore-slide");
+    await slides.first().waitFor();
+    const names = await slides.evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")));
+    if (names.join("|") !== expected.map((b) => b.name).join("|")) throw new Error(`Explorar muestra "${names.join(", ")}"`);
+    if ((await page.getByTestId("explore-position").innerText()) !== `1 de ${expected.length}`) throw new Error("El contador no cuenta solo los filtrados");
+    // Tab no se escapa de la ventana
+    for (let i = 0; i < 12; i++) await page.keyboard.press("Tab");
+    if (!(await page.evaluate(() => !!document.activeElement?.closest("[data-testid=explore]")))) throw new Error("El foco se escapó de Explorar");
+    await page.keyboard.press("Escape");
+    await page.getByTestId("explore").waitFor({ state: "detached" });
+    if (!page.url().includes("rubro=masajes")) throw new Error("Se perdió el filtro al cerrar");
+    // Sin resultados no hay botón
+    await go(page, "/");
+    await page.getByRole("searchbox", { name: "Buscar negocios" }).fill("zzzz");
+    await page.getByText("No encontramos negocios").waitFor();
+    if (await page.getByTestId("explore-open").count()) throw new Error("Hay botón Explorar sin negocios");
+  }, { viewport: VIEWPORTS[0], session: null });
+
+  await check(browser, "Explorar en 1280px: se ve centrado y sin cortes", async (page) => {
+    await go(page, "/");
+    await page.waitForLoadState("networkidle");
+    await page.getByTestId("explore-open").click();
+    await page.getByTestId("explore-slide").first().waitFor();
+    const box = await page.getByTestId("explore-slide").first().locator("h2").boundingBox();
+    if (!box || box.x < 0 || box.x + box.width > 1280) throw new Error("El título se corta");
+    await page.keyboard.press("Escape");
+  }, { viewport: VIEWPORTS[1], session: null });
 
   await check(browser, "Portada: 'Soy un negocio' lleva a /ingresar", async (page) => {
     await go(page, "/");
@@ -2776,6 +2879,56 @@ async function scenarioA(browser) {
     await expectChange("Igual que ayer");
   });
 
+  section("Panel: pestaña Clientes");
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Clientes en ${viewport.width}px: lista única por nombre y teléfono, visitas, último turno, servicio favorito, buscador y WhatsApp`, async (page) => {
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      await openTab(page, "Clientes");
+      const rows = page.getByTestId("customer-row");
+      await until(() => rows.count(), 6, "Se esperaban 6 clientes (4 de siempre + Ana y Bruno)");
+      const names = (await rows.locator("h3").allInnerTexts()).map((text) => text.trim());
+      // El último turno más lejano primero: Ana (en 2 días), Sofía (mañana), los de hoy, y Bruno (hace 5 días)
+      if (names[0] !== "Ana Díaz" || names[1] !== "Sofía Ruiz" || names[5] !== "Bruno Sosa") throw new Error(`Orden de clientes: ${names.join(", ")}`);
+      const ana = rows.filter({ hasText: "Ana Díaz" });
+      // Tres turnos con el mismo teléfono escrito de dos formas = una sola clienta; el cancelado no cuenta
+      const visits = (await ana.getByTestId("customer-visits").innerText()).replace(/\s+/g, " ").trim();
+      if (visits !== "3 (1 cancelado)") throw new Error(`Visitas de Ana: "${visits}"`);
+      const anaText = await ana.innerText();
+      if (!anaText.includes(formatDateShort(isoDay(2)))) throw new Error(`Último turno de Ana: ${anaText}`);
+      if (!anaText.includes("Kapping gel")) throw new Error(`Servicio de Ana: ${anaText}`);
+      const { number, text } = readWhatsApp(await ana.getByRole("link", { name: "WhatsApp a Ana Díaz" }).getAttribute("href"));
+      if (number !== "5491155550001" || !text.includes("Glow Esthetic")) throw new Error(`WhatsApp de Ana: ${number} "${text}"`);
+      // Sin teléfono no hay botón
+      const bruno = rows.filter({ hasText: "Bruno Sosa" });
+      if (!(await bruno.innerText()).includes("Sin teléfono") || (await bruno.getByRole("link").count())) throw new Error("Bruno no tiene teléfono: no debería tener botón");
+      if (!(await bruno.getByTestId("customer-visits").innerText()).startsWith("0")) throw new Error("Bruno solo tiene un turno cancelado: 0 visitas");
+      // Buscador: sin tildes ni mayúsculas, y por teléfono
+      const search = page.getByRole("searchbox", { name: "Buscar clientes" });
+      await search.fill("DIAZ");
+      await until(() => rows.count(), 1, "Buscar 'diaz' no encontró solo a Ana");
+      await search.fill("5555 0001");
+      await until(() => rows.count(), 1, "Buscar por teléfono no encontró a Ana");
+      await search.fill("zzzz");
+      await page.getByText("No encontramos a nadie con ese nombre").waitFor();
+      await assertFits(page);
+    }, { viewport, data: [
+      { customer: "Ana Díaz", customer_phone: "11 5555-0001", service_id: 2, date: isoDay(-10), time: "10:00" },
+      { customer: "Ana Díaz", customer_phone: "+54 9 11 5555 0001", service_id: 2, date: isoDay(-3), time: "11:00" },
+      { customer: "ana  diaz", customer_phone: "011 15 5555 0001", service_id: 1, status: "pending", date: isoDay(2), time: "09:00" },
+      { customer: "Ana Díaz", customer_phone: "11 5555-0001", service_id: 3, status: "cancelled", date: isoDay(-1), time: "16:00" },
+      { customer: "Bruno Sosa", status: "cancelled", date: isoDay(-5), time: "17:00" },
+    ] });
+  }
+
+  await check(browser, "Clientes: sin turnos muestra un mensaje amable", async (page) => {
+    await go(page, "/dashboard/manos-de-seda");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    await openTab(page, "Clientes");
+    await page.getByText("Todavía no hay clientes").waitFor();
+    if (await page.getByTestId("customer-row").count()) throw new Error("No debería haber clientes");
+  }, { session: "manos-de-seda" });
+
   section("Movimiento, contraste y carga");
   const MOTION_ROUTES = ["/", "/negocios", "/site/glowesthetic", "/site/glowesthetic/services",
     `/site/glowesthetic/booking?serviceId=101&staffId=1&date=${isoDay(3)}`, "/dashboard/glowesthetic"];
@@ -2877,6 +3030,21 @@ async function scenarioA(browser) {
         await page.evaluate(() => document.querySelectorAll("details").forEach((el) => { el.open = true; }));
         await settle(page); // las respuestas aparecen con un fundido corto
         found.push(...(await contrastProblems(page)).map((problem) => `${route}: ${problem}`));
+      }
+      if (found.length) throw new Error(found.join(" | "));
+    }, { viewport });
+
+    await check(browser, `Contraste en ${viewport.width}px: sitios, reserva y ajustes del panel (textos secundarios de 4,5:1 o más)`, async (page) => {
+      const found = [];
+      for (const route of ["/site/glowesthetic", "/site/manos-de-seda", "/site/glowesthetic/services",
+        `/site/glowesthetic/booking?serviceId=101&staffId=1&date=${isoDay(3)}`,
+        "/dashboard/glowesthetic/settings", "/dashboard/glowesthetic/settings/services",
+        "/dashboard/glowesthetic/settings/staff", "/dashboard/glowesthetic/settings/account"]) {
+        await go(page, route);
+        await page.waitForLoadState("networkidle");
+        await page.evaluate(() => document.querySelectorAll("details").forEach((el) => { el.open = true; }));
+        await scrollToEnd(page); // después de abrir las respuestas, para que todo haya terminado de aparecer
+        found.push(...(await contrastProblems(page)).filter((p) => !/solo se pudieron medir/.test(p)).map((problem) => `${route}: ${problem}`));
       }
       if (found.length) throw new Error(found.join(" | "));
     }, { viewport });

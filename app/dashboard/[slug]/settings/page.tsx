@@ -58,16 +58,16 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
             </p>
           </Link>
 
-          <div className="rounded-2xl bg-slate-900 p-6 opacity-60">
-            <h2 className="text-xl font-semibold">WhatsApp</h2>
+          <div className="rounded-2xl border border-dashed border-slate-600 bg-slate-900 p-6">
+            <h2 className="text-xl font-semibold">WhatsApp <span className="ml-1 text-sm font-normal text-slate-300">(próximamente)</span></h2>
 
             <p className="mt-2 text-slate-400">
               Configuración futura para mensajes y confirmaciones.
             </p>
           </div>
 
-          <div className="rounded-2xl bg-slate-900 p-6 opacity-60">
-            <h2 className="text-xl font-semibold">Datos del negocio</h2>
+          <div className="rounded-2xl border border-dashed border-slate-600 bg-slate-900 p-6">
+            <h2 className="text-xl font-semibold">Datos del negocio <span className="ml-1 text-sm font-normal text-slate-300">(próximamente)</span></h2>
 
             <p className="mt-2 text-slate-400">
               Nombre, teléfono, dirección y datos visibles para clientes.
