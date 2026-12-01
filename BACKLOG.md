@@ -53,11 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 60. Guía simple para dueños de negocio (documento)
-- **Qué hacer:** `docs/guia-del-negocio.md` en lenguaje simple: cómo ingresar, cambiar la clave, cargar servicios y personal, ver y confirmar turnos, mandar recordatorios por WhatsApp, y qué hacer si algo falla. Con capturas descritas en texto (sin imágenes).
-- **Archivos permitidos:** `docs/guia-del-negocio.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento existe y lo entiende alguien sin conocimientos técnicos.
-
 ### [ ] 61. Rendimiento: revisar carga de páginas
 - **Qué hacer:** revisar imágenes (`next/image` con tamaños), fuentes, componentes que podrían ser de servidor y bundles; medir con `npm run build` (si Google Fonts bloquea, anotarlo) y reducir lo más pesado sin cambiar lo que se ve.
 - **Archivos permitidos:** componentes y `next.config.*` solo si hace falta, `BACKLOG.md`.
@@ -196,6 +191,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 60. Guía simple para dueños de negocio (documento) (PR #49)
+- **Qué hacer:** `docs/guia-del-negocio.md` en lenguaje simple: cómo ingresar, cambiar la clave, cargar servicios y personal, ver y confirmar turnos, mandar recordatorios por WhatsApp, y qué hacer si algo falla. Con capturas descritas en texto (sin imágenes).
+- **Archivos permitidos:** `docs/guia-del-negocio.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe y lo entiende alguien sin conocimientos técnicos.
+- **Hecho (2026-12-01, PR #49):** Guía en `docs/guia-del-negocio.md`, escrita según lo que hace hoy el panel (incluye lo que todavía no se puede hacer). Al escribirla se vio que las pantallas Servicios y Personal no avisan si falla el guardado, que los cambios del panel no llegan a la página pública y que "Nuevo turno" no pide teléfono.
 
 ### [x] 59. Panel: aviso de turnos pendientes y atajos (PR #49)
 - **Qué hacer:** insignia con la cantidad de turnos pendientes en la pestaña "Hoy" y arriba de la lista, botón "Confirmar todos los pendientes de hoy" con confirmación, y atajo para saltar al próximo turno.
