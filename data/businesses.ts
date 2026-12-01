@@ -43,6 +43,8 @@ export type Business = {
   /** Rubro corto, sirve para filtrar en el directorio */
   rubro: string;
   city: string;
+  /** Barrio o localidad, para filtrar en la portada. Sin dato se usa `city`. */
+  zona?: string;
   /**
    * Calle y número. Solo la dirección real del negocio: sin dato, el sitio no muestra esa línea ni
    * el botón del mapa (hoy ninguno de ejemplo la tiene).
@@ -349,6 +351,7 @@ export const businesses: Business[] = [
     featured: true,
     rubro: "Estética",
     city: "Villa Lugano",
+    zona: "Villa Lugano",
     category: "Uñas • Pestañas • Cejas • Facial",
     description:
       "Reservá tratamientos de belleza y bienestar de forma simple, sin esperar respuesta por WhatsApp.",
@@ -375,6 +378,7 @@ export const businesses: Business[] = [
     featured: true,
     rubro: "Manicura y pedicura",
     city: "Palermo",
+    zona: "Palermo",
     category: "Manicura • Pedicura • Spa de manos",
     description:
       "Un lugar tranquilo para cuidar tus manos y tus pies. Elegí tu turno online en un minuto.",
@@ -401,6 +405,7 @@ export const businesses: Business[] = [
     featured: true,
     rubro: "Masajes",
     city: "Caballito",
+    zona: "Caballito",
     category: "Descontracturantes • Relajantes • Reflexología",
     description:
       "Masajes para soltar la tensión del día. Reservá el horario que mejor te quede.",
@@ -427,6 +432,7 @@ export const businesses: Business[] = [
     featured: true,
     rubro: "Depilación",
     city: "Belgrano",
+    zona: "Belgrano",
     category: "Depilación láser • Cera • Cuidado de la piel",
     description:
       "Depilación y cuidado de la piel con turnos online. Sin esperas ni mensajes de ida y vuelta.",
@@ -453,6 +459,7 @@ export const businesses: Business[] = [
     featured: true,
     rubro: "Spa",
     city: "Núñez",
+    zona: "Núñez",
     category: "Faciales • Rituales de relax • Exfoliación",
     description:
       "Tratamientos faciales y rituales de relax para desconectar. Reservá tu momento online.",
