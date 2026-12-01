@@ -18,6 +18,7 @@ Desde la portada hay un botón "Soy un negocio" para que el dueño ingrese a su 
 
 ## Cómo está el código realmente (revisado el 29/11/2026)
 
+- **Ojo, agentes (1/12):** el 1/12 dos corridas del desarrollador hicieron a la vez las tareas 55, 56, 70, 71 y 72. Antes de abrir el PR, hacer `git fetch origin main` y revisar que la tarea no se haya hecho mientras tanto.
 - **El dashboard ya usa Supabase** para turnos, servicios y personal (`lib/storage.ts`), pero asume **un solo negocio** (Glow). La tabla `services` de Supabase usa ids 1 a 3, distintos de los del sitio público.
 - **Las reservas del sitio público no se guardan.** La pantalla de confirmación solo arma una dirección con los datos; nunca llega a Supabase ni al dashboard. No se pide ni el nombre del cliente.
 - **El sitio público ya lee los datos desde `data/businesses.ts`** (5 negocios de ejemplo, uno por dirección). `data/catalog.ts` se eliminó.
@@ -141,6 +142,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `data/businesses.ts`, componentes de la portada y de `/negocios`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** filtrar por zona y rubro a la vez funciona, la URL conserva el filtro al recargar y qa lo prueba.
 - **Hecho (PR #45):** La portada suma chips de zona (derivados del barrio de cada negocio, campo opcional `zona`), combinables con el rubro, guardados en la dirección (`?zona=palermo`). En el celular van en una fila que se desliza para no empujar el escaparate hacia abajo.
+- **Arreglo (2026-12-01, PR #46):** en el sitio publicado, al tocar el logo (o volver a la portada con un link) reaparecían los filtros con los que se había entrado. La portada ahora se arma en cada visita. Ojo al revisar filtros: probarlos en el sitio compilado, no solo en modo desarrollo.
 
 ### [x] 70. Portada: el aviso para dueños de negocio, sutil y al final (PR #44)
 - **Idea de Matias (1/12):** la portada funciona como un escaparate (tipo red social): el consumidor explora negocios y reserva; el dueño de un negocio mira todo eso, piensa "quiero estar acá" y baja hasta el final, donde encuentra cómo sumarse. El mensaje para dueños no debe competir con el escaparate.

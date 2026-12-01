@@ -894,6 +894,15 @@ async function scenarioA(browser) {
     await page.waitForURL("**/negocios");
   });
 
+  // El error solo aparece en el sitio compilado (acá se prueba en modo desarrollo): se cuida la causa.
+  await check(browser, "Portada: se arma en cada visita, para que no reaparezcan filtros viejos en el sitio publicado", async (page) => {
+    const source = fs.readFileSync("app/page.tsx", "utf8");
+    if (!/^\s*await connection\(\);/m.test(source) || /export const (revalidate|dynamic)\b/.test(source)) {
+      throw new Error("app/page.tsx volvió a armar la portada de antemano");
+    }
+    await go(page, "/");
+  });
+
   await check(browser, "Portada: búsqueda sin resultados avisa y permite volver a ver todo", async (page) => {
     await go(page, "/");
     await page.waitForLoadState("networkidle");
