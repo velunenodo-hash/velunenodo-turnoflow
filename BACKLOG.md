@@ -113,6 +113,83 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/globals.css`, componentes visuales, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** sin textos por debajo de 4.5:1 en esas pantallas y qa pasa.
 
+### [ ] 73. Portada: modo "Explorar" tipo feed (idea de Matias)
+- **Idea:** que explorar negocios se sienta como una red social: un modo a pantalla completa en celular donde se desliza verticalmente de un negocio a otro (una tarjeta grande por pantalla, con scroll-snap), con nombre, rubro, zona, servicios y botones "Ver y reservar", "Cómo llegar" y "WhatsApp".
+- **Qué hacer:** botón "Explorar" en la portada que abre la vista; CSS scroll-snap vertical (sin librerías), indicador de posición, respeta `prefers-reduced-motion`, cierra con un botón y con Escape, y respeta los filtros activos (rubro y zona). No inventar fotos: usar las tarjetas con color e inicial que ya existen.
+- **Archivos permitidos:** componentes de portada, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390px se desliza de a un negocio por vez, los botones funcionan y qa lo prueba.
+
+### [ ] 74. Panel: pestaña "Clientes"
+- **Qué hacer:** con los turnos ya cargados, armar una lista de clientes únicos (por nombre y teléfono) con cantidad de visitas, último turno y servicio más pedido, buscador, y botón "WhatsApp" que abre `wa.me`. Sin tocar la base.
+- **Archivos permitidos:** componentes del panel (pestaña nueva), `tests/qa.mjs`, `tests/mock-supabase.mjs` si hace falta, `BACKLOG.md`.
+- **Listo cuando:** la pestaña muestra los clientes de la base simulada y qa lo prueba.
+
+### [ ] 75. Panel: estadísticas más útiles
+- **Qué hacer:** en "Semana", sumar horarios pico (por hora), ocupación por profesional (turnos del período) e ingresos estimados por servicio, con barras simples en CSS y sin librerías, usando solo los turnos existentes, con textos vacíos amables cuando no hay datos.
+- **Archivos permitidos:** `app/components/StatsPanel.tsx` y relacionados, `lib/*` de cálculo, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los números coinciden con los datos simulados (qa lo verifica) y se ve bien a 390px.
+
+### [ ] 76. Panel móvil: barra de navegación inferior
+- **Qué hacer:** en celular, barra fija abajo con Hoy, Semana y Mi negocio (y Clientes si existe), con ícono y texto, zona táctil ≥ 44px, que respete el área segura del teléfono y no tape el contenido; en compu se mantiene la barra de pestañas de arriba.
+- **Archivos permitidos:** componentes del panel, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** a 390px la barra funciona y no se superpone con botones, y qa pasa.
+
+### [ ] 77. App instalable (manifest) para el panel y los sitios
+- **Qué hacer:** `app/manifest.ts` con nombre, colores y los íconos ya existentes, para que se pueda "Agregar a pantalla de inicio"; `theme-color` en el layout. Sin service worker.
+- **Archivos permitidos:** `app/manifest.ts`, `app/layout.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** `/manifest.webmanifest` responde con JSON válido (qa lo verifica).
+
+### [ ] 78. SEO: sitemap, robots y datos estructurados por negocio
+- **Qué hacer:** `app/sitemap.ts` con portada, /negocios y cada sitio de negocio; `app/robots.ts` que bloquee `/dashboard` e `/ingresar`; y JSON-LD `LocalBusiness` en cada sitio con los datos que existan (sin inventar teléfono, dirección ni horarios).
+- **Archivos permitidos:** `app/sitemap.ts`, `app/robots.ts`, `app/site/[slug]/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** `/sitemap.xml` y `/robots.txt` responden bien y el JSON-LD es válido (qa lo verifica).
+
+### [ ] 79. Sitio de negocio: botón compartir
+- **Qué hacer:** botón "Compartir" que usa `navigator.share` cuando existe y, si no, copia el link y ofrece WhatsApp, con aviso "Link copiado".
+- **Archivos permitidos:** componentes del sitio, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** funciona en los dos caminos (qa simula ambos).
+
+### [ ] 80. Reserva: recordar mis datos en este dispositivo
+- **Qué hacer:** casilla opcional "Recordar mis datos en este dispositivo" que guarda nombre y teléfono en el navegador para la próxima reserva, con un link "Borrar mis datos". Sin enviar nada a ningún servidor.
+- **Archivos permitidos:** componentes de reserva, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la segunda reserva trae los datos y "Borrar" los elimina (qa lo prueba).
+
+### [ ] 81. QA: chequeo de links rotos
+- **Qué hacer:** una prueba que recorra los links internos (`<a href="/...">`) de portada, /negocios, un sitio y el panel y verifique que ninguno devuelva 404, y que los de `wa.me` y Google Maps estén bien armados.
+- **Archivos permitidos:** `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la prueba existe y pasa.
+
+### [ ] 82. Zonas táctiles y tamaños de texto
+- **Qué hacer:** revisar que todo lo que se toca mida al menos 44×44 px en celular y que el texto no baje de 14 px (salvo etiquetas), arreglar lo que no cumpla y agregar un chequeo automático en `tests/qa.mjs`.
+- **Archivos permitidos:** componentes, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el chequeo pasa en portada, sitio, reserva y panel.
+
+### [ ] 83. Portada: fondo vivo y entrada del hero
+- **Qué hacer:** animación sutil del degradado del fondo (lenta, solo en compu o cuando el usuario no pidió menos movimiento) y entrada escalonada del título, el buscador y los chips, sin saltos de layout ni librerías.
+- **Archivos permitidos:** `app/globals.css`, componentes de portada, `BACKLOG.md`.
+- **Listo cuando:** se ve fluido, con `prefers-reduced-motion` queda estático y qa pasa.
+
+### [ ] 84. Documentación para quien continúe el proyecto
+- **Qué hacer:** `docs/arquitectura.md` en lenguaje simple: mapa de carpetas, qué hace cada pantalla, cómo fluye una reserva de punta a punta, cómo se probó (qa y mock), dónde están los datos de ejemplo y qué vive en Supabase; y actualizar la sección "Cómo está el código realmente" de `BACKLOG.md`.
+- **Archivos permitidos:** `docs/arquitectura.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe y coincide con el código actual.
+
+### [ ] 85. Cancelar o reprogramar una reserva (documento de diseño y SQL)
+- **Qué hacer:** `docs/cancelar-reserva.md`: cómo el cliente puede cancelar o pedir cambio de turno con un link único (token) sin registrarse, el SQL mínimo (columna de token, función segura para cancelar solo con el token) y los textos. No ejecutar SQL: lo aplica Claude.
+- **Archivos permitidos:** `docs/cancelar-reserva.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe, el SQL es idempotente y deja claras las dudas para Matias.
+
+### [ ] 86. Bloqueos de agenda (feriados y vacaciones), documento y SQL
+- **Qué hacer:** `docs/bloqueos-agenda.md`: tabla de bloqueos por negocio o profesional (fecha desde y hasta, motivo), política de RLS para el dueño, y cómo la reserva deja de ofrecer esos horarios. No ejecutar SQL.
+- **Archivos permitidos:** `docs/bloqueos-agenda.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe y el SQL es idempotente.
+
+### [ ] 87. Checklist de lanzamiento (documento)
+- **Pedido de Matias (1/12):** que al lanzar la página al mercado tenga la mejor aceptación posible por parte de los negocios y de sus clientes.
+- **Qué hacer:** escribir `docs/lanzamiento.md` en lenguaje simple con lo que falta para salir al mercado, en categorías: producto (qué pantallas y funciones tienen que estar sólidas), confianza (términos y privacidad revisados por un profesional, seguridad y permisos, copias de seguridad), operación (dominio propio, correo de contacto, WhatsApp del negocio, qué pasa si algo falla, a quién avisa un dueño), primer negocio real (datos que pedirle, carga, prueba con él, ajustes; apoyarse en `docs/alta-de-negocios.md`), promoción (dónde y cómo mostrar la página, sin prometer cifras) y medición (qué mirar los primeros 30 días). Cada ítem lleva: quién lo hace (Matias, Claude o el agente), si ya está hecho según el backlog y qué lo bloquea. Dejar preguntas abiertas para Matias al final.
+- **Archivos permitidos:** `docs/lanzamiento.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe, refleja el estado real del backlog y se entiende sin saber programar.
+
 ### [ ] 47. Reseñas y reputación: documento de diseño (solo documento, sin código)
 - **Requiere okey de Matias:** solo se escribe el documento; no se implementa nada hasta que él y Claude lo revisen.
 - **Idea de Matias:** que los negocios tengan reputación visible (estrellas, comentarios, respuestas del negocio), como Google Maps, y que ser "Destacado" pueda exigir un mínimo de calidad además del pago.
