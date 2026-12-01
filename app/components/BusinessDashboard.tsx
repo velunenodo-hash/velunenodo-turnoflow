@@ -9,6 +9,7 @@ import ShareCard from "./ShareCard";
 import { StaffDot, StaffLegend } from "./StaffColors";
 import ReminderSettings, { type ReminderPrefs } from "./ReminderSettings";
 import StatsPanel from "./StatsPanel";
+import CustomersPanel from "./CustomersPanel";
 import WeekView from "./WeekView";
 import { PanelSkeleton, Spinner } from "./Loading";
 import { getBusinessBySlug } from "../../data/businesses";
@@ -77,11 +78,12 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: "cancelled", label: "Cancelados" },
 ];
 
-type Tab = "today" | "week" | "business";
+type Tab = "today" | "week" | "customers" | "business";
 
 const TABS: { value: Tab; label: string }[] = [
   { value: "today", label: "Hoy" },
   { value: "week", label: "Semana" },
+  { value: "customers", label: "Clientes" },
   { value: "business", label: "Mi negocio" },
 ];
 
@@ -804,7 +806,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
           role="tablist"
           aria-label="Vistas del panel"
           onKeyDown={handleTabKey}
-          className="panel-card mt-6 grid grid-cols-3 gap-1 !rounded-full p-1 sm:mt-8 sm:inline-grid sm:min-w-96"
+          className="panel-card mt-6 grid grid-cols-4 gap-1 !rounded-full p-1 sm:mt-8 sm:inline-grid sm:min-w-[32rem]"
         >
           {TABS.map((item) => (
             <button
@@ -1432,6 +1434,14 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
               )}
             </div>
             </div>
+          )}
+
+          {tab === "customers" && (
+            <CustomersPanel
+              appointments={dashboardAppointments}
+              services={dashboardServices}
+              businessName={site?.name ?? "tu negocio"}
+            />
           )}
 
           {tab === "business" && (

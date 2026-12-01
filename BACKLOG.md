@@ -53,11 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 74. Panel: pestaña "Clientes"
-- **Qué hacer:** con los turnos ya cargados, armar una lista de clientes únicos (por nombre y teléfono) con cantidad de visitas, último turno y servicio más pedido, buscador, y botón "WhatsApp" que abre `wa.me`. Sin tocar la base.
-- **Archivos permitidos:** componentes del panel (pestaña nueva), `tests/qa.mjs`, `tests/mock-supabase.mjs` si hace falta, `BACKLOG.md`.
-- **Listo cuando:** la pestaña muestra los clientes de la base simulada y qa lo prueba.
-
 ### [ ] 75. Panel: estadísticas más útiles
 - **Qué hacer:** en "Semana", sumar horarios pico (por hora), ocupación por profesional (turnos del período) e ingresos estimados por servicio, con barras simples en CSS y sin librerías, usando solo los turnos existentes, con textos vacíos amables cuando no hay datos.
 - **Archivos permitidos:** `app/components/StatsPanel.tsx` y relacionados, `lib/*` de cálculo, `tests/qa.mjs`, `BACKLOG.md`.
@@ -135,6 +130,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 74. Panel: pestaña "Clientes" (PR #51)
+- **Qué hacer:** con los turnos ya cargados, armar una lista de clientes únicos (por nombre y teléfono) con cantidad de visitas, último turno y servicio más pedido, buscador, y botón "WhatsApp" que abre `wa.me`. Sin tocar la base.
+- **Archivos permitidos:** componentes del panel (pestaña nueva), `tests/qa.mjs`, `tests/mock-supabase.mjs` si hace falta, `BACKLOG.md`.
+- **Listo cuando:** la pestaña muestra los clientes de la base simulada y qa lo prueba.
+- **Hecho (2026-12-01, PR #51):** Nueva pestaña "Clientes" en el panel: lista de personas únicas (por nombre y teléfono) con visitas, último turno y servicio que más piden, buscador por nombre o teléfono y botón de WhatsApp. Sale de los turnos ya cargados, sin tocar la base.
 
 ### [x] 73. Portada: modo "Explorar" tipo feed (idea de Matias) (PR #51)
 - **Idea:** que explorar negocios se sienta como una red social: un modo a pantalla completa en celular donde se desliza verticalmente de un negocio a otro (una tarjeta grande por pantalla, con scroll-snap), con nombre, rubro, zona, servicios y botones "Ver y reservar", "Cómo llegar" y "WhatsApp".

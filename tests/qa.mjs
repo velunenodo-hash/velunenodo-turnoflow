@@ -2878,6 +2878,56 @@ async function scenarioA(browser) {
     await expectChange("Igual que ayer");
   });
 
+  section("Panel: pestaña Clientes");
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Clientes en ${viewport.width}px: lista única por nombre y teléfono, visitas, último turno, servicio favorito, buscador y WhatsApp`, async (page) => {
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      await openTab(page, "Clientes");
+      const rows = page.getByTestId("customer-row");
+      await until(() => rows.count(), 6, "Se esperaban 6 clientes (4 de siempre + Ana y Bruno)");
+      const names = (await rows.locator("h3").allInnerTexts()).map((text) => text.trim());
+      // El último turno más lejano primero: Ana (en 2 días), Sofía (mañana), los de hoy, y Bruno (hace 5 días)
+      if (names[0] !== "Ana Díaz" || names[1] !== "Sofía Ruiz" || names[5] !== "Bruno Sosa") throw new Error(`Orden de clientes: ${names.join(", ")}`);
+      const ana = rows.filter({ hasText: "Ana Díaz" });
+      // Tres turnos con el mismo teléfono escrito de dos formas = una sola clienta; el cancelado no cuenta
+      const visits = (await ana.getByTestId("customer-visits").innerText()).replace(/\s+/g, " ").trim();
+      if (visits !== "3 (1 cancelado)") throw new Error(`Visitas de Ana: "${visits}"`);
+      const anaText = await ana.innerText();
+      if (!anaText.includes(formatDateShort(isoDay(2)))) throw new Error(`Último turno de Ana: ${anaText}`);
+      if (!anaText.includes("Kapping gel")) throw new Error(`Servicio de Ana: ${anaText}`);
+      const { number, text } = readWhatsApp(await ana.getByRole("link", { name: "WhatsApp a Ana Díaz" }).getAttribute("href"));
+      if (number !== "5491155550001" || !text.includes("Glow Esthetic")) throw new Error(`WhatsApp de Ana: ${number} "${text}"`);
+      // Sin teléfono no hay botón
+      const bruno = rows.filter({ hasText: "Bruno Sosa" });
+      if (!(await bruno.innerText()).includes("Sin teléfono") || (await bruno.getByRole("link").count())) throw new Error("Bruno no tiene teléfono: no debería tener botón");
+      if (!(await bruno.getByTestId("customer-visits").innerText()).startsWith("0")) throw new Error("Bruno solo tiene un turno cancelado: 0 visitas");
+      // Buscador: sin tildes ni mayúsculas, y por teléfono
+      const search = page.getByRole("searchbox", { name: "Buscar clientes" });
+      await search.fill("DIAZ");
+      await until(() => rows.count(), 1, "Buscar 'diaz' no encontró solo a Ana");
+      await search.fill("5555 0001");
+      await until(() => rows.count(), 1, "Buscar por teléfono no encontró a Ana");
+      await search.fill("zzzz");
+      await page.getByText("No encontramos a nadie con ese nombre").waitFor();
+      await assertFits(page);
+    }, { viewport, data: [
+      { customer: "Ana Díaz", customer_phone: "11 5555-0001", service_id: 2, date: isoDay(-10), time: "10:00" },
+      { customer: "Ana Díaz", customer_phone: "+54 9 11 5555 0001", service_id: 2, date: isoDay(-3), time: "11:00" },
+      { customer: "ana  diaz", customer_phone: "011 15 5555 0001", service_id: 1, status: "pending", date: isoDay(2), time: "09:00" },
+      { customer: "Ana Díaz", customer_phone: "11 5555-0001", service_id: 3, status: "cancelled", date: isoDay(-1), time: "16:00" },
+      { customer: "Bruno Sosa", status: "cancelled", date: isoDay(-5), time: "17:00" },
+    ] });
+  }
+
+  await check(browser, "Clientes: sin turnos muestra un mensaje amable", async (page) => {
+    await go(page, "/dashboard/manos-de-seda");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    await openTab(page, "Clientes");
+    await page.getByText("Todavía no hay clientes").waitFor();
+    if (await page.getByTestId("customer-row").count()) throw new Error("No debería haber clientes");
+  }, { session: "manos-de-seda" });
+
   section("Movimiento, contraste y carga");
   const MOTION_ROUTES = ["/", "/negocios", "/site/glowesthetic", "/site/glowesthetic/services",
     `/site/glowesthetic/booking?serviceId=101&staffId=1&date=${isoDay(3)}`, "/dashboard/glowesthetic"];
