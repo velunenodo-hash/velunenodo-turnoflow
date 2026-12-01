@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Fraunces, Geist, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
@@ -23,6 +23,11 @@ export const metadata: Metadata = {
   title: "Velune Nodo | Reservá tu turno online",
   description:
     "Encontrá negocios de cuidado personal y reservá tu turno online: estética, masajes, manicura, depilación y más.",
+};
+
+// Color de la barra del navegador en el celular (el mismo fondo oscuro de la portada y el panel)
+export const viewport: Viewport = {
+  themeColor: "#0a0a16",
 };
 
 export default function RootLayout({

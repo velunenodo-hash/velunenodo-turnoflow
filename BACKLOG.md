@@ -53,11 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 77. App instalable (manifest) para el panel y los sitios
-- **Qué hacer:** `app/manifest.ts` con nombre, colores y los íconos ya existentes, para que se pueda "Agregar a pantalla de inicio"; `theme-color` en el layout. Sin service worker.
-- **Archivos permitidos:** `app/manifest.ts`, `app/layout.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** `/manifest.webmanifest` responde con JSON válido (qa lo verifica).
-
 ### [ ] 78. SEO: sitemap, robots y datos estructurados por negocio
 - **Qué hacer:** `app/sitemap.ts` con portada, /negocios y cada sitio de negocio; `app/robots.ts` que bloquee `/dashboard` e `/ingresar`; y JSON-LD `LocalBusiness` en cada sitio con los datos que existan (sin inventar teléfono, dirección ni horarios).
 - **Archivos permitidos:** `app/sitemap.ts`, `app/robots.ts`, `app/site/[slug]/*`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -120,6 +115,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 77. App instalable (manifest) para el panel y los sitios (PR #52)
+- **Qué hacer:** `app/manifest.ts` con nombre, colores y los íconos ya existentes, para que se pueda "Agregar a pantalla de inicio"; `theme-color` en el layout. Sin service worker.
+- **Archivos permitidos:** `app/manifest.ts`, `app/layout.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** `/manifest.webmanifest` responde con JSON válido (qa lo verifica).
+- **Hecho (2026-12-01, PR #52):** Se puede "Agregar a pantalla de inicio" en el celular: la página tiene manifest con nombre, colores e ícono, y color de barra del navegador. No funciona sin internet (no hay service worker).
 
 ### [x] 76. Panel móvil: barra de navegación inferior (PR #52)
 - **Qué hacer:** en celular, barra fija abajo con Hoy, Semana y Mi negocio (y Clientes si existe), con ícono y texto, zona táctil ≥ 44px, que respete el área segura del teléfono y no tape el contenido; en compu se mantiene la barra de pestañas de arriba.

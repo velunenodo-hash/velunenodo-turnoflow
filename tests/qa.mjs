@@ -2913,6 +2913,25 @@ async function scenarioA(browser) {
     await expectChange("Igual que ayer");
   });
 
+  section("App instalable (manifest)");
+  await check(browser, "Manifest: /manifest.webmanifest es JSON válido con nombre, colores e ícono que existe; el layout declara theme-color", async (page) => {
+    const res = await page.request.get(`${BASE}/manifest.webmanifest`);
+    if (res.status() !== 200) throw new Error(`/manifest.webmanifest devolvió ${res.status()}`);
+    const manifest = JSON.parse(await res.text());
+    if (!manifest.name || !manifest.short_name || manifest.display !== "standalone" || manifest.start_url !== "/") throw new Error(`Manifest incompleto: ${JSON.stringify(manifest)}`);
+    if (!/^#[0-9a-f]{6}$/i.test(manifest.theme_color) || !/^#[0-9a-f]{6}$/i.test(manifest.background_color)) throw new Error("Colores inválidos");
+    if (!manifest.icons?.length) throw new Error("Sin íconos");
+    for (const icon of manifest.icons) {
+      const img = await page.request.get(BASE + icon.src);
+      if (img.status() !== 200 || !(img.headers()["content-type"] ?? "").startsWith("image/")) throw new Error(`El ícono ${icon.src} no responde como imagen`);
+    }
+    for (const route of ["/", "/site/glowesthetic", "/dashboard/glowesthetic"]) {
+      await go(page, route);
+      if ((await page.locator('meta[name="theme-color"]').getAttribute("content")) !== manifest.theme_color) throw new Error(`${route}: falta theme-color`);
+      if (!(await page.locator('link[rel="manifest"]').count())) throw new Error(`${route}: falta el link al manifest`);
+    }
+  }, { session: "glowesthetic" });
+
   section("Panel: barra de navegación");
   await check(browser, "Panel en 390px: barra inferior fija con 4 pestañas con ícono y texto, zonas de 44px y sin tapar el contenido", async (page) => {
     await go(page, "/dashboard/glowesthetic");
