@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { createPublicBooking } from "../../../../../lib/bookings";
 import { buildIcs, downloadIcs, shareAppointmentLink } from "../../../../../lib/calendar";
 import { formatDateShort, formatPrice } from "../../../../../lib/format";
@@ -35,6 +35,19 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+
+  // Campo al que se refiere el aviso, para asociarlo y llevar ahí el foco.
+  const invalid = error.startsWith("Escribí tu nombre")
+    ? "customer"
+    : error.startsWith("Escribí un teléfono")
+      ? "phone"
+      : null;
+  const fieldProps = (name: "customer" | "phone") =>
+    invalid === name ? { "aria-invalid": true, "aria-describedby": "booking-error" } : {};
+
+  useEffect(() => {
+    if (invalid) document.querySelector<HTMLInputElement>(`input[name="${invalid}"]`)?.focus();
+  }, [invalid, error]);
 
   // Solo después de guardar el turno, y si el negocio tiene número.
   const whatsappLink = saved
@@ -148,6 +161,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
             <input
               type="text"
               name="customer"
+              {...fieldProps("customer")}
               value={customer}
               onChange={(event) => setCustomer(event.target.value)}
               autoComplete="name"
@@ -160,6 +174,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
             <input
               type="tel"
               name="phone"
+              {...fieldProps("phone")}
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
               autoComplete="tel"
@@ -173,7 +188,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
             <BookingSummaryRow service={serviceName} price={price} detail={`${formatDateShort(date)} · ${time} · ${staffName}`} />
 
             {error && (
-              <p role="alert" data-testid="booking-error" className="ui-appear rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">
+              <p role="alert" id="booking-error" data-testid="booking-error" className="ui-appear rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">
                 {error}
               </p>
             )}

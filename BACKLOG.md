@@ -52,11 +52,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 54. Accesibilidad, segunda vuelta (panel y reserva)
-- **Qué hacer:** foco visible en todo, etiquetas y `aria` en formularios y pestañas del panel, orden de tabulación lógico, mensajes de error asociados a sus campos, y que los modales atrapen el foco y cierren con Escape. Agregar chequeos en `tests/qa.mjs` (navegación con teclado de la reserva).
-- **Archivos permitidos:** componentes del panel y reserva, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se puede reservar y usar el panel solo con teclado, y qa lo verifica.
-
 ### [ ] 55. /negocios: filtros por rubro y orden
 - **Qué hacer:** chips de rubro (derivados de los datos, sin inventar), orden (destacados, nombre) y contador de resultados, con el estado guardado en la URL (`?rubro=`) para poder compartir. Mantener la búsqueda actual.
 - **Archivos permitidos:** `app/negocios/*`, `app/components/*` de la lista, `tests/qa.mjs`, `BACKLOG.md`.
@@ -130,6 +125,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 54. Accesibilidad, segunda vuelta (panel y reserva) (PR #41)
+- **Qué hacer:** foco visible en todo, etiquetas y `aria` en formularios y pestañas del panel, orden de tabulación lógico, mensajes de error asociados a sus campos, y que los modales atrapen el foco y cierren con Escape. Agregar chequeos en `tests/qa.mjs` (navegación con teclado de la reserva).
+- **Archivos permitidos:** componentes del panel y reserva, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se puede reservar y usar el panel solo con teclado, y qa lo verifica.
+- **Hecho (PR #41):** Reserva y panel se pueden usar solo con teclado: los errores quedan asociados a su campo y el foco va a ese campo; los botones "Editar" dicen de quién son y el foco vuelve a ellos al guardar; la ventana de eliminar atrapa el foco, se cierra con Escape y devuelve el foco. Dos pruebas nuevas de teclado en `tests/qa.mjs`.
 
 ### [x] 53. Micro-interacciones sobrias (PR #41)
 - **Qué hacer:** transiciones de 150–250 ms en botones, tarjetas y pestañas (hover, foco, apretado), entrada suave de modales y avisos, sin librerías nuevas, y todo desactivado con `prefers-reduced-motion`.

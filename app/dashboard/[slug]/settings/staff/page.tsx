@@ -90,6 +90,8 @@ export default function StaffPage() {
                   <button
                     type="button"
                     onClick={() => setEditingStaffId(employee.id)}
+                    id={`editar-employee-${employee.id}`}
+                    aria-label={`Editar ${employee.name}`}
                     className="rounded-xl bg-sky-400/10 px-4 py-2 text-sm text-sky-300"
                   >
                     Editar
@@ -103,7 +105,7 @@ export default function StaffPage() {
                         Nombre
                       </label>
 
-                      <input id={`personal-${employee.id}-nombre`}
+                      <input autoFocus id={`personal-${employee.id}-nombre`}
                         type="text"
                         value={employee.name}
                         onChange={(event) => {
@@ -195,6 +197,7 @@ export default function StaffPage() {
                             )
                           );
                           setEditingStaffId(null);
+                          document.getElementById(`editar-employee-${employee.id}`)?.focus();
                         } catch (error) {
                           console.warn("No se pudo guardar el personal:", error);
                         } finally {

@@ -12,6 +12,7 @@ export default function ChangePasswordForm() {
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
   const [error, setError] = useState("");
+  const [errorField, setErrorField] = useState("");
   const [done, setDone] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -24,27 +25,37 @@ export default function ChangePasswordForm() {
     );
   }
 
+  const fieldProps = (name: string) =>
+    error && errorField === name ? { "aria-invalid": true, "aria-describedby": "password-error" } : {};
+
   function edit(setValue: (value: string) => void, value: string) {
     setValue(value);
     setError("");
     setDone(false);
   }
 
-  async function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = event.currentTarget;
+    // Muestra el aviso y lleva el foco al campo que hay que corregir.
+    const fail = (message: string, field: string) => {
+      setError(message);
+      setErrorField(field);
+      form.querySelector<HTMLInputElement>(`input[name="${field}"]`)?.focus();
+    };
     setError("");
     setDone(false);
 
     if (!current) {
-      setError("Escribí tu clave actual.");
+      fail("Escribí tu clave actual.", "current-password");
       return;
     }
     if (password.length < MIN_PASSWORD_LENGTH) {
-      setError(`La clave tiene que tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`);
+      fail(`La clave tiene que tener al menos ${MIN_PASSWORD_LENGTH} caracteres.`, "new-password");
       return;
     }
     if (password !== repeat) {
-      setError("Las dos claves no coinciden.");
+      fail("Las dos claves no coinciden.", "repeat-password");
       return;
     }
 
@@ -53,7 +64,7 @@ export default function ChangePasswordForm() {
     setSaving(false);
 
     if (!result.ok) {
-      setError(result.message);
+      fail(result.message, /actual/i.test(result.message) ? "current-password" : "new-password");
       return;
     }
 
@@ -70,6 +81,7 @@ export default function ChangePasswordForm() {
         <input
           type="password"
           name="current-password"
+          {...fieldProps("current-password")}
           autoComplete="current-password"
           value={current}
           onChange={(event) => edit(setCurrent, event.target.value)}
@@ -82,6 +94,7 @@ export default function ChangePasswordForm() {
         <input
           type="password"
           name="new-password"
+          {...fieldProps("new-password")}
           autoComplete="new-password"
           value={password}
           onChange={(event) => edit(setPassword, event.target.value)}
@@ -95,6 +108,7 @@ export default function ChangePasswordForm() {
         <input
           type="password"
           name="repeat-password"
+          {...fieldProps("repeat-password")}
           autoComplete="new-password"
           value={repeat}
           onChange={(event) => edit(setRepeat, event.target.value)}
@@ -102,7 +116,7 @@ export default function ChangePasswordForm() {
         />
       </label>
 
-      {error && <p role="alert" data-testid="password-error" className="text-sm font-semibold text-red-400">{error}</p>}
+      {error && <p role="alert" id="password-error" data-testid="password-error" className="text-sm font-semibold text-red-400">{error}</p>}
       {done && (
         <p role="status" data-testid="password-success" className="text-sm font-semibold text-emerald-300">
           Listo: tu clave se cambió. Usá la nueva la próxima vez que ingreses.

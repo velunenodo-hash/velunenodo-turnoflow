@@ -182,6 +182,27 @@ async function clippedPlaceholders(page) {
   });
 }
 
+// Avanza con Tab hasta que el foco llega al elemento, como alguien que no usa mouse ni dedo.
+async function tabTo(page, locator) {
+  await locator.waitFor();
+  for (let i = 0; i < 90; i++) {
+    if (await locator.evaluate((el) => el === document.activeElement)) return;
+    await page.keyboard.press("Tab");
+  }
+  throw new Error(`Con el teclado no se llega a ${locator}`);
+}
+
+const hasFocus = (locator) => locator.evaluate((el) => el === document.activeElement);
+
+// El aviso de error está asociado a su campo y el foco va ahí.
+async function expectFieldError(page, field, message) {
+  await page.getByText(message).first().waitFor();
+  await page.waitForFunction((el) => el === document.activeElement && el.getAttribute("aria-describedby"), await field.elementHandle(), { timeout: 5000 })
+    .catch(() => { throw new Error(`"${message}": el foco no va al campo o el aviso no está asociado`); });
+  const described = await field.evaluate((el) => document.getElementById(el.getAttribute("aria-describedby"))?.textContent ?? "");
+  if (!message.test(described)) throw new Error(`El campo describe "${described}" en vez de ${message}`);
+}
+
 // Celulares: el más común y uno angosto.
 const PHONES = [{ width: 390, height: 844 }, { width: 360, height: 740 }];
 
@@ -1873,6 +1894,98 @@ async function scenarioA(browser) {
       await page.getByRole("link", { name: action }).waitFor();
     }
     await assertFits(page);
+  });
+  await resetMock();
+
+  await check(browser, "Teclado: se reserva de punta a punta sin tocar la pantalla, y los errores quedan en su campo", async (page) => {
+    await go(page, "/site/glowesthetic/services");
+    await page.waitForLoadState("networkidle");
+    await tabTo(page, page.locator("article a").first());
+    await page.keyboard.press("Enter");
+    await page.waitForURL("**/booking?serviceId=*");
+    await tabTo(page, page.locator('a[href*="staffId="]').first());
+    await page.keyboard.press("Enter");
+    await page.waitForURL("**staffId=*");
+    const date = isoDay(15);
+    await tabTo(page, page.getByLabel("Fecha del turno"));
+    await page.keyboard.type(`${date.slice(5, 7)}${date.slice(8)}${date.slice(0, 4)}`); // mes, día y año
+    await page.keyboard.press("Enter");
+    await page.waitForURL(`**date=${date}*`);
+    await tabTo(page, page.locator('a[href*="time="]').first());
+    await page.keyboard.press("Enter");
+    await page.waitForURL("**time=*");
+    await tabTo(page, page.getByRole("link", { name: "Confirmar reserva" }));
+    await page.keyboard.press("Enter");
+    await page.waitForURL("**/confirmation*");
+    await page.waitForLoadState("networkidle");
+    const name = page.locator('input[name="customer"]');
+    const phone = page.locator('input[name="phone"]');
+    await tabTo(page, name);
+    await page.keyboard.press("Enter");
+    await expectFieldError(page, name, /Escribí tu nombre/);
+    await page.keyboard.type("Clienta Teclado");
+    await page.keyboard.press("Enter");
+    await expectFieldError(page, phone, /Escribí un teléfono válido/);
+    if (await name.getAttribute("aria-invalid")) throw new Error("El nombre sigue marcado con error");
+    await page.keyboard.type("11 2345 6789");
+    await tabTo(page, page.getByRole("button", { name: "Confirmar reserva" }));
+    await page.keyboard.press("Enter");
+    await page.getByText("Reserva confirmada").waitFor();
+  }, { session: null });
+  await resetMock();
+
+  await check(browser, "Teclado en el panel: la ventana de eliminar atrapa el foco, se cierra con Escape y los formularios asocian sus errores", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    const card = page.getByTestId("appointment-card").filter({ hasText: "María López" });
+    const more = card.getByRole("button", { name: "Más" });
+    const dialog = page.getByRole("dialog", { name: "¿Eliminar este turno?" });
+    const open = async () => {
+      await tabTo(page, more);
+      await page.keyboard.press("Enter");
+      await tabTo(page, card.getByRole("button", { name: "Eliminar" }));
+      await page.keyboard.press("Enter");
+      await dialog.waitFor();
+    };
+    await open();
+    if (!(await hasFocus(dialog.getByRole("button", { name: "No, volver" })))) throw new Error("La ventana no empieza en 'No, volver'");
+    for (const key of ["Tab", "Tab", "Tab", "Shift+Tab", "Shift+Tab"]) {
+      await page.keyboard.press(key);
+      if (!(await dialog.evaluate((el) => el.contains(document.activeElement)))) throw new Error(`Con ${key} el foco sale de la ventana`);
+    }
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "detached" });
+    await page.waitForFunction((el) => el === document.activeElement, await more.elementHandle(), { timeout: 5000 })
+      .catch(() => { throw new Error("Con Escape el foco no vuelve a 'Más'"); });
+    await open();
+    await tabTo(page, dialog.getByRole("button", { name: "Sí, eliminar" }));
+    await page.keyboard.press("Enter");
+    await page.getByText("Turno eliminado correctamente.").waitFor();
+    if (!(await hasFocus(page.getByRole("heading", { name: "Turnos registrados" })))) throw new Error("Después de eliminar se pierde el foco");
+
+    await go(page, "/dashboard/glowesthetic/new-appointment");
+    await page.locator('select option[value="103"]').waitFor({ state: "attached" });
+    await page.waitForLoadState("networkidle");
+    await tabTo(page, page.getByRole("button", { name: /Crear turno|Revisar|Guardar|Confirmar/ }).first());
+    await page.keyboard.press("Enter");
+    await expectFieldError(page, page.locator("#turno-cliente"), /Ingresá el nombre del cliente/);
+
+    await go(page, "/dashboard/glowesthetic/settings/account");
+    await page.waitForLoadState("networkidle");
+    await tabTo(page, page.getByRole("button", { name: "Cambiar clave" }));
+    await page.keyboard.press("Enter");
+    await expectFieldError(page, page.locator('input[name="current-password"]'), /Escribí tu clave actual/);
+
+    await go(page, "/dashboard/glowesthetic/settings/services");
+    const edit = page.getByRole("button", { name: "Editar Nail Art" });
+    await tabTo(page, edit);
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.activeElement?.tagName === "INPUT", null, { timeout: 5000 });
+    await tabTo(page, page.getByRole("button", { name: "Guardar cambios" }));
+    await page.keyboard.press("Enter");
+    // El botón cambia de nombre mientras guarda: se espera a que el foco vuelva, no a que cambie el texto.
+    await page.waitForFunction((el) => el === document.activeElement, await edit.elementHandle(), { timeout: 8000 })
+      .catch(() => { throw new Error("Al guardar, el foco no vuelve a 'Editar'"); });
   });
   await resetMock();
 

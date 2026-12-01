@@ -92,6 +92,8 @@ export default function ServicesPage() {
                   <button
                       type="button"
                       onClick={() => setEditingServiceId(service.id)}
+                      id={`editar-service-${service.id}`}
+                      aria-label={`Editar ${service.name}`}
                       className="rounded-xl bg-sky-400/10 px-4 py-2 text-sm text-sky-300"
                       >
                       Editar
@@ -104,7 +106,7 @@ export default function ServicesPage() {
           Duración
         </label>
 
-        <input id={`servicio-${service.id}-duracion`}
+        <input autoFocus id={`servicio-${service.id}-duracion`}
           type="number"
           value={service.duration}
           onChange={(event) => {
@@ -156,6 +158,7 @@ export default function ServicesPage() {
           updateServiceInSupabase(service.id, service.duration, service.price)
         );
         setEditingServiceId(null);
+        document.getElementById(`editar-service-${service.id}`)?.focus();
       } catch (error) {
         console.warn("No se pudo guardar el servicio:", error);
       } finally {
