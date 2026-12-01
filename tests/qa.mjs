@@ -627,6 +627,39 @@ async function scenarioA(browser) {
     if ((await page.locator('input[name="customer"]').inputValue()) !== "Ana Prueba") throw new Error("Se perdió lo escrito");
   }, { session: null });
 
+  await check(browser, "SEO: cada pantalla pública tiene su título y descripción", async (page) => {
+    const expected = [
+      ["/", "Velune Nodo | Turnos online de estética, masajes y manicura"],
+      ["/negocios", "TurnoFlow | Turnos online para tu negocio"],
+      ...["glowesthetic", "manos-de-seda"].map((slug) => {
+        const b = businesses.find((item) => item.slug === slug);
+        return [`/site/${slug}`, `${b.name} · ${b.rubro} en ${b.city}`];
+      }),
+    ];
+    const descriptions = new Set();
+    for (const [route, title] of expected) {
+      await go(page, route);
+      await page.waitForFunction((t) => document.title === t, title)
+        .catch(async () => { throw new Error(`${route}: título "${await page.title()}"`); });
+      const description = await page.locator('meta[name="description"]').getAttribute("content");
+      if (!description || description.length < 40) throw new Error(`${route}: sin descripción`);
+      descriptions.add(description);
+    }
+    if (descriptions.size !== expected.length) throw new Error("Hay descripciones repetidas");
+  }, { session: null });
+
+  await check(browser, "SEO: sitemap.xml lista los negocios y robots.txt oculta el panel y el ingreso", async (page) => {
+    const sitemap = await (await page.request.get(`${BASE}/sitemap.xml`)).text();
+    const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => new URL(m[1]).pathname).sort();
+    const wanted = ["/", "/negocios", ...businesses.map((b) => `/site/${b.slug}`)].sort();
+    if (businesses.length !== 5 || paths.join() !== wanted.join()) throw new Error(`sitemap: ${paths.join(", ")}`);
+    const robots = await (await page.request.get(`${BASE}/robots.txt`)).text();
+    for (const line of [/^Allow: \/$/m, /^Disallow: \/dashboard$/m, /^Disallow: \/ingresar$/m, /^Sitemap: https:\/\/.+\/sitemap\.xml$/m]) {
+      if (!line.test(robots)) throw new Error(`robots.txt sin ${line}: ${robots}`);
+    }
+    await go(page, "/");
+  }, { session: null });
+
   async function ingresar(page, email, password) {
     await go(page, "/ingresar");
     await page.locator('input[type="email"]').fill(email);

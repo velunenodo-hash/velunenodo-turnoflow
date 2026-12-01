@@ -51,11 +51,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - Usuarios creados por Claude en Supabase (aplicado 2026-11-29): `velunenodo+glow|manos|calma|piel|brisa@gmail.com`, uno por negocio, con `owner_id` asignado. La clave se la pasó Claude a Matias en la conversación (no está en el repo).
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
-### [ ] 31. SEO básico: títulos, descripciones, sitemap y robots
-- **Qué hacer:** `generateMetadata` en `app/site/[slug]/page.tsx` (título "<Negocio> · <rubro> en <ciudad>" y descripción), metadata de la portada y de `/negocios`, `app/sitemap.ts` con la portada, `/negocios` y los 5 sitios, y `app/robots.ts` que permita todo menos `/dashboard` y `/ingresar`.
-- **Archivos permitidos:** `app/site/[slug]/page.tsx`, `app/page.tsx`, `app/negocios/page.tsx`, `app/layout.tsx`, `app/sitemap.ts`, `app/robots.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la QA comprueba el `<title>` de dos sitios distintos, que `/sitemap.xml` lista los 5 negocios y que `/robots.txt` bloquea `/dashboard`; tsc, lint y qa pasan.
-
 ### [ ] 32. Accesibilidad básica con prueba automática
 - **Qué hacer:** revisar formularios y botones de ingreso, reserva y panel: que cada campo tenga etiqueta asociada, cada botón de solo ícono tenga `aria-label`, haya un solo `h1` por pantalla, y el foco con teclado sea visible. Agregar a `tests/qa.mjs` un chequeo que recorra las pantallas principales y falle si hay inputs sin etiqueta, botones sin texto accesible o imágenes sin `alt`.
 - **Archivos permitidos:** `app/**` (solo para arreglar lo que la prueba detecte), `tests/qa.mjs`, `BACKLOG.md`.
@@ -69,6 +64,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 31. SEO básico: títulos, descripciones, sitemap y robots (PR #34)
+- **Qué hacer:** `generateMetadata` en `app/site/[slug]/page.tsx` (título "<Negocio> · <rubro> en <ciudad>" y descripción), metadata de la portada y de `/negocios`, `app/sitemap.ts` con la portada, `/negocios` y los 5 sitios, y `app/robots.ts` que permita todo menos `/dashboard` y `/ingresar`.
+- **Archivos permitidos:** `app/site/[slug]/page.tsx`, `app/page.tsx`, `app/negocios/page.tsx`, `app/layout.tsx`, `app/sitemap.ts`, `app/robots.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA comprueba el `<title>` de dos sitios distintos, que `/sitemap.xml` lista los 5 negocios y que `/robots.txt` bloquea `/dashboard`; tsc, lint y qa pasan.
+- **Hecho (PR #34):** cada sitio tiene su título ("<Negocio> · <rubro> en <ciudad>") y descripción propios, igual que la portada y `/negocios`; `/sitemap.xml` lista la portada, `/negocios` y los 5 sitios; `/robots.txt` permite todo menos `/dashboard` y `/ingresar`. La dirección usada es el dominio principal que informa Vercel (si se compra un dominio propio, se actualiza solo).
 
 ### [x] 30. Páginas de términos y privacidad (PR #34)
 - **Qué hacer:** `app/terminos/page.tsx` y `app/privacidad/page.tsx` con texto simple y honesto en español: qué datos se guardan de las clientas (nombre, teléfono, turno), que solo los ve el negocio, que no se venden ni comparten, y cómo pedir que se borren (por WhatsApp al contacto de TurnoFlow). Dejar al principio de cada página el aviso "Texto base: revisar con un profesional antes de lanzar". Links en el pie de la portada y de `/negocios`, y un aviso corto debajo del botón "Confirmar reserva" ("Al reservar aceptás los términos y la política de privacidad", con links).
