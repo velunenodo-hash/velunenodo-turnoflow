@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
 import type { Business } from "../../data/businesses";
 import BusinessCard, { rubroIcon } from "./BusinessCard";
 import BusinessCarousel from "./BusinessCarousel";
@@ -14,14 +15,49 @@ type BusinessDirectoryProps = {
 
 const ALL = "Todos";
 
+const ALL_ZONES = "Todas las zonas";
+
+// En el celular cada grupo de filtros es una sola fila que se desliza; en compu, se acomodan.
+const CHIP_ROW =
+  "-mx-[var(--space-gutter)] flex gap-2 overflow-x-auto overscroll-x-contain scroll-px-[var(--space-gutter)] px-[var(--space-gutter)] py-1.5 md:mx-0 md:flex-wrap md:overflow-visible md:px-0";
+const CHIP = "ui-chip shrink-0 whitespace-nowrap";
+
 // Para que "depilacion" encuentre "Depilación"
 const normalize = (text: string) =>
   text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-export default function BusinessDirectory({
+// Los filtros se guardan en la dirección (?zona=...): se pueden compartir y sobreviven al recargar.
+function setFilters(changes: Record<string, string | null>) {
+  const params = new URLSearchParams(window.location.search);
+  for (const [key, value] of Object.entries(changes)) {
+    if (value) params.set(key, value);
+    else params.delete(key);
+  }
+  const query = params.toString();
+  window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
+}
+
+// La portada se arma de antemano, sin saber qué filtros trae la dirección: hasta que el
+// navegador los lee, se muestra todo.
+export default function BusinessDirectory(props: BusinessDirectoryProps) {
+  return (
+    <Suspense fallback={<Directory {...props} query="" />}>
+      <DirectoryFromUrl {...props} />
+    </Suspense>
+  );
+}
+
+function DirectoryFromUrl(props: BusinessDirectoryProps) {
+  return <Directory {...props} query={useSearchParams().toString()} />;
+}
+
+function Directory({
   businesses,
   featured,
-}: BusinessDirectoryProps) {
+  query,
+}: BusinessDirectoryProps & { query: string }) {
+  const params = new URLSearchParams(query);
+  const selectedZone = params.get("zona") ?? "";
   const [selectedRubro, setSelectedRubro] = useState(ALL);
   const [searchTerm, setSearchTerm] = useState("");
   // Solo en el celular: ver todo en una lista en lugar del carrusel.
@@ -34,10 +70,16 @@ export default function BusinessDirectory({
   );
   // Primero los destacados, después el resto.
   const ordered = useMemo(() => [...featured, ...others], [featured, others]);
-  const isFiltering = selectedRubro !== ALL || searchTerm.trim().length > 0;
+  const isFiltering =
+    selectedRubro !== ALL || selectedZone !== "" || searchTerm.trim().length > 0;
 
   const rubros = useMemo(
     () => [ALL, ...Array.from(new Set(businesses.map((item) => item.rubro)))],
+    [businesses],
+  );
+
+  const zones = useMemo(
+    () => Array.from(new Set(businesses.flatMap((item) => item.zona ?? []))),
     [businesses],
   );
 
@@ -47,15 +89,19 @@ export default function BusinessDirectory({
     return ordered.filter((item) => {
       const matchesRubro = selectedRubro === ALL || item.rubro === selectedRubro;
 
+      // Sin distinguir mayúsculas ni tildes, para links escritos a mano (?zona=nunez)
+      const matchesZone =
+        selectedZone === "" || normalize(item.zona ?? "") === normalize(selectedZone);
+
       const matchesSearch =
         search.length === 0 ||
         normalize(
-          [item.name, item.city, item.rubro, item.category].join(" "),
+          [item.name, item.city, item.zona, item.rubro, item.category].join(" "),
         ).includes(search);
 
-      return matchesRubro && matchesSearch;
+      return matchesRubro && matchesZone && matchesSearch;
     });
-  }, [ordered, selectedRubro, searchTerm]);
+  }, [ordered, selectedRubro, selectedZone, searchTerm]);
 
   const list = (items: Business[], headingLevel: "h2" | "h3") => (
     <div data-testid="business-list" className="mt-3 grid gap-3 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
@@ -88,20 +134,41 @@ export default function BusinessDirectory({
         />
       </div>
 
-      <div className="mt-5 flex flex-wrap gap-2">
+      <div role="group" aria-label="Filtrar por rubro" data-chip-row className={`mt-4 ${CHIP_ROW}`}>
         {rubros.map((rubro) => (
           <button
             key={rubro}
             type="button"
             aria-pressed={selectedRubro === rubro}
             onClick={() => setSelectedRubro(rubro)}
-            className="ui-chip"
+            className={CHIP}
           >
             <Icon name={rubro === ALL ? "grid" : rubroIcon(rubro)} className="h-4 w-4" />
             {rubro}
           </button>
         ))}
       </div>
+
+      {zones.length > 0 && (
+        <div role="group" aria-label="Filtrar por zona" data-chip-row className={`mt-1 ${CHIP_ROW}`}>
+          {[ALL_ZONES, ...zones].map((zone) => {
+            const value = zone === ALL_ZONES ? "" : zone;
+
+            return (
+              <button
+                key={zone}
+                type="button"
+                aria-pressed={normalize(selectedZone) === normalize(value)}
+                onClick={() => setFilters({ zona: value })}
+                className={CHIP}
+              >
+                <Icon name="pin" className="h-4 w-4" />
+                {zone}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div className="mt-4 flex min-h-11 flex-wrap items-center justify-between gap-2">
         <p role="status" className="text-sm text-[var(--ui-muted)]">
@@ -126,7 +193,7 @@ export default function BusinessDirectory({
           <p className="text-lg font-semibold">No encontramos negocios</p>
 
           <p className="mt-2 text-sm text-[var(--ui-muted)]">
-            Probá con otra búsqueda o con otro rubro.
+            Probá con otra búsqueda, otro rubro u otra zona.
           </p>
 
           <button
@@ -134,6 +201,7 @@ export default function BusinessDirectory({
             onClick={() => {
               setSearchTerm("");
               setSelectedRubro(ALL);
+              setFilters({ zona: null });
             }}
             className="ui-btn ui-btn-primary mt-5 text-sm"
           >

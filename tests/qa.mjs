@@ -152,8 +152,8 @@ async function assertFits(page) {
       if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
       const box = el.getBoundingClientRect();
       if (box.width <= 1 || el.closest("nextjs-portal, script, style, select")) continue;
-      // En el carrusel de la portada las tarjetas vecinas asoman a propósito (se desliza hacia el costado).
-      const scroller = el.closest('[data-testid="carousel-track"]');
+      // En el carrusel y en las filas de filtros de la portada algo asoma a propósito (se desliza hacia el costado).
+      const scroller = el.closest('[data-testid="carousel-track"], [data-chip-row]');
       if (scroller && scroller.scrollWidth > scroller.clientWidth) continue;
       const style = getComputedStyle(el);
       const clipped =
@@ -575,6 +575,24 @@ const slideBoxes = (page) => page.locator('[data-testid="carousel-track"] > li a
   return { left: box.left, right: box.right, top: box.top, width: box.width, height: box.height, opacity: Number(getComputedStyle(el).opacity) };
 }));
 
+// Espera a que la portada muestre esa cantidad de negocios (los filtros pasan por la dirección).
+async function expectBusinesses(page, count, when) {
+  await page.waitForFunction((n) => document.querySelectorAll('#negocios a[href^="/site/"]').length === n, count, { timeout: 10000 })
+    .catch(async () => { throw new Error(`${when}: hay ${await page.locator('#negocios a[href^="/site/"]').count()} negocios y se esperaban ${count}`); });
+  const label = count === 1 ? "1 negocio" : `${count} negocios`;
+  const status = (await page.locator('#negocios [role="status"]').innerText()).trim();
+  if (status !== label) throw new Error(`${when}: el contador dice "${status}" y no "${label}"`);
+}
+
+// Espera a que la dirección tenga exactamente esos filtros.
+async function expectQuery(page, expected) {
+  const wanted = JSON.stringify(Object.entries(expected).sort());
+  await page.waitForFunction((value) => JSON.stringify([...new URLSearchParams(location.search)].sort()) === value, wanted, { timeout: 10000 })
+    .catch(() => { throw new Error(`La dirección quedó en "${new URL(page.url()).search}" y se esperaba ${wanted}`); });
+}
+
+const isPressed = async (page, name) => (await page.getByRole("button", { name, exact: true }).getAttribute("aria-pressed")) === "true";
+
 async function scenarioA(browser) {
   console.log("\nEscenario A: con base de datos simulada");
   const slugs = [];
@@ -591,13 +609,58 @@ async function scenarioA(browser) {
   await check(browser, "Portada: filtro por rubro y buscador", async (page) => {
     await go(page, "/");
     const links = page.locator('a[href^="/site/"]');
+    await links.first().waitFor();
+    await page.waitForLoadState("networkidle");
     await page.getByRole("button", { name: "Masajes", exact: true }).click();
-    if ((await links.count()) !== 1) throw new Error("El filtro Masajes no dejó 1 negocio");
+    await expectBusinesses(page, 1, "Filtro Masajes");
     await page.getByRole("button", { name: "Todos", exact: true }).click();
-    if ((await links.count()) !== 5) throw new Error("El filtro Todos no volvió a mostrar 5");
+    await expectBusinesses(page, 5, "Filtro Todos");
     await page.getByPlaceholder(/Buscar/).fill("Palermo");
-    if ((await links.count()) !== 1) throw new Error("Buscar 'Palermo' no dejó 1 negocio");
+    await expectBusinesses(page, 1, "Buscar 'Palermo'");
   });
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Portada en ${viewport.width}px: filtro por zona combinado con rubro, guardado en la dirección`, async (page) => {
+      await go(page, "/");
+      await page.waitForLoadState("networkidle");
+      const zones = [...new Set(businesses.flatMap((b) => b.zona ?? []))];
+      const chips = await page.getByRole("group", { name: "Filtrar por zona" }).getByRole("button").allInnerTexts();
+      if (chips.map((c) => c.trim()).join("|") !== ["Todas las zonas", ...zones].join("|")) throw new Error(`Zonas: ${chips.join(", ")}`);
+      if (businesses.some((b) => b.zona && b.zona !== b.city)) throw new Error("Hay una zona que no coincide con la ciudad cargada");
+      if (!(await isPressed(page, "Todas las zonas"))) throw new Error("Al abrir no está marcada 'Todas las zonas'");
+      await page.getByRole("button", { name: "Palermo", exact: true }).click();
+      await expectQuery(page, { zona: "Palermo" });
+      await expectBusinesses(page, 1, "Zona Palermo");
+      await page.reload({ waitUntil: "load" });
+      await expectBusinesses(page, 1, "Al recargar");
+      if (!(await isPressed(page, "Palermo"))) throw new Error("Al recargar se perdió la zona elegida");
+      await assertFits(page);
+      // Combinado con el rubro: uno que está en la zona y otro que no
+      await page.getByRole("button", { name: "Manicura y pedicura", exact: true }).click();
+      await expectBusinesses(page, 1, "Palermo + Manicura");
+      await page.getByRole("button", { name: "Masajes", exact: true }).click();
+      await expectBusinesses(page, 0, "Palermo + Masajes");
+      await page.getByText("No encontramos negocios").waitFor();
+      await page.getByRole("button", { name: "Ver todos los negocios" }).click();
+      await expectBusinesses(page, 5, "Al limpiar");
+      await expectQuery(page, {});
+      // Links compartidos: con tilde, sin tilde y con una zona que no existe
+      for (const [zona, count] of [["Núñez", 1], ["nunez", 1], ["Marte", 0]]) {
+        await go(page, `/?zona=${encodeURIComponent(zona)}`);
+        await page.waitForLoadState("networkidle");
+        await expectBusinesses(page, count, `?zona=${zona}`);
+      }
+      await page.getByText("No encontramos negocios").waitFor();
+      await page.getByRole("button", { name: "Todas las zonas", exact: true }).click();
+      await expectBusinesses(page, 5, "Todas las zonas");
+      // Tocar el nombre del sitio en el encabezado también limpia los filtros
+      await page.getByRole("button", { name: "Belgrano", exact: true }).click();
+      await expectBusinesses(page, 1, "Zona Belgrano");
+      await page.getByRole("banner").getByRole("link", { name: "Velune Nodo" }).click();
+      await expectQuery(page, {});
+      await expectBusinesses(page, 5, "Al volver al inicio");
+    }, { viewport });
+  }
 
   for (const viewport of VIEWPORTS) {
     await check(browser, `Portada en ${viewport.width}px: sin scroll horizontal ni texto cortado, tarjetas parejas`, async (page) => {
@@ -740,9 +803,9 @@ async function scenarioA(browser) {
     await page.getByText("No encontramos negocios").waitFor();
     await assertFits(page);
     await page.getByRole("button", { name: "Ver todos los negocios" }).click();
-    if ((await page.locator('a[href^="/site/"]').count()) !== 5) throw new Error("No volvió a mostrar los 5 negocios");
+    await expectBusinesses(page, 5, "Al limpiar la búsqueda");
     await search.fill("depilacion"); // sin tilde también encuentra
-    if ((await page.locator('a[href^="/site/"]').count()) < 1) throw new Error("Buscar sin tilde no encontró nada");
+    await expectBusinesses(page, 1, "Buscar sin tilde");
   });
 
   for (const viewport of VIEWPORTS) {
