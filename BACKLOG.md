@@ -52,11 +52,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 50. QA: que ninguna pantalla se desborde en celular
-- **Qué hacer:** en `tests/qa.mjs`, un chequeo a 390px y 360px de portada, /negocios, un sitio, servicios, reserva, ingreso y panel que falle si hay scroll horizontal (`scrollWidth > clientWidth`) o texto cortado. Arreglar lo que falle en los componentes.
-- **Archivos permitidos:** `tests/qa.mjs`, componentes y `app/globals.css` solo para arreglar desbordes, `BACKLOG.md`.
-- **Listo cuando:** el chequeo existe, pasa en todas las pantallas y tsc, lint y qa pasan.
-
 ### [ ] 51. Reserva más fluida en celular (pasos con progreso)
 - **Qué hacer:** en el flujo de reserva de los sitios, mostrar los pasos (Servicio, Profesional, Día y hora, Tus datos) con una barra de progreso, un resumen fijo abajo en celular (servicio, hora, precio con el formato de `lib/format.ts` si ya existe) y botón principal siempre visible. No cambiar `data-testid` ni la lógica de reserva.
 - **Archivos permitidos:** componentes de reserva en `app/`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -150,6 +145,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 50. QA: que ninguna pantalla se desborde en celular (PR #41)
+- **Qué hacer:** en `tests/qa.mjs`, un chequeo a 390px y 360px de portada, /negocios, un sitio, servicios, reserva, ingreso y panel que falle si hay scroll horizontal (`scrollWidth > clientWidth`) o texto cortado. Arreglar lo que falle en los componentes.
+- **Archivos permitidos:** `tests/qa.mjs`, componentes y `app/globals.css` solo para arreglar desbordes, `BACKLOG.md`.
+- **Listo cuando:** el chequeo existe, pasa en todas las pantallas y tsc, lint y qa pasan.
+- **Hecho (PR #41):** la QA revisa en 390px y 360px la portada, /negocios, los 5 sitios con servicios y reserva, el ingreso, el panel y todas sus pantallas, con un nombre larguísimo sin espacios: falla si hay scroll horizontal, texto cortado o un texto de ayuda que no entra en su campo. No apareció ningún desborde, así que no hizo falta cambiar pantallas (el buscador de la portada entra justo en 360px).
 
 ### [x] 49. Panel: repaso visual con la identidad de la portada (PR #40)
 - **Pedido de Matias (1/12):** el panel del negocio quedó con la estética de antes; tiene que sentirse parte del mismo producto que la portada.

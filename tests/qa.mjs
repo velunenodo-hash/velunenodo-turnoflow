@@ -166,6 +166,25 @@ async function assertFits(page) {
   if (problem) throw new Error(`En ${page.viewportSize().width}px hay ${problem}`);
 }
 
+// Textos de ayuda dentro de los campos (placeholder) que no entran y quedan cortados.
+async function clippedPlaceholders(page) {
+  return page.evaluate(() => {
+    const context = document.createElement("canvas").getContext("2d");
+    return [...document.querySelectorAll("input[placeholder], textarea[placeholder]")].flatMap((field) => {
+      if (!field.getClientRects().length) return [];
+      const style = getComputedStyle(field);
+      context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      // El ancho se saca de la caja: en algunos campos `clientWidth` ya viene sin el relleno.
+      const room = field.getBoundingClientRect().width - ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"]
+        .reduce((total, side) => total + parseFloat(style[side]), 0);
+      return context.measureText(field.placeholder).width > room + 1 ? [`texto de ayuda cortado: "${field.placeholder}"`] : [];
+    });
+  });
+}
+
+// Celulares: el más común y uno angosto.
+const PHONES = [{ width: 390, height: 844 }, { width: 360, height: 740 }];
+
 // Accesibilidad básica de la pantalla: un solo h1, campos con etiqueta, botones y links con texto
 // que un lector de pantalla pueda decir, e imágenes con alt. Devuelve la lista de fallas.
 async function accessibilityProblems(page) {
@@ -1443,6 +1462,100 @@ async function scenarioA(browser) {
   }
 
   await resetMock();
+
+  // Ninguna pantalla se desborda en el celular. Anota todas las fallas antes de frenar.
+  const noOverflow = async (page, found, where) => {
+    try { await assertFits(page); } catch (error) { found.push(`${where}: ${error.message}`); }
+    found.push(...(await clippedPlaceholders(page)).map((problem) => `${where}: ${problem}`));
+  };
+  const reportOverflow = (found) => {
+    if (!found.length) return;
+    console.log(found.map((f) => `      · ${f}`).join("\n"));
+    throw new Error(found.join(" | "));
+  };
+  // Un nombre largo y sin espacios, como el que cualquiera puede escribir al reservar
+  const LONG_NAME = "Maximilianaaaaaaaaaaaaaaaaaaaaaa Fernández-Etchegoyen de la Santísima Trinidad";
+
+  for (const viewport of PHONES) {
+    await check(browser, `Sin desbordes en ${viewport.width}px: portada, /negocios, sitios, servicios, reserva e ingreso`, async (page) => {
+      const found = [];
+      const visit = async (route) => { await go(page, route); await noOverflow(page, found, route); };
+      await visit("/");
+      await page.getByRole("button", { name: "Ver todos como lista" }).click();
+      await noOverflow(page, found, "/ (lista)");
+      await page.getByPlaceholder(/Buscar/).fill("nada que exista".repeat(4));
+      await noOverflow(page, found, "/ (sin resultados)");
+      for (const route of ["/negocios", "/terminos", "/privacidad", "/ingresar", "/no-existe"]) await visit(route);
+      await page.waitForLoadState("networkidle");
+      await go(page, "/ingresar");
+      await page.waitForLoadState("networkidle");
+      await page.locator('input[type="email"]').fill("alguien-con-un-correo-larguisimo@ejemplo-de-negocio.com.ar");
+      await page.locator('input[type="password"]').fill("mala");
+      await page.getByRole("button", { name: "Ingresar al panel" }).click();
+      await page.getByTestId("signin-error").waitFor();
+      await noOverflow(page, found, "/ingresar (error)");
+      for (const { slug, categories } of businesses) {
+        const service = categories[0].services[0];
+        const booking = `/site/${slug}/booking`;
+        const query = `serviceId=${service.id}&staffId=${service.staffIds[0]}&date=${isoDay(9)}`;
+        await visit(`/site/${slug}`);
+        await visit(`/site/${slug}/services`);
+        await visit(`${booking}?serviceId=${service.id}`);
+        await go(page, `${booking}?${query}`);
+        await page.locator('a[href*="time="]').first().waitFor();
+        await noOverflow(page, found, `${booking} (horarios)`);
+        await visit(`${booking}/confirmation?${query}&time=12:00`);
+        await visit(`${booking}/confirmation`);
+      }
+      const slot = viewport.width === 390 ? "12:00" : "14:00";
+      await go(page, `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${isoDay(11)}&time=${slot}`);
+      await page.waitForLoadState("networkidle");
+      await page.getByRole("button", { name: "Confirmar reserva" }).click();
+      await page.getByTestId("booking-error").waitFor();
+      await noOverflow(page, found, "reserva sin datos");
+      await page.locator('input[name="customer"]').fill(LONG_NAME);
+      await page.locator('input[name="phone"]').fill("+54 9 11 5555 0000");
+      await page.getByRole("button", { name: "Confirmar reserva" }).click();
+      await page.getByText("Reserva confirmada").waitFor();
+      await noOverflow(page, found, "reserva confirmada");
+      reportOverflow(found);
+    }, { viewport, session: null });
+
+    await resetMock();
+    await addAppointments([
+      { customer: LONG_NAME, customer_phone: "+54 9 11 5555 0000", date: isoDay(0), time: "17:00", status: "pending" },
+      { customer: LONG_NAME, customer_phone: "+54 9 11 5555 0000", date: isoDay(1), time: "17:00" },
+    ]);
+    await check(browser, `Sin desbordes en ${viewport.width}px: el panel y todas sus pantallas`, async (page) => {
+      const found = [];
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      for (const tab of PANEL_TABS) {
+        await openTab(page, tab);
+        await noOverflow(page, found, `panel (${tab})`);
+      }
+      await openTab(page, "Hoy");
+      const card = page.getByTestId("appointment-card").filter({ hasText: "Maximiliana" });
+      await menuAction(card, "Eliminar");
+      await noOverflow(page, found, "panel (¿Eliminar?)");
+      for (const [route, ready] of [["new-appointment", () => page.locator('select option[value="103"]').first()],
+        ["edit-appointment/900", () => page.getByRole("button", { name: "Guardar cambios" })],
+        ["settings", () => page.getByRole("heading", { level: 1 })],
+        ["settings/services", () => page.getByText("Nail Art").first()],
+        ["settings/staff", () => page.getByText("Sofía").first()],
+        ["settings/account", () => page.locator('input[name="current-password"]')]]) {
+        await go(page, `/dashboard/glowesthetic/${route}`);
+        await ready().waitFor({ state: "attached" });
+        await noOverflow(page, found, route);
+        if (/services|staff/.test(route)) {
+          await page.getByRole("button", { name: "Editar" }).first().click();
+          await noOverflow(page, found, `${route} (editando)`);
+        }
+      }
+      reportOverflow(found);
+    }, { viewport });
+    await resetMock();
+  }
 
   await check(browser, "Panel en 390px: 'Hoy' con 3 turnos entra en unas dos pantallas y cada pestaña muestra lo suyo", async (page) => {
     await go(page, "/dashboard/glowesthetic");
