@@ -6,6 +6,7 @@ import FirstSteps from "./FirstSteps";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Appointment } from "../../data/appointments";
 import ShareCard from "./ShareCard";
+import { StaffDot, StaffLegend } from "./StaffColors";
 import ReminderSettings, { type ReminderPrefs } from "./ReminderSettings";
 import StatsPanel from "./StatsPanel";
 import WeekView from "./WeekView";
@@ -15,6 +16,7 @@ import { downloadCsv } from "../../lib/csv";
 import { toLocalISODate } from "../../lib/dates";
 import { businessDbId } from "../../lib/dbIds";
 import { getExampleDashboardData } from "../../lib/exampleData";
+import { staffColor } from "../../lib/staffColors";
 import { readPref, reminderDayKey, reminderTemplateKey, sharedKey, writePref } from "../../lib/panelPrefs";
 import {
   appointmentMessage,
@@ -1048,7 +1050,13 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                   ))}
                 </div>
 
-                <div className="mt-4 space-y-3">
+                {sortedAppointments.length > 0 && (
+                  <div className="mt-3">
+                    <StaffLegend staff={dashboardStaff} />
+                  </div>
+                )}
+
+                <div className="mt-3 space-y-3">
                   {sortedAppointments.length === 0 ? (
                     <div className="panel-empty">
                       <p className="font-semibold text-[var(--ui-text)]">
@@ -1139,7 +1147,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                         tabIndex={-1}
                         data-testid="appointment-card"
                         data-highlighted={highlightId === appointment.id || undefined}
-                        className={`flex flex-col gap-4 p-4 sm:p-5 ${cardClass}`}
+                        className={`staff-stripe flex flex-col gap-4 p-4 sm:p-5 ${cardClass}`}
+                        style={{ borderLeftColor: staffColor(appointment.staffId) }}
                       >
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-start justify-between gap-2">
@@ -1163,7 +1172,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                             <span className="text-[var(--ui-accent)]"> · Termina: {endTime}</span>
                           </p>
 
-                          <p className="text-sm text-[var(--ui-muted)]">
+                          <p className="flex items-center gap-2 text-sm text-[var(--ui-muted)]">
+                            <StaffDot staffId={appointment.staffId} />
                             Atiende: {employee?.name}
                           </p>
                         </div>
@@ -1363,6 +1373,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
             <div className="[&>section:first-child]:mt-0">
               <WeekView
                 appointments={dashboardAppointments}
+                staff={dashboardStaff}
                 selectedDate={selectedDate}
                 onSelectDate={openDay}
               />
@@ -1523,6 +1534,10 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
                 <div className="mt-4">{dateNav}</div>
 
+                <div className="mt-4">
+                  <StaffLegend staff={dashboardStaff} />
+                </div>
+
                 <div className="panel-fill mt-5">
                   {dashboardStaff.map((employee) => {
                     const employeeAppointments = dashboardAppointments
@@ -1534,7 +1549,10 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
                     return (
                       <div key={employee.id} className="panel-item min-w-0 p-4">
-                        <h3 className="font-semibold">{employee.name}</h3>
+                        <h3 className="flex items-center gap-2 font-semibold">
+                          <StaffDot staffId={employee.id} />
+                          {employee.name}
+                        </h3>
 
                         <p className="mt-1 text-sm text-[var(--ui-muted)]">
                           Horario: {formatTime(employee.workingHours.start)} -{" "}
@@ -1554,7 +1572,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                             return (
                               <div
                                 key={appointment.id}
-                                className="min-w-0 rounded-xl bg-black/25 p-3"
+                                className="staff-stripe min-w-0 rounded-xl bg-black/25 p-3"
+                                style={{ borderLeftColor: staffColor(employee.id) }}
                               >
                                 <p className="break-words font-medium">
                                   {formatTime(appointment.time)} -{" "}

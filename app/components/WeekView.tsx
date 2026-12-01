@@ -1,5 +1,6 @@
 import { toLocalISODate } from "../../lib/dates";
 import type { Appointment } from "../../data/appointments";
+import { StaffDot, StaffLegend } from "./StaffColors";
 
 const WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
@@ -26,10 +27,12 @@ function currentWeek(today = new Date()) {
 // Usa los turnos que el panel ya cargó: no consulta de nuevo la base.
 export default function WeekView({
   appointments,
+  staff,
   selectedDate,
   onSelectDate,
 }: {
   appointments: Appointment[];
+  staff: { id: number; name: string }[];
   selectedDate: string;
   onSelectDate: (date: string) => void;
 }) {
@@ -41,11 +44,16 @@ export default function WeekView({
 
       <p className="mt-1 text-sm text-[var(--ui-muted)]">Tocá un día para ver sus turnos.</p>
 
+      <div className="mt-3">
+        <StaffLegend staff={staff} />
+      </div>
+
       <div className="mt-4 grid grid-cols-2 gap-2 min-[360px]:grid-cols-4 lg:grid-cols-7">
         {currentWeek().map((day) => {
-          const count = appointments.filter(
-            (appointment) => appointment.date === day.date && appointment.status !== "cancelled"
-          ).length;
+          const dayAppointments = appointments
+            .filter((appointment) => appointment.date === day.date && appointment.status !== "cancelled")
+            .sort((a, b) => a.staffId - b.staffId);
+          const count = dayAppointments.length;
           const isSelected = day.date === selectedDate;
           const isToday = day.date === today;
 
@@ -68,6 +76,13 @@ export default function WeekView({
               </span>
               <span className="mt-1 text-3xl font-extrabold">{count}</span>
               <span className="text-xs text-[var(--ui-muted)]">{count === 1 ? "turno" : "turnos"}</span>
+              {/* Un punto por turno, del color de quien atiende (hasta 8; después, "+") */}
+              <span aria-hidden="true" className="mt-1 flex min-h-3 max-w-full flex-wrap items-center justify-center gap-1">
+                {dayAppointments.slice(0, 8).map((appointment) => (
+                  <StaffDot key={appointment.id} staffId={appointment.staffId} />
+                ))}
+                {count > 8 && <b className="text-xs leading-none text-[var(--ui-muted)]">+</b>}
+              </span>
             </button>
           );
         })}

@@ -53,11 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 66. Agenda con un color por profesional
-- **Qué hacer:** asignar a cada profesional un color estable (derivado de su id, con buen contraste) y usarlo en los turnos de la lista, la semana y la agenda por personal, con una leyenda. No cambiar `data-testid`.
-- **Archivos permitidos:** componentes del panel, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se distingue el profesional de cada turno a simple vista en 390px y 1280px y qa pasa.
-
 ### [ ] 67. Editar mi página desde el panel, parte 1: documento con el SQL
 - **Pedido de Matias (1/12):** el dueño tiene que poder cambiar por sí mismo lo que ven sus clientes (descripción, WhatsApp, dirección, color, horarios de atención), sin tocar código.
 - **Qué hacer:** leer cómo se arma hoy la página del negocio (`data/businesses.ts`, `app/site/[slug]/*`, tabla `businesses` en `docs/supabase-schema.md`) y escribir `docs/editar-pagina.md` con: (1) qué campos se podrán editar y cuáles ya existen en la base; (2) el SQL (columnas nuevas opcionales en `businesses` y la política de RLS para que solo el dueño pueda actualizar su fila, usando `is_business_owner`); (3) cómo se combinan con los datos de ejemplo (la base manda si el campo está cargado; si no, se usa el archivo). **No ejecutar SQL**: lo aplica Claude (planificador) después.
@@ -163,6 +158,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 66. Agenda con un color por profesional (PR #50)
+- **Qué hacer:** asignar a cada profesional un color estable (derivado de su id, con buen contraste) y usarlo en los turnos de la lista, la semana y la agenda por personal, con una leyenda. No cambiar `data-testid`.
+- **Archivos permitidos:** componentes del panel, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se distingue el profesional de cada turno a simple vista en 390px y 1280px y qa pasa.
+- **Hecho (2026-12-01, PR #50):** Cada profesional tiene un color fijo (sale de su número): franja y punto en la lista de turnos y en la agenda, un punto por turno en "Semana" y leyenda en las tres. Con más de 8 profesionales se repiten.
 
 ### [x] 65. Recordatorios de WhatsApp editables (PR #50)
 - **Qué hacer:** en "Mi negocio", permitir editar la plantilla del mensaje de recordatorio (con variables como nombre, hora y servicio, y vista previa) y elegir si el aviso es para mañana o para hoy. Guardar en el navegador por ahora (sin tocar Supabase; si hace falta columna, escribir el SQL en `docs/` para Matias).

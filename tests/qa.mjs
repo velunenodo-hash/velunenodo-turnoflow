@@ -2035,6 +2035,40 @@ async function scenarioA(browser) {
     if ((await page.getByTestId("first-steps").count()) > 0) throw new Error("Muestra 'Primeros pasos' a un negocio en marcha");
   });
 
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en ${viewport.width}px: cada profesional con su color en la lista, la semana y la agenda, con leyenda`, async (page) => {
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      const colorOf = (locator, property = "backgroundColor") => locator.evaluate((el, key) => getComputedStyle(el)[key], property);
+      const legend = async (where) => {
+        const items = page.getByTestId("staff-legend").first().locator("li");
+        await items.first().waitFor();
+        const found = new Map();
+        for (const item of await items.all()) found.set((await item.innerText()).trim(), await colorOf(item.locator(".staff-dot")));
+        if ([...found.keys()].join() !== "Sofía,Camila" || new Set(found.values()).size !== 2) throw new Error(`Leyenda de ${where}: ${JSON.stringify([...found])}`);
+        return found;
+      };
+      const colors = await legend("Hoy");
+      for (const card of await page.getByTestId("appointment-card").all()) {
+        const name = (await card.innerText()).match(/Atiende: (\S+)/)[1];
+        if ((await colorOf(card, "borderLeftColor")) !== colors.get(name)) throw new Error(`La franja del turno de ${name} no tiene su color`);
+        if ((await colorOf(card.locator(".staff-dot"))) !== colors.get(name)) throw new Error(`El punto de ${name} no tiene su color`);
+      }
+      await assertFits(page);
+      await openTab(page, "Semana");
+      if (JSON.stringify([...(await legend("Semana"))]) !== JSON.stringify([...colors])) throw new Error("La semana usa otros colores");
+      // Hoy hay dos turnos activos, uno de cada una
+      const today = page.getByTestId("week-view").locator('button[aria-current="date"] .staff-dot');
+      await until(() => today.evaluateAll((dots) => dots.map((dot) => getComputedStyle(dot).backgroundColor).join(" ")), `${colors.get("Sofía")} ${colors.get("Camila")}`, "Los puntos de hoy no coinciden");
+      await assertFits(page);
+      await openTab(page, "Mi negocio");
+      if (JSON.stringify([...(await legend("la agenda"))]) !== JSON.stringify([...colors])) throw new Error("La agenda usa otros colores");
+      const item = page.getByText("12:30 - Camila Pérez").locator("..");
+      if ((await colorOf(item, "borderLeftColor")) !== colors.get("Camila")) throw new Error("El turno de la agenda no tiene el color de Camila");
+      await assertFits(page);
+    }, { viewport });
+  }
+
   const SECONDS_ROWS = [
     { customer: "Hora Con Segundos QA", date: isoDay(0), time: "16:00:00" },
     { customer: "Manana Segundos QA", customer_phone: "11 3333 0000", date: isoDay(1), time: "17:30:00" },
