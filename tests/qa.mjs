@@ -745,6 +745,33 @@ async function scenarioA(browser) {
     if ((await page.locator('a[href^="/site/"]').count()) < 1) throw new Error("Buscar sin tilde no encontró nada");
   });
 
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Portada en ${viewport.width}px: el bloque para negocios va al final, se lee bien y abre WhatsApp con el mensaje`, async (page) => {
+      await go(page, "/negocios");
+      const contact = readWhatsApp(await page.getByRole("link", { name: "Hablar por WhatsApp" }).first().getAttribute("href"));
+      await go(page, "/");
+      const block = page.getByTestId("for-businesses");
+      // Último bloque antes del pie; arriba solo queda el link discreto
+      const last = await page.locator("main > :last-child").getAttribute("data-testid");
+      if (last !== "for-businesses") throw new Error("El bloque para negocios no está al final");
+      const top = page.getByRole("banner").getByRole("link", { name: "Soy un negocio" });
+      if ((await top.getAttribute("class")).includes("ui-btn")) throw new Error("'Soy un negocio' sigue siendo un botón");
+      await block.getByRole("heading", { level: 2, name: "¿Querés que tu negocio esté acá?" }).waitFor();
+      const steps = await block.locator("ol h3").allInnerTexts();
+      if (steps.join("|") !== "Armás tu sitio|Tus clientes reservan solos|Manejás todo desde el panel") throw new Error(`Pasos: ${steps.join(", ")}`);
+      const gains = await block.locator('ul[aria-label="Qué gana tu negocio"] li').allInnerTexts();
+      if (gains.length !== 3 || !/escaparate/.test(gains[0]) || !/24 horas/.test(gains[1]) || !/WhatsApp/.test(gains[2])) throw new Error(`Beneficios: ${gains.join(", ")}`);
+      if (/\$\s?\d|\d+\s*(negocios|clientes|usuarios|%)/i.test(await block.innerText())) throw new Error("El bloque muestra precios o cifras");
+      const join = readWhatsApp(await block.getByRole("link", { name: "Quiero sumar mi negocio" }).getAttribute("href"));
+      if (join.number !== contact.number) throw new Error(`El número (${join.number}) no es el de /negocios (${contact.number})`);
+      if (join.text !== "Hola, quiero sumar mi negocio a Velune Nodo") throw new Error(`Mensaje: ${join.text}`);
+      await scrollToEnd(page);
+      const found = await contrastProblems(page);
+      if (found.length) throw new Error(found.join(" | "));
+      await assertFits(page);
+    }, { viewport });
+  }
+
   await check(browser, "Portada: 'Soy un negocio' lleva a /ingresar", async (page) => {
     await go(page, "/");
     await page.getByRole("link", { name: "Soy un negocio" }).click();

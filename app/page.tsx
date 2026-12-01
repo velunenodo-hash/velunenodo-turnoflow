@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import BusinessDirectory from "./components/BusinessDirectory";
-import ButtonLink from "./components/ButtonLink";
+import ForBusinesses from "./components/ForBusinesses";
 import SiteFooter from "./components/SiteFooter";
 import SiteHeader from "./components/SiteHeader";
 import { businesses, getFeaturedBusinesses } from "../data/businesses";
@@ -27,9 +28,13 @@ export default function Home() {
   return (
     <div className="theme-dark min-h-screen overflow-x-clip">
       <SiteHeader brand="Velune Nodo">
-        <ButtonLink href="/ingresar" variant="outline" size="sm">
+        {/* Discreto a propósito: la portada es para quien viene a reservar */}
+        <Link
+          href="/ingresar"
+          className="flex min-h-11 items-center text-sm font-semibold text-[var(--ui-muted)] underline-offset-4 hover:underline"
+        >
           Soy un negocio
-        </ButtonLink>
+        </Link>
       </SiteHeader>
 
       <main>
@@ -52,23 +57,7 @@ export default function Home() {
           <BusinessDirectory businesses={list} featured={getFeaturedBusinesses(new Date(), list)} />
         </div>
 
-        <section className="ui-container pb-14">
-          <div className="ui-card-glass relative overflow-hidden p-6 md:flex md:items-center md:justify-between md:gap-8 md:p-10">
-            <div className="ui-glow" />
-
-            <div className="relative">
-              <p className="ui-eyebrow">Para negocios</p>
-
-              <h2 className="mt-3 max-w-xl text-2xl font-bold md:text-3xl">
-                ¿Tenés un negocio? Organizá tus turnos con TurnoFlow
-              </h2>
-            </div>
-
-            <ButtonLink href="/negocios" className="relative mt-6 shrink-0 md:mt-0">
-              Conocer TurnoFlow
-            </ButtonLink>
-          </div>
-        </section>
+        <ForBusinesses />
       </main>
 
       <SiteFooter

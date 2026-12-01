@@ -52,12 +52,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 70. Portada: el aviso para dueños de negocio, sutil y al final
-- **Idea de Matias (1/12):** la portada funciona como un escaparate (tipo red social): el consumidor explora negocios y reserva; el dueño de un negocio mira todo eso, piensa "quiero estar acá" y baja hasta el final, donde encuentra cómo sumarse. El mensaje para dueños no debe competir con el escaparate.
-- **Qué hacer:** (1) la sección "Para negocios" pasa al final de la portada, justo antes del pie, como un bloque llamativo pero elegante: título tipo "¿Querés que tu negocio esté acá?", los 3 pasos (Armás tu sitio, Tus clientes reservan solos, Manejás todo desde el panel), qué gana el negocio (aparecer en el escaparate, reservas 24/7, recordatorios por WhatsApp) y un botón "Quiero sumar mi negocio" que abre WhatsApp con un mensaje armado (mismo número que usa `/negocios`). (2) Arriba queda solo el link discreto "Soy un negocio". (3) **No inventar** cifras de usuarios, testimonios ni logos; si se quiere un gancho, usar "Sumate ahora, los primeros negocios entran con condiciones de lanzamiento" sin precios.
-- **Archivos permitidos:** `app/page.tsx` y componentes de portada, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390px y 1280px el bloque está al final y se lee bien (contraste ≥ 4.5:1), el botón abre `wa.me` con el texto, y tsc, lint y qa pasan.
-
 ### [ ] 71. Escaparate: filtrar por zona (barrio)
 - **Qué hacer:** agregar a cada negocio de `data/businesses.ts` un campo opcional `zona` (barrio o localidad) usando solo lo que ya figura en los datos (la tarjeta de Brisa Spa ya muestra "Núñez"); chips de zona derivados de los datos junto a los de rubro, combinables, con el estado en la URL (`?zona=`), contador de resultados y mensaje amable si no hay negocios.
 - **Archivos permitidos:** `data/businesses.ts`, componentes de la portada y de `/negocios`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -153,6 +147,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 70. Portada: el aviso para dueños de negocio, sutil y al final (PR #44)
+- **Idea de Matias (1/12):** la portada funciona como un escaparate (tipo red social): el consumidor explora negocios y reserva; el dueño de un negocio mira todo eso, piensa "quiero estar acá" y baja hasta el final, donde encuentra cómo sumarse. El mensaje para dueños no debe competir con el escaparate.
+- **Qué hacer:** (1) la sección "Para negocios" pasa al final de la portada, justo antes del pie, como un bloque llamativo pero elegante: título tipo "¿Querés que tu negocio esté acá?", los 3 pasos (Armás tu sitio, Tus clientes reservan solos, Manejás todo desde el panel), qué gana el negocio (aparecer en el escaparate, reservas 24/7, recordatorios por WhatsApp) y un botón "Quiero sumar mi negocio" que abre WhatsApp con un mensaje armado (mismo número que usa `/negocios`). (2) Arriba queda solo el link discreto "Soy un negocio". (3) **No inventar** cifras de usuarios, testimonios ni logos; si se quiere un gancho, usar "Sumate ahora, los primeros negocios entran con condiciones de lanzamiento" sin precios.
+- **Archivos permitidos:** `app/page.tsx` y componentes de portada, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390px y 1280px el bloque está al final y se lee bien (contraste ≥ 4.5:1), el botón abre `wa.me` con el texto, y tsc, lint y qa pasan.
+- **Hecho (2026-12-01):** bloque nuevo `app/components/ForBusinesses.tsx` al final de la portada (WhatsApp con mensaje armado, mismo número que `/negocios`); arriba quedó "Soy un negocio" como link discreto. Incluye la frase opcional "condiciones de lanzamiento": Matias puede pedir sacarla.
 
 ### [x] 54. Accesibilidad, segunda vuelta (panel y reserva) (PR #41)
 - **Qué hacer:** foco visible en todo, etiquetas y `aria` en formularios y pestañas del panel, orden de tabulación lógico, mensajes de error asociados a sus campos, y que los modales atrapen el foco y cierren con Escape. Agregar chequeos en `tests/qa.mjs` (navegación con teclado de la reserva).
