@@ -76,7 +76,8 @@ async function startApp(env) {
 
 // Por defecto cada prueba arranca con la sesión iniciada como dueño de Glow Esthetic.
 // Con { session: null } arranca sin iniciar sesión; con { session: "<negocio>" }, como dueño de ese negocio.
-async function check(browser, name, fn, { session = "glowesthetic", ...contextOptions } = {}) {
+// `expectedErrors`: errores que la prueba provoca a propósito y no cuentan como falla.
+async function check(browser, name, fn, { session = "glowesthetic", expectedErrors, ...contextOptions } = {}) {
   const storageState = session
     ? { cookies: [], origins: [{ origin: BASE, localStorage: [{ name: SESSION_KEY, value: JSON.stringify(qaSession(session)) }] }] }
     : undefined;
@@ -91,11 +92,12 @@ async function check(browser, name, fn, { session = "glowesthetic", ...contextOp
   try {
     await fn(page);
     await page.waitForTimeout(300);
-    const overlay = await page.getByText(/Runtime Error|Build Error|Unhandled Runtime Error/).count();
+    const overlay = expectedErrors ? 0 : await page.getByText(/Runtime Error|Build Error|Unhandled Runtime Error/).count();
     if (overlay > 0) problems.push("Next muestra un error en pantalla");
     const text = (await page.locator("body").innerText()).trim();
     if (text.length < 15) problems.push("La pantalla quedó en blanco");
-    if (problems.length) throw new Error(problems.join(" | "));
+    const unexpected = problems.filter((p) => !expectedErrors?.test(p));
+    if (unexpected.length) throw new Error(unexpected.join(" | "));
     results.push({ name, ok: true });
     console.log(`  ✔ ${name}`);
   } catch (e) {
@@ -160,6 +162,52 @@ async function assertFits(page) {
 }
 
 const VIEWPORTS = [{ width: 390, height: 844 }, { width: 1280, height: 800 }];
+
+// Frena los pedidos que coinciden hasta llamar a la función que devuelve (para ver qué se muestra mientras carga).
+async function holdRequests(page, pattern, methods = ["GET"]) {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  await page.route(pattern, async (route) => {
+    if (methods.includes(route.request().method())) await gate;
+    await route.fallback();
+  });
+  return release;
+}
+
+// Falla si algo en la pantalla se anima o tiene transiciones.
+async function assertStill(page, where) {
+  const moving = await page.evaluate(() => {
+    const found = [];
+    for (const el of document.body.querySelectorAll("*")) {
+      if (el.closest("nextjs-portal")) continue;
+      const style = getComputedStyle(el);
+      if (style.animationName !== "none" || style.transitionDuration.split(",").some((d) => parseFloat(d) > 0)) {
+        found.push(`${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)}`);
+      }
+    }
+    const running = document.getAnimations().length;
+    return found.length || running ? `${found.slice(0, 3).join(", ")} (${found.length} elementos, ${running} animaciones)` : null;
+  });
+  if (moving) throw new Error(`${where}: hay movimiento con "reducir movimiento" activado: ${moving}`);
+}
+
+// El esqueleto de carga ocupa lugar y dice qué está pasando: la pantalla no queda en blanco.
+async function expectSkeleton(page, testId, label) {
+  const skeleton = page.getByTestId(testId);
+  await skeleton.waitFor();
+  // Se espera un instante: con la página todavía llegando, los estilos pueden tardar en aplicarse.
+  try {
+    await page.waitForFunction((id) => {
+      const box = document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect();
+      return box && box.height >= 150 && box.width >= 200;
+    }, testId, { timeout: 2500 });
+  } catch {
+    const box = await skeleton.boundingBox().catch(() => null);
+    throw new Error(`El esqueleto "${label}" casi no ocupa lugar (${JSON.stringify(box)})`);
+  }
+  if ((await skeleton.locator(".ui-skeleton").count()) < 3) throw new Error(`El esqueleto "${label}" no muestra bloques`);
+  if (!(await skeleton.textContent()).includes(label)) throw new Error(`El esqueleto no dice "${label}"`);
+}
 
 async function resetMock() {
   await fetch(`http://localhost:${MOCK_PORT}/__reset`);
@@ -477,6 +525,36 @@ async function scenarioA(browser) {
     if (res.status() !== 404) throw new Error(`Devolvió ${res.status()} en vez de 404`);
     await page.getByText("Negocio no encontrado").waitFor();
   });
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Dirección inexistente en ${viewport.width}px: página amigable con link al inicio`, async (page) => {
+      for (const route of ["/esta-pagina-no-existe", "/dashboard/no-existe", "/site/glowesthetic/otra-cosa"]) {
+        const res = await go(page, route);
+        if (res.status() !== 404) throw new Error(`${route} devolvió ${res.status()} en vez de 404`);
+        await page.getByRole("heading", { level: 1, name: "No encontramos esa página" }).waitFor();
+        if ((await page.getByText("This page could not be found").count()) > 0) throw new Error("Muestra la página en inglés de Next");
+        await assertFits(page);
+      }
+      await page.getByRole("link", { name: "Volver al inicio" }).click();
+      await page.waitForURL(BASE + "/");
+      await page.locator('a[href^="/site/"]').first().waitFor();
+    }, { viewport, expectedErrors: /404/ });
+  }
+
+  await check(browser, "Si una pantalla se rompe: aviso simple, 'Reintentar' la recupera y hay link al inicio", async (page) => {
+    // Un turno de hoy sin hora (un dato roto) hace que el panel no se pueda dibujar.
+    await page.route("**/rest/v1/appointments*", (route) =>
+      route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
+        body: JSON.stringify([{ id: 1, business_id: 1, customer: "Dato Roto QA", date: isoDay(0), time: null, status: "confirmed", service_id: 1, staff_id: 1 }]) }));
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByRole("heading", { level: 1, name: "Algo salió mal" }).waitFor();
+    if ((await page.getByRole("link", { name: "Volver al inicio" }).getAttribute("href")) !== "/") throw new Error("No hay link al inicio");
+    await assertFits(page);
+    await page.unroute("**/rest/v1/appointments*");
+    await page.getByRole("button", { name: "Reintentar" }).click();
+    await page.getByText("Datos reales de Supabase").waitFor();
+    await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
+  }, { expectedErrors: /split|Cannot read properties of null|error boundary|ErrorBoundary/i });
 
   await checkKeepalive("Keepalive: responde ok con la base disponible", { ok: true });
 
@@ -1055,6 +1133,136 @@ async function scenarioA(browser) {
   });
   await resetMock();
 
+  const MOTION_ROUTES = ["/", "/negocios", "/site/glowesthetic", "/site/glowesthetic/services",
+    `/site/glowesthetic/booking?serviceId=101&staffId=1&date=${isoDay(3)}`, "/dashboard/glowesthetic"];
+
+  await check(browser, 'Movimiento: con "reducir movimiento" no hay animaciones ni transiciones', async (page) => {
+    for (const route of MOTION_ROUTES) {
+      await go(page, route);
+      await page.waitForLoadState("networkidle");
+      if (route.startsWith("/dashboard")) await page.getByText("Datos reales de Supabase").waitFor();
+      await assertStill(page, route);
+    }
+    await go(page, "/negocios");
+    await page.locator("#preguntas summary").first().click();
+    await assertStill(page, "Pregunta abierta");
+  }, { reducedMotion: "reduce" });
+
+  await check(browser, "Movimiento: las secciones aparecen al bajar y terminan nítidas; nada tarda más de 0,25s", async (page) => {
+    for (const route of ["/site/glowesthetic", "/negocios"]) {
+      await go(page, route);
+      await page.waitForLoadState("networkidle");
+      const section = page.locator("main section").last();
+      const start = await section.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return { name: style.animationName, timeline: style.animationTimeline, opacity: Number(style.opacity) };
+      });
+      if (start.name !== "ui-reveal" || !start.timeline.startsWith("view(")) throw new Error(`${route}: la sección no aparece con el scroll (${JSON.stringify(start)})`);
+      if (start.opacity > 0.5) throw new Error(`${route}: antes de bajar ya se ve completa (${start.opacity})`);
+      await section.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await page.waitForFunction(() => [...document.querySelectorAll("main section")].filter((el) => {
+        const box = el.getBoundingClientRect();
+        return box.top >= 0 && box.bottom <= innerHeight;
+      }).every((el) => getComputedStyle(el).opacity === "1"));
+      const slow = await page.evaluate(() => [...document.querySelectorAll("a, button, summary")]
+        .filter((el) => !el.closest("nextjs-portal"))
+        .filter((el) => getComputedStyle(el).transitionDuration.split(",").some((d) => parseFloat(d) > 0.25)).length);
+      if (slow) throw new Error(`${route}: hay ${slow} controles con transiciones lentas`);
+    }
+  });
+
+  for (const reducedMotion of ["no-preference", "reduce"]) {
+    await check(browser, `Carga (${reducedMotion}): panel y "Editar turno" muestran un esqueleto, no una pantalla en blanco`, async (page) => {
+      for (const [route, label, done] of [
+        ["/dashboard/glowesthetic", "Cargando panel...", () => page.getByText("Datos reales de Supabase")],
+        ["/dashboard/glowesthetic/edit-appointment/1", "Cargando turno...", () => page.getByRole("button", { name: "Guardar cambios" })],
+      ]) {
+        const release = await holdRequests(page, "**/rest/v1/appointments*");
+        await go(page, route);
+        await page.getByText(label).waitFor({ state: "attached" });
+        await expectSkeleton(page, "loading-skeleton", label);
+        const animation = await page.locator(".ui-skeleton").first().evaluate((el) => getComputedStyle(el).animationName);
+        if (animation !== (reducedMotion === "reduce" ? "none" : "ui-pulse")) throw new Error(`El esqueleto tiene animación "${animation}"`);
+        // (assertFits espera la red quieta, y acá está frenada a propósito)
+        if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) throw new Error("El esqueleto genera scroll horizontal");
+        release();
+        await done().waitFor();
+        if ((await page.getByTestId("loading-skeleton").count()) > 0) throw new Error("El esqueleto no se va");
+        await page.unroute("**/rest/v1/appointments*");
+      }
+    }, { reducedMotion });
+  }
+
+  await check(browser, "Carga: los botones muestran que están trabajando y no se pueden tocar dos veces", async (page) => {
+    const expectBusy = async (name) => {
+      const button = page.getByRole("button", { name });
+      await button.waitFor();
+      if (!(await button.isDisabled())) throw new Error(`"${name}" se puede volver a tocar`);
+      if ((await button.locator(".ui-spinner").count()) !== 1) throw new Error(`"${name}" no muestra la rueda de carga`);
+    };
+    let release = await holdRequests(page, "**/rest/v1/appointments*", ["POST"]);
+    await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(9), time: "09:00", name: "Clienta Carga QA", phone: "11 1212 0000" });
+    await expectBusy("Guardando...");
+    release();
+    await page.getByText("Reserva confirmada").waitFor();
+    await page.unroute("**/rest/v1/appointments*");
+
+    await go(page, "/dashboard/glowesthetic/new-appointment");
+    await page.locator('input[placeholder^="Ej:"]').fill("Alta Carga QA");
+    await page.locator('select option[value="103"]').waitFor({ state: "attached" });
+    await page.locator("select").nth(0).selectOption("103");
+    await page.locator("select").nth(1).selectOption("1");
+    await page.locator("button", { hasText: /^\d\d:\d\d$/ }).first().click();
+    release = await holdRequests(page, "**/rest/v1/appointments*", ["POST"]);
+    await page.getByRole("button", { name: "Crear turno" }).click();
+    await expectBusy("Creando...");
+    release();
+    await page.waitForURL("**/dashboard/glowesthetic");
+  });
+  await resetMock();
+
+  await addAppointments([
+    { customer: 'Ñandú, María "Mari"', customer_phone: "+54 9 11 5555 0000", date: isoDay(40), time: "09:00", status: "pending" },
+    { customer: '=HYPERLINK("http://malo.test";"Tocá acá")', customer_phone: "11 5555 0000", date: isoDay(41), time: "09:00", status: "cancelled" },
+  ]);
+
+  await check(browser, "Panel: descargar turnos en CSV, con encabezados, comillas, comas y acentos correctos", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    const rows = await (await fetch(`http://localhost:${MOCK_PORT}/rest/v1/appointments?business_id=eq.1`)).json();
+    await assertFits(page);
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Descargar turnos (CSV)" }).click(),
+    ]);
+    if (download.suggestedFilename() !== `turnos-glowesthetic-${isoDay(0)}.csv`) throw new Error(`Nombre de archivo: ${download.suggestedFilename()}`);
+    const text = fs.readFileSync(await download.path(), "utf8");
+    if (!text.startsWith("\uFEFF")) throw new Error("Falta la marca UTF-8: Excel mostraría mal los acentos");
+    const lines = text.slice(1).trimEnd().split("\r\n");
+    if (lines[0] !== '"Fecha";"Hora";"Clienta";"Teléfono";"Servicio";"Profesional";"Estado"') throw new Error(`Encabezados: ${lines[0]}`);
+    if (lines.length !== rows.length + 1) throw new Error(`Se esperaban ${rows.length} turnos y hay ${lines.length - 1}`);
+    for (const expected of [
+      `"${isoDay(40)}";"09:00";"Ñandú, María ""Mari""";"+54 9 11 5555 0000";"Uñas semipermanentes";"Sofía";"Pendiente"`,
+      `"${isoDay(41)}";"09:00";"'=HYPERLINK(""http://malo.test"";""Tocá acá"")";"11 5555 0000";"Uñas semipermanentes";"Sofía";"Cancelado"`,
+    ]) {
+      if (!lines.includes(expected)) throw new Error(`Falta la fila ${expected}. Hay: ${lines.slice(-2).join(" / ")}`);
+    }
+    const dates = lines.slice(1).map((line) => line.split('"')[1] + line.split('"')[3]);
+    if (dates.join() !== [...dates].sort().join()) throw new Error("Las filas no están ordenadas por fecha y hora");
+  });
+  await resetMock();
+
+  await check(browser, "Panel en modo ejemplo: el CSV avisa en el nombre que son datos de ejemplo", async (page) => {
+    await page.route("**/rest/v1/appointments*", (route) => route.abort());
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText(/MODO EJEMPLO/).waitFor();
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Descargar turnos (CSV)" }).click(),
+    ]);
+    if (!download.suggestedFilename().startsWith("turnos-de-ejemplo-glowesthetic-")) throw new Error(`Nombre de archivo: ${download.suggestedFilename()}`);
+  });
+
   const panelPages = [
     ["/dashboard/glowesthetic/settings", "Configuración"],
     ["/dashboard/glowesthetic/settings/services", "Kapping gel"],
@@ -1126,6 +1334,15 @@ async function scenarioC(browser) {
     await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(5), time: "09:00", name: "Cliente QA", phone: "11 2345 6789" });
     await page.getByTestId("booking-error").waitFor({ timeout: 20000 });
     if ((await page.getByText("Reserva confirmada").count()) > 0) throw new Error("Confirmó una reserva que no se guardó");
+  });
+  await check(browser, "Reserva con Supabase colgado: muestra un esqueleto en los horarios y después los ofrece", async (page) => {
+    const url = `${BASE}/site/glowesthetic/booking?serviceId=101&staffId=1&date=${isoDay(5)}`;
+    await page.goto(url, { waitUntil: "commit", timeout: 60000 });
+    await expectSkeleton(page, "slots-skeleton", "Buscando horarios libres...");
+    // El resto de la pantalla ya se puede usar
+    await page.getByRole("button", { name: "Continuar" }).waitFor();
+    await page.locator('a[href*="time="]').first().waitFor({ timeout: 20000 });
+    await page.getByTestId("slots-skeleton").waitFor({ state: "hidden" });
   });
   await check(browser, "Editar turno con Supabase colgado: no queda cargando", async (page) => {
     await go(page, "/dashboard/glowesthetic/edit-appointment/1");

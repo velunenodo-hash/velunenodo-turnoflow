@@ -377,6 +377,33 @@ body {
     text-wrap: balance;
   }
 
+  /* Mientras algo carga: bloques que ocupan su lugar (sirven en fondos claros y oscuros). */
+  .ui-skeleton {
+    border-radius: var(--radius-field);
+    background-color: color-mix(in srgb, currentColor 14%, transparent);
+  }
+
+  /* Rueda chica para los botones que están trabajando */
+  .ui-spinner {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 1em;
+    height: 1em;
+    margin-right: 0.5em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    vertical-align: -0.125em;
+  }
+
+  .ui-btn .ui-spinner {
+    margin-right: 0;
+  }
+
+  .ui-btn:active {
+    transform: scale(0.98);
+  }
+
   /* Resplandor de fondo, solo decorativo. El padre necesita position: relative. */
   .ui-glow {
     position: absolute;
@@ -389,18 +416,99 @@ body {
   }
 }
 
+/*
+  Movimiento: todo vive dentro de "no-preference", así que quien pide menos movimiento
+  no lo recibe. Son detalles cortos (hasta 0,25 s) que no frenan ningún toque.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  /* Cambios suaves al pasar el mouse, enfocar o tocar. Las clases .ui-* pueden pisarlo. */
+  @layer base {
+    a,
+    button,
+    summary,
+    input,
+    select,
+    textarea {
+      transition:
+        color 0.15s ease,
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        box-shadow 0.15s ease,
+        opacity 0.15s ease,
+        filter 0.15s ease,
+        transform 0.15s ease;
+    }
+  }
+
+  /* Cosas que se abren: respuestas desplegables, avisos y ventanas de confirmación */
+  .ui-appear,
+  details[open] > :not(summary) {
+    animation: ui-appear 0.22s ease both;
+  }
+
+  .ui-skeleton {
+    animation: ui-pulse 1.4s ease-in-out infinite;
+  }
+
+  .ui-spinner {
+    animation: ui-spin 0.7s linear infinite;
+  }
+
+  /*
+    Las secciones aparecen de a poco al bajar, atadas al scroll (solo CSS). Los navegadores
+    que no lo soportan las muestran normalmente. No usar dentro de un bloque con overflow oculto.
+  */
+  @supports (animation-timeline: view()) {
+    .ui-reveal,
+    .theme-dark main > section:not(:first-child) {
+      animation-name: ui-reveal;
+      animation-duration: 1ms; /* con scroll no cuenta el tiempo, pero Firefox pide uno */
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 30%;
+    }
+  }
+}
+
+@keyframes ui-appear {
+  from {
+    opacity: 0;
+    translate: 0 0.375rem;
+  }
+}
+
+/* Solo cambia la transparencia: si además se moviera, un toque justo al bajar podría errarle al botón. */
+@keyframes ui-reveal {
+  from {
+    opacity: 0.2;
+  }
+}
+
+@keyframes ui-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes ui-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
 /* Quien pide menos movimiento en su dispositivo no ve animaciones. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 
   .ui-btn:hover,
+  .ui-btn:active,
   .ui-card-hover:hover {
     transform: none;
   }

@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { createPublicBooking } from "../../../../../lib/bookings";
 import { buildWhatsAppLink } from "../../../../../lib/whatsapp";
 import Icon from "../../../../components/Icon";
+import { Spinner } from "../../../../components/Loading";
 import BookingSteps from "../BookingSteps";
 
 type ConfirmBookingProps = {
@@ -156,6 +157,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
             disabled={saving}
             className="ui-btn ui-btn-primary w-full disabled:cursor-wait disabled:opacity-60"
           >
+            {saving && <Spinner />}
             {saving ? "Guardando..." : "Confirmar reserva"}
           </button>
         </form>

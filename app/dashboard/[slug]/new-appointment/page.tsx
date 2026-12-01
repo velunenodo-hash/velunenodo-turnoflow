@@ -9,6 +9,7 @@ import { toLocalISODate } from "../../../../lib/dates";
 import { businessDbId } from "../../../../lib/dbIds";
 import { getExampleDashboardData } from "../../../../lib/exampleData";
 import { staffForService } from "../../../../lib/staffServices";
+import { Spinner } from "../../../components/Loading";
 
 import {
   createAppointmentInSupabase,
@@ -77,6 +78,7 @@ export default function NewAppointment() {
   const [error, setError] = useState("");
   const [showSummary, setShowSummary] = useState(false);
   const [savedMessage, setSavedMessage] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   const availableEmployees = staffForService(staff, selectedServiceId);
 
@@ -182,12 +184,22 @@ export default function NewAppointment() {
       status: "confirmed",
     };
 
-    const { error: saveError } = await createAppointmentInSupabase(
-      newAppointment,
-      businessId
-    );
+    setIsSaving(true);
+
+    let saveError: { message: string } | null;
+
+    try {
+      ({ error: saveError } = await withTimeout(
+        createAppointmentInSupabase(newAppointment, businessId)
+      ));
+    } catch {
+      setIsSaving(false);
+      setError("El servidor no respondió a tiempo. Mirá en el panel si el turno quedó guardado antes de probar otra vez.");
+      return;
+    }
 
     if (saveError) {
+      setIsSaving(false);
       setError(
         saveError.message === "Supabase no está configurado"
           ? "No hay conexión con la base de datos: este panel está en modo ejemplo y no guarda turnos."
@@ -418,9 +430,11 @@ export default function NewAppointment() {
             <button
               type="button"
               onClick={handleCreateAppointment}
-              className="w-full rounded-xl bg-emerald-400 px-5 py-3 font-semibold text-slate-950"
+              disabled={isSaving}
+              className="w-full rounded-xl bg-emerald-400 px-5 py-3 font-semibold text-slate-950 disabled:cursor-wait disabled:opacity-60"
             >
-              Crear turno
+              {isSaving && <Spinner />}
+              {isSaving ? "Creando..." : "Crear turno"}
             </button>
           </form>
         </div>

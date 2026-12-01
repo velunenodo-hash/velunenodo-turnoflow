@@ -11,12 +11,14 @@ import {
   updateServiceInSupabase,
   withTimeout,
 } from "../../../../../lib/storage";
+import { Spinner } from "../../../../components/Loading";
 
 export default function ServicesPage() {
   const { slug } = useParams<{ slug: string }>();
   const businessId = businessDbId(slug) ?? 1;
   const [services, setServices] = useState(() => getExampleDashboardData(slug).services);
   const [editingServiceId, setEditingServiceId] = useState<number | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
   useEffect(() => {
   queueMicrotask(async () => {
     try {
@@ -127,18 +129,25 @@ export default function ServicesPage() {
 
     <button
   type="button"
+  disabled={isSaving}
   onClick={async () => {
-    await updateServiceInSupabase(
-      service.id,
-      service.duration,
-      service.price
-    );
+    setIsSaving(true);
 
-    setEditingServiceId(null);
+    try {
+      await withTimeout(
+        updateServiceInSupabase(service.id, service.duration, service.price)
+      );
+      setEditingServiceId(null);
+    } catch (error) {
+      console.warn("No se pudo guardar el servicio:", error);
+    } finally {
+      setIsSaving(false);
+    }
   }}
-  className="rounded-xl bg-emerald-400 px-4 py-3 font-semibold text-slate-950 md:col-span-2"
+  className="rounded-xl bg-emerald-400 px-4 py-3 font-semibold text-slate-950 disabled:cursor-wait disabled:opacity-60 md:col-span-2"
 >
-  Guardar cambios
+  {isSaving && <Spinner />}
+  {isSaving ? "Guardando..." : "Guardar cambios"}
 </button>
   </div>
 )}
