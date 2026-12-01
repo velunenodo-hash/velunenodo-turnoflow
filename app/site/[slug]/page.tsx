@@ -6,6 +6,7 @@ import { getAllServices, getBusinessBySlug } from "../../../data/businesses";
 import { formatPrice } from "../../../lib/format";
 import { buildWhatsAppLink } from "../../../lib/whatsapp";
 import BusinessInfo from "./BusinessInfo";
+import ShareButton from "./ShareButton";
 import StaffAvatar from "./StaffAvatar";
 
 type PublicBusinessPageProps = {
@@ -24,6 +25,9 @@ export async function generateMetadata({ params }: PublicBusinessPageProps): Pro
 
   return { title, description, openGraph: { title, description, type: "website", locale: "es_AR" } };
 }
+
+// Vercel informa el dominio principal del proyecto; fuera de Vercel se usa el publicado (igual que el sitemap).
+const SITE_URL = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || "velunenodo-turnoflow.vercel.app"}`;
 
 export default async function PublicBusinessPage({
   params,
@@ -56,16 +60,42 @@ export default async function PublicBusinessPage({
     ? `https://www.instagram.com/${encodeURIComponent(business.instagram)}/`
     : null;
 
+  // Datos para buscadores. Solo lo que existe de verdad: sin teléfono (los números de ejemplo son de
+  // relleno), sin horarios y sin calle si no está cargada.
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    name: business.name,
+    description: business.description,
+    url: `${SITE_URL}/site/${slug}`,
+    address: {
+      "@type": "PostalAddress",
+      ...(business.address ? { streetAddress: business.address } : {}),
+      addressLocality: business.zona ?? business.city,
+      addressCountry: "AR",
+    },
+    ...(instagramLink ? { sameAs: [instagramLink] } : {}),
+  };
+
   return (
     <main className="min-h-screen pb-28 md:pb-0">
+      <script
+        type="application/ld+json"
+        // "<" se escribe como \u003c para que ningún texto cierre la etiqueta antes de tiempo
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
+      />
       <header className="ui-container flex items-center justify-between gap-3 py-3">
         <Link href="/" className="flex min-h-11 items-center text-sm font-semibold tracking-tight">
           ← Velune Nodo
         </Link>
 
-        <Link href={`/site/${slug}/services`} className="ui-btn ui-btn-primary ui-btn-sm max-md:hidden">
-          Reservar turno
-        </Link>
+        <div className="flex items-center gap-2">
+          <ShareButton slug={slug} businessName={business.name} />
+
+          <Link href={`/site/${slug}/services`} className="ui-btn ui-btn-primary ui-btn-sm max-md:hidden">
+            Reservar turno
+          </Link>
+        </div>
       </header>
 
       {/* Portada con el color propio del negocio */}

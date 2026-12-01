@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { createPublicBooking } from "../../../../../lib/bookings";
 import { buildIcs, downloadIcs, shareAppointmentLink } from "../../../../../lib/calendar";
 import { formatDateShort, formatPrice } from "../../../../../lib/format";
+import { bookingMemoryKey, readPref, writePref } from "../../../../../lib/panelPrefs";
 import { buildWhatsAppLink } from "../../../../../lib/whatsapp";
 import Icon from "../../../../components/Icon";
 import { Spinner } from "../../../../components/Loading";
@@ -35,6 +36,33 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  // "Recordar mis datos": solo en este navegador. `stored` dice si ya hay datos guardados.
+  const [remember, setRemember] = useState(false);
+  const [stored, setStored] = useState(false);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      try {
+        const data = JSON.parse(readPref(bookingMemoryKey) ?? "null");
+        if (typeof data?.customer !== "string" || typeof data?.phone !== "string") return;
+        // Lo que la persona ya escribió no se pisa
+        setCustomer((current) => current || data.customer);
+        setPhone((current) => current || data.phone);
+        setRemember(true);
+        setStored(true);
+      } catch {
+        // Datos guardados ilegibles: se ignoran
+      }
+    });
+  }, []);
+
+  function forgetData() {
+    writePref(bookingMemoryKey, null);
+    setCustomer("");
+    setPhone("");
+    setRemember(false);
+    setStored(false);
+  }
 
   // Campo al que se refiere el aviso, para asociarlo y llevar ahí el foco.
   const invalid = error.startsWith("Escribí tu nombre")
@@ -84,6 +112,8 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
     setSaving(false);
 
     if (result.ok) {
+      // Si tildó recordar se guardan; si lo destildó, se borran los que había.
+      writePref(bookingMemoryKey, remember ? JSON.stringify({ customer: customer.trim(), phone: phone.trim() }) : null);
       setSaved(true);
       window.scrollTo(0, 0);
     } else {
@@ -182,6 +212,30 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
               className="ui-field mt-2"
             />
           </label>
+
+          <div className="flex flex-wrap items-center justify-between gap-x-4">
+            <label className="flex min-h-11 items-center gap-3 text-sm">
+              <input
+                type="checkbox"
+                name="remember"
+                checked={remember}
+                onChange={(event) => setRemember(event.target.checked)}
+                className="h-5 w-5 shrink-0 accent-[var(--ui-accent)]"
+              />
+              Recordar mis datos en este dispositivo
+            </label>
+
+            {stored && (
+              <button
+                type="button"
+                data-testid="forget-data"
+                onClick={forgetData}
+                className="min-h-11 text-sm font-semibold text-[var(--ui-accent)] underline underline-offset-4"
+              >
+                Borrar mis datos
+              </button>
+            )}
+          </div>
 
           {/* En el celular queda fijo abajo: resumen, aviso si algo falla y el botón. */}
           <div data-testid="booking-bar" className="ui-booking-bar space-y-3 md:space-y-4">

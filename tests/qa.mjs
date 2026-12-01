@@ -150,6 +150,15 @@ async function check(browser, name, fn, { session = "glowesthetic", expectedErro
     ? { cookies: [], origins: [{ origin: BASE, localStorage: [{ name: SESSION_KEY, value: JSON.stringify(qaSession(session)) }] }] }
     : undefined;
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, storageState, ...contextOptions });
+  // El botón "N" de Next en modo desarrollo flota abajo a la izquierda y taparía la barra inferior del panel
+  // (no existe en producción). Se esconde; los errores de Next se siguen detectando por su texto.
+  await context.addInitScript(() => {
+    document.addEventListener("DOMContentLoaded", () => {
+      const style = document.createElement("style");
+      style.textContent = "nextjs-portal { pointer-events: none !important; }";
+      document.head.appendChild(style);
+    });
+  });
   const page = await context.newPage();
   page.setDefaultTimeout(25000);
   const problems = [];
@@ -1583,6 +1592,22 @@ async function scenarioA(browser) {
     if (descriptions.size !== expected.length) throw new Error("Hay descripciones repetidas");
   }, { session: null });
 
+  await check(browser, "SEO: cada sitio trae datos estructurados LocalBusiness válidos, sin teléfono ni calle inventados", async (page) => {
+    for (const business of businesses) {
+      await go(page, `/site/${business.slug}`);
+      const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
+      if (blocks.length !== 1) throw new Error(`${business.slug}: hay ${blocks.length} bloques JSON-LD`);
+      const data = JSON.parse(blocks[0]);
+      if (data["@context"] !== "https://schema.org" || data["@type"] !== "LocalBusiness") throw new Error(`${business.slug}: tipo ${data["@type"]}`);
+      if (data.name !== business.name || new URL(data.url).pathname !== `/site/${business.slug}`) throw new Error(`${business.slug}: nombre o url incorrectos`);
+      if (data.address.addressLocality !== (business.zona ?? business.city)) throw new Error(`${business.slug}: zona incorrecta`);
+      if (!business.address && "streetAddress" in data.address) throw new Error(`${business.slug}: inventó una calle`);
+      for (const forbidden of ["telephone", "openingHours", "openingHoursSpecification", "geo", "aggregateRating"]) {
+        if (forbidden in data) throw new Error(`${business.slug}: tiene "${forbidden}" y no hay dato real`);
+      }
+    }
+  }, { session: null });
+
   await check(browser, "SEO: sitemap.xml lista los negocios y robots.txt oculta el panel y el ingreso", async (page) => {
     const sitemap = await (await page.request.get(`${BASE}/sitemap.xml`)).text();
     const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => new URL(m[1]).pathname).sort();
@@ -1766,6 +1791,30 @@ async function scenarioA(browser) {
     await page.waitForFunction(() => document.querySelector('[data-testid="stat-week"]')?.textContent?.trim() === "2");
     await page.waitForFunction(() => document.querySelector('[data-testid="stat-cancelled"]')?.textContent?.trim() === "2");
   });
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en ${viewport.width}px: horarios pico, ocupación por profesional e ingresos por servicio coinciden con los datos`, async (page) => {
+      await go(page, "/dashboard/glowesthetic");
+      await openTab(page, "Semana");
+      await page.getByTestId("stats-panel").waitFor();
+      const rows = async (id) => (await page.getByTestId(id).getByTestId("stat-row").allInnerTexts()).map((r) => r.replace(/\s+/g, " ").trim());
+      const peak = await rows("stat-peak-hours");
+      if (peak.join("|") !== "10:00 1|11:00 1|12:00 1") throw new Error(`Horarios pico: ${peak.join(" | ")}`);
+      const staff = await rows("stat-staff");
+      if (staff.join("|") !== "Sofía 2 turnos|Camila 1 turno") throw new Error(`Ocupación: ${staff.join(" | ")}`);
+      const money = await rows("stat-service-revenue");
+      if (money.join("|") !== "Uñas semipermanentes $24.000|Kapping gel $18.000") throw new Error(`Ingresos por servicio: ${money.join(" | ")}`);
+      await assertFits(page);
+    }, { viewport });
+  }
+
+  await check(browser, "Panel sin turnos: las estadísticas nuevas no aparecen y queda el texto amable", async (page) => {
+    await go(page, "/dashboard/manos-de-seda");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    await openTab(page, "Semana");
+    await page.getByText("Todavía no hay turnos para los próximos días").waitFor();
+    if (await page.getByTestId("stat-peak-hours").count()) throw new Error("Muestra horarios pico sin turnos");
+  }, { session: "manos-de-seda" });
 
   await check(browser, "Ingreso Manos de Seda → su propio panel sobre Supabase (sin datos de Glow)", async (page) => {
     await ingresar(page, ...login("manos-de-seda"));
@@ -2252,7 +2301,8 @@ async function scenarioA(browser) {
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     console.log(`      (alto de "Hoy" con 3 turnos en 390px: ${height}px)`);
     // El máximo subió de 1850 a 1920 por los dos atajos de arriba de la lista (confirmar pendientes y próximo turno).
-    if (height > 1920) throw new Error(`La pestaña "Hoy" mide ${height}px (máximo ~1900)`);
+    // (Subió a 2020: abajo hay 96px de margen para que la barra fija de pestañas no tape nada.)
+    if (height > 2020) throw new Error(`La pestaña "Hoy" mide ${height}px (máximo ~2000)`);
     await openTab(page, "Semana");
     await expectOnly("Semana");
     await openTab(page, "Mi negocio");
@@ -2878,6 +2928,180 @@ async function scenarioA(browser) {
     ]);
     await expectChange("Igual que ayer");
   });
+
+  section("Reserva: recordar mis datos");
+  await check(browser, "Recordar datos: sin tildar no se guarda nada; tildando, la segunda reserva trae los datos y 'Borrar' los elimina", async (page) => {
+    const KEY = "tf-reserva-datos";
+    const day = isoDay(6);
+    const url = (time) => `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${day}&time=${time}`;
+    const name = page.locator('input[name="customer"]');
+    const phone = page.locator('input[name="phone"]');
+    const remember = page.getByLabel("Recordar mis datos en este dispositivo");
+    const stored = () => page.evaluate((key) => localStorage.getItem(key), KEY);
+    // 1) Sin tildar: no se guarda
+    await go(page, url("09:00"));
+    if (await remember.isChecked()) throw new Error("La casilla no debe venir tildada");
+    if (await page.getByTestId("forget-data").count()) throw new Error("No hay datos: no debería haber 'Borrar mis datos'");
+    await name.fill("Valentina Recuerdo");
+    await phone.fill("11 5555-0101");
+    await page.getByRole("button", { name: "Confirmar reserva" }).click();
+    await page.getByText("Reserva confirmada").waitFor();
+    if (await stored() !== null) throw new Error("Guardó los datos sin que se pidiera");
+    // 2) Tildando: se guarda y la segunda reserva los trae
+    await go(page, url("10:30"));
+    await name.fill("Valentina Recuerdo");
+    await phone.fill("11 5555-0101");
+    await remember.check();
+    await page.getByRole("button", { name: "Confirmar reserva" }).click();
+    await page.getByText("Reserva confirmada").waitFor();
+    const saved = JSON.parse(await stored());
+    if (saved.customer !== "Valentina Recuerdo" || saved.phone !== "11 5555-0101") throw new Error(`Guardó ${JSON.stringify(saved)}`);
+    await go(page, url("12:00"));
+    await until(() => name.inputValue(), "Valentina Recuerdo", "No trajo el nombre");
+    if ((await phone.inputValue()) !== "11 5555-0101" || !(await remember.isChecked())) throw new Error("No trajo el teléfono o la casilla");
+    await assertFits(page);
+    // 3) Borrar
+    await page.getByTestId("forget-data").click();
+    if ((await name.inputValue()) !== "" || (await phone.inputValue()) !== "" || await remember.isChecked()) throw new Error("Borrar no vació los campos");
+    if (await stored() !== null) throw new Error("Borrar no eliminó los datos guardados");
+    if (await page.getByTestId("forget-data").count()) throw new Error("'Borrar mis datos' sigue visible");
+    await go(page, url("13:30"));
+    await page.waitForTimeout(300);
+    if ((await name.inputValue()) !== "") throw new Error("Volvió a traer datos borrados");
+    // 4) Destildar al reservar también borra lo guardado
+    await name.fill("Otra Persona");
+    await phone.fill("11 5555-0202");
+    await remember.check();
+    await page.getByRole("button", { name: "Confirmar reserva" }).click();
+    await page.getByText("Reserva confirmada").waitFor();
+    await go(page, url("15:00"));
+    await until(() => name.inputValue(), "Otra Persona", "No trajo los datos nuevos");
+    await remember.uncheck();
+    await page.getByRole("button", { name: "Confirmar reserva" }).click();
+    await page.getByText("Reserva confirmada").waitFor();
+    if (await stored() !== null) throw new Error("Destildar la casilla no borró lo guardado");
+  }, { session: null });
+
+  await check(browser, "Recordar datos: con el almacenamiento bloqueado o datos rotos, la reserva anda igual", async (page) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "localStorage", { get() { throw new DOMException("bloqueado", "SecurityError"); }, configurable: true });
+    });
+    await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(7), time: "09:00", name: "Sin Storage", phone: "11 5555-0303" });
+    await page.getByText("Reserva confirmada").waitFor();
+  }, { session: null });
+
+  await check(browser, "Recordar datos: datos guardados ilegibles se ignoran", async (page) => {
+    await page.addInitScript(() => localStorage.setItem("tf-reserva-datos", "{no es json"));
+    await go(page, `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${isoDay(7)}&time=10:30`);
+    await page.locator('input[name="customer"]').waitFor();
+    await page.waitForTimeout(300);
+    if ((await page.locator('input[name="customer"]').inputValue()) !== "") throw new Error("Usó datos rotos");
+  }, { session: null });
+
+  section("Sitio de negocio: compartir");
+  await check(browser, "Compartir: con navigator.share abre la ventana del sistema con título y link (y cancelar no molesta)", async (page) => {
+    await page.addInitScript(() => {
+      window.__shared = [];
+      navigator.share = async (data) => {
+        window.__shared.push(data);
+        if (window.__cancel) throw new DOMException("cancelado", "AbortError");
+      };
+    });
+    await go(page, "/site/manos-de-seda");
+    await page.getByRole("button", { name: "Compartir" }).click();
+    const [data] = await until(() => page.evaluate(() => window.__shared), (list) => list.length === 1, "No llamó a navigator.share");
+    if (data.title !== "Manos de Seda" || new URL(data.url).pathname !== "/site/manos-de-seda") throw new Error(`Datos compartidos: ${JSON.stringify(data)}`);
+    if (await page.getByTestId("share-notice").count()) throw new Error("Mostró aviso aunque compartió con el sistema");
+    await page.evaluate(() => { window.__cancel = true; });
+    await page.getByRole("button", { name: "Compartir" }).click();
+    await until(() => page.evaluate(() => window.__shared.length), 2, "No volvió a compartir");
+    await page.waitForTimeout(200);
+    if (await page.getByTestId("share-notice").count()) throw new Error("Cancelar la ventana no debería mostrar nada");
+  }, { session: null });
+
+  await check(browser, "Compartir: sin navigator.share copia el link, avisa 'Link copiado' y ofrece WhatsApp", async (page) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+      window.__copied = [];
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => { window.__copied.push(text); } }, configurable: true });
+    });
+    await go(page, "/site/manos-de-seda");
+    await page.getByRole("button", { name: "Compartir" }).click();
+    const notice = page.getByTestId("share-notice");
+    await notice.getByText("Link copiado").waitFor();
+    const copied = await page.evaluate(() => window.__copied);
+    if (copied.length !== 1 || new URL(copied[0]).pathname !== "/site/manos-de-seda") throw new Error(`Copió ${JSON.stringify(copied)}`);
+    const { text } = readWhatsApp(await notice.getByRole("link", { name: "Mandar por WhatsApp" }).getAttribute("href"));
+    if (!text.includes("Manos de Seda") || !text.includes(copied[0])) throw new Error(`Mensaje de WhatsApp: ${text}`);
+    await assertFits(page);
+  }, { session: null });
+
+  await check(browser, "Compartir: si tampoco se puede copiar, muestra el link para copiarlo a mano", async (page) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => { throw new Error("sin permiso"); } }, configurable: true });
+    });
+    await go(page, "/site/manos-de-seda");
+    await page.getByRole("button", { name: "Compartir" }).click();
+    await page.getByTestId("share-notice").getByText(/No se pudo copiar.*\/site\/manos-de-seda/).waitFor();
+  }, { session: null });
+
+  section("App instalable (manifest)");
+  await check(browser, "Manifest: /manifest.webmanifest es JSON válido con nombre, colores e ícono que existe; el layout declara theme-color", async (page) => {
+    const res = await page.request.get(`${BASE}/manifest.webmanifest`);
+    if (res.status() !== 200) throw new Error(`/manifest.webmanifest devolvió ${res.status()}`);
+    const manifest = JSON.parse(await res.text());
+    if (!manifest.name || !manifest.short_name || manifest.display !== "standalone" || manifest.start_url !== "/") throw new Error(`Manifest incompleto: ${JSON.stringify(manifest)}`);
+    if (!/^#[0-9a-f]{6}$/i.test(manifest.theme_color) || !/^#[0-9a-f]{6}$/i.test(manifest.background_color)) throw new Error("Colores inválidos");
+    if (!manifest.icons?.length) throw new Error("Sin íconos");
+    for (const icon of manifest.icons) {
+      const img = await page.request.get(BASE + icon.src);
+      if (img.status() !== 200 || !(img.headers()["content-type"] ?? "").startsWith("image/")) throw new Error(`El ícono ${icon.src} no responde como imagen`);
+    }
+    for (const route of ["/", "/site/glowesthetic", "/dashboard/glowesthetic"]) {
+      await go(page, route);
+      if ((await page.locator('meta[name="theme-color"]').getAttribute("content")) !== manifest.theme_color) throw new Error(`${route}: falta theme-color`);
+      if (!(await page.locator('link[rel="manifest"]').count())) throw new Error(`${route}: falta el link al manifest`);
+    }
+  }, { session: "glowesthetic" });
+
+  section("Panel: barra de navegación");
+  await check(browser, "Panel en 390px: barra inferior fija con 4 pestañas con ícono y texto, zonas de 44px y sin tapar el contenido", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    const bar = page.getByTestId("panel-tabbar");
+    const info = await bar.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return { position: getComputedStyle(el).position, bottom: Math.round(box.bottom), top: box.top, width: Math.round(box.width),
+        tabs: [...el.querySelectorAll('[role="tab"]')].map((tab) => ({ text: tab.textContent.trim().replace(/\d+$/, ""), h: tab.getBoundingClientRect().height, w: tab.getBoundingClientRect().width, icon: !!tab.querySelector("svg") })) };
+    });
+    if (info.position !== "fixed" || info.bottom !== 844 || info.width !== 390) throw new Error(`La barra no está fija abajo: ${JSON.stringify(info)}`);
+    if (info.tabs.map((tab) => tab.text).join("|") !== "Hoy|Semana|Clientes|Mi negocio") throw new Error(`Pestañas: ${info.tabs.map((tab) => tab.text).join(", ")}`);
+    if (info.tabs.some((tab) => tab.h < 44 || tab.w < 44 || !tab.icon)) throw new Error(`Zona táctil o ícono faltante: ${JSON.stringify(info.tabs)}`);
+    // Al llegar al final de cada pestaña, el contenido queda por encima de la barra
+    for (const name of ["Hoy", "Semana", "Clientes", "Mi negocio"]) {
+      await openTab(page, name);
+      await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+      await twoFrames(page);
+      const covered = await page.evaluate(() => {
+        const top = document.querySelector('[data-testid="panel-tabbar"]').getBoundingClientRect().top;
+        const panel = document.querySelector('[role="tabpanel"]');
+        return panel.getBoundingClientRect().bottom > top ? Math.round(panel.getBoundingClientRect().bottom - top) : 0;
+      });
+      if (covered) throw new Error(`"${name}": la barra tapa ${covered}px del final del contenido`);
+    }
+    await page.getByRole("tab", { name: "Clientes", exact: true }).waitFor();
+    if ((await page.getByRole("tab", { selected: true }).innerText()).trim() !== "Mi negocio") throw new Error("No marca la pestaña elegida");
+    await assertFits(page);
+  });
+
+  await check(browser, "Panel en 1280px: las pestañas siguen arriba, en la página y sin íconos", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    const info = await page.getByTestId("panel-tabbar").evaluate((el) => ({ position: getComputedStyle(el).position, top: el.getBoundingClientRect().top,
+      icons: [...el.querySelectorAll("svg")].filter((svg) => getComputedStyle(svg).display !== "none").length }));
+    if (info.position === "fixed" || info.top > 500 || info.icons) throw new Error(`Barra en compu: ${JSON.stringify(info)}`);
+  }, { viewport: VIEWPORTS[1] });
 
   section("Panel: pestaña Clientes");
   for (const viewport of VIEWPORTS) {

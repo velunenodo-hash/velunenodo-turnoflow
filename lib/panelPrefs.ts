@@ -22,3 +22,6 @@ export const sharedKey = (slug: string) => `tf-compartido-${slug}`;
 
 export const reminderTemplateKey = (slug: string) => `tf-recordatorio-texto-${slug}`;
 export const reminderDayKey = (slug: string) => `tf-recordatorio-dia-${slug}`;
+
+// Nombre y teléfono de quien reserva, si pidió recordarlos en este dispositivo (nunca se envían a ningún servidor).
+export const bookingMemoryKey = "tf-reserva-datos";

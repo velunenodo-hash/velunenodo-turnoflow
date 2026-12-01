@@ -6,6 +6,7 @@ import FirstSteps from "./FirstSteps";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Appointment } from "../../data/appointments";
 import ShareCard from "./ShareCard";
+import Icon, { type IconName } from "./Icon";
 import { StaffDot, StaffLegend } from "./StaffColors";
 import ReminderSettings, { type ReminderPrefs } from "./ReminderSettings";
 import StatsPanel from "./StatsPanel";
@@ -80,11 +81,11 @@ const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
 
 type Tab = "today" | "week" | "customers" | "business";
 
-const TABS: { value: Tab; label: string }[] = [
-  { value: "today", label: "Hoy" },
-  { value: "week", label: "Semana" },
-  { value: "customers", label: "Clientes" },
-  { value: "business", label: "Mi negocio" },
+const TABS: { value: Tab; label: string; icon: IconName }[] = [
+  { value: "today", label: "Hoy", icon: "clock" },
+  { value: "week", label: "Semana", icon: "calendar" },
+  { value: "customers", label: "Clientes", icon: "users" },
+  { value: "business", label: "Mi negocio", icon: "panel" },
 ];
 
 // La pestaña elegida de cada negocio se recuerda mientras la página esté abierta
@@ -744,7 +745,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
           </div>
         </div>
       )}
-      <section inert={isDialogOpen} className="relative mx-auto max-w-6xl">
+      <section inert={isDialogOpen} className="relative mx-auto max-w-6xl max-sm:pb-24">
         {loadFailed ? (
           <div className="mb-5 rounded-2xl border border-amber-300/40 bg-amber-300/10 px-4 py-3 text-sm text-amber-200">
             <p className="font-semibold">
@@ -806,7 +807,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
           role="tablist"
           aria-label="Vistas del panel"
           onKeyDown={handleTabKey}
-          className="panel-card mt-6 grid grid-cols-4 gap-1 !rounded-full p-1 sm:mt-8 sm:inline-grid sm:min-w-[32rem]"
+          data-testid="panel-tabbar" className="panel-card mt-6 grid grid-cols-4 gap-1 !rounded-full p-1 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:mt-0 max-sm:!rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:bg-[var(--tf-surface)] max-sm:px-2 max-sm:pb-[calc(0.25rem+env(safe-area-inset-bottom))] sm:mt-8 sm:inline-grid sm:min-w-[32rem]"
         >
           {TABS.map((item) => (
             <button
@@ -824,15 +825,16 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
               aria-describedby={
                 item.value === "today" && todayPending.length > 0 ? "today-pending-description" : undefined
               }
-              className={`flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-full px-1 py-2 text-[0.8125rem] font-semibold transition sm:gap-2 sm:px-2 sm:text-sm ${
+              className={`relative flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-full px-1 py-2 text-[0.8125rem] font-semibold transition max-sm:min-h-14 max-sm:flex-col max-sm:gap-0.5 sm:gap-2 sm:px-2 sm:text-sm ${
                 tab === item.value
                   ? "panel-selected"
                   : "text-[var(--ui-muted)] hover:bg-white/10"
               }`}
             >
+              <Icon name={item.icon} className="h-5 w-5 sm:hidden" />
               {item.label}
               {item.value === "today" && todayPending.length > 0 && (
-                <span aria-hidden="true" data-testid="pending-badge" className="panel-badge">
+                <span aria-hidden="true" data-testid="pending-badge" className="panel-badge max-sm:absolute max-sm:right-2 max-sm:top-1">
                   {todayPending.length}
                 </span>
               )}
@@ -1382,6 +1384,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
               <StatsPanel
                 newAppointmentHref={`/dashboard/${slug}/new-appointment`}
+                staff={dashboardStaff.map((member) => ({ id: member.id, name: member.name }))}
                 appointments={dashboardAppointments.map((appointment) => {
                   const service = dashboardServices.find((item) => item.id === appointment.serviceId);
                   return {
@@ -1389,6 +1392,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                     status: appointment.status,
                     serviceName: service?.name ?? "Servicio",
                     price: service?.price ?? 0,
+                    time: appointment.time,
+                    staffId: appointment.staffId,
                   };
                 })}
               />

@@ -10,7 +10,12 @@ export type StatsAppointment = {
   status: "confirmed" | "pending" | "cancelled";
   serviceName: string;
   price: number;
+  /** "HH:MM" (con o sin segundos) */
+  time?: string;
+  staffId?: number;
 };
+
+export type StatsStaff = { id: number; name: string };
 
 function isoDay(offset: number) {
   const d = new Date();
@@ -39,7 +44,31 @@ export function computeStats(appointments: StatsAppointment[]) {
   active.forEach((a) => byService.set(a.serviceName, (byService.get(a.serviceName) ?? 0) + 1));
   const top = [...byService.entries()].sort((a, b) => b[1] - a[1])[0];
 
+  // Horarios pico: cuántos turnos empiezan en cada hora, de más a menos pedida
+  const byHour = new Map<string, number>();
+  active.forEach((a) => {
+    if (a.time) byHour.set(a.time.slice(0, 2), (byHour.get(a.time.slice(0, 2)) ?? 0) + 1);
+  });
+  const peakHours = [...byHour.entries()]
+    .map(([hour, count]) => ({ hour: `${hour}:00`, count }))
+    .sort((a, b) => b.count - a.count || a.hour.localeCompare(b.hour))
+    .slice(0, 5);
+
+  const byStaff = new Map<number, number>();
+  active.forEach((a) => {
+    if (a.staffId !== undefined) byStaff.set(a.staffId, (byStaff.get(a.staffId) ?? 0) + 1);
+  });
+
+  const revenueByService = new Map<string, number>();
+  active.forEach((a) => revenueByService.set(a.serviceName, (revenueByService.get(a.serviceName) ?? 0) + a.price));
+  const serviceRevenue = [...revenueByService.entries()]
+    .map(([name, revenue]) => ({ name, revenue }))
+    .sort((a, b) => b.revenue - a.revenue || a.name.localeCompare(b.name, "es"));
+
   return {
+    peakHours,
+    staffCounts: byStaff,
+    serviceRevenue,
     weekCount: active.length,
     revenue: active.reduce((total, a) => total + a.price, 0),
     cancelledCount: cancelled.length,
@@ -50,9 +79,11 @@ export function computeStats(appointments: StatsAppointment[]) {
 
 export default function StatsPanel({
   appointments,
+  staff = [],
   newAppointmentHref,
 }: {
   appointments: StatsAppointment[];
+  staff?: StatsStaff[];
   newAppointmentHref: string;
 }) {
   const stats = computeStats(appointments);
@@ -108,6 +139,60 @@ export default function StatsPanel({
           ))}
         </div>
       )}
+
+      {stats.weekCount > 0 && (
+        <div className="mt-8 grid gap-8 lg:grid-cols-3">
+          <StatBars
+            testId="stat-peak-hours"
+            title="Horarios pico"
+            empty="Todavía no hay horarios para mostrar."
+            rows={stats.peakHours.map((item) => ({ label: item.hour, value: item.count, text: String(item.count) }))}
+          />
+          <StatBars
+            testId="stat-staff"
+            title="Ocupación por profesional"
+            empty="Cargá profesionales para ver su ocupación."
+            rows={staff.map((member) => {
+              const count = stats.staffCounts.get(member.id) ?? 0;
+              return { label: member.name, value: count, text: count === 1 ? "1 turno" : `${count} turnos` };
+            })}
+          />
+          <StatBars
+            testId="stat-service-revenue"
+            title="Ingresos estimados por servicio"
+            empty="Todavía no hay servicios para mostrar."
+            rows={stats.serviceRevenue.map((item) => ({ label: item.name, value: item.revenue, text: formatPrice(item.revenue) }))}
+          />
+        </div>
+      )}
     </section>
+  );
+}
+
+// Barras horizontales simples, hechas con CSS.
+function StatBars({ title, rows, empty, testId }: { title: string; rows: { label: string; value: number; text: string }[]; empty: string; testId: string }) {
+  const max = Math.max(1, ...rows.map((row) => row.value));
+
+  return (
+    <div data-testid={testId} className="min-w-0">
+      <h3 className="text-sm font-semibold text-[var(--ui-muted)]">{title}</h3>
+      {rows.length === 0 ? (
+        <p className="mt-3 text-sm text-[var(--ui-muted)]">{empty}</p>
+      ) : (
+        <ul className="mt-3 space-y-3">
+          {rows.map((row) => (
+            <li key={row.label} data-testid="stat-row">
+              <div className="mb-1 flex justify-between gap-3 text-sm">
+                <span className="min-w-0 break-words">{row.label}</span>
+                <span className="shrink-0 font-bold">{row.text}</span>
+              </div>
+              <div className="h-2 rounded-full bg-white/10">
+                <div className="panel-bar h-2 rounded-full" style={{ width: `${row.value ? Math.max(4, (row.value / max) * 100) : 0}%` }} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

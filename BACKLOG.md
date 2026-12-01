@@ -64,36 +64,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** componentes del panel, `lib/*`, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
 - **Listo cuando:** en la base simulada se edita y se guarda, se ve el aviso de éxito y de error, y qa lo prueba.
 
-### [ ] 75. Panel: estadísticas más útiles
-- **Qué hacer:** en "Semana", sumar horarios pico (por hora), ocupación por profesional (turnos del período) e ingresos estimados por servicio, con barras simples en CSS y sin librerías, usando solo los turnos existentes, con textos vacíos amables cuando no hay datos.
-- **Archivos permitidos:** `app/components/StatsPanel.tsx` y relacionados, `lib/*` de cálculo, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** los números coinciden con los datos simulados (qa lo verifica) y se ve bien a 390px.
-
-### [ ] 76. Panel móvil: barra de navegación inferior
-- **Qué hacer:** en celular, barra fija abajo con Hoy, Semana y Mi negocio (y Clientes si existe), con ícono y texto, zona táctil ≥ 44px, que respete el área segura del teléfono y no tape el contenido; en compu se mantiene la barra de pestañas de arriba.
-- **Archivos permitidos:** componentes del panel, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** a 390px la barra funciona y no se superpone con botones, y qa pasa.
-
-### [ ] 77. App instalable (manifest) para el panel y los sitios
-- **Qué hacer:** `app/manifest.ts` con nombre, colores y los íconos ya existentes, para que se pueda "Agregar a pantalla de inicio"; `theme-color` en el layout. Sin service worker.
-- **Archivos permitidos:** `app/manifest.ts`, `app/layout.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** `/manifest.webmanifest` responde con JSON válido (qa lo verifica).
-
-### [ ] 78. SEO: sitemap, robots y datos estructurados por negocio
-- **Qué hacer:** `app/sitemap.ts` con portada, /negocios y cada sitio de negocio; `app/robots.ts` que bloquee `/dashboard` e `/ingresar`; y JSON-LD `LocalBusiness` en cada sitio con los datos que existan (sin inventar teléfono, dirección ni horarios).
-- **Archivos permitidos:** `app/sitemap.ts`, `app/robots.ts`, `app/site/[slug]/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** `/sitemap.xml` y `/robots.txt` responden bien y el JSON-LD es válido (qa lo verifica).
-
-### [ ] 79. Sitio de negocio: botón compartir
-- **Qué hacer:** botón "Compartir" que usa `navigator.share` cuando existe y, si no, copia el link y ofrece WhatsApp, con aviso "Link copiado".
-- **Archivos permitidos:** componentes del sitio, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** funciona en los dos caminos (qa simula ambos).
-
-### [ ] 80. Reserva: recordar mis datos en este dispositivo
-- **Qué hacer:** casilla opcional "Recordar mis datos en este dispositivo" que guarda nombre y teléfono en el navegador para la próxima reserva, con un link "Borrar mis datos". Sin enviar nada a ningún servidor.
-- **Archivos permitidos:** componentes de reserva, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la segunda reserva trae los datos y "Borrar" los elimina (qa lo prueba).
-
 ### [ ] 81. QA: chequeo de links rotos
 - **Qué hacer:** una prueba que recorra los links internos (`<a href="/...">`) de portada, /negocios, un sitio y el panel y verifique que ninguno devuelva 404, y que los de `wa.me` y Google Maps estén bien armados.
 - **Archivos permitidos:** `tests/qa.mjs`, `BACKLOG.md`.
@@ -142,6 +112,42 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 80. Reserva: recordar mis datos en este dispositivo (PR #53)
+- **Qué hacer:** casilla opcional "Recordar mis datos en este dispositivo" que guarda nombre y teléfono en el navegador para la próxima reserva, con un link "Borrar mis datos". Sin enviar nada a ningún servidor.
+- **Archivos permitidos:** componentes de reserva, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la segunda reserva trae los datos y "Borrar" los elimina (qa lo prueba).
+- **Hecho (2026-12-01, PR #53):** En la pantalla de confirmar la reserva hay una casilla "Recordar mis datos en este dispositivo": la próxima reserva trae nombre y teléfono, y un link "Borrar mis datos" los elimina. Todo queda en el navegador, no se envía a ningún servidor.
+
+### [x] 79. Sitio de negocio: botón compartir (PR #53)
+- **Qué hacer:** botón "Compartir" que usa `navigator.share` cuando existe y, si no, copia el link y ofrece WhatsApp, con aviso "Link copiado".
+- **Archivos permitidos:** componentes del sitio, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** funciona en los dos caminos (qa simula ambos).
+- **Hecho (2026-12-01, PR #53):** Cada sitio de negocio tiene un botón "Compartir": abre la ventana de compartir del celular y, si no existe, copia el link con aviso "Link copiado" y ofrece mandarlo por WhatsApp.
+
+### [x] 78. SEO: sitemap, robots y datos estructurados por negocio (PR #53)
+- **Qué hacer:** `app/sitemap.ts` con portada, /negocios y cada sitio de negocio; `app/robots.ts` que bloquee `/dashboard` e `/ingresar`; y JSON-LD `LocalBusiness` en cada sitio con los datos que existan (sin inventar teléfono, dirección ni horarios).
+- **Archivos permitidos:** `app/sitemap.ts`, `app/robots.ts`, `app/site/[slug]/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** `/sitemap.xml` y `/robots.txt` responden bien y el JSON-LD es válido (qa lo verifica).
+- **Hecho (2026-12-01, PR #53):** sitemap y robots ya existían (tarea 31); ahora cada sitio de negocio suma datos estructurados LocalBusiness para buscadores, solo con datos reales (sin teléfono, horarios ni calle inventados).
+
+### [x] 77. App instalable (manifest) para el panel y los sitios (PR #53)
+- **Qué hacer:** `app/manifest.ts` con nombre, colores y los íconos ya existentes, para que se pueda "Agregar a pantalla de inicio"; `theme-color` en el layout. Sin service worker.
+- **Archivos permitidos:** `app/manifest.ts`, `app/layout.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** `/manifest.webmanifest` responde con JSON válido (qa lo verifica).
+- **Hecho (2026-12-01, PR #53):** Se puede "Agregar a pantalla de inicio" en el celular: la página tiene manifest con nombre, colores e ícono, y color de barra del navegador. No funciona sin internet (no hay service worker).
+
+### [x] 76. Panel móvil: barra de navegación inferior (PR #53)
+- **Qué hacer:** en celular, barra fija abajo con Hoy, Semana y Mi negocio (y Clientes si existe), con ícono y texto, zona táctil ≥ 44px, que respete el área segura del teléfono y no tape el contenido; en compu se mantiene la barra de pestañas de arriba.
+- **Archivos permitidos:** componentes del panel, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** a 390px la barra funciona y no se superpone con botones, y qa pasa.
+- **Hecho (2026-12-01, PR #53):** En el celular, las pestañas del panel (Hoy, Semana, Clientes, Mi negocio) pasan a una barra fija abajo con ícono y texto, zonas de 44px o más, que respeta el área segura y no tapa el contenido. En compu siguen arriba como antes.
+
+### [x] 75. Panel: estadísticas más útiles (PR #53)
+- **Qué hacer:** en "Semana", sumar horarios pico (por hora), ocupación por profesional (turnos del período) e ingresos estimados por servicio, con barras simples en CSS y sin librerías, usando solo los turnos existentes, con textos vacíos amables cuando no hay datos.
+- **Archivos permitidos:** `app/components/StatsPanel.tsx` y relacionados, `lib/*` de cálculo, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los números coinciden con los datos simulados (qa lo verifica) y se ve bien a 390px.
+- **Hecho (2026-12-01, PR #53):** En "Semana" se suman tres bloques con barras: horarios pico por hora, ocupación por profesional (turnos de los 7 días) e ingresos estimados por servicio. Con textos amables cuando no hay datos.
 
 ### [x] 74. Panel: pestaña "Clientes" (PR #51)
 - **Qué hacer:** con los turnos ya cargados, armar una lista de clientes únicos (por nombre y teléfono) con cantidad de visitas, último turno y servicio más pedido, buscador, y botón "WhatsApp" que abre `wa.me`. Sin tocar la base.
