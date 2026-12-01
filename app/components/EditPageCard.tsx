@@ -210,9 +210,9 @@ export default function EditPageCard({ slug, businessId }: { slug: string; busin
                   checked={form.accent === option.key}
                   onChange={() => change({ accent: option.key })}
                 />
-                <span
+                <i
                   aria-hidden="true"
-                  className="h-4 w-4 shrink-0 rounded-full border border-white/40"
+                  className="block h-4 w-4 shrink-0 rounded-full border border-white/40"
                   style={{ backgroundImage: `linear-gradient(135deg, ${ACCENTS[option.key].main}, ${ACCENTS[option.key].to})` }}
                 />
                 {option.label}
