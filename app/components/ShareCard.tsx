@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore, type Ref } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 const noSubscribe = () => () => {};
 
@@ -9,14 +9,12 @@ export default function ShareCard({
   slug,
   businessName,
   siteOrigin,
-  titleRef,
   onShared,
 }: {
   slug: string;
   businessName: string;
   /** Dirección principal publicada; sin ella se usa la dirección desde la que se abrió el panel. */
   siteOrigin?: string;
-  titleRef?: Ref<HTMLHeadingElement>;
   onShared: () => void;
 }) {
   const origin = useSyncExternalStore(noSubscribe, () => siteOrigin ?? window.location.origin, () => siteOrigin ?? "");
@@ -48,7 +46,7 @@ export default function ShareCard({
 
   return (
     <section data-testid="share-card" className="panel-card p-4 sm:p-6">
-      <h2 ref={titleRef} tabIndex={-1} className="panel-title">
+      <h2 id="share-title" tabIndex={-1} className="panel-title">
         Compartir mi página
       </h2>
 

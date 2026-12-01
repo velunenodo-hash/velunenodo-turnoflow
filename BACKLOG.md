@@ -53,11 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 64. Panel: "Primeros pasos" para configurar rápido
-- **Qué hacer:** tarjeta en "Hoy" (se oculta cuando todo está hecho) con 4 pasos tildables según los datos reales: cargar servicios, cargar personal con horarios, compartir la página, hacer una reserva de prueba. Cada paso lleva a donde se resuelve.
-- **Archivos permitidos:** componentes del panel, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** con la base simulada vacía aparece y avanza; con datos completos no aparece; qa lo prueba.
-
 ### [ ] 65. Recordatorios de WhatsApp editables
 - **Qué hacer:** en "Mi negocio", permitir editar la plantilla del mensaje de recordatorio (con variables como nombre, hora y servicio, y vista previa) y elegir si el aviso es para mañana o para hoy. Guardar en el navegador por ahora (sin tocar Supabase; si hace falta columna, escribir el SQL en `docs/` para Matias).
 - **Archivos permitidos:** componentes de recordatorios, `lib/*` de mensajes, `tests/qa.mjs`, `BACKLOG.md`, y un doc con SQL si hace falta.
@@ -173,6 +168,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 64. Panel: "Primeros pasos" para configurar rápido (PR #50)
+- **Qué hacer:** tarjeta en "Hoy" (se oculta cuando todo está hecho) con 4 pasos tildables según los datos reales: cargar servicios, cargar personal con horarios, compartir la página, hacer una reserva de prueba. Cada paso lleva a donde se resuelve.
+- **Archivos permitidos:** componentes del panel, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** con la base simulada vacía aparece y avanza; con datos completos no aparece; qa lo prueba.
+- **Hecho (2026-12-01, PR #50):** En "Hoy", un negocio que recién empieza ve 4 pasos que se tildan solos y llevan a donde se resuelven. Se oculta cuando están todos. "Compartir" cuenta como hecho al copiar o compartir el link desde ese navegador, o cuando el negocio ya junta 3 turnos. Servicios y personal todavía no se pueden agregar desde el panel, y la tarjeta lo dice.
 
 ### [x] 63. Panel: "Compartir mi página" (link, copiar y texto listo) (PR #50)
 - **Por qué:** los sistemas competidores se integran con Instagram y Google; que el dueño lleve su página a sus redes es lo que trae reservas. Ver `docs/competencia.md`.

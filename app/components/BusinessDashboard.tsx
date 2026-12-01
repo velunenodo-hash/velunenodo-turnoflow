@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import SignOutButton from "./SignOutButton";
+import FirstSteps from "./FirstSteps";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Appointment } from "../../data/appointments";
 import ShareCard from "./ShareCard";
@@ -13,7 +14,7 @@ import { downloadCsv } from "../../lib/csv";
 import { toLocalISODate } from "../../lib/dates";
 import { businessDbId } from "../../lib/dbIds";
 import { getExampleDashboardData } from "../../lib/exampleData";
-import { sharedKey, writePref } from "../../lib/panelPrefs";
+import { readPref, sharedKey, writePref } from "../../lib/panelPrefs";
 import { appointmentMessage, buildWhatsAppLink, reminderMessage } from "../../lib/whatsapp";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../../lib/format";
 
@@ -140,6 +141,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   const [isConfirmingAll, setIsConfirmingAll] = useState(false);
   const [bulkFailedIds, setBulkFailedIds] = useState<number[]>([]);
   const confirmAllButton = useRef<HTMLButtonElement>(null);
+  // "Primeros pasos": si ya se copió o compartió el link desde este navegador.
+  const [hasShared, setHasShared] = useState(() => readPref(sharedKey(slug)) === "1");
   // Turno resaltado al saltar al próximo.
   const [highlightId, setHighlightId] = useState<number | null>(null);
   const [tab, setTab] = useState<Tab>(() => rememberedTabs.get(slug) ?? "today");
@@ -197,6 +200,13 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
   function markShared() {
     writePref(sharedKey(slug), "1");
+    setHasShared(true);
+  }
+
+  function goToShareCard() {
+    chooseTab("business");
+    // Cuando la pestaña ya está dibujada.
+    setTimeout(() => document.getElementById("share-title")?.focus());
   }
 
   function chooseTab(next: Tab) {
@@ -521,6 +531,47 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   ).length;
   const nextAppointment = findNextAppointment(dashboardAppointments);
 
+  // Cada paso se tilda según lo cargado. Un negocio que ya junta varios turnos está en marcha,
+  // aunque el link no se haya copiado desde este navegador.
+  const firstSteps = [
+    {
+      id: "services",
+      title: "Cargar tus servicios",
+      help: "Con su precio y duración. Por ahora los carga quien te dio el alta.",
+      done: dashboardServices.length > 0,
+      action: "Ver servicios",
+      href: `/dashboard/${slug}/settings/services`,
+    },
+    {
+      id: "staff",
+      title: "Cargar tu personal y sus horarios",
+      help: "Quiénes atienden y a qué hora. Por ahora los carga quien te dio el alta.",
+      done:
+        dashboardStaff.length > 0 &&
+        dashboardStaff.every((employee) => employee.workingHours.start && employee.workingHours.end),
+      action: "Ver personal",
+      href: `/dashboard/${slug}/settings/staff`,
+    },
+    {
+      id: "share",
+      title: "Compartir tu página",
+      help: "Copiá el link y ponelo en Instagram o mandalo por WhatsApp.",
+      done: hasShared || dashboardAppointments.length >= 3,
+      action: "Ir a compartir",
+      onClick: goToShareCard,
+    },
+    {
+      id: "booking",
+      title: "Hacer una reserva de prueba",
+      help: "Reservá desde tu página como si fueras cliente y mirá cómo aparece acá.",
+      done: dashboardAppointments.length > 0,
+      action: "Abrir mi página",
+      href: `/site/${slug}/services`,
+    },
+  ];
+  // En modo ejemplo no se muestra: los datos no son los del negocio.
+  const showFirstSteps = !loadFailed && firstSteps.some((step) => !step.done);
+
   const dateNav = (
     <div
       data-testid="date-nav"
@@ -789,6 +840,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
         >
           {tab === "today" && (
             <>
+              {showFirstSteps && <FirstSteps steps={firstSteps} />}
+
               {dateNav}
 
               <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-5 xl:grid-cols-4">

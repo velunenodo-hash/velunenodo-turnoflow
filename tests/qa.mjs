@@ -1997,6 +1997,44 @@ async function scenarioA(browser) {
     }, { viewport });
   }
 
+  for (const viewport of VIEWPORTS) {
+    // Calma Masajes no tiene nada cargado en la base simulada.
+    await check(browser, `Panel en ${viewport.width}px: 'Primeros pasos' aparece en un negocio vacío y avanza con lo que se hace`, async (page) => {
+      await go(page, "/dashboard/calma-masajes");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      const card = page.getByTestId("first-steps");
+      const state = async () => (await card.locator("li").evaluateAll((items) => items.map((item) => item.dataset.done))).join();
+      await card.getByText("0 de 4 listos").waitFor();
+      for (const [name, path] of [["Ver servicios", "settings/services"], ["Ver personal", "settings/staff"]]) {
+        const href = await card.getByRole("link", { name }).getAttribute("href");
+        if (href !== `/dashboard/calma-masajes/${path}`) throw new Error(`"${name}" lleva a ${href}`);
+      }
+      if ((await card.getByRole("link", { name: "Abrir mi página" }).getAttribute("href")) !== "/site/calma-masajes/services") throw new Error("La reserva de prueba no abre la página del negocio");
+      await assertFits(page);
+      // "Ir a compartir" lleva a la tarjeta; al copiar el link, el paso queda tildado
+      await card.getByRole("button", { name: "Ir a compartir" }).click();
+      await page.waitForFunction(() => document.activeElement?.textContent === "Compartir mi página");
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
+      await page.getByRole("button", { name: "Copiar link" }).click();
+      await page.getByText("Link copiado.").waitFor();
+      await openTab(page, "Hoy");
+      await card.getByText("1 de 4 listos").waitFor();
+      await until(state, "false,false,true,false", "No se tildó solo 'Compartir'");
+      // Con una reserva hecha desde la página se tilda la prueba (y queda tildado lo compartido)
+      await addAppointments([{ business_id: 3, customer: "Prueba QA", date: isoDay(1), time: "10:00", status: "pending" }]);
+      await page.reload();
+      await card.getByText("2 de 4 listos").waitFor();
+      await until(state, "false,false,true,true", "No se tildó la reserva de prueba");
+    }, { viewport, session: "calma-masajes" });
+  }
+
+  await check(browser, "Panel: 'Primeros pasos' no aparece con todo cargado", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    await page.getByTestId("appointment-card").first().waitFor();
+    if ((await page.getByTestId("first-steps").count()) > 0) throw new Error("Muestra 'Primeros pasos' a un negocio en marcha");
+  });
+
   const SECONDS_ROWS = [
     { customer: "Hora Con Segundos QA", date: isoDay(0), time: "16:00:00" },
     { customer: "Manana Segundos QA", customer_phone: "11 3333 0000", date: isoDay(1), time: "17:30:00" },
