@@ -53,6 +53,17 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
+### [ ] 67b. Editar mi página, parte 2: la página del negocio lee la base
+- **Contexto:** el SQL de `docs/editar-pagina.md` ya está aplicado en Supabase (1/12): `businesses` tiene `description`, `whatsapp`, `address` y `accent`, y el dueño solo puede editar esas columnas. **No ejecutar SQL.**
+- **Qué hacer:** (1) antes de leer horarios de la base, comparar `staff.start_hour`/`end_hour` con los del archivo y anotar diferencias en la descripción del PR; (2) que la página del negocio (inicio, servicios, reserva, colores, tarjeta para compartir y datos para buscadores) lea esas columnas y las combine con los datos de ejemplo según la tabla de la sección 3 del documento (la base manda si hay dato; `whatsapp` o `address` vacíos ocultan el botón o la dirección); (3) si la base no responde en 3 segundos, mostrar todo con el archivo; (4) antes de programarlo, leer en `node_modules/next/dist/docs/` la guía sobre cuánto tiempo se guardan las páginas, para que un cambio del dueño se vea rápido.
+- **Archivos permitidos:** `app/site/[slug]/*`, `lib/*` de datos, componentes del sitio, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
+- **Listo cuando:** con la base simulada con descripción, WhatsApp, dirección y color distintos a los del archivo, el sitio muestra los de la base; con campos vacíos muestra los del archivo; y qa lo prueba.
+
+### [ ] 67c. Editar mi página, parte 3: formulario en el panel
+- **Qué hacer:** en la pestaña "Mi negocio" del panel, un formulario "Editar mi página" con descripción (contador de 500), WhatsApp, dirección y selector de los 5 colores (`frambuesa`, `coral`, `bosque`, `terracota`, `oceano`) con vista previa; botón "Guardar" que avisa claramente si se guardó o falló; link "Ver mi página". Además, en la pantalla **Personal**: avisar cuando falla guardar un horario y rechazar un fin anterior al inicio.
+- **Archivos permitidos:** componentes del panel, `lib/*`, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en la base simulada se edita y se guarda, se ve el aviso de éxito y de error, y qa lo prueba.
+
 ### [ ] 75. Panel: estadísticas más útiles
 - **Qué hacer:** en "Semana", sumar horarios pico (por hora), ocupación por profesional (turnos del período) e ingresos estimados por servicio, con barras simples en CSS y sin librerías, usando solo los turnos existentes, con textos vacíos amables cuando no hay datos.
 - **Archivos permitidos:** `app/components/StatsPanel.tsx` y relacionados, `lib/*` de cálculo, `tests/qa.mjs`, `BACKLOG.md`.
@@ -117,6 +128,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Pedido de Matias (1/12):** que al lanzar la página al mercado tenga la mejor aceptación posible por parte de los negocios y de sus clientes.
 - **Qué hacer:** escribir `docs/lanzamiento.md` en lenguaje simple con lo que falta para salir al mercado, en categorías: producto (qué pantallas y funciones tienen que estar sólidas), confianza (términos y privacidad revisados por un profesional, seguridad y permisos, copias de seguridad), operación (dominio propio, correo de contacto, WhatsApp del negocio, qué pasa si algo falla, a quién avisa un dueño), primer negocio real (datos que pedirle, carga, prueba con él, ajustes; apoyarse en `docs/alta-de-negocios.md`), promoción (dónde y cómo mostrar la página, sin prometer cifras) y medición (qué mirar los primeros 30 días). Cada ítem lleva: quién lo hace (Matias, Claude o el agente), si ya está hecho según el backlog y qué lo bloquea. Dejar preguntas abiertas para Matias al final.
 - **Archivos permitidos:** `docs/lanzamiento.md`, `BACKLOG.md`.
+- **Agregar al checklist:** activar la protección contra contraseñas filtradas en Supabase Auth (Authentication → Sign In / Providers → Password) y cambiar las claves compartidas de los dueños de ejemplo antes de cargar datos reales.
 - **Listo cuando:** el documento existe, refleja el estado real del backlog y se entiende sin saber programar.
 
 ### [ ] 47. Reseñas y reputación: documento de diseño (solo documento, sin código)
