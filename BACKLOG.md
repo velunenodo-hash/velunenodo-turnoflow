@@ -53,12 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 63. Panel: "Compartir mi página" (link, copiar y texto listo)
-- **Por qué:** los sistemas competidores se integran con Instagram y Google; que el dueño lleve su página a sus redes es lo que trae reservas. Ver `docs/competencia.md`.
-- **Qué hacer:** en la pestaña "Mi negocio" del panel, una tarjeta con el link público del sitio del negocio, botón "Copiar link", y dos textos listos para copiar (uno para la bio de Instagram y uno para mandar por WhatsApp) con el nombre del negocio. Botón "Compartir por WhatsApp" con `wa.me`. QR solo si se puede sin dependencias nuevas; si no, anotarlo en el PR.
-- **Archivos permitidos:** `app/components/BusinessDashboard.tsx` y componentes nuevos del panel, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el link y los textos se copian, hay prueba en qa y tsc, lint y qa pasan.
-
 ### [ ] 64. Panel: "Primeros pasos" para configurar rápido
 - **Qué hacer:** tarjeta en "Hoy" (se oculta cuando todo está hecho) con 4 pasos tildables según los datos reales: cargar servicios, cargar personal con horarios, compartir la página, hacer una reserva de prueba. Cada paso lleva a donde se resuelve.
 - **Archivos permitidos:** componentes del panel, `tests/qa.mjs`, `BACKLOG.md`.
@@ -179,6 +173,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 63. Panel: "Compartir mi página" (link, copiar y texto listo) (PR #50)
+- **Por qué:** los sistemas competidores se integran con Instagram y Google; que el dueño lleve su página a sus redes es lo que trae reservas. Ver `docs/competencia.md`.
+- **Qué hacer:** en la pestaña "Mi negocio" del panel, una tarjeta con el link público del sitio del negocio, botón "Copiar link", y dos textos listos para copiar (uno para la bio de Instagram y uno para mandar por WhatsApp) con el nombre del negocio. Botón "Compartir por WhatsApp" con `wa.me`. QR solo si se puede sin dependencias nuevas; si no, anotarlo en el PR.
+- **Archivos permitidos:** `app/components/BusinessDashboard.tsx` y componentes nuevos del panel, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el link y los textos se copian, hay prueba en qa y tsc, lint y qa pasan.
+- **Hecho (2026-12-01, PR #50):** En "Mi negocio" hay una tarjeta con el link público, botón "Copiar link", un texto para la bio de Instagram y otro para WhatsApp (con botón para compartirlo). El código QR no se hizo: requería sumar una dependencia.
 
 ### [x] 62. QA más estable y rápida (PR #49)
 - **Qué hacer:** revisar `tests/qa.mjs` por esperas fijas o lecturas antes de tiempo (como las del "Editar turno"), reemplazarlas por esperas por condición y ordenar las pruebas por pantalla con nombres claros.

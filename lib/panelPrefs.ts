@@ -1,0 +1,21 @@
+// Preferencias del panel que por ahora se guardan solo en este navegador (no en la base).
+// Con el almacenamiento bloqueado (modo privado, por ejemplo) no se guarda y nada se rompe.
+export function readPref(key: string) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function writePref(key: string, value: string | null) {
+  try {
+    if (value === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, value);
+  } catch {
+    // Sin almacenamiento: la elección vale mientras la pantalla siga abierta.
+  }
+}
+
+// Se marca al copiar o compartir el link del negocio (lo usa "Primeros pasos").
+export const sharedKey = (slug: string) => `tf-compartido-${slug}`;

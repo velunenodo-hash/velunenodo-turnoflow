@@ -7,5 +7,8 @@ type BusinessDashboardPageProps = {
 export default async function BusinessDashboardPage({ params }: BusinessDashboardPageProps) {
   const { slug } = await params;
 
-  return <BusinessDashboard slug={slug} />;
+  // En Vercel, el link para compartir usa siempre la dirección principal (no la de una vista previa).
+  const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+
+  return <BusinessDashboard slug={slug} siteOrigin={productionHost ? `https://${productionHost}` : undefined} />;
 }

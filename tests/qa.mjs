@@ -1968,6 +1968,35 @@ async function scenarioA(browser) {
   }
 
   // Como puede venir de la base: hora con segundos
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en ${viewport.width}px: 'Compartir mi página' muestra el link y copia el link y los textos`, async (page) => {
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      await openTab(page, "Mi negocio");
+      const card = page.getByTestId("share-card");
+      const link = `${BASE}/site/glowesthetic`;
+      await until(async () => (await card.getByTestId("share-link").innerText()).trim(), link, "El link público no es el del negocio");
+      const copied = () => page.evaluate(() => navigator.clipboard.readText());
+      await card.getByRole("button", { name: "Copiar link" }).click();
+      await card.getByText("Link copiado.").waitFor();
+      await until(copied, link, "No se copió el link");
+      for (const [id, button] of [["instagram", "Copiar texto para la bio de instagram"], ["whatsapp", "Copiar texto para mandar por whatsapp"]]) {
+        await card.getByRole("button", { name: button }).click();
+        const shown = await card.getByTestId(`share-${id}`).locator("p").innerText();
+        if (!shown.includes("Glow Esthetic") || !shown.includes(link)) throw new Error(`El texto de ${id} no tiene el nombre y el link: ${shown}`);
+        await until(copied, shown, `No se copió el texto de ${id}`);
+      }
+      const href = new URL(await card.getByRole("link", { name: "Compartir por WhatsApp" }).getAttribute("href"));
+      if (href.origin !== "https://wa.me" || href.pathname !== "/" || !href.searchParams.get("text").includes(link)) throw new Error(`Link de WhatsApp incorrecto: ${href}`);
+      // Si el navegador no deja copiar, lo explica
+      await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error("bloqueado")); });
+      await card.getByRole("button", { name: "Copiar link" }).click();
+      await card.getByText(/No se pudo copiar/).waitFor();
+      await assertFits(page);
+    }, { viewport });
+  }
+
   const SECONDS_ROWS = [
     { customer: "Hora Con Segundos QA", date: isoDay(0), time: "16:00:00" },
     { customer: "Manana Segundos QA", customer_phone: "11 3333 0000", date: isoDay(1), time: "17:30:00" },

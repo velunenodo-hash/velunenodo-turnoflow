@@ -4,6 +4,7 @@ import Link from "next/link";
 import SignOutButton from "./SignOutButton";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Appointment } from "../../data/appointments";
+import ShareCard from "./ShareCard";
 import StatsPanel from "./StatsPanel";
 import WeekView from "./WeekView";
 import { PanelSkeleton, Spinner } from "./Loading";
@@ -12,6 +13,7 @@ import { downloadCsv } from "../../lib/csv";
 import { toLocalISODate } from "../../lib/dates";
 import { businessDbId } from "../../lib/dbIds";
 import { getExampleDashboardData } from "../../lib/exampleData";
+import { sharedKey, writePref } from "../../lib/panelPrefs";
 import { appointmentMessage, buildWhatsAppLink, reminderMessage } from "../../lib/whatsapp";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../../lib/format";
 
@@ -116,7 +118,7 @@ function addDays(date: string, days: number) {
   return toLocalISODate(currentDate);
 }
 
-export default function BusinessDashboard({ slug }: { slug: string }) {
+export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; siteOrigin?: string }) {
   const site = getBusinessBySlug(slug);
   const businessId = businessDbId(slug) ?? 1;
   const [example] = useState(() => getExampleDashboardData(slug));
@@ -192,6 +194,10 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
 
     return () => clearTimeout(timer);
   }, [highlightId]);
+
+  function markShared() {
+    writePref(sharedKey(slug), "1");
+  }
 
   function chooseTab(next: Tab) {
     rememberedTabs.set(slug, next);
@@ -1349,7 +1355,14 @@ export default function BusinessDashboard({ slug }: { slug: string }) {
 
           {tab === "business" && (
             <>
-              <section className="panel-card p-4 sm:p-6">
+              <ShareCard
+                slug={slug}
+                businessName={site?.name ?? "mi negocio"}
+                siteOrigin={siteOrigin}
+                onShared={markShared}
+              />
+
+              <section className="panel-card mt-6 p-4 sm:mt-8 sm:p-6">
                 <h2 className="panel-title">Servicios configurados</h2>
 
                 {dashboardServices.length === 0 ? (
