@@ -20,7 +20,7 @@
   --tf-border: rgb(255 255 255 / 0.12);
   --tf-border-strong: rgb(255 255 255 / 0.28);
   --tf-text: #f5f4fb;
-  --tf-muted: #b9b6cc;
+  --tf-muted: #cbc8dc;
   --tf-accent: #c4b0ff;
   /* Violeta a coral. Oscuro para que el texto blanco encima se lea (contraste mayor a 5:1). */
   --tf-gradient: linear-gradient(135deg, #6d28d9 0%, #be3455 100%);
@@ -367,6 +367,24 @@ body {
     text-transform: uppercase;
   }
 
+  /* Círculo de un profesional: foto o iniciales sobre el color del negocio (texto blanco) */
+  .ui-avatar {
+    position: relative;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 4rem;
+    height: 4rem;
+    overflow: hidden;
+    border-radius: 50%;
+    background-color: var(--biz-accent);
+    color: #ffffff;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
   /* Serif elegante para el nombre y los títulos de cada negocio */
   .ui-serif-title {
     font-family: var(--font-serif);
@@ -496,18 +514,22 @@ body {
   }
 
   /*
-    Las secciones aparecen de a poco al bajar, atadas al scroll (solo CSS). Los navegadores
-    que no lo soportan las muestran normalmente. No usar dentro de un bloque con overflow oculto.
+    Las secciones aparecen de a poco al bajar, atadas al scroll (solo CSS). Lo normal es que el
+    contenido se vea entero: el efecto solo se suma en pantalla, en navegadores que lo soportan y
+    si no se pidió menos movimiento. No necesita JavaScript. No usar dentro de un bloque con
+    overflow oculto.
   */
   @supports (animation-timeline: view()) {
-    .ui-reveal,
-    .theme-dark main > section:not(:first-child) {
-      animation-name: ui-reveal;
-      animation-duration: 1ms; /* con scroll no cuenta el tiempo, pero Firefox pide uno */
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 30%;
+    @media screen {
+      .ui-reveal,
+      .theme-dark main > section:not(:first-child) {
+        animation-name: ui-reveal;
+        animation-duration: 1ms; /* con scroll no cuenta el tiempo, pero Firefox pide uno */
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 30%;
+      }
     }
   }
 }
@@ -519,10 +541,13 @@ body {
   }
 }
 
-/* Solo cambia la transparencia: si además se moviera, un toque justo al bajar podría errarle al botón. */
+/*
+  Solo cambia la transparencia: si además se moviera, un toque justo al bajar podría errarle al botón.
+  Empieza a media luz para que el texto se pueda leer aun antes de terminar de aparecer.
+*/
 @keyframes ui-reveal {
   from {
-    opacity: 0.2;
+    opacity: 0.45;
   }
 }
 

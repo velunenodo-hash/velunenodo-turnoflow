@@ -52,18 +52,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 42. Sitios: avatar con iniciales cuando falta la foto del profesional
-- **Problema:** en el sitio de cada negocio, la sección "Profesionales" muestra un recuadro vacío arriba del nombre cuando no hay foto.
-- **Qué hacer:** si el profesional no tiene foto, mostrar un círculo con sus iniciales usando el color de acento del negocio, y un diseño de tarjeta compacto (avatar al costado del nombre y la especialidad).
-- **Archivos permitidos:** `app/site/[slug]/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** ningún sitio muestra recuadros vacíos en Profesionales (verificado en QA para los 5 negocios); tsc, lint y qa pasan.
-
-### [ ] 43. Que las secciones siempre se vean al hacer scroll (y con buen contraste)
-- **Problema:** con la aparición progresiva (tarea 38), en capturas de página completa las secciones inferiores de `/negocios`, de los sitios y la portada se ven casi transparentes. En un navegador real debería resolverse al hacer scroll, pero no hay prueba que lo asegure, y el texto de las tarjetas oscuras se ve apagado.
-- **Qué hacer:** (1) en la QA, recorrer `/`, `/negocios` y un sitio haciendo scroll hasta el final y comprobar que todos los elementos con animación de aparición terminan con opacidad 1; (2) asegurar que, si el navegador no soporta la técnica usada o no hay JavaScript, el contenido se vea igual (que oculto sea la excepción, no la base); (3) subir el contraste del texto secundario sobre fondo oscuro en `/negocios` y la portada a mínimo 4.5:1 (comprobarlo en la QA calculando el contraste del color calculado del texto).
-- **Archivos permitidos:** `app/globals.css`, `app/components/**`, `app/negocios/page.tsx`, `app/page.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la QA pasa los tres chequeos en 390px y 1280px; tsc, lint y qa pasan.
-
 ### [ ] 44. Portada: carrusel de negocios destacados (idea de Matias) + lista de todos abajo
 - **Idea de Matias:** en el celular, los negocios **destacados** se ven en un carrusel horizontal deslizable: uno grande al centro (por ejemplo Glow Esthetic) y los otros asomando a izquierda y derecha, más chicos y apagados; al deslizar, el siguiente se agranda y pasa al centro. Más adelante "destacado" será un beneficio de un plan pago (tipo VIP). Los demás negocios aparecen abajo, en "Todos los negocios".
 - **Qué hacer:**
@@ -190,6 +178,20 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 43. Que las secciones siempre se vean al hacer scroll (y con buen contraste) (PR #38)
+- **Problema:** con la aparición progresiva (tarea 38), en capturas de página completa las secciones inferiores de `/negocios`, de los sitios y la portada se ven casi transparentes. En un navegador real debería resolverse al hacer scroll, pero no hay prueba que lo asegure, y el texto de las tarjetas oscuras se ve apagado.
+- **Qué hacer:** (1) en la QA, recorrer `/`, `/negocios` y un sitio haciendo scroll hasta el final y comprobar que todos los elementos con animación de aparición terminan con opacidad 1; (2) asegurar que, si el navegador no soporta la técnica usada o no hay JavaScript, el contenido se vea igual (que oculto sea la excepción, no la base); (3) subir el contraste del texto secundario sobre fondo oscuro en `/negocios` y la portada a mínimo 4.5:1 (comprobarlo en la QA calculando el contraste del color calculado del texto).
+- **Archivos permitidos:** `app/globals.css`, `app/components/**`, `app/negocios/page.tsx`, `app/page.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la QA pasa los tres chequeos en 390px y 1280px; tsc, lint y qa pasan.
+- **Hecho (PR #38):** el contenido se ve entero por defecto: la aparición solo se suma en pantalla, en navegadores que la soportan y sin "reducir movimiento" (no necesita JavaScript; al imprimir se ve todo), y ahora empieza a media luz (0,45 en vez de 0,2). El texto gris sobre fondo oscuro quedó más claro; ya superaba 4,5:1 con opacidad completa, lo apagado venía de la aparición a medias. La QA revisa en 390px y 1280px que al bajar todo termine en opacidad 1, que sin soporte, sin JavaScript e impreso se vea, y mide el contraste en portada y `/negocios`.
+
+### [x] 42. Sitios: avatar con iniciales cuando falta la foto del profesional (PR #38)
+- **Problema:** en el sitio de cada negocio, la sección "Profesionales" muestra un recuadro vacío arriba del nombre cuando no hay foto.
+- **Qué hacer:** si el profesional no tiene foto, mostrar un círculo con sus iniciales usando el color de acento del negocio, y un diseño de tarjeta compacto (avatar al costado del nombre y la especialidad).
+- **Archivos permitidos:** `app/site/[slug]/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** ningún sitio muestra recuadros vacíos en Profesionales (verificado en QA para los 5 negocios); tsc, lint y qa pasan.
+- **Hecho (PR #38):** en "Profesionales" cada tarjeta es compacta, con un círculo al lado del nombre y la especialidad: la foto si la tiene (Glow) o las iniciales sobre el color del negocio (las ilustraciones `.svg` de ejemplo no cuentan como foto). Las iniciales van debajo de la foto, así no queda hueco mientras carga o si falla. La QA lo verifica en los 5 negocios, en 390px y 1280px.
 
 ### [x] 41. Panel: acciones de cada turno más sobrias (PR #36)
 - **Problema:** cada turno tiene 4 botones de colores distintos (azul, amarillo, rojo, rosa) que compiten entre sí.

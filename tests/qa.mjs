@@ -234,6 +234,78 @@ async function menuAction(card, name) {
   await card.getByRole("button", { name, exact: true }).click();
 }
 
+// Los elementos que aparecen de a poco al bajar, con su transparencia actual.
+const revealed = (page) => page.evaluate(() => [...document.querySelectorAll("body *")]
+  .filter((el) => el.dataset.qaReveal || getComputedStyle(el).animationName === "ui-reveal")
+  .map((el) => {
+    el.dataset.qaReveal = "1"; // para volver a mirarlo aunque después deje de animarse
+    return { what: el.querySelector("h2")?.textContent.trim() || el.id || el.tagName, opacity: Number(getComputedStyle(el).opacity), animated: getComputedStyle(el).animationName === "ui-reveal" };
+  }));
+
+// Baja de a poco hasta el final, como una persona.
+async function scrollToEnd(page) {
+  const step = Math.round(page.viewportSize().height / 2);
+  for (let y = 0; y <= await page.evaluate(() => document.documentElement.scrollHeight); y += step) {
+    await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
+    await page.waitForTimeout(40);
+  }
+  await page.waitForTimeout(200);
+}
+
+const dim = (items) => items.filter((item) => item.opacity < 1).map((item) => `"${item.what}" (${item.opacity})`);
+
+// Contraste (WCAG) de cada texto sobre fondo liso, usando los colores calculados por el navegador.
+// Cuenta la transparencia y, donde hay un resplandor de fondo, el peor caso (su color más fuerte).
+// Los textos sobre gradientes (botones principales y portadas de color) no se miden acá.
+async function contrastProblems(page) {
+  return page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    const rgba = (color) => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a / 255];
+    };
+    const over = ([r, g, b, a], base) => [r, g, b].map((c, i) => c * a + base[i] * (1 - a));
+    const luminance = (rgb) => {
+      const [r, g, b] = rgb.map((v) => v / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+    const found = [];
+    let measured = 0;
+    for (const el of document.body.querySelectorAll("*")) {
+      if (el.closest("nextjs-portal, script, style, [aria-hidden='true']")) continue;
+      if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+      if (!el.getClientRects().length || el.getBoundingClientRect().width <= 1) continue;
+      const chain = [];
+      for (let node = el; node; node = node.parentElement) chain.unshift(node);
+      if (chain.some((node) => getComputedStyle(node).backgroundImage !== "none")) continue;
+      let plain = [255, 255, 255];
+      let glow = [255, 255, 255];
+      let opacity = 1;
+      for (const node of chain) {
+        const style = getComputedStyle(node);
+        opacity *= Number(style.opacity);
+        plain = over(rgba(style.backgroundColor), plain);
+        glow = over(rgba(style.backgroundColor), glow);
+        if (node.querySelector(":scope > .ui-glow")) glow = over([109, 40, 217, 0.28], glow);
+      }
+      const [r, g, b, a] = rgba(getComputedStyle(el).color);
+      const worst = Math.min(...[plain, glow].map((base) => ratio(over([r, g, b, a * opacity], base), base)));
+      measured++;
+      if (worst < 4.5) found.push(`"${el.textContent.trim().slice(0, 40)}" ${worst.toFixed(2)}:1`);
+    }
+    if (measured < 10) found.push(`solo se pudieron medir ${measured} textos`);
+    return found;
+  });
+}
+
+const REVEAL_ROUTES = ["/", "/negocios", "/site/glowesthetic"];
+
 const VIEWPORTS = [{ width: 390, height: 844 }, { width: 1280, height: 800 }];
 
 // Frena los pedidos que coinciden hasta llamar a la función que devuelve (para ver qué se muestra mientras carga).
@@ -359,7 +431,7 @@ async function expectAccent(locator, slug, what) {
   const rgb = `rgb(${[1, 3, 5].map((i) => parseInt(accent.main.slice(i, i + 2), 16)).join(", ")})`;
   const painted = await locator.evaluate((el) => {
     const style = getComputedStyle(el);
-    return `${style.backgroundImage} ${style.color}`;
+    return `${style.backgroundImage} ${style.backgroundColor} ${style.color}`;
   });
   if (!painted.includes(rgb)) throw new Error(`${what} de ${slug} no usa su color ${accent.main}: ${painted}`);
 }
@@ -573,6 +645,32 @@ async function scenarioA(browser) {
       await page.locator("article").first().waitFor();
       await assertFits(page);
     });
+  }
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Profesionales en ${viewport.width}px: cada uno con foto o iniciales al lado del nombre, sin recuadros vacíos (5 negocios)`, async (page) => {
+      for (const business of businesses) {
+        await go(page, `/site/${business.slug}`);
+        const cards = page.getByTestId("staff-card");
+        if ((await cards.count()) !== business.staff.length) throw new Error(`${business.slug}: se esperaban ${business.staff.length} profesionales y hay ${await cards.count()}`);
+        for (const [index, member] of business.staff.entries()) {
+          const card = cards.nth(index);
+          await card.scrollIntoViewIfNeeded();
+          const avatar = card.getByTestId("staff-avatar");
+          const initials = (await avatar.innerText()).trim();
+          if (initials !== member.name[0]) throw new Error(`${business.slug}: iniciales de ${member.name}: "${initials}"`);
+          const hasPhoto = !member.image.endsWith(".svg");
+          if ((await card.locator("img").count()) !== (hasPhoto ? 1 : 0)) throw new Error(`${business.slug}: ${member.name} ${hasPhoto ? "no muestra su foto" : "no tiene foto y muestra una imagen"}`);
+          if (hasPhoto) await page.waitForFunction((el) => el.complete && el.naturalWidth > 0, await card.locator("img").elementHandle());
+          const [box, circle, name] = await Promise.all([card.boundingBox(), avatar.boundingBox(), card.getByRole("heading", { name: member.name }).boundingBox()]);
+          if (circle.width < 56 || Math.abs(circle.width - circle.height) > 1) throw new Error(`${business.slug}: el círculo mide ${circle.width}×${circle.height}`);
+          if (circle.x + circle.width > name.x) throw new Error(`${business.slug}: el nombre de ${member.name} no está al lado del círculo`);
+          if (box.height > 140) throw new Error(`${business.slug}: la tarjeta de ${member.name} mide ${Math.round(box.height)}px (no es compacta)`);
+          if (!hasPhoto) await expectAccent(avatar, business.slug, "El círculo con iniciales");
+        }
+        await assertFits(page);
+      }
+    }, { viewport });
   }
 
   await check(browser, "Sitio de un negocio en 1280px: sin cortes y sin barra fija", async (page) => {
@@ -1570,6 +1668,73 @@ async function scenarioA(browser) {
       if (slow) throw new Error(`${route}: hay ${slow} controles con transiciones lentas`);
     }
   });
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Aparición en ${viewport.width}px: al bajar hasta el final todo queda con opacidad 1, y sin la técnica se ve igual`, async (page) => {
+      for (const route of REVEAL_ROUTES) {
+        await go(page, route);
+        await page.waitForLoadState("networkidle");
+        const start = await revealed(page);
+        if (!start.length) throw new Error(`${route}: no hay secciones con aparición para revisar`);
+        await scrollToEnd(page);
+        const end = await revealed(page);
+        if (dim(end).length) throw new Error(`${route}: al final quedan a medias ${dim(end).join(", ")}`);
+        // Al imprimir no hay scroll: se ve todo sin bajar
+        await go(page, route);
+        await page.waitForLoadState("networkidle");
+        await revealed(page);
+        await page.emulateMedia({ media: "print" });
+        const printed = await revealed(page);
+        if (!printed.length || dim(printed).length) throw new Error(`${route}: al imprimir quedan a medias ${dim(printed).join(", ")}`);
+        await page.emulateMedia({ media: "screen" });
+        // Como en un navegador que no soporta la técnica: se quitan las reglas que dependen de ella
+        await go(page, route);
+        await page.waitForLoadState("networkidle");
+        await revealed(page);
+        const removed = await page.evaluate(() => {
+          let count = 0;
+          const clean = (parent) => {
+            for (let i = parent.cssRules.length - 1; i >= 0; i--) {
+              const rule = parent.cssRules[i];
+              if (rule instanceof CSSSupportsRule && rule.conditionText.includes("animation-timeline")) {
+                parent.deleteRule(i);
+                count++;
+              } else if (rule.cssRules?.length) clean(rule);
+            }
+          };
+          [...document.styleSheets].forEach(clean);
+          return count;
+        });
+        if (!removed) throw new Error(`${route}: la aparición no está protegida con @supports`);
+        const unsupported = await revealed(page);
+        if (dim(unsupported).length || unsupported.some((item) => item.animated)) throw new Error(`${route}: sin soporte quedan a medias ${dim(unsupported).join(", ")}`);
+      }
+    }, { viewport });
+
+    await check(browser, `Aparición en ${viewport.width}px sin JavaScript: el contenido está y al bajar se ve entero`, async (page) => {
+      for (const route of REVEAL_ROUTES) {
+        await go(page, route);
+        if ((await page.locator("main h2").count()) < 1) throw new Error(`${route}: sin JavaScript no hay contenido`);
+        await revealed(page);
+        await scrollToEnd(page);
+        const end = await revealed(page);
+        if (!end.length || dim(end).length) throw new Error(`${route}: sin JavaScript quedan a medias ${dim(end).join(", ")}`);
+      }
+    }, { viewport, javaScriptEnabled: false });
+
+    await check(browser, `Contraste en ${viewport.width}px: portada y /negocios con textos de 4,5:1 o más`, async (page) => {
+      const found = [];
+      for (const route of ["/", "/negocios"]) {
+        await go(page, route);
+        await page.waitForLoadState("networkidle");
+        await scrollToEnd(page);
+        await page.evaluate(() => document.querySelectorAll("details").forEach((el) => { el.open = true; }));
+        await page.waitForTimeout(400); // las respuestas aparecen con un fundido corto
+        found.push(...(await contrastProblems(page)).map((problem) => `${route}: ${problem}`));
+      }
+      if (found.length) throw new Error(found.join(" | "));
+    }, { viewport });
+  }
 
   for (const reducedMotion of ["no-preference", "reduce"]) {
     await check(browser, `Carga (${reducedMotion}): panel y "Editar turno" muestran un esqueleto, no una pantalla en blanco`, async (page) => {
