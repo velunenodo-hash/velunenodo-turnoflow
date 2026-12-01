@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import BusinessDirectory from "./components/BusinessDirectory";
 import ForBusinesses from "./components/ForBusinesses";
 import SiteFooter from "./components/SiteFooter";
@@ -16,10 +17,11 @@ export const metadata: Metadata = {
   openGraph: { title, description, type: "website", locale: "es_AR" },
 };
 
-// El orden de los destacados cambia cada día: la portada se vuelve a armar cada hora.
-export const revalidate = 3600;
+export default async function Home() {
+  // Se arma en cada visita: los filtros vienen en la dirección y el orden de los destacados cambia
+  // cada día. (Armada de antemano, al volver al inicio reaparecían filtros viejos.)
+  await connection();
 
-export default function Home() {
   // QA_NOT_FEATURED lo usa solo la prueba automática, para ver cómo queda un negocio no destacado.
   const list = businesses.map((business) =>
     business.slug === process.env.QA_NOT_FEATURED ? { ...business, featured: false } : business,

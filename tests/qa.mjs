@@ -867,8 +867,9 @@ async function scenarioA(browser) {
         const [href, target, rel] = await Promise.all(["href", "target", "rel"].map((a) => link.getAttribute(a)));
         if (href !== expected) throw new Error(`${where}: el link es ${href}`);
         if (target !== "_blank" || !/noopener/.test(rel) || !/noreferrer/.test(rel)) throw new Error(`${where}: no abre aparte de forma segura (${target}, ${rel})`);
-        const box = await link.boundingBox();
-        if (!box || box.height < 44) throw new Error(`${where}: el botón es muy chico (${box?.height}px)`);
+        // offsetHeight: el alto real, sin contar que las tarjetas vecinas del carrusel se ven achicadas
+        const height = await link.evaluate((el) => el.offsetHeight);
+        if (height < 44) throw new Error(`${where}: el botón es muy chico (${height}px)`);
       };
       await go(page, "/");
       await page.waitForLoadState("networkidle");

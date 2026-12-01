@@ -150,7 +150,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Qué hacer:** agregar a cada negocio de `data/businesses.ts` un campo opcional `zona` (barrio o localidad) usando solo lo que ya figura en los datos (la tarjeta de Brisa Spa ya muestra "Núñez"); chips de zona derivados de los datos junto a los de rubro, combinables, con el estado en la URL (`?zona=`), contador de resultados y mensaje amable si no hay negocios.
 - **Archivos permitidos:** `data/businesses.ts`, componentes de la portada y de `/negocios`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** filtrar por zona y rubro a la vez funciona, la URL conserva el filtro al recargar y qa lo prueba.
-- **Hecho (2026-12-01):** campo `zona` en `data/businesses.ts` (igual a la ciudad que ya figuraba); chips de zona combinables con rubro y buscador, guardados en `?zona=`; en el celular cada grupo de filtros es una fila que se desliza.
+- **Hecho (2026-12-01):** campo `zona` en `data/businesses.ts` (igual a la ciudad que ya figuraba); chips de zona combinables con rubro y buscador, guardados en `?zona=`; en el celular cada grupo de filtros es una fila que se desliza. La portada ahora se arma en cada visita (antes, una vez por hora): armada de antemano, al volver al inicio reaparecían filtros viejos.
 
 ### [x] 70. Portada: el aviso para dueños de negocio, sutil y al final (PR #44)
 - **Idea de Matias (1/12):** la portada funciona como un escaparate (tipo red social): el consumidor explora negocios y reserva; el dueño de un negocio mira todo eso, piensa "quiero estar acá" y baja hasta el final, donde encuentra cómo sumarse. El mensaje para dueños no debe competir con el escaparate.

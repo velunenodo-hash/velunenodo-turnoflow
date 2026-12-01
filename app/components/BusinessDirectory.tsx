@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Business } from "../../data/businesses";
 import BusinessCard, { rubroIcon } from "./BusinessCard";
 import BusinessCarousel from "./BusinessCarousel";
@@ -38,25 +38,12 @@ function setFilters(changes: Record<string, string | null>) {
   window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
 }
 
-// La portada se arma de antemano, sin saber qué filtros trae la dirección: hasta que el
-// navegador los lee, se muestra todo.
-export default function BusinessDirectory(props: BusinessDirectoryProps) {
-  return (
-    <Suspense fallback={<Directory {...props} query="" />}>
-      <DirectoryFromUrl {...props} />
-    </Suspense>
-  );
-}
-
-function DirectoryFromUrl(props: BusinessDirectoryProps) {
-  return <Directory {...props} query={useSearchParams().toString()} />;
-}
-
-function Directory({
+export default function BusinessDirectory({
   businesses,
   featured,
-  query,
-}: BusinessDirectoryProps & { query: string }) {
+}: BusinessDirectoryProps) {
+  // La portada se arma en cada visita (app/page.tsx): ya llega filtrada según la dirección.
+  const query = useSearchParams().toString();
   const params = new URLSearchParams(query);
   const selectedZone = params.get("zona") ?? "";
   const rubroParam = params.get("rubro") ?? "";
