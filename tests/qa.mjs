@@ -2058,12 +2058,11 @@ async function scenarioA(browser) {
     const expected = [
       ["/", "Velune Nodo | Turnos online de estética, masajes y manicura"],
       ["/negocios", "TurnoFlow | Turnos online para tu negocio"],
-      ...["glowesthetic", "manos-de-seda"].map((slug) => {
-        const b = businesses.find((item) => item.slug === slug);
-        return [`/site/${slug}`, `${b.name} · ${b.rubro} en ${b.city}`];
-      }),
+      ...businesses.map((b) => [`/site/${b.slug}`, `${b.name} · ${b.rubro} en ${b.city}`]),
     ];
     const descriptions = new Set();
+    const titles = new Set(expected.map(([, title]) => title));
+    if (titles.size !== expected.length) throw new Error("Hay títulos repetidos");
     for (const [route, title] of expected) {
       await go(page, route);
       await page.waitForFunction((t) => document.title === t, title)
@@ -2071,6 +2070,11 @@ async function scenarioA(browser) {
       const description = await page.locator('meta[name="description"]').getAttribute("content");
       if (!description || description.length < 40) throw new Error(`${route}: sin descripción`);
       descriptions.add(description);
+      // Cada negocio comparte su propia imagen (con su nombre y color), distinta de las demás
+      if (route.startsWith("/site/")) {
+        const image = await page.locator('meta[property="og:image"]').getAttribute("content");
+        if (!image || !image.includes(route)) throw new Error(`${route}: og:image "${image}"`);
+      }
     }
     if (descriptions.size !== expected.length) throw new Error("Hay descripciones repetidas");
   }, { session: null });

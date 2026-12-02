@@ -119,7 +119,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** sitio del negocio, `lib/jsonld.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el HTML de cada negocio contiene un JSON-LD válido (qa lo parsea).
 
-### [ ] 121. SEO: metadatos, sitemap e imagen para compartir por negocio
+### [x] 121. SEO: metadatos, sitemap e imagen para compartir por negocio
 - **Qué hacer:** Título y descripción propios por página, `sitemap.ts` con todos los negocios, y `opengraph-image` por negocio con su nombre y color. Probar que los 9 negocios generan metadatos distintos.
 - **Archivos permitidos:** `app/**/page.tsx` (metadata), `app/sitemap.ts`, `app/negocios/**/opengraph-image.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** cada negocio tiene título, descripción e imagen propios y el sitemap los lista.
