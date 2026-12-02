@@ -248,7 +248,7 @@ async function assertFits(page) {
       if (box.width <= 1 || el.closest("nextjs-portal, script, style, select")) continue;
       // En el carrusel de la portada las tarjetas vecinas asoman a propósito (se desliza hacia el costado).
       // Lo mismo la fila de zonas, que en el celular se desliza.
-      const scroller = el.closest('[data-testid="carousel-track"], [data-testid="zone-chips"]');
+      const scroller = el.closest('[data-testid="carousel-track"], [data-testid="zone-chips"], [data-testid="stats-strip"], [data-testid="status-filters"]');
       if (scroller && scroller.scrollWidth > scroller.clientWidth) continue;
       const style = getComputedStyle(el);
       const clipped =
@@ -3462,6 +3462,31 @@ async function scenarioA(browser) {
         throw new Error(`Link de Google Maps mal armado: ${href}`);
       }
     }
+  });
+
+  await check(browser, "Panel en 390x844: el primer turno de Hoy se ve en la primera pantalla, con acciones compactas y sin desbordes", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    const card = page.getByTestId("appointment-card").first();
+    await card.waitFor();
+    await settle(page);
+    const box = await card.boundingBox();
+    // La barra de pestañas fija ocupa unos 64 px abajo: el turno tiene que empezar bien arriba de ella
+    if (box.y > 844 - 64 - 60) throw new Error(`El primer turno empieza a ${Math.round(box.y)}px: no se ve sin bajar`);
+    // Nuevo turno, Configuración y Cerrar sesión comparten una sola fila
+    const rows = await page.evaluate(() => ["+ Nuevo turno", "Configuración", "Cerrar sesión"].map((name) => {
+      const el = [...document.querySelectorAll('nav[aria-label="Acciones del panel"] a, nav[aria-label="Acciones del panel"] button')].find((e) => e.textContent.includes(name));
+      const b = el.getBoundingClientRect();
+      return { name, top: Math.round(b.top), width: Math.round(b.width), height: Math.round(b.height) };
+    }));
+    if (new Set(rows.map((r) => r.top)).size !== 1) throw new Error(`Las acciones no están en una fila: ${JSON.stringify(rows)}`);
+    if (rows.some((r) => r.height < 44 || (r.name !== "+ Nuevo turno" && r.width < 44))) throw new Error(`Zona táctil chica: ${JSON.stringify(rows)}`);
+    // Navegación de día en una sola fila: ‹ fecha › Ir a hoy
+    const nav = await page.getByTestId("date-nav").evaluate((el) => [...el.children].map((c) => Math.round(c.getBoundingClientRect().top)));
+    if (Math.max(...nav) - Math.min(...nav) > 3) throw new Error(`La navegación de día ocupa varias filas: ${nav}`);
+    await page.getByRole("button", { name: "Día siguiente →" }).click();
+    await page.getByRole("button", { name: "Ir a hoy" }).click();
+    await assertFits(page);
   });
 
   section("Panel: pestaña Clientes");
