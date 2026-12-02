@@ -75,6 +75,9 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
     ],
   });
   let db = makeDb();
+  // Falla pedida por la prueba (/__fault): afecta a los pedidos cuya dirección contiene `match`.
+  // Sirve para lo que pide el servidor de Next, que el navegador de la prueba no puede interceptar.
+  let fault = null;
   // Claves cambiadas durante la prueba (id de usuario → clave nueva)
   let passwords = new Map();
 
@@ -98,8 +101,34 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
       return res.end(JSON.stringify({ code: "42501", message: "permission denied for table appointments" }));
     }
 
+    // Falla a pedido (solo para tests/qa.mjs): /__fault?match=taken_slots&status=500&body=...&abort=1&delay=5000
+    // Sin `match` la apaga.
+    if (url.pathname === "/__fault") {
+      const match = url.searchParams.get("match");
+      fault = match
+        ? {
+            match,
+            status: Number(url.searchParams.get("status") || 0),
+            body: url.searchParams.get("body") ?? "",
+            abort: url.searchParams.has("abort"),
+            delay: Number(url.searchParams.get("delay") || 0),
+          }
+        : null;
+      res.writeHead(200);
+      return res.end("ok");
+    }
+    if (fault && url.pathname.includes(fault.match)) {
+      const current = fault;
+      return setTimeout(() => {
+        if (current.abort) return req.socket.destroy();
+        res.writeHead(current.status || 200, { "content-type": "application/json" });
+        res.end(current.body);
+      }, current.delay);
+    }
+
     // Reinicia los datos de prueba (solo para tests/qa.mjs)
     if (url.pathname === "/__reset") {
+      fault = null;
       db = makeDb();
       passwords = new Map();
       res.writeHead(200);

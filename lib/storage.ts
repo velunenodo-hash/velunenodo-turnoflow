@@ -1,5 +1,4 @@
-import { Appointment, appointments } from "../data/appointments";
-import { business } from "../data/business";
+import { Appointment } from "../data/appointments";
 import { staffServiceIds } from "./staffServices";
 import { isSupabaseConfigured, supabase } from "./supabase";
 
@@ -29,6 +28,10 @@ function saveFailureReason(error: SaveError) {
   if (error.code === "42501" || error.code === NO_ROWS.code) {
     return "la base no aceptó el cambio. Recargá la página; si sigue igual, cerrá sesión y volvé a ingresar.";
   }
+  // Sesión vencida: la base la rechaza con "JWT expired" (PGRST301/PGRST303).
+  if (error.code === "PGRST301" || error.code === "PGRST303" || /jwt/i.test(error.message)) {
+    return "tu sesión venció. Cerrá sesión y volvé a ingresar.";
+  }
   if (/fetch|network|load failed/i.test(error.message)) {
     return "no hay conexión con el servidor. Revisá tu internet y probá de nuevo.";
   }
@@ -46,62 +49,6 @@ export async function getSaveFailure(request: Promise<{ error: SaveError | null 
 }
 
 
-const APPOINTMENTS_KEY = "turnoflow-appointments";
-const SERVICES_KEY = "turnoflow-services";
-const STAFF_KEY = "turnoflow-staff";
-
-export function getAppointments(): Appointment[] {
-  if (typeof window === "undefined") {
-    return appointments;
-  }
-
-  const savedAppointments = localStorage.getItem(APPOINTMENTS_KEY);
-
-  return savedAppointments ? JSON.parse(savedAppointments) : appointments;
-}
-
-export function saveAppointments(updatedAppointments: Appointment[]) {
-  localStorage.setItem(
-    APPOINTMENTS_KEY,
-    JSON.stringify(updatedAppointments)
-  );
-}
-
-export function getServices() {
-  if (typeof window === "undefined") {
-    return business.services;
-  }
-
-  const savedServices = localStorage.getItem(SERVICES_KEY);
-
-  return savedServices ? JSON.parse(savedServices) : business.services;
-}
-
-export function saveServices(updatedServices: typeof business.services) {
-  localStorage.setItem(SERVICES_KEY, JSON.stringify(updatedServices));
-}
-
-export function getStaff() {
-  if (typeof window === "undefined") {
-    return business.staff;
-  }
-
-  const savedStaff = localStorage.getItem(STAFF_KEY);
-
-  return savedStaff ? JSON.parse(savedStaff) : business.staff;
-}
-
-export function saveStaff(updatedStaff: typeof business.staff) {
-  localStorage.setItem(STAFF_KEY, JSON.stringify(updatedStaff));
-}
-
-export async function testSupabaseConnection() {
-  const { data, error } = await supabase.from("appointments").select("*");
-
-  console.log("DATA:", data);
-  console.log("ERROR:", error);
-}
-
 export async function createAppointmentInSupabase(appointment: Appointment, businessId: number) {
   if (!isSupabaseConfigured) {
     return { data: null, error: NOT_CONFIGURED };
@@ -118,8 +65,6 @@ export async function createAppointmentInSupabase(appointment: Appointment, busi
     staff_id: appointment.staffId,
   });
 
-  console.log("SUPABASE INSERT DATA:", data);
-  console.log("SUPABASE INSERT ERROR:", error);
 
   return { data, error };
 }
@@ -142,8 +87,6 @@ export async function updateAppointmentInSupabase(appointment: Appointment) {
     .eq("id", appointment.id)
     .select("id");
 
-  console.log("SUPABASE APPOINTMENT UPDATE:", data);
-  console.log("SUPABASE APPOINTMENT UPDATE ERROR:", error);
 
   return { data, error: error ?? (data?.length ? null : NO_ROWS) };
 }
@@ -213,8 +156,6 @@ export async function updateServiceInSupabase(
     })
     .eq("id", id);
 
-  console.log("SUPABASE SERVICE UPDATE:", data);
-  console.log("SUPABASE SERVICE ERROR:", error);
 
   return { data, error };
 }
@@ -264,8 +205,6 @@ export async function updateStaffInSupabase(
     .eq("id", id)
     .select("id");
 
-  console.log("SUPABASE STAFF UPDATE:", data);
-  console.log("SUPABASE STAFF ERROR:", error);
 
   // Sin permiso la base no da error: simplemente no cambia ninguna fila.
   return { data, error: error ?? (data?.length ? null : NO_ROWS) };
@@ -319,8 +258,6 @@ export async function deleteAppointmentInSupabase(appointmentId: number) {
     .eq("id", appointmentId)
     .select("id");
 
-  console.log("SUPABASE APPOINTMENT DELETE:", data);
-  console.log("SUPABASE APPOINTMENT DELETE ERROR:", error);
 
   return { data, error: error ?? (data?.length ? null : NO_ROWS) };
 }
