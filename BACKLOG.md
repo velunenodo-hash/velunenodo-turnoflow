@@ -149,7 +149,11 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/planes-y-precios.md`, `BACKLOG.md`.
 - **Listo cuando:** el documento existe, con fuentes y preguntas.
 
-### [ ] 47. Reseñas y reputación: documento de diseño (solo documento, sin código)
+---
+
+## Tareas terminadas
+
+### [x] 47. Reseñas y reputación: documento de diseño (solo documento, sin código) (PR #59; okey de Matias 1/12)
 - **Requiere okey de Matias:** solo se escribe el documento; no se implementa nada hasta que él y Claude lo revisen.
 - **Idea de Matias:** que los negocios tengan reputación visible (estrellas, comentarios, respuestas del negocio), como Google Maps, y que ser "Destacado" pueda exigir un mínimo de calidad además del pago.
 - **Qué hacer:** escribir `docs/resenas.md`, en lenguaje simple, explicando: (1) cómo funciona: solo puede opinar quien tuvo un turno marcado como realizado, con un enlace único enviado por WhatsApp (usar `lib/whatsapp.ts`); (2) calificación de 1 a 5 estrellas, comentario opcional, nombre con inicial del apellido; (3) promedio visible desde 3 reseñas, cantidad y últimos comentarios en el sitio del negocio; (4) el negocio puede responder en público pero no borrar ni editar reseñas, y puede reportarlas; (5) corazones solo para la galería de trabajos, no para el servicio; (6) tabla `reviews` y campos nuevos, con el SQL propuesto (sin ejecutarlo) y las políticas RLS (público lee reseñas aprobadas, la clienta crea una sola por turno con su token, el dueño responde solo las de su negocio); (7) cómo evitar reseñas falsas, spam y abuso, y cómo moderar; (8) cambios en la política de privacidad y el consentimiento; (9) cómo se conecta con "Destacado" (calificación mínima); (10) lista de tareas chicas para implementarlo, en orden; (11) riesgos y preguntas para Matias.
@@ -157,9 +161,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/resenas.md`, `BACKLOG.md`.
 - **Listo cuando:** el documento existe, es entendible sin saber programar y termina con las preguntas para Matias.
 
----
-
-## Tareas terminadas
 
 ### [x] 89. Portada en celular: menos filtros antes de los negocios (observación a 390px)
 - **Problema:** los chips de rubro ocupan 3 filas, después van zonas, "Orden", "Explorar" y recién ahí aparece el primer negocio (~540px de filtros).
