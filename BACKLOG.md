@@ -65,6 +65,24 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
+### [ ] 156. Sitio del negocio: tarjetas de profesionales sin foto (observación del 2/12, 390px)
+- **Problema:** en la sección "Profesionales" de un negocio, cada tarjeta tiene un bloque grande vacío arriba donde debería ir la foto, y el texto queda pegado abajo. Se ve como si faltara algo.
+- **Qué hacer:** si el profesional no tiene foto, mostrar un avatar con sus iniciales sobre el color del acento (círculo de unos 72px, centrado o a la izquierda con el nombre al lado) y compactar la tarjeta. Si tiene foto, mantenerla con tamaño fijo y `alt` con el nombre.
+- **Archivos permitidos:** componentes del sitio del negocio, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** ninguna tarjeta de profesional queda con un hueco en blanco, a 390px y 1280px, y qa lo verifica.
+
+### [ ] 157. Que el contenido nunca quede invisible por las animaciones de entrada (observación del 2/12)
+- **Problema:** en una captura de página completa del sitio de un negocio a 390px, desde "Servicios" hacia abajo casi todo se ve desvanecido o con muy poco contraste. Parece una animación de aparición al hacer scroll que no se dispara en algunos casos.
+- **Qué hacer:** revisar las animaciones de aparición: el contenido debe verse completo si JavaScript tarda, si el navegador no soporta `IntersectionObserver`, con `prefers-reduced-motion` y al imprimir. Por defecto visible; la animación solo mejora. Agregar en qa una verificación de que, tras cargar y esperar, todos los bloques tienen opacidad completa sin hacer scroll uno por uno.
+- **Archivos permitidos:** componentes y estilos de animación, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** una captura completa de cada ruta pública muestra todo legible, y qa lo comprueba.
+
+### [ ] 158. Sitio del negocio: el botón flotante "Reservar turno" no debe taparse con títulos (observación del 2/12)
+- **Problema:** a 390px el botón flotante "Reservar turno" aparece pegado al título de la sección "Servicios" y lo tapa en parte.
+- **Qué hacer:** hacerlo aparecer solo cuando el botón principal ya salió de la vista y dejarle margen propio respecto del contenido (padding inferior de la página para que nunca tape el último bloque); verificar con el menú de ingreso y el pie.
+- **Archivos permitidos:** sitio del negocio, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** no tapa texto a 390px en ninguna posición de scroll de prueba.
+
 ### [ ] 124. Reserva: calendario mensual con días sin lugar
 - **Qué hacer:** En el paso de día, mostrar un mes completo con los días sin disponibilidad deshabilitados y una marca en los que tienen pocos lugares. Navegación por mes y con teclado.
 - **Archivos permitidos:** flujo de reserva, `lib/availability.ts`, `tests/qa.mjs`, `BACKLOG.md`.
