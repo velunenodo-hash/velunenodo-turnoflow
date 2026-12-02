@@ -53,6 +53,102 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
+### [ ] 91. Portada: que el título de la lista coincida con lo que muestra (observación con 9 negocios)
+- **Problema (visto a 390px con 9 negocios):** el contador dice "9 negocios" y el título de abajo dice "Todos los negocios", pero la lista solo muestra los 4 que no están en el carrusel; los 5 destacados no aparecen ahí.
+- **Qué hacer:** decidir una opción y aplicarla: (a) titular la lista "Más negocios" cuando haya destacados arriba y "Todos los negocios" solo cuando no haya carrusel (con un filtro activo, mostrar el resultado completo sin separar), o (b) listar siempre todos, con los destacados también abajo. Recomendado: la (a), más un link "Ver todos los negocios" a `/negocios`. Verificar que con un filtro (por ejemplo "Barbería") el resultado se vea claro y que el contador coincida con lo que se ve.
+- **Archivos permitidos:** componentes de la portada, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el título, el contador y las tarjetas visibles coinciden en 390px y 1280px, con y sin filtros, y qa lo verifica.
+
+### [ ] 92. Seguridad: validación y límites en todos los formularios
+- **Qué hacer:** revisar cada formulario (reserva, "Nuevo turno", editar turno, personal, servicios, "Editar mi página", ingreso, recordatorios) y asegurar: largos máximos, teléfono con formato válido, textos sin etiquetas ni caracteres de control, mensajes de error claros en español y nada de HTML interpretado (buscar `dangerouslySetInnerHTML` y `innerHTML`). Agregar pruebas en qa con entradas hostiles (largas, con `<script>`, comillas, emojis).
+- **Archivos permitidos:** componentes de formularios, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** ninguna entrada hostil rompe pantallas ni se muestra como HTML, y qa lo prueba.
+
+### [ ] 93. Seguridad: auditoría de lo que el navegador le pide a Supabase (documento)
+- **Qué hacer:** revisar todo el código que usa Supabase y escribir `docs/seguridad.md`: qué claves se usan en el navegador (solo la pública), qué tablas se leen y escriben sin iniciar sesión, qué pasa si alguien abre la consola y manda pedidos a mano (reservas falsas, leer turnos de otros, editar otro negocio), contra `docs/supabase-schema.md`. Cada hallazgo con riesgo (alto, medio, bajo) y SQL propuesto en el documento. **No ejecutar SQL**: lo revisa y aplica Claude.
+- **Archivos permitidos:** `docs/seguridad.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento lista al menos los permisos de cada tabla para visitante y para dueño, y los riesgos con su arreglo.
+
+### [ ] 94. Seguridad: cabeceras HTTP básicas
+- **Qué hacer:** antes de tocar nada, leer en `node_modules/next/dist/docs/` cómo se configuran cabeceras. Agregar `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options` (o `frame-ancestors`) y `Permissions-Policy`. Una `Content-Security-Policy` solo si qa sigue pasando completa; si rompe algo, dejarla fuera y anotarlo en el PR.
+- **Archivos permitidos:** `next.config.*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** las respuestas traen las cabeceras (qa las verifica) y todo lo demás sigue funcionando.
+
+### [ ] 95. Reservas: freno contra spam sin tocar la base
+- **Qué hacer:** campo trampa invisible (honeypot) y tiempo mínimo de 3 segundos entre abrir el formulario y confirmar; máximo 3 reservas por teléfono y día guardado en el navegador con aviso amable; mensajes claros si se bloquea. No guardar nada nuevo en la base.
+- **Archivos permitidos:** componentes y `lib/bookings.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** una reserva normal pasa sin fricción, un envío automático (campo trampa lleno) se rechaza, y qa lo prueba.
+
+### [ ] 96. Rendimiento: imágenes y peso de las páginas
+- **Qué hacer:** medir el peso de portada, `/negocios`, un sitio y el panel (qa o script); usar `next/image` con tamaños adecuados y carga diferida donde falte, `loading="lazy"` en galerías, evitar saltos de diseño (ancho y alto definidos). Informe antes/después en la descripción del PR.
+- **Archivos permitidos:** componentes visuales, `next.config.*` (solo imágenes), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** las imágenes de galería y tarjetas tienen tamaño definido, carga diferida fuera de pantalla, y el peso no empeora.
+
+### [ ] 97. Accesibilidad, tercera vuelta (lector de pantalla y teclado)
+- **Qué hacer:** recorrer todas las pantallas solo con teclado (Tab/Shift+Tab/Enter/Escape): orden lógico, foco visible, sin trampas (Explorar, menús "Más", modales). Avisos de éxito o error con `aria-live`, botones con nombre accesible, `lang="es"`, títulos de página únicos. Agregar chequeos en qa (foco dentro de modales, Escape cierra).
+- **Archivos permitidos:** componentes, `app/layout.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** las acciones principales se hacen solo con teclado y qa lo verifica.
+
+### [ ] 98. Textos: revisión de todo el español (voseo, tono y errores)
+- **Qué hacer:** revisar todos los textos visibles (portada, `/negocios`, sitios, reserva, panel, avisos, páginas de error, términos y privacidad) para que sean claros, cálidos y consistentes en español rioplatense, sin tecnicismos ni faltas, y con el mismo vocabulario ("turno", "reservar", "negocio"). Anotar los cambios en `docs/textos.md`.
+- **Archivos permitidos:** componentes con texto, `data/*` (solo descripciones), `docs/textos.md`, `tests/qa.mjs` (si un texto cambia), `BACKLOG.md`.
+- **Listo cuando:** qa pasa con los textos nuevos y `docs/textos.md` resume lo cambiado.
+
+### [ ] 99. Portada: sección "Cómo funciona" para clientes y preguntas frecuentes
+- **Qué hacer:** entre la lista y "Para negocios", un bloque corto "Reservá en 3 pasos" (elegís, elegís horario, listo) y 4 preguntas frecuentes para clientes (¿se paga ahora?, ¿cómo cancelo?, ¿me llega recordatorio?, ¿es gratis?) con respuestas honestas según lo que existe hoy. Con datos estructurados `FAQPage` si no complica.
+- **Archivos permitidos:** componentes de la portada, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el bloque se ve bien a 390px y 1280px y no desborda (qa).
+
+### [ ] 100. Página /para-negocios: la landing de venta
+- **Qué hacer:** página propia a la que lleva "Quiero sumar mi negocio": qué obtiene el dueño, cómo se ve el panel (usar capturas hechas con el HTML y datos de ejemplo, sin fotos de personas reales), cómo es el alta paso a paso (según `docs/alta-de-negocios.md`), preguntas frecuentes y botón de contacto por WhatsApp. Sin precios inventados: usar "consultá" hasta que Matias defina planes. Con título, descripción y tarjeta para compartir propios.
+- **Archivos permitidos:** `app/para-negocios/*`, componentes de portada (solo el link), `app/sitemap.*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la página existe, está en el sitemap, es legible en 390px y qa la recorre.
+
+### [ ] 101. Navegación consistente: volver y migas de pan
+- **Qué hacer:** que desde sitio, servicios, reserva, confirmación y panel siempre haya una forma clara de volver (botón "‹ Volver" y/o migas de pan "Inicio › Negocio › Reserva"), sin perder los filtros de la portada. Revisar el botón "atrás" del navegador en el flujo de reserva.
+- **Archivos permitidos:** componentes del sitio y de reserva, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** qa recorre el flujo hacia atrás sin quedar en pantallas muertas.
+
+### [ ] 102. Reserva: opción "Cualquier profesional"
+- **Qué hacer:** verificar si ya existe; si no, agregar en la elección de profesional la opción "Cualquier profesional" que elige a quien tenga el horario libre más temprano para el servicio, sin tocar la base.
+- **Archivos permitidos:** componentes de reserva, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se puede reservar con "Cualquier profesional" y el turno queda a nombre de un profesional real (qa).
+
+### [ ] 103. Reserva: sugerir horarios cercanos cuando el elegido está ocupado
+- **Qué hacer:** si el horario se ocupó mientras el cliente reservaba (o no hay disponibilidad ese día), mostrar "Ese horario ya no está. Probá con:" con los 3 horarios libres más cercanos (mismo día) y el próximo día con lugar.
+- **Archivos permitidos:** componentes de reserva, `lib/*`, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en la base simulada con el horario ocupado aparecen las sugerencias y se puede elegir una (qa).
+
+### [ ] 104. Panel: filtrar por rango de fechas y exportar ese rango
+- **Qué hacer:** en la lista de turnos, selector "Desde / Hasta" (con atajos: esta semana, este mes, mes pasado) y que "Descargar CSV" exporte solo lo filtrado. Con total de turnos y facturación del rango.
+- **Archivos permitidos:** componentes del panel, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el CSV exportado coincide con el rango elegido (qa lo lee).
+
+### [ ] 105. Panel: imprimir la agenda del día
+- **Qué hacer:** botón "Imprimir agenda" con estilos de impresión: solo hora, cliente, servicio, profesional, teléfono y estado, en blanco y negro, una hoja por profesional si hay más de uno.
+- **Archivos permitidos:** componentes del panel, `app/globals.css` (estilos `@media print`), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la vista de impresión (qa con `page.emulateMedia({ media: "print" })`) oculta menús y muestra la tabla.
+
+### [ ] 106. QA: pruebas de fallas (red caída, respuestas lentas, errores raros)
+- **Qué hacer:** ampliar `tests/qa.mjs` y la base simulada con escenarios de falla: sin conexión durante la reserva, respuesta lenta (5 s), error 500 al guardar, respuesta vacía, sesión vencida en el panel. Verificar que siempre haya aviso claro, no se pierdan los datos escritos y se pueda reintentar. Arreglar lo que falle.
+- **Archivos permitidos:** `tests/qa.mjs`, `tests/mock-supabase.mjs`, componentes afectados, `BACKLOG.md`.
+- **Listo cuando:** cada escenario tiene su prueba que pasa.
+
+### [ ] 107. Limpieza técnica: código muerto y dependencias sin uso (informe + arreglos chicos)
+- **Qué hacer:** buscar archivos, funciones, estilos y dependencias sin uso (sin instalar ni desinstalar nada), comentarios `TODO`/`FIXME`, `console.log` olvidados y datos duplicados. Borrar lo seguro y listar en `docs/limpieza.md` lo que quede para decidir.
+- **Archivos permitidos:** cualquiera del código (solo borrar o simplificar sin cambiar comportamiento), `docs/limpieza.md`, `BACKLOG.md`.
+- **Listo cuando:** tsc, lint y qa pasan igual que antes y el informe existe.
+
+### [ ] 108. Página /estado: chequeo de salud para uso interno
+- **Qué hacer:** página `/estado` (sin datos personales, sin indexar con `noindex`) que muestre en texto simple: versión (hash del commit si está disponible), si Supabase responde (y en cuántos ms) y la hora. Sirve para ver de un vistazo si el sitio está sano.
+- **Archivos permitidos:** `app/estado/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la página responde con y sin Supabase (qa los dos casos) y no aparece en el sitemap.
+
+### [ ] 109. Documento: planes y precios para decidir (solo documento)
+- **Qué hacer:** con `docs/competencia.md` y fuentes públicas actuales (buscar en la web los precios de Fresha, Booksy, Calendly, Agenda Pro y Turnito o equivalentes de Argentina), escribir `docs/planes-y-precios.md`: 3 modelos posibles (gratis con comisión, plan mensual fijo, mixto), con números de ejemplo en pesos, pros y contras, qué incluiría cada plan con lo que ya existe, y una recomendación razonada. Citar cada fuente con link y fecha. Terminar con 5 preguntas para Matias.
+- **Archivos permitidos:** `docs/planes-y-precios.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe, con fuentes y preguntas.
+
 ### [ ] 47. Reseñas y reputación: documento de diseño (solo documento, sin código)
 - **Requiere okey de Matias:** solo se escribe el documento; no se implementa nada hasta que él y Claude lo revisen.
 - **Idea de Matias:** que los negocios tengan reputación visible (estrellas, comentarios, respuestas del negocio), como Google Maps, y que ser "Destacado" pueda exigir un mínimo de calidad además del pago.
