@@ -598,32 +598,34 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   const dateNav = (
     <div
       data-testid="date-nav"
-      className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center"
+      className="grid grid-cols-[2.75rem_1fr_2.75rem_auto] items-center gap-2 sm:flex sm:flex-wrap sm:gap-3"
     >
       <button
         type="button"
         onClick={() => setSelectedDate(addDays(selectedDate, -1))}
-        className="order-1 ui-btn ui-btn-sm ui-btn-outline !px-3 font-medium sm:!px-4"
+        className="order-1 ui-btn ui-btn-sm ui-btn-outline font-medium max-sm:!px-0 sm:!px-4"
       >
-        ← Día anterior
+        <span aria-hidden="true" className="sm:hidden">‹</span>
+        <span className="max-sm:sr-only">← Día anterior</span>
       </button>
 
-      <span className="panel-card order-3 flex min-h-11 items-center justify-center !rounded-full px-4 py-2 text-sm font-semibold text-[var(--ui-accent)] sm:order-2">
+      <span className="panel-card order-2 flex min-h-11 items-center justify-center !rounded-full px-3 py-2 text-sm font-semibold text-[var(--ui-accent)]">
         {formatDateShort(selectedDate)}
       </span>
 
       <button
         type="button"
         onClick={() => setSelectedDate(addDays(selectedDate, 1))}
-        className="order-2 ui-btn ui-btn-sm ui-btn-outline !px-3 font-medium sm:order-3 sm:!px-4"
+        className="order-3 ui-btn ui-btn-sm ui-btn-outline font-medium max-sm:!px-0 sm:!px-4"
       >
-        Día siguiente →
+        <span aria-hidden="true" className="sm:hidden">›</span>
+        <span className="max-sm:sr-only">Día siguiente →</span>
       </button>
 
       <button
         type="button"
         onClick={() => setSelectedDate(getTodayDate())}
-        className="order-4 ui-btn ui-btn-sm panel-btn-accent"
+        className="order-4 ui-btn ui-btn-sm panel-btn-accent max-sm:!px-3"
       >
         Ir a hoy
       </button>
@@ -760,45 +762,45 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
             </p>
           </div>
         ) : (
-          <p className="mb-5 inline-block rounded-full border border-emerald-300/30 bg-emerald-300/10 px-3 py-1 text-xs font-semibold text-emerald-200">
+          <p className="max-sm:sr-only mb-3 inline-block rounded-full border border-emerald-300/30 bg-emerald-300/10 px-3 py-1 text-xs font-semibold text-emerald-200">
             ✔ Datos reales de Supabase
           </p>
         )}
 
-        <header className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <header className="flex flex-col gap-3 sm:gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
             {/* El título dice las dos cosas: qué pantalla es y de qué negocio. */}
             <h1>
               <span className="panel-eyebrow">Panel del negocio</span>{" "}
-              <span className="mt-2 block break-words text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">
+              <span className="mt-1 block break-words text-[2rem] font-extrabold leading-tight tracking-tight sm:mt-2 sm:text-5xl">
                 {site?.name}
               </span>
             </h1>
 
-            <p data-testid="panel-today" className="mt-2 text-[var(--ui-muted)]">
+            <p data-testid="panel-today" className="mt-1 text-sm text-[var(--ui-muted)] sm:mt-2 sm:text-base">
               Hoy es {dateForMessage(getTodayDate())}
             </p>
           </div>
 
           <nav
             aria-label="Acciones del panel"
-            className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap lg:shrink-0"
+            className="flex gap-2 sm:flex-wrap sm:gap-3 lg:shrink-0"
           >
             <Link
               href={`/dashboard/${slug}/new-appointment`}
-              className="ui-btn ui-btn-primary col-span-2"
+              className="ui-btn ui-btn-primary max-sm:min-w-0 max-sm:flex-1 max-sm:whitespace-nowrap max-sm:!px-3"
             >
               + Nuevo turno
             </Link>
 
             <Link
               href={`/dashboard/${slug}/settings`}
-              className="ui-btn ui-btn-outline !px-4"
+              className="ui-btn ui-btn-outline !px-4 max-sm:shrink-0 max-sm:!px-2.5 max-sm:text-sm"
             >
               Configuración
             </Link>
 
-            <div className="flex empty:hidden [&>button]:min-h-12 [&>button]:w-full [&>button]:rounded-full [&>button]:border-[var(--ui-border-strong)] [&>button]:px-4 [&>button]:text-[var(--ui-text)]">
+            <div className="flex empty:hidden max-sm:shrink-0 [&>button]:min-h-12 [&>button]:w-full [&>button]:rounded-full [&>button]:border-[var(--ui-border-strong)] [&>button]:px-4 [&>button]:text-[var(--ui-text)] max-sm:[&>button]:!px-2.5 max-sm:[&>button]:text-sm">
               <SignOutButton />
             </div>
           </nav>
@@ -868,7 +870,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
               {dateNav}
 
-              <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-6 sm:gap-5 xl:grid-cols-4">
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:mt-6 sm:gap-5 xl:grid-cols-4">
                 <div className="panel-card panel-stat">
                   <p className="panel-stat-label">Facturación hoy</p>
 
@@ -1036,7 +1038,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                 <div
                   role="group"
                   aria-label="Filtrar por estado"
-                  className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+                  data-testid="status-chips"
+                  className="mt-3 flex gap-2 max-sm:-mx-1 max-sm:overflow-x-auto max-sm:px-1 max-sm:pb-1 max-sm:[&>button]:shrink-0 sm:flex-wrap"
                 >
                   {STATUS_FILTERS.map((filter) => (
                     <button

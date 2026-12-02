@@ -111,6 +111,13 @@ export default function BusinessDirectory({
     if (row && chip) row.scrollLeft = chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2;
   }, [selectedZone]);
 
+  const rubroRowRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = rubroRowRef.current;
+    const chip = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (row && chip) row.scrollLeft = chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2;
+  }, [selectedRubro]);
+
   const visibleBusinesses = useMemo(() => {
     const search = normalize(searchTerm.trim());
 
@@ -166,14 +173,21 @@ export default function BusinessDirectory({
         />
       </div>
 
-      <div role="group" aria-label="Rubro" className="ui-enter mt-5 flex flex-wrap gap-2" style={{ "--enter-delay": "0.42s" } as CSSProperties}>
+      <div
+        ref={rubroRowRef}
+        role="group"
+        aria-label="Rubro"
+        data-testid="rubro-chips"
+        className="ui-enter chip-fade -mx-[var(--space-gutter)] mt-3 flex gap-2 overflow-x-auto px-[var(--space-gutter)] py-1 md:mx-0 md:mt-5 md:flex-wrap md:overflow-visible md:px-0 md:[mask-image:none]"
+        style={{ "--enter-delay": "0.42s" } as CSSProperties}
+      >
         {rubros.map((rubro) => (
           <button
             key={rubro}
             type="button"
             aria-pressed={selectedRubro === rubro}
             onClick={() => selectRubro(rubro)}
-            className="ui-chip"
+            className="ui-chip shrink-0"
           >
             <Icon name={rubro === ALL ? "grid" : rubroIcon(rubro)} className="h-4 w-4" />
             {rubro}
@@ -187,7 +201,7 @@ export default function BusinessDirectory({
         aria-label="Zona"
         data-testid="zone-chips"
         style={{ "--enter-delay": "0.5s" } as CSSProperties}
-        className="ui-enter relative -mx-[var(--space-gutter)] mt-2 flex gap-2 overflow-x-auto px-[var(--space-gutter)] py-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
+        className="ui-enter chip-fade relative -mx-[var(--space-gutter)] mt-1 flex gap-2 overflow-x-auto px-[var(--space-gutter)] py-1 md:mx-0 md:mt-2 md:flex-wrap md:overflow-visible md:px-0 md:[mask-image:none]"
       >
         {zones.map((zone) => (
           <button
@@ -203,49 +217,53 @@ export default function BusinessDirectory({
         ))}
       </div>
 
-      <div className="mt-4 flex min-h-11 flex-wrap items-center justify-between gap-2">
-        <p role="status" className="text-sm text-[var(--ui-muted)]">
-          {visibleBusinesses.length === 1
-            ? "1 negocio"
-            : `${visibleBusinesses.length} negocios`}
-        </p>
+      <div className="mt-3 flex flex-col gap-2 md:mt-4 md:flex-row md:flex-wrap md:items-center md:justify-between">
+        <div className="flex min-h-11 items-center justify-between gap-2 md:contents">
+          <p role="status" className="text-sm text-[var(--ui-muted)]">
+            {visibleBusinesses.length === 1
+              ? "1 negocio"
+              : `${visibleBusinesses.length} negocios`}
+          </p>
 
-        <label className="flex items-center gap-2 text-sm text-[var(--ui-muted)]">
-          <span>Orden</span>
-          <select
-            value={sort}
-            onChange={(event) => writeFilters({ orden: event.target.value === "nombre" ? "nombre" : null })}
-            className="ui-field min-h-11 w-auto py-2 text-sm"
-          >
-            {SORTS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
+          <label className="flex items-center gap-2 text-sm text-[var(--ui-muted)]">
+            <span>Orden</span>
+            <select
+              value={sort}
+              onChange={(event) => writeFilters({ orden: event.target.value === "nombre" ? "nombre" : null })}
+              className="ui-field min-h-11 w-auto py-2 text-sm"
+            >
+              {SORTS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
 
-        {visibleBusinesses.length > 0 && (
-          <button
-            type="button"
-            data-testid="explore-open"
-            onClick={() => setExploring(true)}
-            className="ui-btn ui-btn-primary ui-btn-sm"
-          >
-            <Icon name="sparkles" className="h-4 w-4" />
-            Explorar
-          </button>
-        )}
+        <div className="flex gap-2 md:contents">
+          {visibleBusinesses.length > 0 && (
+            <button
+              type="button"
+              data-testid="explore-open"
+              onClick={() => setExploring(true)}
+              className="ui-btn ui-btn-primary ui-btn-sm max-md:flex-1"
+            >
+              <Icon name="sparkles" className="h-4 w-4" />
+              Explorar
+            </button>
+          )}
 
-        {!showAsList && featured.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setShowList((value) => !value)}
-            className="ui-btn ui-btn-outline ui-btn-sm md:hidden"
-          >
-            {showList ? "Ver destacados" : "Ver todos como lista"}
-          </button>
-        )}
+          {!showAsList && featured.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowList((value) => !value)}
+              className="ui-btn ui-btn-outline ui-btn-sm max-md:flex-1 md:hidden"
+            >
+              {showList ? "Ver destacados" : "Ver todos como lista"}
+            </button>
+          )}
+        </div>
       </div>
 
       {visibleBusinesses.length === 0 ? (
