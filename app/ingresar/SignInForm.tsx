@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { signInOwner } from "../../lib/auth";
+import { MAX_EMAIL, MAX_PASSWORD } from "../../lib/validation";
 
 export default function SignInForm({ initialSlug }: { initialSlug?: string }) {
   const router = useRouter();
@@ -42,6 +43,7 @@ export default function SignInForm({ initialSlug }: { initialSlug?: string }) {
           type="email"
           name="email"
           autoComplete="email"
+          maxLength={MAX_EMAIL}
           value={email}
           onChange={(event) => {
             setEmail(event.target.value);
@@ -57,6 +59,7 @@ export default function SignInForm({ initialSlug }: { initialSlug?: string }) {
           type="password"
           name="password"
           autoComplete="current-password"
+          maxLength={MAX_PASSWORD}
           value={password}
           onChange={(event) => {
             setPassword(event.target.value);

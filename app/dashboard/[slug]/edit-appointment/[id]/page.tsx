@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { MAX_PERSON_NAME, cleanText, validatePersonName } from "../../../../../lib/validation";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Appointment } from "../../../../../data/appointments";
@@ -113,6 +114,13 @@ export default function EditAppointment() {
   }, [appointment]);
 
   async function handleSave() {
+    const nameError = validatePersonName(customer, "el nombre del cliente");
+    if (nameError) {
+      setError(nameError);
+      document.getElementById("turno-cliente")?.focus();
+      return;
+    }
+
     setIsSaving(true);
 
     const selectedService = services.find(
@@ -163,7 +171,7 @@ export default function EditAppointment() {
 
       return {
         ...appointment,
-        customer,
+        customer: cleanText(customer),
         date,
         time,
         status,
@@ -255,6 +263,7 @@ export default function EditAppointment() {
                   type="text"
                   value={customer}
                   onChange={(event) => setCustomer(event.target.value)}
+                  maxLength={MAX_PERSON_NAME}
                   className="mt-2 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white"
                 />
               </div>

@@ -154,6 +154,7 @@ export default function EditPageCard({ slug, businessId }: { slug: string; busin
             type="tel"
             inputMode="tel"
             autoComplete="off"
+            maxLength={30}
             value={form.whatsapp}
             onChange={(event) => change({ whatsapp: event.target.value })}
             aria-invalid={Boolean(errors.whatsapp)}

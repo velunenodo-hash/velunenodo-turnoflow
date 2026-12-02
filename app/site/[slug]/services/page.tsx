@@ -112,6 +112,7 @@ export default function ServicesPage() {
           <input
             type="search"
             aria-label="Buscar servicio"
+            maxLength={80}
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
             placeholder="Buscar servicio..."

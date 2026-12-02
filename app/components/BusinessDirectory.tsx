@@ -166,6 +166,7 @@ export default function BusinessDirectory({
         <input
           type="search"
           aria-label="Buscar negocios"
+          maxLength={80}
           value={searchTerm}
           onChange={(event) => setSearchTerm(event.target.value)}
           placeholder="Buscar negocio, barrio o servicio"
@@ -296,9 +297,9 @@ export default function BusinessDirectory({
           )}
 
           {others.length > 0 && (
-            <section aria-labelledby="todos-los-negocios" className="mt-10">
-              <h2 id="todos-los-negocios" className="text-2xl font-bold">
-                Todos los negocios
+            <section aria-labelledby="mas-negocios" className="mt-10">
+              <h2 id="mas-negocios" className="text-2xl font-bold">
+                {featured.length > 0 ? "Más negocios" : "Todos los negocios"}
               </h2>
               {list(others, "h3")}
             </section>

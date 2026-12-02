@@ -48,6 +48,7 @@ export default function CustomersPanel({ appointments, services, businessName }:
           <input
             type="search"
             aria-label="Buscar clientes"
+            maxLength={80}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Buscar por nombre o teléfono"

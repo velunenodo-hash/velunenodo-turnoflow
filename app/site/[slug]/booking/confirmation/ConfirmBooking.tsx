@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
-import { createPublicBooking } from "../../../../../lib/bookings";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { createPublicBooking, validateBookingDetails } from "../../../../../lib/bookings";
+import { HONEYPOT_FIELD, HONEYPOT_MESSAGE, LIMIT_MESSAGE, countBooking, limitReached, remainingWait } from "../../../../../lib/bookingGuard";
 import { buildIcs, downloadIcs, shareAppointmentLink } from "../../../../../lib/calendar";
 import { formatDateShort, formatPrice } from "../../../../../lib/format";
 import { bookingMemoryKey, readPref, writePref } from "../../../../../lib/panelPrefs";
+import { MAX_PERSON_NAME, MAX_PHONE } from "../../../../../lib/validation";
 import { buildWhatsAppLink } from "../../../../../lib/whatsapp";
 import Icon from "../../../../components/Icon";
 import { Spinner } from "../../../../components/Loading";
@@ -39,6 +41,11 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
   // "Recordar mis datos": solo en este navegador. `stored` dice si ya hay datos guardados.
   const [remember, setRemember] = useState(false);
   const [stored, setStored] = useState(false);
+  // Cuándo se abrió el formulario: no se confirma antes de 3 segundos.
+  const openedAt = useRef(0);
+  useEffect(() => {
+    openedAt.current = Date.now();
+  }, []);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -102,16 +109,40 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
     downloadIcs(`turno-${slug}-${date}.ics`, buildIcs(appointment, `${id}@turnoflow`));
   }
 
-  async function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+
+    // Primero lo que la persona puede corregir, sin esperas.
+    const detailsError = validateBookingDetails(customer, phone);
+    if (detailsError) {
+      setError(detailsError);
+      return;
+    }
+
+    // Campo trampa: las personas no lo ven; un envío automático suele llenarlo.
+    if (String(new FormData(event.currentTarget).get(HONEYPOT_FIELD) ?? "").trim()) {
+      setError(HONEYPOT_MESSAGE);
+      return;
+    }
+
+    if (limitReached(phone)) {
+      setError(LIMIT_MESSAGE);
+      return;
+    }
+
     setSaving(true);
+
+    // Si se tocó antes de los 3 segundos, se espera lo que falta (se ve "Guardando...").
+    const wait = remainingWait(openedAt.current);
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
 
     const result = await createPublicBooking({ slug, serviceId, staffId, date, time, customer, phone });
 
     setSaving(false);
 
     if (result.ok) {
+      countBooking(phone);
       // Si tildó recordar se guardan; si lo destildó, se borran los que había.
       writePref(bookingMemoryKey, remember ? JSON.stringify({ customer: customer.trim(), phone: phone.trim() }) : null);
       setSaved(true);
@@ -138,7 +169,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
           {saved ? "¡Tu turno está listo!" : "Confirmá tu reserva"}
         </h1>
 
-        <p className="mt-3 text-[var(--ui-muted)]">
+        <p className="mt-3 break-words text-[var(--ui-muted)]">
           {saved
             ? `Gracias, ${customer.trim()}. El negocio va a confirmar tu turno. Guardá los datos de tu reserva.`
             : "Dejanos tu nombre y teléfono para reservar el turno."}
@@ -186,6 +217,11 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
 
       {!saved && (
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          {/* Campo trampa (honeypot): fuera de pantalla, sin foco y sin avisar a lectores de pantalla. */}
+          <div aria-hidden="true" className="pointer-events-none absolute -left-[9999px] top-auto h-px w-px overflow-hidden">
+            <input type="text" name={HONEYPOT_FIELD} aria-label="No completar este campo" tabIndex={-1} autoComplete="off" defaultValue="" />
+          </div>
+
           <label className="block">
             <span className="text-sm font-semibold">Tu nombre</span>
             <input
@@ -195,6 +231,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
               value={customer}
               onChange={(event) => setCustomer(event.target.value)}
               autoComplete="name"
+              maxLength={MAX_PERSON_NAME}
               className="ui-field mt-2"
             />
           </label>
@@ -205,6 +242,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
               type="tel"
               name="phone"
               {...fieldProps("phone")}
+              maxLength={MAX_PHONE}
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
               autoComplete="tel"

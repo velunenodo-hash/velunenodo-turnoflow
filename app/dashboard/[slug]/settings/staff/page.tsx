@@ -13,6 +13,7 @@ import {
   updateStaffInSupabase,
   withTimeout,
 } from "../../../../../lib/storage";
+import { MAX_PERSON_NAME, cleanText, validatePersonName } from "../../../../../lib/validation";
 import { ListSkeleton, Spinner } from "../../../../components/Loading";
 
 export default function StaffPage() {
@@ -114,6 +115,7 @@ export default function StaffPage() {
                       <input autoFocus id={`personal-${employee.id}-nombre`}
                         type="text"
                         value={employee.name}
+                        maxLength={MAX_PERSON_NAME}
                         onChange={(event) => {
                           const newName = event.target.value;
 
@@ -193,6 +195,12 @@ export default function StaffPage() {
                       onClick={async () => {
                         const { start, end } = employee.workingHours;
 
+                        const nameError = validatePersonName(employee.name, "el nombre");
+                        if (nameError) {
+                          setSaveError({ id: employee.id, text: nameError });
+                          return;
+                        }
+
                         if (!start || !end) {
                           setSaveError({ id: employee.id, text: "Completá la hora de inicio y la de fin." });
                           return;
@@ -207,7 +215,7 @@ export default function StaffPage() {
                         setIsSaving(true);
 
                         const failure = await getSaveFailure(
-                          updateStaffInSupabase(employee.id, employee.name, start, end)
+                          updateStaffInSupabase(employee.id, cleanText(employee.name), start, end)
                         );
 
                         setIsSaving(false);
