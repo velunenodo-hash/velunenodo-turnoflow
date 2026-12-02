@@ -3630,11 +3630,11 @@ async function scenarioA(browser) {
         return {
           title: name(document.querySelector("h1")),
           search: name(document.querySelector('input[type="search"]').parentElement),
-          chips: name(document.querySelector('[data-testid="zone-chips"]')),
+          chips: name(document.querySelector('[data-testid="zone-chips"]').parentElement),
           glow: name(document.querySelector(".ui-glow")),
           delays: ["h1", 'input[type="search"]', '[data-testid="zone-chips"]'].map((sel) => {
             const el = document.querySelector(sel);
-            return parseFloat(getComputedStyle(sel.startsWith("input") ? el.parentElement : el).animationDelay);
+            return parseFloat(getComputedStyle(sel === "h1" ? el : el.parentElement).animationDelay);
           }),
         };
       });
@@ -3645,14 +3645,14 @@ async function scenarioA(browser) {
       if (moving.glow !== wantGlow) throw new Error(`Fondo: animación ${moving.glow}, se esperaba ${wantGlow}`);
       // Terminada la entrada, todo queda a plena opacidad
       await settle(page);
-      const opacity = await page.evaluate(() => ["h1", 'input[type="search"]', '[data-testid="zone-chips"]'].map((s) => getComputedStyle(document.querySelector(s)).opacity));
+      const opacity = await page.evaluate(() => ["h1", 'input[type="search"]', '[data-testid="zone-chips"]'].map((s) => getComputedStyle(s === "h1" ? document.querySelector(s) : document.querySelector(s).parentElement).opacity));
       if (opacity.some((o) => o !== "1")) throw new Error(`Opacidad después de entrar: ${opacity}`);
       await assertFits(page);
     }, { viewport });
 
     await check(browser, `Portada en ${viewport.width}px con "reducir movimiento": todo queda quieto`, async (page) => {
       await goHome(page);
-      const names = await page.evaluate(() => [document.querySelector("h1"), document.querySelector('[data-testid="zone-chips"]'), document.querySelector(".ui-glow")].map((el) => getComputedStyle(el).animationName));
+      const names = await page.evaluate(() => [document.querySelector("h1"), document.querySelector('[data-testid="zone-chips"]').parentElement, document.querySelector(".ui-glow")].map((el) => getComputedStyle(el).animationName));
       if (names.some((n) => n !== "none")) throw new Error(`Animaciones con reducir movimiento: ${names}`);
     }, { viewport, reducedMotion: "reduce" });
   }

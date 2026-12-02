@@ -772,7 +772,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
             {/* El título dice las dos cosas: qué pantalla es y de qué negocio. */}
             <h1>
               <span className="panel-eyebrow">Panel del negocio</span>{" "}
-              <span className="mt-1 block break-words text-3xl font-extrabold leading-tight tracking-tight sm:mt-2 sm:text-5xl">
+              <span className="mt-1 block break-words text-[2rem] font-extrabold leading-tight tracking-tight sm:mt-2 sm:text-5xl">
                 {site?.name}
               </span>
             </h1>
