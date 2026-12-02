@@ -651,10 +651,6 @@ body {
       padding: 0.5rem 0.75rem;
     }
 
-    .panel-stat-label {
-      font-size: 0.8125rem;
-    }
-
     .panel-stat-value {
       margin-top: 0;
       font-size: 1.15rem;
