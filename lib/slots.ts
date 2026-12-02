@@ -21,7 +21,7 @@ export function durationToMinutes(duration: string) {
 }
 
 // Horarios libres (cada 30 minutos) de un profesional: dentro de su horario y sin pisar turnos ya reservados.
-export function freeTimes(staff: StaffMember, serviceMinutes: number, taken: TakenSlot[]): string[] {
+export function freeTimes(staff: Pick<StaffMember, "workingHours">, serviceMinutes: number, taken: TakenSlot[]): string[] {
   const start = timeToMinutes(staff.workingHours.start);
   const end = timeToMinutes(staff.workingHours.end);
   const count = Math.floor((end - start - serviceMinutes) / 30) + 1;

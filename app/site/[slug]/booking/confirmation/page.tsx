@@ -73,6 +73,7 @@ export default async function ConfirmationPage({
             date={date}
             dateLabel={formatDateLong(date)}
             time={time}
+            staffHours={selectedStaff.workingHours}
             price={selectedService.price}
             deposit={selectedService.deposit}
           />

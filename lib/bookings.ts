@@ -14,7 +14,8 @@ export type BookingInput = {
   phone: string;
 };
 
-export type BookingResult = { ok: true } | { ok: false; message: string };
+// `reason: "taken"`: el horario ya lo ocupó otra persona (la pantalla ofrece horarios cercanos).
+export type BookingResult = { ok: true } | { ok: false; message: string; reason?: "taken" };
 
 export function validateBookingDetails(customer: string, phone: string): string | null {
   return validatePersonName(customer) ?? validatePhoneNumber(phone);
@@ -54,7 +55,7 @@ export async function createPublicBooking(input: BookingInput): Promise<BookingR
     if (error) {
       // 23505 = el índice único de la base: ese profesional ya tiene un turno en ese horario
       if (error.code === "23505") {
-        return { ok: false, message: "Ese horario ya fue reservado. Volvé atrás y elegí otro." };
+        return { ok: false, message: "Ese horario ya no está: lo reservó otra persona.", reason: "taken" };
       }
       console.warn("No se pudo guardar la reserva:", error);
       return { ok: false, message: "No pudimos guardar tu reserva. Probá de nuevo en unos minutos." };

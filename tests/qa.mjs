@@ -1580,6 +1580,12 @@ async function scenarioA(browser) {
     await go(page, `/site/glowesthetic/booking?serviceId=101&staffId=1&date=${isoDay(13)}`);
     await page.getByText("No quedan horarios disponibles ese día").waitFor();
     if ((await page.getByRole("link", { name: "Elegir otra fecha" }).getAttribute("href")) !== "#fecha") throw new Error("'Elegir otra fecha' no lleva a la fecha");
+    // Y se ofrece el próximo día con lugar
+    const nextHref = await page.getByTestId("next-day").getAttribute("href");
+    if (!nextHref.includes(`date=${isoDay(14)}`)) throw new Error(`El próximo día con lugar debería ser ${isoDay(14)}: ${nextHref}`);
+    await page.getByTestId("next-day").click();
+    await page.waitForURL(`**date=${isoDay(14)}`);
+    await page.locator('a[href*="time="]').first().waitFor();
     await assertFits(page);
   }, { session: null });
 
@@ -1678,14 +1684,41 @@ async function scenarioA(browser) {
     await assertFits(page);
   });
 
-  await check(browser, "Reserva en un horario ya tomado es rechazada", async (page) => {
+  await check(browser, "Reserva en un horario ya tomado es rechazada y ofrece horarios cercanos (3 del mismo día y el próximo día con lugar)", async (page) => {
     const slot = { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(6), time: "09:00", name: "Primera Clienta", phone: "11 2222 3333" };
     await reservar(page, slot);
     await page.getByText("Reserva confirmada").waitFor();
     await reservar(page, { ...slot, name: "Segunda Clienta" });
     await page.getByTestId("booking-error").waitFor();
-    if (!(await page.getByTestId("booking-error").innerText()).includes("ya fue reservado")) throw new Error("No explicó que el horario ya fue reservado");
+    if (!(await page.getByTestId("booking-error").innerText()).includes("ya no está")) throw new Error("No explicó que el horario ya no está");
+    const box = page.getByTestId("suggestions");
+    await box.waitFor();
+    if (!/Ese horario ya no está\. Probá con:/.test(await box.innerText())) throw new Error("Falta 'Ese horario ya no está. Probá con:'");
+    // Servicio de 1 h: ocupado 09:00–10:00, así que lo más cerca es 10:00, 10:30 y 11:00
+    const near = await box.getByRole("button").allInnerTexts();
+    if (near.join() !== "10:00,10:30,11:00") throw new Error(`Cercanos: ${near.join()}`);
+    const nextHref = await box.getByTestId("suggest-next-day").getAttribute("href");
+    if (!nextHref.includes(`date=${isoDay(7)}`)) throw new Error(`Próximo día: ${nextHref}`);
+    // Se elige uno y se confirma sin volver a escribir los datos
+    await box.getByRole("button", { name: "10:30" }).click();
+    if (new URL(page.url()).searchParams.get("time") !== "10:30") throw new Error("La dirección no tomó el horario nuevo");
+    if ((await page.locator('input[name="customer"]').inputValue()) !== "Segunda Clienta") throw new Error("Se perdió lo escrito");
+    if ((await page.getByTestId("suggestions").count()) !== 0) throw new Error("Las sugerencias siguen visibles");
+    await page.getByRole("button", { name: "Confirmar reserva" }).click();
+    await page.getByText("Reserva confirmada").waitFor({ timeout: 15000 });
+    if (!/10:30/.test(await page.getByTestId("booking-summary").innerText())) throw new Error("El resumen no muestra 10:30");
   });
+
+  await check(browser, "Reserva: si el horario elegido se ocupó mientras tanto, la pantalla de horarios avisa 'Ese horario ya no está' con los 3 más cercanos", async (page) => {
+    await go(page, `/site/glowesthetic/booking?serviceId=101&staffId=1&date=${isoDay(8)}&time=09:00`);
+    const alert = page.getByTestId("slot-gone");
+    await alert.waitFor();
+    const near = await alert.getByRole("link").allInnerTexts();
+    if (near.join() !== "10:00,10:30,11:00") throw new Error(`Cercanos: ${near.join()}`);
+    await alert.getByRole("link", { name: "10:30" }).click();
+    await page.waitForURL("**time=10:30");
+    if ((await page.getByTestId("slot-gone").count()) !== 0) throw new Error("Sigue avisando con un horario libre");
+  }, { session: null, data: [{ customer: "Ocupa 9", service_id: 101, staff_id: 1, date: isoDay(8), time: "09:00" }] });
 
   await check(browser, "Reserva del sitio aparece en el panel de Glow con su teléfono, y no se mezcla con otros negocios", async (page) => {
     await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(0), time: "16:00", name: "Clienta Panel QA", phone: "11 5555 0000" });

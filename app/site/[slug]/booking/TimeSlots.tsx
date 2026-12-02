@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { Service, StaffMember } from "../../../../data/businesses";
 import { getTakenSlots } from "../../../../lib/availability";
-import { durationToMinutes, freeTimes, mergeFreeTimes } from "../../../../lib/slots";
+import { durationToMinutes, freeTimes, mergeFreeTimes, timeToMinutes } from "../../../../lib/slots";
+import { nextDayWithRoom } from "../../../../lib/suggestions";
+import { formatDateLong } from "../../../../lib/format";
 
 type TimeSlotsProps = {
   slug: string;
@@ -24,10 +26,24 @@ export default async function TimeSlots({ slug, service, staffList, anyStaff = f
   );
   const availableTimes = mergeFreeTimes(entries);
 
+  const staffParam = anyStaff ? "any" : staffList[0]?.id;
+
   if (availableTimes.length === 0) {
+    // El próximo día con lugar, para no dejar a la persona sin salida
+    const next = await nextDayWithRoom({ slug, staffList, serviceMinutes, fromDate: date });
+
     return (
-      <div className="mt-4 rounded-xl bg-[var(--biz-accent-soft)] p-4 text-center">
+      <div data-testid="no-slots" className="mt-4 rounded-xl bg-[var(--biz-accent-soft)] p-4 text-center">
         <p>No quedan horarios disponibles ese día. Probá con otra fecha.</p>
+        {next && (
+          <Link
+            href={`/site/${slug}/booking?serviceId=${service.id}&staffId=${staffParam}&date=${next.date}`}
+            data-testid="next-day"
+            className="ui-btn ui-btn-primary ui-btn-sm mt-3"
+          >
+            Hay lugar el {formatDateLong(next.date)} desde las {next.firstTime}
+          </Link>
+        )}
         <a href="#fecha" className="ui-btn ui-btn-outline ui-btn-sm mt-3 bg-white">
           Elegir otra fecha
         </a>
@@ -35,8 +51,34 @@ export default async function TimeSlots({ slug, service, staffList, anyStaff = f
     );
   }
 
+  // Si el horario elegido se ocupó mientras tanto, se ofrecen los 3 libres más cercanos
+  const gone = time && !availableTimes.some((slot) => slot.time === time);
+  const closest = gone
+    ? [...availableTimes]
+        .sort((a, b) => Math.abs(timeToMinutes(a.time) - timeToMinutes(time)) - Math.abs(timeToMinutes(b.time) - timeToMinutes(time)))
+        .slice(0, 3)
+        .sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time))
+    : [];
+
   return (
-    <div className="ui-appear mt-4 grid grid-cols-3 gap-3">
+    <>
+      {gone && (
+        <div role="alert" data-testid="slot-gone" className="mt-4 rounded-xl bg-red-50 p-4 text-red-700">
+          <p className="font-semibold">Ese horario ya no está. Probá con:</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {closest.map(({ time: near, staff }) => (
+              <Link
+                key={near}
+                href={`/site/${slug}/booking?serviceId=${service.id}&staffId=${staff.id}${anyStaff ? "&any=1" : ""}&date=${date}&time=${near}`}
+                className="ui-btn ui-btn-outline ui-btn-sm bg-white text-[var(--ui-text)]"
+              >
+                {near}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="ui-appear mt-4 grid grid-cols-3 gap-3">
       {availableTimes.map(({ time: availableTime, staff }) => (
         <Link
           key={availableTime}
@@ -51,6 +93,7 @@ export default async function TimeSlots({ slug, service, staffList, anyStaff = f
           {availableTime}
         </Link>
       ))}
-    </div>
+      </div>
+    </>
   );
 }
