@@ -248,7 +248,7 @@ async function assertFits(page) {
       if (box.width <= 1 || el.closest("nextjs-portal, script, style, select")) continue;
       // En el carrusel de la portada las tarjetas vecinas asoman a propósito (se desliza hacia el costado).
       // Lo mismo la fila de zonas y la de estados del panel, que en el celular se deslizan.
-      const scroller = el.closest('[data-testid="carousel-track"], [data-testid="zone-chips"], [data-testid="status-chips"]');
+      const scroller = el.closest('[data-testid="carousel-track"], [data-testid="zone-chips"], [data-testid="rubro-chips"], [data-testid="status-chips"]');
       if (scroller && scroller.scrollWidth > scroller.clientWidth) continue;
       const style = getComputedStyle(el);
       const clipped =
@@ -2226,6 +2226,49 @@ async function scenarioA(browser) {
     await page.getByRole("button", { name: /Día siguiente/ }).click();
     await assertFits(page);
   }, { viewport: VIEWPORTS[0] });
+
+  await check(browser, "Portada en 390x844: rubros y zonas en una fila cada uno y el primer negocio se ve sin scroll", async (page) => {
+    await go(page, "/");
+    await page.locator('[data-testid="carousel-track"][data-ready]').waitFor();
+    await page.waitForTimeout(1500); // termina la entrada animada
+    const rows = await page.evaluate(() => ["rubro-chips", "zone-chips"].map((id) => {
+      const box = document.querySelector(`[data-testid="${id}"]`);
+      const chips = [...box.querySelectorAll("button")].map((b) => Math.round(b.getBoundingClientRect().top));
+      return { id, tops: new Set(chips).size, scrolls: box.scrollWidth > box.clientWidth, mask: getComputedStyle(box).maskImage || getComputedStyle(box).webkitMaskImage };
+    }));
+    for (const row of rows) {
+      if (row.tops !== 1) throw new Error(`${row.id}: los chips ocupan ${row.tops} filas`);
+      if (!row.scrolls) throw new Error(`${row.id}: no se desliza`);
+      if (!/gradient/.test(row.mask)) throw new Error(`${row.id}: falta el degradé que avisa que hay más`);
+    }
+    // "Orden" junto al contador; "Explorar" y "Ver todos como lista" en una fila
+    const tops = await page.evaluate(() => {
+      const top = (el) => Math.round(el.getBoundingClientRect().top);
+      return {
+        status: top(document.querySelector('#negocios [role="status"]')),
+        order: top(document.querySelector('#negocios select')),
+        explore: top(document.querySelector('[data-testid="explore-open"]')),
+        list: top([...document.querySelectorAll("#negocios button")].find((b) => /Ver todos como lista/.test(b.textContent))),
+      };
+    });
+    if (Math.abs(tops.status - tops.order) > 12) throw new Error(`El contador y 'Orden' están en filas distintas (${tops.status}, ${tops.order})`);
+    if (Math.abs(tops.explore - tops.list) > 4) throw new Error(`'Explorar' y 'Ver todos como lista' están en filas distintas (${tops.explore}, ${tops.list})`);
+    // Zonas táctiles de 44px o más
+    const small = await page.locator('#negocios [data-testid="rubro-chips"] button, #negocios [data-testid="zone-chips"] button, [data-testid="explore-open"], #negocios select').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height < 43.5).map((e) => e.textContent.trim()));
+    if (small.length) throw new Error(`Zonas táctiles chicas: ${small.join(", ")}`);
+    // El primer negocio, a la vista
+    const first = await page.locator('[data-testid="carousel-track"] a[href^="/site/"]').first().evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    if (first > 844 - 120) throw new Error(`El primer negocio empieza a ${first}px: no se ve en la primera pantalla`);
+    // Con teclado el foco se ve
+    await page.getByRole("button", { name: "Todos", exact: true }).focus();
+    const outline = await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
+    if (outline === "none") throw new Error("El foco no se ve en los rubros");
+    // Elegir un rubro que está lejos lo deja a la vista y los filtros siguen andando
+    await page.getByRole("button", { name: "Peluquería", exact: true }).scrollIntoViewIfNeeded();
+    await page.getByRole("button", { name: "Peluquería", exact: true }).click();
+    await until(() => page.locator('a[href^="/site/"]').count(), 1, "El filtro Peluquería no dejó 1 negocio");
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[0], session: null });
 
   // Ninguna pantalla se desborda en el celular. Anota todas las fallas antes de frenar.
   section("Todas las pantallas: desbordes y formatos");

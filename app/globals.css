@@ -1044,3 +1044,16 @@ body {
     transform: none;
   }
 }
+
+/* Filas de chips que se deslizan en el celular: el borde derecho se difumina para avisar que hay más */
+@media (max-width: 47.99rem) {
+  .chip-fade {
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  }
+
+  .chip-fade::-webkit-scrollbar {
+    display: none;
+  }
+}

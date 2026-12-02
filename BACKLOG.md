@@ -53,12 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 89. Portada en celular: menos filtros antes de los negocios (observación a 390px)
-- **Problema:** los chips de rubro ocupan 3 filas, después van zonas, "Orden", "Explorar" y recién ahí aparece el primer negocio (~540px de filtros).
-- **Qué hacer:** a 390px, los rubros en una sola fila con scroll horizontal (con un degradé que indique que hay más), las zonas igual, y "Orden" junto al contador de negocios; "Explorar" y "Ver todos como lista" en una fila. Mantener la zona táctil ≥ 44px y el foco visible.
-- **Archivos permitidos:** componentes de la portada, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el primer negocio queda visible en 390x844 sin scroll (qa lo mide) y los filtros siguen funcionando.
-
 ### [ ] 47. Reseñas y reputación: documento de diseño (solo documento, sin código)
 - **Requiere okey de Matias:** solo se escribe el documento; no se implementa nada hasta que él y Claude lo revisen.
 - **Idea de Matias:** que los negocios tengan reputación visible (estrellas, comentarios, respuestas del negocio), como Google Maps, y que ser "Destacado" pueda exigir un mínimo de calidad además del pago.
@@ -70,6 +64,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 89. Portada en celular: menos filtros antes de los negocios (observación a 390px)
+- **Problema:** los chips de rubro ocupan 3 filas, después van zonas, "Orden", "Explorar" y recién ahí aparece el primer negocio (~540px de filtros).
+- **Qué hacer:** a 390px, los rubros en una sola fila con scroll horizontal (con un degradé que indique que hay más), las zonas igual, y "Orden" junto al contador de negocios; "Explorar" y "Ver todos como lista" en una fila. Mantener la zona táctil ≥ 44px y el foco visible.
+- **Archivos permitidos:** componentes de la portada, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el primer negocio queda visible en 390x844 sin scroll (qa lo mide) y los filtros siguen funcionando.
+- **Hecho (2026-12-01):** En celular (390px) la portada muestra los rubros y las zonas en una sola fila cada uno (se deslizan, con degradé en el borde), 'Orden' junto al contador y 'Explorar' con 'Ver todos como lista' en una fila; el primer negocio queda a la vista. En compu no cambia. Prueba nueva en `tests/qa.mjs`.
 
 ### [x] 88. Panel en celular: que lo primero sea lo importante (observación de capturas a 390px)
 - **Problema:** antes del primer turno hay ~700px de botones y números: "Nuevo turno", "Configuración"/"Cerrar sesión" en dos filas grandes, día anterior/siguiente + fecha + "Ir a hoy" en dos filas, y cuatro tarjetas de números en 2x2.
