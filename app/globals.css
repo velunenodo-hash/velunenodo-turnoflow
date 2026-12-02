@@ -615,7 +615,7 @@ body {
   /* Número destacado: rótulo chico y apagado, cifra grande y clara */
   .panel-stat {
     min-width: 0;
-    padding: 0.9rem;
+    padding: 0.7rem 0.85rem;
   }
 
   .panel-stat-label {
@@ -625,9 +625,9 @@ body {
   }
 
   .panel-stat-value {
-    margin-top: 0.35rem;
+    margin-top: 0.2rem;
     overflow-wrap: anywhere;
-    font-size: 1.75rem;
+    font-size: 1.5rem;
     font-weight: 800;
     letter-spacing: -0.02em;
     line-height: 1.15;
@@ -638,6 +638,27 @@ body {
     margin-top: 0.5rem;
     color: var(--tf-muted);
     font-size: 0.875rem;
+  }
+
+  /* Celular: cada número en una sola línea baja (rótulo a la izquierda, cifra a la derecha) */
+  @media (max-width: 39.99rem) {
+    .panel-stat {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      column-gap: 0.4rem;
+      padding: 0.5rem 0.75rem;
+    }
+
+    .panel-stat-label {
+      font-size: 0.8125rem;
+    }
+
+    .panel-stat-value {
+      margin-top: 0;
+      font-size: 1.15rem;
+    }
   }
 
   @media (min-width: 40rem) {

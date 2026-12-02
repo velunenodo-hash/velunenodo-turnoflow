@@ -247,8 +247,8 @@ async function assertFits(page) {
       const box = el.getBoundingClientRect();
       if (box.width <= 1 || el.closest("nextjs-portal, script, style, select")) continue;
       // En el carrusel de la portada las tarjetas vecinas asoman a propósito (se desliza hacia el costado).
-      // Lo mismo la fila de zonas, que en el celular se desliza.
-      const scroller = el.closest('[data-testid="carousel-track"], [data-testid="zone-chips"]');
+      // Lo mismo la fila de zonas y la de estados del panel, que en el celular se deslizan.
+      const scroller = el.closest('[data-testid="carousel-track"], [data-testid="zone-chips"], [data-testid="status-chips"]');
       if (scroller && scroller.scrollWidth > scroller.clientWidth) continue;
       const style = getComputedStyle(el);
       const clipped =
@@ -2208,6 +2208,24 @@ async function scenarioA(browser) {
       await assertFits(page);
     }, { viewport });
   }
+
+  await check(browser, "Panel en 390x844: el primer turno de 'Hoy' se ve sin scroll, con la navegación del día en una sola fila", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    const first = page.getByTestId("appointment-card").first();
+    await first.waitFor();
+    // La barra de abajo ocupa ~72px: el principio del turno (nombre y hora) tiene que quedar por encima
+    const top = await first.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    const barTop = await page.getByTestId("panel-tabbar").evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    if (top + 48 > barTop) throw new Error(`El primer turno empieza a ${top}px y la barra de abajo a ${barTop}px: no se ve en la primera pantalla`);
+    // ‹ fecha › y "Ir a hoy" en una sola fila
+    const rows = await page.getByTestId("date-nav").locator("> *").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    if (new Set(rows).size !== 1) throw new Error(`La navegación del día ocupa varias filas: ${rows.join(", ")}`);
+    // Las acciones del panel, en una sola fila
+    const actions = await page.locator('nav[aria-label="Acciones del panel"] > *').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+    if (new Set(actions).size !== 1) throw new Error(`Las acciones del panel ocupan varias filas: ${actions.join(", ")}`);
+    await page.getByRole("button", { name: /Día siguiente/ }).click();
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[0] });
 
   // Ninguna pantalla se desborda en el celular. Anota todas las fallas antes de frenar.
   section("Todas las pantallas: desbordes y formatos");

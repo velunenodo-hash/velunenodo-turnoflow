@@ -53,12 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 88. Panel en celular: que lo primero sea lo importante (observación de capturas a 390px)
-- **Problema:** antes del primer turno hay ~700px de botones y números: "Nuevo turno", "Configuración"/"Cerrar sesión" en dos filas grandes, día anterior/siguiente + fecha + "Ir a hoy" en dos filas, y cuatro tarjetas de números en 2x2.
-- **Qué hacer:** a 390px, juntar "Configuración" y "Cerrar sesión" en un menú chico (o íconos) al lado del título; "Nuevo turno" queda como botón principal fijo; navegación de día en una sola fila (‹ fecha ›, con "Hoy" como chip); las 4 tarjetas de números en una tira compacta (2 filas bajas o scroll horizontal). Que el primer turno se vea sin hacer scroll en 390x844. En compu no cambia.
-- **Archivos permitidos:** componentes y estilos del panel, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390x844 el primer turno de "Hoy" aparece dentro de la primera pantalla (qa lo mide) y nada se desborda.
-
 ### [ ] 89. Portada en celular: menos filtros antes de los negocios (observación a 390px)
 - **Problema:** los chips de rubro ocupan 3 filas, después van zonas, "Orden", "Explorar" y recién ahí aparece el primer negocio (~540px de filtros).
 - **Qué hacer:** a 390px, los rubros en una sola fila con scroll horizontal (con un degradé que indique que hay más), las zonas igual, y "Orden" junto al contador de negocios; "Explorar" y "Ver todos como lista" en una fila. Mantener la zona táctil ≥ 44px y el foco visible.
@@ -76,6 +70,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 88. Panel en celular: que lo primero sea lo importante (observación de capturas a 390px)
+- **Problema:** antes del primer turno hay ~700px de botones y números: "Nuevo turno", "Configuración"/"Cerrar sesión" en dos filas grandes, día anterior/siguiente + fecha + "Ir a hoy" en dos filas, y cuatro tarjetas de números en 2x2.
+- **Qué hacer:** a 390px, juntar "Configuración" y "Cerrar sesión" en un menú chico (o íconos) al lado del título; "Nuevo turno" queda como botón principal fijo; navegación de día en una sola fila (‹ fecha ›, con "Hoy" como chip); las 4 tarjetas de números en una tira compacta (2 filas bajas o scroll horizontal). Que el primer turno se vea sin hacer scroll en 390x844. En compu no cambia.
+- **Archivos permitidos:** componentes y estilos del panel, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390x844 el primer turno de "Hoy" aparece dentro de la primera pantalla (qa lo mide) y nada se desborda.
+- **Hecho (2026-12-01):** En celular (390px) el panel muestra primero lo importante: acciones (Nuevo turno, Configuración, Cerrar sesión) en una sola fila, navegación del día en una fila (‹ fecha › + Ir a hoy), números en tarjetas bajas y filtros de estado en una fila que se desliza. El primer turno queda arriba de la barra inferior; prueba nueva en `tests/qa.mjs`. En compu no cambia.
 
 ### [x] 90. Cuatro negocios de ejemplo más, fuera del carrusel (pedido de Matias, 1/12)
 - **Para qué:** ver cómo se ve la portada con más de 5 negocios: lista de abajo, filtros de rubro y zona con más opciones, "Explorar", `/negocios` y el sitemap.
