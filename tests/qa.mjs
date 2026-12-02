@@ -3751,6 +3751,47 @@ async function scenarioA(browser) {
     await page.getByTestId("my-bookings-empty").waitFor();
   }, { session: null });
 
+  section("Sitio de negocio: galería");
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Galería en ${viewport.width}px: el visor abre, pasa de foto con teclado y deslizando, cierra con Escape y devuelve el foco`, async (page) => {
+      await go(page, "/site/glowesthetic");
+      const photos = page.getByTestId("gallery-photo");
+      const total = await photos.count();
+      if (total < 2) throw new Error("La galería de prueba tiene menos de 2 fotos");
+      const viewer = page.getByTestId("gallery-viewer");
+      const caption = page.getByTestId("gallery-caption");
+      await photos.nth(0).scrollIntoViewIfNeeded();
+      await photos.nth(0).click();
+      await viewer.waitFor({ state: "visible" });
+      await until(() => caption.innerText(), (text) => text.includes(`1 de ${total}`), "El visor no muestra 'foto 1'");
+      if (!(await viewer.locator("img").first().getAttribute("alt"))) throw new Error("La foto ampliada no tiene texto alternativo");
+      // El foco queda adentro del visor
+      const focusInside = () => page.evaluate(() => !!document.activeElement?.closest("dialog"));
+      if (!(await focusInside())) throw new Error("El foco no entró al visor");
+      for (let i = 0; i < 6; i++) await page.keyboard.press("Tab");
+      if (!(await focusInside())) throw new Error("El foco se escapó del visor con Tab");
+      await page.keyboard.press("ArrowRight");
+      await until(() => caption.innerText(), (text) => text.includes(`2 de ${total}`), "La flecha derecha no pasó a la foto 2");
+      await page.keyboard.press("ArrowLeft");
+      await until(() => caption.innerText(), (text) => text.includes(`1 de ${total}`), "La flecha izquierda no volvió");
+      await viewer.getByRole("button", { name: "Siguiente" }).click();
+      await until(() => caption.innerText(), (text) => text.includes(`2 de ${total}`), "El botón Siguiente no anda");
+      // Deslizar hacia la izquierda: foto siguiente
+      await page.evaluate(() => {
+        const target = document.querySelector('[data-testid="gallery-viewer"] img');
+        const touch = (x) => new Touch({ identifier: 1, target, clientX: x, clientY: 100 });
+        target.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [touch(300)], changedTouches: [touch(300)] }));
+        target.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [touch(100)] }));
+      });
+      await until(() => caption.innerText(), (text) => text.includes(`3 de ${total}`) || total === 2, "Deslizar no pasó de foto");
+      await assertFits(page);
+      await page.keyboard.press("Escape");
+      await viewer.waitFor({ state: "hidden" });
+      const focusedLabel = await page.evaluate(() => document.activeElement?.getAttribute("aria-label"));
+      if (!focusedLabel?.startsWith("Ampliar foto")) throw new Error(`Al cerrar el foco quedó en "${focusedLabel}"`);
+    }, { viewport, session: null });
+  }
+
   section("Sitio de negocio: compartir");
   await check(browser, "Compartir: con navigator.share abre la ventana del sistema con título y link (y cancelar no molesta)", async (page) => {
     await page.addInitScript(() => {

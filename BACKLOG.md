@@ -89,7 +89,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/mis-turnos/*` (nuevo), reserva, `lib/myBookings.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** reservar y ver el turno en /mis-turnos; sin turnos, estado vacío con enlace a la portada.
 
-### [ ] 115. Sitio del negocio: galería con visor ampliado
+### [x] 115. Sitio del negocio: galería con visor ampliado
 - **Qué hacer:** Al tocar una foto de la galería se abre un visor a pantalla completa, accesible: cierra con Escape y con botón, flechas del teclado y deslizar en celular, foco atrapado dentro, texto alternativo.
 - **Archivos permitidos:** sitio del negocio, componente nuevo, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** funciona con teclado y táctil, y el foco vuelve a la foto al cerrar.

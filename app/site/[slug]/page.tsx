@@ -9,6 +9,7 @@ import { getSiteBusiness } from "../../../lib/siteBusiness";
 import { formatPrice } from "../../../lib/format";
 import { buildWhatsAppLink } from "../../../lib/whatsapp";
 import BusinessInfo from "./BusinessInfo";
+import Gallery from "./Gallery";
 import ShareButton from "./ShareButton";
 import StaffAvatar from "./StaffAvatar";
 
@@ -184,23 +185,7 @@ export default async function PublicBusinessPage({
         <p className="ui-accent-eyebrow">Galería</p>
         <h2 className="ui-serif-title mt-3 text-3xl md:text-5xl">Trabajos recientes</h2>
 
-        <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
-          {business.gallery.map((item) => (
-            <div key={item.title} className="relative aspect-square overflow-hidden rounded-3xl">
-              <Image
-                src={item.image}
-                alt={item.title}
-                fill
-                sizes="(max-width: 767px) 50vw, (max-width: 1099px) 25vw, 256px"
-                className="object-cover"
-              />
-
-              <div className="absolute bottom-2 left-2 right-2 w-fit rounded-xl bg-white/95 px-3 py-1.5 text-xs font-semibold md:bottom-3 md:left-3 md:text-sm">
-                {item.title}
-              </div>
-            </div>
-          ))}
-        </div>
+        <Gallery items={business.gallery} />
       </section>
 
       <section className="ui-container ui-reveal py-10 md:py-16">
