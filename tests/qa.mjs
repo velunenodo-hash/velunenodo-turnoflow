@@ -619,6 +619,10 @@ const BUSINESS_WHATSAPP = {
   "calma-masajes": "5491100000003",
   "piel-suave": "5491100000004",
   "brisa-spa": "5491100000005",
+  "barberia-don-ciro": "5491100000006",
+  "tijera-viva": "5491100000007",
+  "estudio-lima": "5491100000008",
+  "centro-raiz": "5491100000009",
 };
 
 async function checkBusinessWhatsApp(page, slug, expectedTexts, expectedLinks = 1) {
@@ -768,24 +772,51 @@ async function scenarioA(browser) {
   const slugs = [];
 
   section("Portada");
-  await check(browser, "Portada: muestra los 5 negocios", async (page) => {
+  await check(browser, "Portada: muestra los 9 negocios (5 en el carrusel y los 9 en la lista)", async (page) => {
     await go(page, "/");
     const links = page.locator('a[href^="/site/"]');
     await links.first().waitFor();
     const hrefs = await links.evaluateAll((els) => els.map((e) => e.getAttribute("href")));
     slugs.push(...hrefs.map((h) => h.replace("/site/", "")));
-    if (hrefs.length !== 5) throw new Error(`Se esperaban 5 negocios y hay ${hrefs.length}`);
+    if (hrefs.length !== 9) throw new Error(`Se esperaban 9 negocios y hay ${hrefs.length}`);
+    const featured = businesses.filter((b) => b.featured).map((b) => b.slug).sort();
+    const others = businesses.filter((b) => !b.featured).map((b) => b.slug).sort();
+    if (featured.length !== 5 || others.length !== 4) throw new Error("Los datos de ejemplo deberían tener 5 destacados y 4 más");
+    // El carrusel muestra solo los 5 destacados
+    const inCarousel = await page.locator('[data-testid="carousel-track"] a[href^="/site/"]').evaluateAll((els) => els.map((e) => e.getAttribute("href").replace("/site/", "")));
+    if (inCarousel.slice().sort().join() !== featured.join()) throw new Error(`El carrusel muestra: ${inCarousel.join(", ")}`);
+    // Los otros 4 aparecen abajo, en "Todos los negocios"
+    const below = await page.getByRole("region", { name: "Todos los negocios" }).locator('a[href^="/site/"]').evaluateAll((els) => els.map((e) => e.getAttribute("href").replace("/site/", "")));
+    if (below.slice().sort().join() !== others.join()) throw new Error(`La lista de abajo muestra: ${below.join(", ")}`);
+    // Los rubros nuevos aparecen como filtros
+    for (const rubro of ["Barbería", "Peluquería"]) {
+      if (!(await page.getByRole("button", { name: rubro, exact: true }).count())) throw new Error(`Falta el filtro de rubro ${rubro}`);
+    }
+  });
+
+  await check(browser, "Portada: el filtro 'Barbería' deja solo 1 negocio y los 9 son visibles al buscar", async (page) => {
+    await goHome(page);
+    const links = page.locator('a[href^="/site/"]');
+    await page.getByRole("button", { name: "Barbería", exact: true }).click();
+    await until(() => links.count(), 1, "El filtro Barbería no dejó 1 negocio");
+    if (!(await page.locator('a[href="/site/barberia-don-ciro"]').count())) throw new Error("No quedó la barbería");
+    await page.getByRole("button", { name: "Todos", exact: true }).click();
+    await until(() => links.count(), 9, "El filtro Todos no volvió a mostrar 9");
+    for (const zona of ["Flores", "Parque Patricios"]) {
+      await page.getByPlaceholder(/Buscar/).fill(zona);
+      await until(() => links.count(), 1, `Buscar '${zona}' no dejó 1 negocio`);
+    }
   });
 
   await check(browser, "Portada: filtro por rubro y buscador", async (page) => {
     await goHome(page);
     const links = page.locator('a[href^="/site/"]');
     await page.getByRole("button", { name: "Masajes", exact: true }).click();
-    await until(() => links.count(), 1, "El filtro Masajes no dejó 1 negocio");
+    await until(() => links.count(), 2, "El filtro Masajes no dejó 2 negocios");
     await page.getByRole("button", { name: "Todos", exact: true }).click();
-    await until(() => links.count(), 5, "El filtro Todos no volvió a mostrar 5");
+    await until(() => links.count(), 9, "El filtro Todos no volvió a mostrar 9");
     await page.getByPlaceholder(/Buscar/).fill("Palermo");
-    await until(() => links.count(), 1, "Buscar 'Palermo' no dejó 1 negocio");
+    await until(() => links.count(), 2, "Buscar 'Palermo' no dejó 2 negocios");
   });
 
   for (const viewport of VIEWPORTS) {
@@ -808,7 +839,8 @@ async function scenarioA(browser) {
       await goHome(page);
       await page.locator('[data-testid="carousel-track"][data-ready]').waitFor();
       const rubro = "Manicura y pedicura";
-      const inRubro = sorted(businesses.filter((item) => item.rubro === rubro));
+      // Orden normal: primero los destacados, después el resto
+      const inRubro = businesses.filter((item) => item.rubro === rubro).sort((a, b) => Number(b.featured) - Number(a.featured)).map((item) => item.name);
       await page.getByRole("button", { name: rubro, exact: true }).click();
       await expectQuery("?rubro=manicura-y-pedicura", "Al elegir un rubro");
       await expectNames(inRubro, "Al elegir un rubro");
@@ -838,7 +870,7 @@ async function scenarioA(browser) {
 
       // Un link compartido abre filtrado; el logo vuelve a la portada completa
       await go(page, "/?rubro=masajes");
-      await expectNames(["Calma Masajes"], "Con un link compartido");
+      await expectNames(["Calma Masajes", "Centro de masajes Raíz"], "Con un link compartido");
       await assertFits(page);
       await page.getByRole("banner").getByRole("link", { name: "Velune Nodo" }).click();
       await expectQuery("", "Al tocar el logo");
@@ -896,7 +928,7 @@ async function scenarioA(browser) {
       await go(page, "/?zona=caballito&rubro=masajes");
       await expect("?zona=caballito&rubro=masajes", ["Calma Masajes"], "Con un link compartido");
       await chip("Todas las zonas").click();
-      await expect("?rubro=masajes", ["Calma Masajes"], "Al quitar la zona");
+      await expect("?rubro=masajes", ["Calma Masajes", "Centro de masajes Raíz"], "Al quitar la zona");
     }, { viewport });
   }
 
@@ -963,7 +995,7 @@ async function scenarioA(browser) {
     const expected = getFeaturedBusinesses().map((item) => item.name);
     if (names.join() !== expected.join()) throw new Error(`Orden del día incorrecto: ${names.join(", ")}`);
     if ((await page.locator('[data-testid="carousel-track"] a').getByText("Destacado", { exact: true }).count()) !== 5) throw new Error("Falta la etiqueta 'Destacado'");
-    if ((await page.getByRole("heading", { name: "Todos los negocios" }).count()) !== 0) throw new Error("Muestra 'Todos los negocios' aunque todos son destacados");
+    if ((await page.getByRole("heading", { name: "Todos los negocios" }).count()) !== 1) throw new Error("Falta 'Todos los negocios' con los 4 que no son destacados");
     await assertFits(page);
   });
 
@@ -1013,7 +1045,7 @@ async function scenarioA(browser) {
       await assertFits(page);
     };
     await search.fill("a");
-    await expectList(5, "Al buscar");
+    await expectList(9, "Al buscar");
     await search.fill("");
     await carousel.waitFor();
     await page.getByRole("button", { name: "Spa", exact: true }).click();
@@ -1021,7 +1053,7 @@ async function scenarioA(browser) {
     await page.getByRole("button", { name: "Todos", exact: true }).click();
     await carousel.waitFor();
     await page.getByRole("button", { name: "Ver todos como lista" }).click();
-    await expectList(5, "Como lista");
+    await expectList(9, "Como lista");
     await page.getByRole("button", { name: "Ver destacados" }).click();
     await carousel.waitFor();
   });
@@ -1054,9 +1086,9 @@ async function scenarioA(browser) {
   await check(browser, "Portada: cada negocio con su portada de color, 'Ver y reservar' y rubros con ícono", async (page) => {
     await go(page, "/");
     const covers = await page.getByTestId("business-cover").evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundImage));
-    if (covers.length !== 5 || covers.some((c) => !c.includes("linear-gradient")) || new Set(covers).size !== 5) throw new Error("Las portadas no tienen cada una su gradiente");
+    if (covers.length !== 9 || covers.some((c) => !c.includes("linear-gradient")) || new Set(covers).size !== 9) throw new Error("Las portadas no tienen cada una su gradiente");
     if ((await page.locator("main img").count()) > 0) throw new Error("La portada del directorio usa fotos");
-    if ((await page.locator('a[href^="/site/"]').getByText("Ver y reservar").count()) !== 5) throw new Error("Falta 'Ver y reservar' en las tarjetas");
+    if ((await page.locator('a[href^="/site/"]').getByText("Ver y reservar").count()) !== 9) throw new Error("Falta 'Ver y reservar' en las tarjetas");
     const chips = page.locator("#negocios button[aria-pressed]");
     if ((await chips.locator("svg").count()) !== (await chips.count())) throw new Error("Hay un rubro sin ícono");
     if ((await page.getByRole("contentinfo").getByRole("link", { name: "Para negocios" }).getAttribute("href")) !== "/negocios") throw new Error("El pie no lleva a /negocios");
@@ -1081,7 +1113,7 @@ async function scenarioA(browser) {
     await page.getByText("No encontramos negocios").waitFor();
     await assertFits(page);
     await page.getByRole("button", { name: "Ver todos los negocios" }).click();
-    await until(() => page.locator('a[href^="/site/"]').count(), 5, "No volvió a mostrar los 5 negocios");
+    await until(() => page.locator('a[href^="/site/"]').count(), 9, "No volvió a mostrar los 9 negocios");
     await search.fill("depilacion"); // sin tilde también encuentra
     await until(() => page.locator('a[href^="/site/"]').count(), (count) => count >= 1, "Buscar sin tilde no encontró nada");
   });
@@ -1763,7 +1795,7 @@ async function scenarioA(browser) {
     const sitemap = await (await page.request.get(`${BASE}/sitemap.xml`)).text();
     const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => new URL(m[1]).pathname).sort();
     const wanted = ["/", "/negocios", ...businesses.map((b) => `/site/${b.slug}`)].sort();
-    if (businesses.length !== 5 || paths.join() !== wanted.join()) throw new Error(`sitemap: ${paths.join(", ")}`);
+    if (businesses.length !== 9 || paths.join() !== wanted.join()) throw new Error(`sitemap: ${paths.join(", ")}`);
     const robots = await (await page.request.get(`${BASE}/robots.txt`)).text();
     for (const line of [/^Allow: \/$/m, /^Disallow: \/dashboard$/m, /^Disallow: \/ingresar$/m, /^Sitemap: https:\/\/.+\/sitemap\.xml$/m]) {
       if (!line.test(robots)) throw new Error(`robots.txt sin ${line}: ${robots}`);
@@ -3793,10 +3825,10 @@ async function scenarioB(browser) {
       const others = page.getByRole("region", { name: "Todos los negocios" });
       await others.waitFor();
       const card = others.locator('a[href="/site/brisa-spa"]');
-      if ((await card.count()) !== 1 || (await others.locator('a[href^="/site/"]').count()) !== 1) throw new Error("'Todos los negocios' no muestra solo a Brisa Spa");
+      if ((await card.count()) !== 1 || (await others.locator('a[href^="/site/"]').count()) !== 5) throw new Error("'Todos los negocios' no muestra a Brisa Spa y a los 4 negocios nuevos");
       if ((await card.getByText("Destacado", { exact: true }).count()) !== 0) throw new Error("El no destacado tiene la etiqueta 'Destacado'");
       if ((await page.locator('[data-testid="carousel-track"] > li').count()) !== 4) throw new Error("Los destacados no son 4");
-      if ((await page.locator('a[href^="/site/"]').count()) !== 5) throw new Error("No están los 5 negocios");
+      if ((await page.locator('a[href^="/site/"]').count()) !== 9) throw new Error("No están los 9 negocios");
       const top = (locator) => locator.evaluate((el) => el.getBoundingClientRect().top);
       if ((await top(card)) <= (await top(page.getByTestId("carousel-track")))) throw new Error("La lista no está debajo de los destacados");
       await assertFits(page);
