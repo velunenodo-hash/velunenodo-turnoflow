@@ -53,11 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 96. Rendimiento: imágenes y peso de las páginas
-- **Qué hacer:** medir el peso de portada, `/negocios`, un sitio y el panel (qa o script); usar `next/image` con tamaños adecuados y carga diferida donde falte, `loading="lazy"` en galerías, evitar saltos de diseño (ancho y alto definidos). Informe antes/después en la descripción del PR.
-- **Archivos permitidos:** componentes visuales, `next.config.*` (solo imágenes), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** las imágenes de galería y tarjetas tienen tamaño definido, carga diferida fuera de pantalla, y el peso no empeora.
-
 ### [ ] 97. Accesibilidad, tercera vuelta (lector de pantalla y teclado)
 - **Qué hacer:** recorrer todas las pantallas solo con teclado (Tab/Shift+Tab/Enter/Escape): orden lógico, foco visible, sin trampas (Explorar, menús "Más", modales). Avisos de éxito o error con `aria-live`, botones con nombre accesible, `lang="es"`, títulos de página únicos. Agregar chequeos en qa (foco dentro de modales, Escape cierra).
 - **Archivos permitidos:** componentes, `app/layout.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -67,11 +62,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Qué hacer:** revisar todos los textos visibles (portada, `/negocios`, sitios, reserva, panel, avisos, páginas de error, términos y privacidad) para que sean claros, cálidos y consistentes en español rioplatense, sin tecnicismos ni faltas, y con el mismo vocabulario ("turno", "reservar", "negocio"). Anotar los cambios en `docs/textos.md`.
 - **Archivos permitidos:** componentes con texto, `data/*` (solo descripciones), `docs/textos.md`, `tests/qa.mjs` (si un texto cambia), `BACKLOG.md`.
 - **Listo cuando:** qa pasa con los textos nuevos y `docs/textos.md` resume lo cambiado.
-
-### [ ] 99. Portada: sección "Cómo funciona" para clientes y preguntas frecuentes
-- **Qué hacer:** entre la lista y "Para negocios", un bloque corto "Reservá en 3 pasos" (elegís, elegís horario, listo) y 4 preguntas frecuentes para clientes (¿se paga ahora?, ¿cómo cancelo?, ¿me llega recordatorio?, ¿es gratis?) con respuestas honestas según lo que existe hoy. Con datos estructurados `FAQPage` si no complica.
-- **Archivos permitidos:** componentes de la portada, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el bloque se ve bien a 390px y 1280px y no desborda (qa).
 
 ### [ ] 100. Página /para-negocios: la landing de venta
 - **Qué hacer:** página propia a la que lleva "Quiero sumar mi negocio": qué obtiene el dueño, cómo se ve el panel (usar capturas hechas con el HTML y datos de ejemplo, sin fotos de personas reales), cómo es el alta paso a paso (según `docs/alta-de-negocios.md`), preguntas frecuentes y botón de contacto por WhatsApp. Sin precios inventados: usar "consultá" hasta que Matias defina planes. Con título, descripción y tarjeta para compartir propios.
@@ -113,11 +103,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** cualquiera del código (solo borrar o simplificar sin cambiar comportamiento), `docs/limpieza.md`, `BACKLOG.md`.
 - **Listo cuando:** tsc, lint y qa pasan igual que antes y el informe existe.
 
-### [ ] 108. Página /estado: chequeo de salud para uso interno
-- **Qué hacer:** página `/estado` (sin datos personales, sin indexar con `noindex`) que muestre en texto simple: versión (hash del commit si está disponible), si Supabase responde (y en cuántos ms) y la hora. Sirve para ver de un vistazo si el sitio está sano.
-- **Archivos permitidos:** `app/estado/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la página responde con y sin Supabase (qa los dos casos) y no aparece en el sitemap.
-
 ### [ ] 109. Documento: planes y precios para decidir (solo documento)
 - **Qué hacer:** con `docs/competencia.md` y fuentes públicas actuales (buscar en la web los precios de Fresha, Booksy, Calendly, Agenda Pro y Turnito o equivalentes de Argentina), escribir `docs/planes-y-precios.md`: 3 modelos posibles (gratis con comisión, plan mensual fijo, mixto), con números de ejemplo en pesos, pros y contras, qué incluiría cada plan con lo que ya existe, y una recomendación razonada. Citar cada fuente con link y fecha. Terminar con 5 preguntas para Matias.
 - **Archivos permitidos:** `docs/planes-y-precios.md`, `BACKLOG.md`.
@@ -126,6 +111,24 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 108. Página /estado: chequeo de salud para uso interno
+- **Qué hacer:** página `/estado` (sin datos personales, sin indexar con `noindex`) que muestre en texto simple: versión (hash del commit si está disponible), si Supabase responde (y en cuántos ms) y la hora. Sirve para ver de un vistazo si el sitio está sano.
+- **Archivos permitidos:** `app/estado/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la página responde con y sin Supabase (qa los dos casos) y no aparece en el sitemap.
+- **Hecho (2026-12-02):** Nueva página /estado (noindex, fuera del sitemap) con versión (hash del commit de Vercel), si Supabase responde y en cuántos ms, y la hora. Sin datos personales. Pruebas en qa con base, sin variables y con Supabase colgado.
+
+### [x] 99. Portada: sección "Cómo funciona" para clientes y preguntas frecuentes
+- **Qué hacer:** entre la lista y "Para negocios", un bloque corto "Reservá en 3 pasos" (elegís, elegís horario, listo) y 4 preguntas frecuentes para clientes (¿se paga ahora?, ¿cómo cancelo?, ¿me llega recordatorio?, ¿es gratis?) con respuestas honestas según lo que existe hoy. Con datos estructurados `FAQPage` si no complica.
+- **Archivos permitidos:** componentes de la portada, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el bloque se ve bien a 390px y 1280px y no desborda (qa).
+- **Hecho (2026-12-02):** La portada tiene el bloque 'Reservá en 3 pasos' y 4 preguntas frecuentes para clientes (¿se paga ahora?, ¿cómo cancelo?, ¿me llega recordatorio?, ¿es gratis?) con respuestas honestas según lo que existe hoy, entre la lista y 'Para negocios', con datos estructurados FAQPage. Pruebas en qa a 390px y 1280px.
+
+### [x] 96. Rendimiento: imágenes y peso de las páginas
+- **Qué hacer:** medir el peso de portada, `/negocios`, un sitio y el panel (qa o script); usar `next/image` con tamaños adecuados y carga diferida donde falte, `loading="lazy"` en galerías, evitar saltos de diseño (ancho y alto definidos). Informe antes/después en la descripción del PR.
+- **Archivos permitidos:** componentes visuales, `next.config.*` (solo imágenes), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** las imágenes de galería y tarjetas tienen tamaño definido, carga diferida fuera de pantalla, y el peso no empeora.
+- **Hecho (2026-12-02):** Verificada, no hizo falta cambiar código: todas las imágenes del sitio (hero, galería y avatares en app/site/[slug]) ya usan next/image con `fill` dentro de contenedores de proporción fija (sin saltos de diseño), `sizes` ajustado y carga diferida por defecto; solo el hero principal es prioritario. Tarjetas, carrusel y Explorar usan degradados, no imágenes. El peso no cambia.
 
 ### [x] 95. Reservas: freno contra spam sin tocar la base
 - **Qué hacer:** campo trampa invisible (honeypot) y tiempo mínimo de 3 segundos entre abrir el formulario y confirmar; máximo 3 reservas por teléfono y día guardado en el navegador con aviso amable; mensajes claros si se bloquea. No guardar nada nuevo en la base.

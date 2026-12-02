@@ -225,6 +225,27 @@ async function checkKeepalive(name, { ok, reason }) {
   }
 }
 
+// /estado: página interna de salud. Se pide directo y se mira el texto.
+async function checkEstado(name, { supabase }) {
+  if (ONLY && !name.includes(ONLY)) return;
+  printSection();
+  try {
+    const res = await fetch(`${BASE}/estado`, { signal: AbortSignal.timeout(60000) });
+    const html = await res.text();
+    if (res.status !== 200) throw new Error(`Código inesperado: ${res.status}`);
+    if (!/noindex/.test(html)) throw new Error("Falta noindex");
+    if (!/Estado del sitio/.test(html) || !/Versión/.test(html) || !/Hora \(Buenos Aires\)/.test(html)) throw new Error("Faltan datos en /estado");
+    const text = html.match(/data-testid="estado-supabase"[^>]*>([\s\S]*?)<\/dd>/)?.[1].replace(/<!--.*?-->/g, "") || "";
+    if (!supabase.test(text)) throw new Error(`Texto de Supabase inesperado: ${text}`);
+    results.push({ name, ok: true });
+    console.log(`  ✔ ${name}`);
+  } catch (e) {
+    const detail = String(e.message || e).split("\n")[0].slice(0, 300);
+    results.push({ name, ok: false, detail, url: `${BASE}/estado` });
+    console.log(`  ✘ ${name}\n      → ${detail}`);
+  }
+}
+
 async function reservar(page, { slug, serviceId, staffId, date, time, name = "", phone = "" }) {
   await go(page, `/site/${slug}/booking/confirmation?serviceId=${serviceId}&staffId=${staffId}&date=${date}&time=${time}`);
   if (name) await page.locator('input[name="customer"]').fill(name);
@@ -1126,6 +1147,27 @@ async function scenarioA(browser) {
   });
 
   for (const viewport of VIEWPORTS) {
+    await check(browser, `Portada en ${viewport.width}px: 'Reservá en 3 pasos' y preguntas frecuentes, entre la lista y 'Para negocios', sin desbordar`, async (page) => {
+      await go(page, "/");
+      await page.waitForLoadState("networkidle");
+      const section = page.getByTestId("how-it-works");
+      await section.getByRole("heading", { level: 2, name: "Reservá en 3 pasos" }).waitFor();
+      const steps = (await section.getByTestId("how-steps").locator("h3").allInnerTexts()).map((t) => t.trim());
+      if (steps.join("|") !== "1. Elegís|2. Elegís horario|3. Listo") throw new Error(`Pasos: ${steps.join(", ")}`);
+      const faq = section.getByTestId("customer-faq").locator("details");
+      if ((await faq.count()) !== 4) throw new Error("Deberían ser 4 preguntas");
+      await faq.first().locator("summary").click();
+      await faq.first().getByText(/no cobra nada/).waitFor();
+      const order = await page.evaluate(() => {
+        const a = document.querySelector("#como-funciona"), b = document.querySelector("#para-negocios");
+        return !!(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      });
+      if (!order) throw new Error("'Cómo funciona' no está antes de 'Para negocios'");
+      const ld = await page.locator('#como-funciona script[type="application/ld+json"]').innerText();
+      if (JSON.parse(ld)["@type"] !== "FAQPage") throw new Error("Falta FAQPage");
+      await assertFits(page);
+    }, { viewport, session: null });
+
     await check(browser, `Portada en ${viewport.width}px: el bloque para dueños va al final, con 3 pasos, legible y con botón de WhatsApp`, async (page) => {
       await go(page, "/");
       await page.waitForLoadState("networkidle");
@@ -1770,6 +1812,11 @@ async function scenarioA(browser) {
   }, { expectedErrors: /split|Cannot read properties of null|error boundary|ErrorBoundary/i });
 
   await checkKeepalive("Keepalive: responde ok con la base disponible", { ok: true });
+  await checkEstado("Estado: /estado muestra versión, base (OK con ms) y hora, con noindex", { supabase: /OK: Responde \(\d+ ms\)/ });
+  await check(browser, "SEO: /estado no está en el sitemap", async (page) => {
+    const sitemap = await (await page.request.get(`${BASE}/sitemap.xml`)).text();
+    if (/\/estado/.test(sitemap)) throw new Error("/estado aparece en el sitemap");
+  });
 
   await check(browser, "Base: vercel.json llama a /api/keepalive una vez por día", async (page) => {
     const { crons = [] } = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
@@ -4006,6 +4053,7 @@ async function scenarioB(browser) {
     if ((await page.getByText("Reserva confirmada").count()) > 0) throw new Error("Confirmó una reserva que no se guardó");
   });
   await checkKeepalive("Keepalive sin base de datos: avisa sin romper", { ok: false, reason: /no está configurado/ });
+  await checkEstado("Estado sin base de datos: avisa que no está configurado", { supabase: /Con problemas: No configurado/ });
   await check(browser, "Cambiar clave sin base de datos avisa que no está disponible", async (page) => {
     await go(page, "/dashboard/glowesthetic/settings/account");
     await page.getByTestId("password-unavailable").waitFor();
@@ -4092,6 +4140,7 @@ async function scenarioC(browser) {
     await checkBusinessWhatsApp(page, "glowesthetic", [], 2);
   });
   await checkKeepalive("Keepalive con Supabase colgado: avisa sin romper", { ok: false, reason: /tardó demasiado/ });
+  await checkEstado("Estado con Supabase colgado: avisa que no respondió a tiempo", { supabase: /Con problemas: No respondió a tiempo/ });
 }
 
 async function scenarioD(browser) {
