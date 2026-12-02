@@ -1,5 +1,8 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import SignInForm from "./SignInForm";
+
+export const metadata: Metadata = { title: "Ingreso para negocios | Velune Nodo" };
 
 type SignInPageProps = {
   searchParams: Promise<{ negocio?: string }>;

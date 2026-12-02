@@ -1928,6 +1928,51 @@ async function scenarioA(browser) {
     if (descriptions.size !== expected.length) throw new Error("Hay descripciones repetidas");
   }, { session: null });
 
+  await check(browser, "Accesibilidad: cada pantalla pública y del panel tiene un título propio y distinto", async (page) => {
+    const routes = [
+      ["/ingresar", /^Ingreso para negocios/],
+      ["/terminos", /^Términos de uso/],
+      ["/privacidad", /^Política de privacidad/],
+      ["/site/glowesthetic/services", /^Servicios · Glow Esthetic/],
+      ["/site/glowesthetic/booking", /^Reservar turno · Glow Esthetic/],
+      [`/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${isoDay(3)}&time=10:00`, /^Confirmar reserva · Glow Esthetic/],
+      ["/dashboard/glowesthetic", /^Panel · Glow Esthetic/],
+      ["/dashboard/glowesthetic/new-appointment", /^Nuevo turno · Glow Esthetic/],
+      ["/dashboard/glowesthetic/edit-appointment/1", /^Editar turno · Glow Esthetic/],
+      ["/dashboard/glowesthetic/settings", /^Mi negocio · Glow Esthetic/],
+      ["/dashboard/glowesthetic/settings/services", /^Servicios del negocio · Glow Esthetic/],
+      ["/dashboard/glowesthetic/settings/staff", /^Personal · Glow Esthetic/],
+      ["/dashboard/glowesthetic/settings/account", /^Mi cuenta · Glow Esthetic/],
+    ];
+    const seen = new Set();
+    for (const [route, pattern] of routes) {
+      await go(page, route);
+      await page.waitForFunction((src) => new RegExp(src).test(document.title), pattern.source)
+        .catch(async () => { throw new Error(`${route}: título "${await page.title()}"`); });
+      const title = await page.title();
+      if (seen.has(title)) throw new Error(`Título repetido: ${title}`);
+      seen.add(title);
+    }
+    if ((await page.locator("html").getAttribute("lang")) !== "es") throw new Error("Falta lang=es");
+  });
+
+  await check(browser, "Accesibilidad: en la portada, con solo Tab, cada elemento enfocado se ve (anillo de foco)", async (page) => {
+    await go(page, "/");
+    for (let i = 0; i < 14; i++) {
+      await page.keyboard.press("Tab");
+      const info = await page.evaluate(() => {
+        const el = document.activeElement;
+        if (!el || el === document.body) return { ok: true };
+        const cs = getComputedStyle(el, null);
+        const after = getComputedStyle(el, "::after");
+        const visible = (parseFloat(cs.outlineWidth) > 0 && cs.outlineStyle !== "none") || cs.boxShadow !== "none" || parseFloat(after.borderTopWidth) > 0;
+        const name = el.getAttribute("aria-label") || el.textContent?.trim().slice(0, 30) || el.tagName;
+        return { ok: visible, name };
+      });
+      if (!info.ok) throw new Error(`Sin anillo de foco en "${info.name}" (Tab ${i + 1})`);
+    }
+  }, { session: null });
+
   await check(browser, "SEO: cada sitio trae datos estructurados LocalBusiness válidos, sin teléfono ni calle inventados", async (page) => {
     for (const business of businesses) {
       await go(page, `/site/${business.slug}`);
