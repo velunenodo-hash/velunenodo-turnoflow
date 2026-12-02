@@ -63,15 +63,16 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 107. Limpieza técnica: código muerto y dependencias sin uso (informe + arreglos chicos)
-- **Qué hacer:** buscar archivos, funciones, estilos y dependencias sin uso (sin instalar ni desinstalar nada), comentarios `TODO`/`FIXME`, `console.log` olvidados y datos duplicados. Borrar lo seguro y listar en `docs/limpieza.md` lo que quede para decidir.
-- **Archivos permitidos:** cualquiera del código (solo borrar o simplificar sin cambiar comportamiento), `docs/limpieza.md`, `BACKLOG.md`.
-- **Listo cuando:** tsc, lint y qa pasan igual que antes y el informe existe.
-
 
 ---
 
 ## Tareas terminadas
+
+### [x] 107. Limpieza técnica: código muerto y dependencias sin uso (informe + arreglos chicos)
+- **Qué hacer:** buscar archivos, funciones, estilos y dependencias sin uso (sin instalar ni desinstalar nada), comentarios `TODO`/`FIXME`, `console.log` olvidados y datos duplicados. Borrar lo seguro y listar en `docs/limpieza.md` lo que quede para decidir.
+- **Archivos permitidos:** cualquiera del código (solo borrar o simplificar sin cambiar comportamiento), `docs/limpieza.md`, `BACKLOG.md`.
+- **Listo cuando:** tsc, lint y qa pasan igual que antes y el informe existe.
+- **Hecho (2026-12-02):** Se borraron las funciones viejas de guardado en el navegador de `lib/storage.ts`, 9 `console.log` que mostraban datos de turnos en la consola y 5 imágenes de la plantilla de Next sin uso. Dependencias y TODO revisados: sin hallazgos. Lo que queda para decidir está en `docs/limpieza.md`.
 
 ### [x] 106. QA: pruebas de fallas (red caída, respuestas lentas, errores raros)
 - **Qué hacer:** ampliar `tests/qa.mjs` y la base simulada con escenarios de falla: sin conexión durante la reserva, respuesta lenta (5 s), error 500 al guardar, respuesta vacía, sesión vencida en el panel. Verificar que siempre haya aviso claro, no se pierdan los datos escritos y se pueda reintentar. Arreglar lo que falle.
