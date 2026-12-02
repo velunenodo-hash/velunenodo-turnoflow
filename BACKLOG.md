@@ -230,6 +230,31 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** sitio del negocio, `lib/favorites.ts`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** tocar el corazón se recuerda al recargar y no rompe con el almacenamiento bloqueado.
 
+### [ ] 160. Planes: documento con el SQL de plan gratis y límites (solo documento)
+- **Qué hacer:** Escribir `docs/planes-sql.md` con el SQL propuesto (sin ejecutarlo; lo revisa y aplica Claude): (1) columna `businesses.plan` (`'gratis'` o `'pago'`, por defecto `'gratis'`) que los dueños NO puedan editar (no incluirla en los permisos de actualización); (2) tabla `plan_limits` (plan, turnos_por_mes) con 50 turnos por mes para gratis y sin límite para pago, editable solo por Matias; (3) función `monthly_booking_count(business_id)` que cuente los turnos no cancelados del mes en hora de Argentina; (4) un chequeo al crear turnos que rechace con mensaje claro cuando un negocio gratis llegó al tope, sin romper las reservas de negocios pagos ni los turnos cargados por el dueño; (5) vista o función para que el panel lea "usados / límite". Explicar en lenguaje simple qué hace cada parte y cómo se prueba. Decisiones de Matias (2/12): modelo mixto, plan gratis permanente, destacado como premio por reseñas, sin comisión por turno.
+- **Archivos permitidos:** `docs/planes-sql.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe, es entendible sin saber programar y el SQL no deja que un dueño se cambie el plan.
+
+### [ ] 161. Planes: página pública /planes
+- **Qué hacer:** Página `/planes` con la comparación Gratis vs Pago (turnos por mes, profesionales, estadísticas, CSV, vista semana, marca en el sitio, recordatorios automáticos "próximamente"), en español simple, sin precios ("consultá") y con aclaración de que es un borrador. Enlazar desde `/para-negocios` y desde el pie. Los límites salen de un solo archivo `lib/plans.ts` (50 turnos por mes gratis; la tabla es propuesta de `docs/planes-y-precios.md`).
+- **Archivos permitidos:** `app/planes/*` (nuevo), `lib/plans.ts` (nuevo), `app/para-negocios/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la página se ve bien a 390px y 1280px y los números salen de `lib/plans.ts`.
+
+### [ ] 162. BLOQUEADA hasta que Claude aplique `docs/planes-sql.md`: panel con uso del plan y funciones por plan
+- **Qué hacer:** Leer `plan` del negocio (si la columna no existe o falla, tratar como plan pago, sin límites, para no romper nada). En el panel: barra "12 de 50 turnos este mes" para el plan gratis con aviso al 80% y al 100%; las pantallas de Estadísticas, CSV y vista semana muestran una tarjeta "Disponible en el plan pago" con botón de WhatsApp para consultar, sin perder los datos. Pruebas con la base simulada en ambos planes.
+- **Archivos permitidos:** panel, `lib/plans.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** con la base simulada el plan gratis muestra el uso y bloquea lo que corresponde, y el plan pago no cambia nada.
+
+### [ ] 163. BLOQUEADA hasta que Claude aplique `docs/planes-sql.md`: reserva pública cuando el negocio llegó al límite
+- **Qué hacer:** Si la base rechaza la reserva por tope mensual, mostrar al cliente un mensaje claro y amable ("Este negocio ya completó sus reservas online de este mes. Escribile por WhatsApp") con el botón de WhatsApp, sin perder lo que escribió. Que el flujo normal no cambie. Prueba en qa con el error simulado.
+- **Archivos permitidos:** flujo de reserva, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el cliente ve el mensaje y el botón de WhatsApp, y no queda en pantalla de error.
+
+### [ ] 164. BLOQUEADA hasta que Claude aplique `docs/planes-sql.md`: marca "Hecho con Velune Nodo" en el sitio del plan gratis
+- **Qué hacer:** En el pie del sitio de cada negocio con plan gratis, una línea discreta "Hecho con Velune Nodo" que lleva a `/para-negocios`. No aparece en plan pago. Con la columna ausente, no mostrar.
+- **Archivos permitidos:** sitio del negocio, `lib/plans.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** aparece solo en plan gratis y no tapa nada a 390px.
+
 ---
 
 ## Tareas terminadas
