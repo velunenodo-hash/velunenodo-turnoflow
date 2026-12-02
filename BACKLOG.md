@@ -310,6 +310,16 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** portada, `/negocios`, `lib/reviews.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** con reseñas simuladas el orden es correcto, sin reseñas la opción está deshabilitada y los demás órdenes siguen igual.
 
+### [ ] 176. Explorar: deslizar entre fotos del mismo negocio y música de fondo
+- **Qué hacer:** Pedido de Matias (2/12). Mirar primero cómo funciona hoy el "Explorar" de la portada (deslizamiento vertical entre negocios) y mantenerlo. Sumar: (1) deslizamiento HORIZONTAL entre las fotos del mismo negocio (scroll-snap, gestos táctiles, flechas y teclado en compu, puntitos de posición, precarga solo de la foto siguiente); (2) MÚSICA DE FONDO opcional: un botón visible "Activar música" (apagada por defecto, porque los navegadores del celular no permiten audio automático antes de un toque), que al activarse suena en bucle suave y se recuerda mientras dure la visita, con volumen bajo, control de silencio siempre a la vista y que se pause al salir de Explorar o al pasar la pestaña a segundo plano; (3) el archivo de audio va en `public/audio/explorar.mp3` (peso máximo 1 MB, pensado en datos móviles): si el archivo no existe, el botón de música no se muestra y no hay errores. NO descargar música de internet ni generar música: Matias aporta el archivo. Anotar en el PR que debe ser música propia o con licencia libre verificada (no canciones comerciales, por derechos de autor). Respetar `prefers-reduced-motion`. No agregar dependencias. Pruebas en qa (deslizar fotos, botón de música con y sin archivo, sin errores en consola).
+- **Archivos permitidos:** componentes del Explorar y de la portada, `public/audio/*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se puede deslizar entre negocios y entre fotos, la música se activa y se apaga con un toque y sin archivo de audio todo funciona sin errores.
+
+### [ ] 177. Explorar con video: documento de diseño (solo documento)
+- **Qué hacer:** Escribir `docs/explorar-video.md` en español simple: cómo sería sumar video (mudo con subtítulos al inicio y botón de sonido, porque el celular no deja audio automático), deslizamiento horizontal entre videos, límites de peso y duración (por ejemplo 30 segundos y 30 MB), cuidado de los datos móviles (cargar solo el actual y el siguiente), opciones de dónde guardarlos (Supabase Storage vs un servicio de video) con costos y límites del plan gratis de cada uno verificados en sus páginas oficiales, moderación y cómo sacar un video, accesibilidad (pausa, subtítulos, reducir movimiento), permisos y SQL propuesto sin ejecutar (lo revisa y aplica Claude), y en qué momento conviene hacerlo (cuando haya negocios reales). Sin código.
+- **Archivos permitidos:** `docs/explorar-video.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe, trae una recomendación con costos y termina con preguntas para Matias.
+
 ---
 
 ## Tareas terminadas
