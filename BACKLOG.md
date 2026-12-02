@@ -255,6 +255,41 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** sitio del negocio, `lib/plans.ts`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** aparece solo en plan gratis y no tapa nada a 390px.
 
+### [ ] 165. Visibilidad: páginas por rubro y barrio para Google
+- **Qué hacer:** Páginas públicas `/rubro/<rubro>` y `/zona/<barrio>` y la combinación `/<rubro>/<barrio>` (por ejemplo "Barberías en Palermo"), generadas desde los negocios publicados, con título, descripción, texto introductorio propio por página, lista de tarjetas, enlaces entre páginas relacionadas y entrada en el sitemap. Si una combinación no tiene negocios, no existe (404) para no llenar Google de páginas vacías.
+- **Archivos permitidos:** `app/rubro/*`, `app/zona/*` (nuevos), `app/sitemap.ts`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** las páginas existen solo con negocios, tienen título y descripción propios y están en el sitemap.
+
+### [ ] 166. Visibilidad: botones de compartir negocio y turno
+- **Qué hacer:** En el sitio de cada negocio y al confirmar una reserva: "Compartir" con la API nativa del celular (si existe) y alternativas "Copiar link" y "WhatsApp" con un texto listo. El link compartido incluye `?ref=compartido` (se ignora en la lógica, queda para medir). No guardar datos personales en el link.
+- **Archivos permitidos:** sitio del negocio, reserva confirmada, `lib/share.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los tres botones funcionan y el texto compartido es correcto.
+
+### [ ] 167. Visibilidad: imágenes listas para Instagram desde el panel
+- **Qué hacer:** En el panel, sección "Para tus redes": generar con `ImageResponse` (sin librerías nuevas) imágenes 1080x1350 y 1080x1920 con el nombre del negocio, color de acento, un servicio destacado y el link/QR, descargables. Dos o tres plantillas. Leer antes la guía de Next 16 en `node_modules/next/dist/docs/` sobre `ImageResponse`.
+- **Archivos permitidos:** panel, `app/api/**` o rutas de imagen, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se descargan imágenes con las medidas correctas y el texto no se corta con nombres largos.
+
+### [ ] 168. Visibilidad: cartel imprimible con QR para el mostrador
+- **Qué hacer:** Mejorar el cartel imprimible (tarea del QR): A5 y A4, con "Reservá tu turno escaneando", nombre, logo o inicial, color de acento y el QR. Probar la impresión en blanco y negro.
+- **Archivos permitidos:** panel, `lib/qr.ts`, estilos de impresión, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el cartel se imprime bien en A4 y A5 y el QR se decodifica en la prueba.
+
+### [ ] 169. Visibilidad: contador de visitas al sitio del negocio (documento)
+- **Qué hacer:** Escribir `docs/medicion.md`: qué medir sin romper la privacidad (visitas al sitio, clics en Reservar, reservas por origen `?ref=`), opciones (analytics sin cookies o tabla propia) con pros, contras y costo, y el SQL propuesto si se usa tabla propia (sin ejecutarlo). Es la base para saber de dónde llegan los clientes y para el futuro Destacado.
+- **Archivos permitidos:** `docs/medicion.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento propone una opción recomendada y su SQL, sin ejecutarlo.
+
+### [ ] 170. Visibilidad: página /para-clientes con el pitch al cliente final
+- **Qué hacer:** Página `/para-clientes` (o sección en la portada si ya existe) que explica por qué reservar por Velune Nodo: ver horarios reales, reseñas verificadas, "Mis turnos", sin crear cuenta para reservar. Texto breve, sin promesas no cumplidas, con un solo botón "Buscar negocios".
+- **Archivos permitidos:** `app/para-clientes/*` (nuevo), portada, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la página explica lo que existe hoy y no promete reseñas hasta que estén activas.
+
+### [ ] 171. Visibilidad: guía para el community manager (documento)
+- **Qué hacer:** Escribir `docs/redes.md`: calendario semanal de contenido para Instagram/TikTok de la plataforma, tipos de publicaciones (antes y después de un negocio, el negocio de la semana, el mejor calificado), textos de ejemplo en español rioplatense, hashtags por barrio y rubro, cómo pedirle fotos a los negocios y qué permisos hay que tener. Pensado para que lo pueda ejecutar Matias o alguien que contrate.
+- **Archivos permitidos:** `docs/redes.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento tiene un calendario de 4 semanas y 10 textos listos.
+
 ---
 
 ## Tareas terminadas
