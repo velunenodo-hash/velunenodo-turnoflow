@@ -854,7 +854,7 @@ async function scenarioA(browser) {
 
       // Un link compartido abre filtrado; el logo vuelve a la portada completa
       await go(page, "/?rubro=masajes");
-      await expectNames(["Calma Masajes"], "Con un link compartido");
+      await expectNames(["Calma Masajes", "Centro Raíz"], "Con un link compartido");
       await assertFits(page);
       await page.getByRole("banner").getByRole("link", { name: "Velune Nodo" }).click();
       await expectQuery("", "Al tocar el logo");
