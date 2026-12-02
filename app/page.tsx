@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import BusinessDirectory from "./components/BusinessDirectory";
 import ButtonLink from "./components/ButtonLink";
 import ForBusinesses from "./components/ForBusinesses";
+import HowItWorks from "./components/HowItWorks";
 import SiteFooter from "./components/SiteFooter";
 import SiteHeader from "./components/SiteHeader";
 import { businesses, getFeaturedBusinesses } from "../data/businesses";
@@ -56,6 +57,8 @@ export default async function Home() {
 
           <BusinessDirectory businesses={list} featured={getFeaturedBusinesses(new Date(), list)} />
         </div>
+
+        <HowItWorks />
 
         <ForBusinesses />
       </main>
