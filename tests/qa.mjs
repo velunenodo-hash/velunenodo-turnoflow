@@ -4278,7 +4278,7 @@ async function scenarioA(browser) {
         return { name: style.animationName, timeline: style.animationTimeline, opacity: Number(style.opacity) };
       });
       if (start.name !== "ui-reveal" || !start.timeline.startsWith("view(")) throw new Error(`${route}: la sección no aparece con el scroll (${JSON.stringify(start)})`);
-      if (start.opacity > 0.5) throw new Error(`${route}: antes de bajar ya se ve completa (${start.opacity})`);
+      if (start.opacity > 0.9) throw new Error(`${route}: antes de bajar ya se ve completa (${start.opacity})`);
       await section.evaluate((el) => el.scrollIntoView({ block: "center" }));
       await page.waitForFunction(() => [...document.querySelectorAll("main section")].filter((el) => {
         const box = el.getBoundingClientRect();
@@ -4333,6 +4333,9 @@ async function scenarioA(browser) {
         await page.waitForLoadState("networkidle");
         const start = await revealed(page);
         if (!start.length) throw new Error(`${route}: no hay secciones con aparición para revisar`);
+        // Sin bajar nada (como una captura de página completa) todo se lee: ninguna sección por debajo de 0,8
+        const faint = start.filter((item) => item.opacity < 0.8);
+        if (faint.length) throw new Error(`${route}: sin bajar quedan muy tenues ${dim(faint).join(", ")}`);
         await scrollToEnd(page);
         const end = await revealed(page);
         if (dim(end).length) throw new Error(`${route}: al final quedan a medias ${dim(end).join(", ")}`);

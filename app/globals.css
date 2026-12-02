@@ -980,11 +980,12 @@ body {
 
 /*
   Solo cambia la transparencia: si además se moviera, un toque justo al bajar podría errarle al botón.
-  Empieza a media luz para que el texto se pueda leer aun antes de terminar de aparecer.
+  Empieza casi entero (0,85) para que el texto se lea siempre, también en una captura de página
+  completa donde nadie bajó todavía (observación del 2/12).
 */
 @keyframes ui-reveal {
   from {
-    opacity: 0.45;
+    opacity: 0.85;
   }
 }
 
