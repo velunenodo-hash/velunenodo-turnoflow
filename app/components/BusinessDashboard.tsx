@@ -13,6 +13,7 @@ import ReminderSettings, { type ReminderPrefs } from "./ReminderSettings";
 import StatsPanel from "./StatsPanel";
 import CustomersPanel from "./CustomersPanel";
 import WeekView from "./WeekView";
+import PrintAgenda from "./PrintAgenda";
 import { PanelSkeleton, Spinner } from "./Loading";
 import { getBusinessBySlug } from "../../data/businesses";
 import { downloadCsv } from "../../lib/csv";
@@ -658,6 +659,14 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
       {/* Resplandor violeta y coral de TurnoFlow, solo arriba */}
       <div aria-hidden="true" className="ui-glow !bottom-auto h-96" />
 
+      <PrintAgenda
+        businessName={site?.name ?? "Agenda"}
+        date={selectedDate}
+        appointments={dayAppointments}
+        services={dashboardServices}
+        staff={dashboardStaff}
+      />
+
       {appointmentToDelete && (
         <div className="ui-fade fixed left-0 top-0 z-50 flex h-screen w-screen items-center justify-center bg-black/60 px-6">
           <div
@@ -980,6 +989,16 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                   </h2>
 
                   <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      disabled={dayAppointments.every((appointment) => appointment.status === "cancelled")}
+                      title={`Imprimir la agenda del ${formatDateShort(selectedDate)}`}
+                      className="ui-btn ui-btn-sm ui-btn-outline !px-3 font-medium max-sm:hidden sm:!px-4 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      Imprimir agenda
+                    </button>
+
                     <button
                       type="button"
                       onClick={() => setRangeOpen((open) => !open)}

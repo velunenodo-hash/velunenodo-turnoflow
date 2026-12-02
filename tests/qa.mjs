@@ -4210,6 +4210,37 @@ async function scenarioA(browser) {
     if (csv.name !== `turnos-glowesthetic-${isoDay(0)}.csv` || csv.lines.length !== rows.length) throw new Error(`CSV completo: ${csv.name}, ${csv.lines.length}`);
   }, { data: CSV_ROWS });
 
+  await check(browser, "Panel: 'Imprimir agenda' abre la impresión y la vista de impresión muestra solo la tabla del día, en blanco y negro, una hoja por profesional", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    await page.evaluate(() => { window.__prints = 0; window.print = () => { window.__prints += 1; }; });
+    await page.getByRole("button", { name: "Imprimir agenda" }).click();
+    if ((await page.evaluate(() => window.__prints)) !== 1) throw new Error("No abrió la impresión");
+    // En pantalla la agenda no se ve
+    if (await page.getByTestId("print-agenda").isVisible()) throw new Error("La agenda para imprimir se ve en pantalla");
+    await page.emulateMedia({ media: "print" });
+    const agenda = page.getByTestId("print-agenda");
+    await agenda.waitFor({ state: "visible" });
+    if (await page.locator("main").isVisible()) throw new Error("En la impresión se ve el panel");
+    const sheets = page.getByTestId("print-sheet");
+    const titles = await sheets.locator("h2").allInnerTexts();
+    if (titles.length !== 2 || !titles[0].includes("Sofía") || !titles[1].includes("Camila")) throw new Error(`Hojas: ${titles.join(" | ")}`);
+    const headers = (await sheets.first().locator("th").allInnerTexts()).join();
+    if (headers !== "Hora,Cliente,Servicio,Teléfono,Estado") throw new Error(`Columnas: ${headers}`);
+    const text = await agenda.innerText();
+    for (const shown of ["Imprime Uno", "Imprime Dos", "11 5000 0001"]) if (!text.includes(shown)) throw new Error(`Falta ${shown}`);
+    if (text.includes("Imprime Cancelada")) throw new Error("Imprime un turno cancelado");
+    // Cada profesional en su hoja: la segunda sección empieza en página nueva
+    if ((await sheets.first().evaluate((el) => getComputedStyle(el).breakAfter)) !== "page") throw new Error("Falta el salto de hoja entre profesionales");
+    const colors = await agenda.locator("td, th, h1").evaluateAll((els) => [...new Set(els.map((el) => getComputedStyle(el).color + "/" + getComputedStyle(el).backgroundColor))]);
+    if (colors.some((c) => !/^rgb\(0, 0, 0\)\/(rgba\(0, 0, 0, 0\)|rgb\(255, 255, 255\))$/.test(c))) throw new Error(`No es blanco y negro: ${colors.join(" ; ")}`);
+    await page.emulateMedia({ media: "screen" });
+  }, { viewport: { width: 1280, height: 800 }, data: [
+    { customer: "Imprime Uno", customer_phone: "11 5000 0001", service_id: 1, staff_id: 1, date: isoDay(0), time: "09:00", status: "confirmed" },
+    { customer: "Imprime Dos", customer_phone: "11 5000 0002", service_id: 2, staff_id: 2, date: isoDay(0), time: "11:00", status: "pending" },
+    { customer: "Imprime Cancelada", customer_phone: "11 5000 0003", service_id: 1, staff_id: 1, date: isoDay(0), time: "15:00", status: "cancelled" },
+  ] });
+
   await check(browser, "Panel en modo ejemplo: el CSV avisa en el nombre que son datos de ejemplo", async (page) => {
     await page.route("**/rest/v1/appointments*", (route) => route.abort());
     await go(page, "/dashboard/glowesthetic");

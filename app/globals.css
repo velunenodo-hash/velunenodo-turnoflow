@@ -1053,3 +1053,67 @@ body {
     display: none;
   }
 }
+
+/* Agenda del día para imprimir (app/components/PrintAgenda.tsx): oculta en pantalla; al imprimir es lo único que sale. */
+.print-agenda {
+  display: none;
+}
+
+@media print {
+  body > *:not(.print-agenda) {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  .print-agenda {
+    display: block;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 12pt;
+    color: #000;
+    background: #fff;
+  }
+
+  .print-agenda section {
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .print-agenda section:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .print-agenda h1 {
+    font-size: 16pt;
+    margin: 0;
+  }
+
+  .print-agenda h2 {
+    font-size: 13pt;
+    font-weight: 600;
+    margin: 4pt 0 10pt;
+  }
+
+  .print-agenda table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .print-agenda th,
+  .print-agenda td {
+    border: 1px solid #000;
+    padding: 5pt 7pt;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .print-agenda th {
+    font-weight: 700;
+    background: #fff;
+  }
+}
