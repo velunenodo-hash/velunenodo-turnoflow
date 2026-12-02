@@ -64,3 +64,10 @@ Mientras no se defina nada, conviene seguir con "consultá", como hoy en `/para-
 3. ¿Cómo se cobraría: transferencia o Mercado Pago a mano al principio, o un cobro automático (más trabajo técnico)?
 4. ¿El lugar **destacado** se compra, se gana por calificación, o las dos cosas?
 5. ¿Cuántos negocios querés tener antes de poner precio, y quién va a atenderlos (soporte por WhatsApp)?
+
+## 6. Decisiones de Matias (2/12/2026)
+
+- Dirección elegida: **modelo C (mixto)**, sin comisión por turno.
+- **Plan gratis permanente** ("armá tu página gratis"): sitio propio y servicios básicos con límites de uso; después, suscripción mensual para quien necesite más. Idea: engancha a más negocios pronto porque ya les sirve a emprendimientos chicos.
+- **El lugar destacado no se cobra por ahora:** es un premio por mejores reseñas, para que los negocios compitan entre sí por calidad (ver `docs/resenas.md`, sección 9).
+- Pendiente: qué límites tiene el plan gratis, precio del plan pago, cómo se cobra y el nombre/dominio definitivos.
