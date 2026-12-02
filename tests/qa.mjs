@@ -13,6 +13,7 @@ import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
 import { businesses, getFeaturedBusinesses } from "../data/businesses.ts";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../lib/format.ts";
 import { buildIcs } from "../lib/calendar.ts";
+import { openStatus } from "../lib/openNow.ts";
 import { inDateRange, presetRange } from "../lib/dateRange.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
@@ -736,6 +737,29 @@ function contrast(a, b) {
   return (light + 0.05) / (dark + 0.05);
 }
 
+// "Abierto ahora": función pura, con la hora de Argentina (UTC-3) aunque el dispositivo esté en otra zona.
+function checkOpenNow() {
+  const name = "Abierto ahora: estado correcto en distintos días y horas (lib/openNow)";
+  const hours = [{ start: "09:00", end: "18:00" }, { start: "10:00", end: "19:00" }];
+  // Argentina = UTC-3: 12:00 UTC es 09:00 allá
+  const at = (utcHour, utcMinute = 0) => new Date(Date.UTC(2026, 11, 2, utcHour, utcMinute));
+  const cases = [
+    [openStatus(hours, at(11, 59))?.text, "Cerrado, abre hoy a las 9:00"], // 08:59 en Argentina
+    [openStatus(hours, at(12, 0))?.text, "Abierto ahora, cierra a las 19:00"], // 09:00
+    [openStatus(hours, at(21, 59))?.text, "Abierto ahora, cierra a las 19:00"], // 18:59: todavía atiende la segunda
+    [openStatus(hours, at(22, 0))?.text, "Cerrado, abre mañana a las 9:00"], // 19:00
+    [openStatus(hours, at(2, 30))?.text, "Cerrado, abre mañana a las 9:00"], // 23:30 en Argentina: ya cerró
+    [openStatus([{ start: "09:00", end: "13:00" }, { start: "16:00", end: "20:00" }], at(17, 0))?.text, "Cerrado, abre hoy a las 16:00"], // 14:00
+    [openStatus([{ start: "09:00", end: "13:00" }, { start: "16:00", end: "20:00" }], at(20, 0))?.text, "Abierto ahora, cierra a las 20:00"], // 17:00
+    [openStatus([{ start: "9:30:00", end: "18:00:00" }], at(13, 0))?.text, "Abierto ahora, cierra a las 18:00"], // horas con segundos
+    [openStatus([], at(13, 0)), null],
+    [openStatus([{ start: "18:00", end: "09:00" }], at(13, 0)), null],
+  ];
+  const wrong = cases.filter(([got, expected]) => got !== expected).map(([got, expected]) => `dio "${got}" y se esperaba "${expected}"`);
+  results.push({ name, ok: !wrong.length, detail: wrong.join(" | "), url: "lib/openNow.ts" });
+  console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
+}
+
 function checkFormats() {
   const name = "Formato de fechas, horas y precios (lib/format)";
   const year = new Date().getFullYear();
@@ -1066,6 +1090,7 @@ async function scenarioA(browser) {
   }
 
   checkFormats();
+  checkOpenNow();
   checkAccents();
   checkFeatured();
 
@@ -1504,6 +1529,8 @@ async function scenarioA(browser) {
         // Sin dirección cargada no aparece ni la línea ni el mapa
         if (!business.address && /Dirección/.test(text)) throw new Error(`${business.slug}: muestra una dirección sin tener el dato`);
         await expectDirections(visit.getByRole("link"), [business], `Sitio de ${business.slug}`);
+        const openLabel = await visit.getByTestId("open-now").innerText();
+        if (!/^(Abierto ahora, cierra a las \d{1,2}:\d{2}|Cerrado, abre (hoy|mañana) a las \d{1,2}:\d{2})$/.test(openLabel.trim())) throw new Error(`${business.slug}: etiqueta "${openLabel}"`);
         const hours = (await visit.getByTestId("staff-hours").allInnerTexts()).map((row) => row.replace(/\s+/g, " ").trim());
         const expected = business.staff.map((m) => `${m.name} ${m.workingHours.start} a ${m.workingHours.end}`);
         if (hours.join("|") !== expected.join("|")) throw new Error(`${business.slug}: horarios "${hours.join(", ")}"`);

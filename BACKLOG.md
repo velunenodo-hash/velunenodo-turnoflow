@@ -99,7 +99,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `data/businesses.ts`, sitio del negocio, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** los 9 negocios muestran sus preguntas y el acordeón se maneja con teclado.
 
-### [ ] 117. Sitio del negocio: "Abierto ahora" y horarios
+### [x] 117. Sitio del negocio: "Abierto ahora" y horarios
 - **Qué hacer:** Mostrar los horarios de atención y una etiqueta calculada: "Abierto ahora, cierra a las 20:00" o "Cerrado, abre mañana a las 9:00", usando hora de Argentina sin depender de la zona del dispositivo. Con función pura y probada en qa.
 - **Archivos permitidos:** sitio del negocio, `lib/openNow.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** la etiqueta es correcta en distintos días y horas simulados.

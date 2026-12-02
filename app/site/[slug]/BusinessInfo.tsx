@@ -1,6 +1,7 @@
 import type { Business } from "../../../data/businesses";
 import DirectionsLink from "../../components/DirectionsLink";
 import { formatTime } from "../../../lib/format";
+import OpenNow from "./OpenNow";
 
 /*
   "Cómo llegar y horarios" y preguntas frecuentes. Solo muestra datos cargados del negocio:
@@ -39,6 +40,10 @@ export default function BusinessInfo({ business }: { business: Business }) {
 
           <div className="ui-card p-6">
             <h3 className="ui-serif-title text-2xl">Horarios por profesional</h3>
+
+            <div className="mt-3">
+              <OpenNow ranges={staff.map((member) => member.workingHours)} />
+            </div>
 
             <ul className="mt-4 divide-y divide-[var(--ui-border)]">
               {staff.map((member) => (
