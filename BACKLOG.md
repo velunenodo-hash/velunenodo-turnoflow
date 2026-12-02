@@ -65,11 +65,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 159. "Nuevo turno" y "Editar turno": profesionales según los servicios reales (tarea 0 de `docs/alta-de-negocios.md`)
-- **Qué hacer:** verificar si el problema sigue: en el panel, al crear o editar un turno con un servicio real (por ejemplo ids 101, 2101), la lista de profesionales no puede quedar vacía. Si sigue, tomar quién hace cada servicio de los datos del sitio (o de la base, si ya los lee) en vez del supuesto "todas hacen los servicios 1, 2 y 3". Probar con Glow y con Manos de Seda y los 4 negocios nuevos. Si ya está resuelto, dejarlo anotado en el PR con la prueba que lo demuestra.
-- **Archivos permitidos:** panel, `lib/*`, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en los 9 negocios se puede cargar y editar un turno con cualquier servicio y aparece al menos un profesional, y qa lo prueba.
-
 ### [ ] 124. Reserva: calendario mensual con días sin lugar
 - **Qué hacer:** En el paso de día, mostrar un mes completo con los días sin disponibilidad deshabilitados y una marca en los que tienen pocos lugares. Navegación por mes y con teclado.
 - **Archivos permitidos:** flujo de reserva, `lib/availability.ts`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -258,6 +253,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 159. "Nuevo turno" y "Editar turno": profesionales según los servicios reales (tarea 0 de `docs/alta-de-negocios.md`)
+- **Qué hacer:** verificar si el problema sigue: en el panel, al crear o editar un turno con un servicio real (por ejemplo ids 101, 2101), la lista de profesionales no puede quedar vacía. Si sigue, tomar quién hace cada servicio de los datos del sitio (o de la base, si ya los lee) en vez del supuesto "todas hacen los servicios 1, 2 y 3". Probar con Glow y con Manos de Seda y los 4 negocios nuevos. Si ya está resuelto, dejarlo anotado en el PR con la prueba que lo demuestra.
+- **Archivos permitidos:** panel, `lib/*`, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en los 9 negocios se puede cargar y editar un turno con cualquier servicio y aparece al menos un profesional, y qa lo prueba.
+- **Hecho (2/12):** El problema ya estaba resuelto (tarea 23, PR #25: `staffForService` nunca deja la lista vacía y usa quién hace cada servicio según `data/businesses.ts`). Se agregó la prueba que faltaba: qa recorre los 9 negocios, elige cada servicio real en "Nuevo turno" y exige al menos un profesional (el mock de Supabase ahora trae servicios y equipo de los negocios 4 a 9; Calma queda vacío a propósito y la prueba le carga los suyos).
 
 ### [x] 156. Sitio del negocio: tarjetas de profesionales sin foto (observación del 2/12, 390px) (PR #70)
 - **Problema:** en la sección "Profesionales" de un negocio, cada tarjeta tiene un bloque grande vacío arriba donde debería ir la foto, y el texto queda pegado abajo. Se ve como si faltara algo.
