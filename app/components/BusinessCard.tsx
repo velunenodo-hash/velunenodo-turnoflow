@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Business } from "../../data/businesses";
 import DirectionsLink from "./DirectionsLink";
+import FavoriteButton from "./FavoriteButton";
 import Icon, { type IconName } from "./Icon";
 
 // Ícono de cada rubro; si aparece uno nuevo sin ícono propio, usa el genérico.
@@ -34,7 +35,7 @@ export default function BusinessCard({
 
   return (
     // Dos links separados (el negocio y el mapa): un link no puede ir dentro de otro.
-    <div data-testid="business-card" className={`ui-card ui-card-hover flex h-full flex-col overflow-hidden ${className}`}>
+    <div data-testid="business-card" className={`ui-card ui-card-hover relative flex h-full flex-col overflow-hidden ${className}`}>
       <Link
         href={`/site/${business.slug}`}
         // El contorno del foco va por dentro (la tarjeta recorta lo que sobresale) y se repite en una
@@ -61,7 +62,7 @@ export default function BusinessCard({
         </div>
 
         <div className={`flex min-w-0 flex-1 flex-col ${compact ? "p-4 md:p-5" : "p-5"}`}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className={`flex flex-wrap items-center justify-between gap-2 ${compact ? "max-md:pr-12" : ""}`}>
             <p className="ui-eyebrow text-xs">{business.city}</p>
             {featured && <span className="ui-featured">Destacado</span>}
           </div>
@@ -84,6 +85,8 @@ export default function BusinessCard({
           </span>
         </div>
       </Link>
+
+      <FavoriteButton slug={business.slug} name={business.name} className="absolute right-2 top-2 z-20 md:right-3 md:top-3" />
 
       <DirectionsLink
         business={business}

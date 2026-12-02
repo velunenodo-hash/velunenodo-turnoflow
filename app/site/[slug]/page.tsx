@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import DirectoryLink from "../../components/DirectoryLink";
+import FavoriteButton from "../../components/FavoriteButton";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getAllServices } from "../../../data/businesses";
 import { getSiteBusiness } from "../../../lib/siteBusiness";
 import { formatPrice } from "../../../lib/format";
+import { buildLocalBusinessJsonLd, serializeJsonLd } from "../../../lib/jsonld";
 import { buildWhatsAppLink } from "../../../lib/whatsapp";
+import BookBar from "./BookBar";
 import BusinessInfo from "./BusinessInfo";
+import Gallery from "./Gallery";
 import ShareButton from "./ShareButton";
 import StaffAvatar from "./StaffAvatar";
 
@@ -65,29 +69,14 @@ export default async function PublicBusinessPage({
     ? `https://www.instagram.com/${encodeURIComponent(business.instagram)}/`
     : null;
 
-  // Datos para buscadores. Solo lo que existe de verdad: sin teléfono (los números de ejemplo son de
-  // relleno), sin horarios y sin calle si no está cargada.
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "LocalBusiness",
-    name: business.name,
-    description: business.description,
-    url: `${SITE_URL}/site/${slug}`,
-    address: {
-      "@type": "PostalAddress",
-      ...(business.address ? { streetAddress: business.address } : {}),
-      addressLocality: business.zona ?? business.city,
-      addressCountry: "AR",
-    },
-    ...(instagramLink ? { sameAs: [instagramLink] } : {}),
-  };
+  // Datos para buscadores: solo lo que el negocio tiene cargado (ver lib/jsonld.ts).
+  const structuredData = buildLocalBusinessJsonLd({ ...business, slug }, SITE_URL, instagramLink);
 
   return (
     <main className="min-h-screen pb-28 md:pb-0">
       <script
         type="application/ld+json"
-        // "<" se escribe como \u003c para que ningún texto cierre la etiqueta antes de tiempo
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }}
       />
       <header className="ui-container flex items-center justify-between gap-3 py-3">
         <DirectoryLink className="flex min-h-11 items-center text-sm font-semibold tracking-tight">
@@ -95,6 +84,7 @@ export default async function PublicBusinessPage({
         </DirectoryLink>
 
         <div className="flex items-center gap-2">
+          <FavoriteButton slug={slug} name={business.name} />
           <ShareButton slug={slug} businessName={business.name} />
 
           <Link href={`/site/${slug}/services`} className="ui-btn ui-btn-primary ui-btn-sm max-md:hidden">
@@ -122,7 +112,7 @@ export default async function PublicBusinessPage({
             <p className="mt-3 max-w-xl leading-7">{business.description}</p>
 
             <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <Link href={`/site/${slug}/services`} className="ui-btn ui-btn-light">
+              <Link id="reservar-principal" href={`/site/${slug}/services`} className="ui-btn ui-btn-light">
                 Ver horarios y reservar
               </Link>
 
@@ -182,23 +172,7 @@ export default async function PublicBusinessPage({
         <p className="ui-accent-eyebrow">Galería</p>
         <h2 className="ui-serif-title mt-3 text-3xl md:text-5xl">Trabajos recientes</h2>
 
-        <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
-          {business.gallery.map((item) => (
-            <div key={item.title} className="relative aspect-square overflow-hidden rounded-3xl">
-              <Image
-                src={item.image}
-                alt={item.title}
-                fill
-                sizes="(max-width: 767px) 50vw, (max-width: 1099px) 25vw, 256px"
-                className="object-cover"
-              />
-
-              <div className="absolute bottom-2 left-2 right-2 w-fit rounded-xl bg-white/95 px-3 py-1.5 text-xs font-semibold md:bottom-3 md:left-3 md:text-sm">
-                {item.title}
-              </div>
-            </div>
-          ))}
-        </div>
+        <Gallery items={business.gallery} />
       </section>
 
       <section className="ui-container ui-reveal py-10 md:py-16">
@@ -276,15 +250,8 @@ export default async function PublicBusinessPage({
         </Link>
       </footer>
 
-      {/* En el celular, el botón de reservar queda siempre a mano */}
-      <div
-        data-testid="book-bar"
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--ui-border)] bg-white/95 px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur md:hidden"
-      >
-        <Link href={`/site/${slug}/services`} className="ui-btn ui-btn-primary w-full">
-          Reservar turno
-        </Link>
-      </div>
+      {/* En el celular, el botón de reservar aparece cuando el de arriba sale de la vista */}
+      <BookBar slug={slug} anchorId="reservar-principal" />
     </main>
   );
 }

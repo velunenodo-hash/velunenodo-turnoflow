@@ -13,6 +13,8 @@ import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
 import { businesses, getFeaturedBusinesses } from "../data/businesses.ts";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../lib/format.ts";
 import { buildIcs } from "../lib/calendar.ts";
+import { openStatus } from "../lib/openNow.ts";
+import { buildLocalBusinessJsonLd, serializeJsonLd } from "../lib/jsonld.ts";
 import { inDateRange, presetRange } from "../lib/dateRange.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
@@ -248,6 +250,8 @@ async function checkEstado(name, { supabase }) {
     console.log(`  ✘ ${name}\n      → ${detail}`);
   }
 }
+
+const business0 = (list, slug) => list.find((b) => b.slug === slug);
 
 async function reservar(page, { slug, serviceId, staffId, date, time, name = "", phone = "" }) {
   await go(page, `/site/${slug}/booking/confirmation?serviceId=${serviceId}&staffId=${staffId}&date=${date}&time=${time}`);
@@ -736,6 +740,29 @@ function contrast(a, b) {
   return (light + 0.05) / (dark + 0.05);
 }
 
+// "Abierto ahora": función pura, con la hora de Argentina (UTC-3) aunque el dispositivo esté en otra zona.
+function checkOpenNow() {
+  const name = "Abierto ahora: estado correcto en distintos días y horas (lib/openNow)";
+  const hours = [{ start: "09:00", end: "18:00" }, { start: "10:00", end: "19:00" }];
+  // Argentina = UTC-3: 12:00 UTC es 09:00 allá
+  const at = (utcHour, utcMinute = 0) => new Date(Date.UTC(2026, 11, 2, utcHour, utcMinute));
+  const cases = [
+    [openStatus(hours, at(11, 59))?.text, "Cerrado, abre hoy a las 9:00"], // 08:59 en Argentina
+    [openStatus(hours, at(12, 0))?.text, "Abierto ahora, cierra a las 19:00"], // 09:00
+    [openStatus(hours, at(21, 59))?.text, "Abierto ahora, cierra a las 19:00"], // 18:59: todavía atiende la segunda
+    [openStatus(hours, at(22, 0))?.text, "Cerrado, abre mañana a las 9:00"], // 19:00
+    [openStatus(hours, at(2, 30))?.text, "Cerrado, abre mañana a las 9:00"], // 23:30 en Argentina: ya cerró
+    [openStatus([{ start: "09:00", end: "13:00" }, { start: "16:00", end: "20:00" }], at(17, 0))?.text, "Cerrado, abre hoy a las 16:00"], // 14:00
+    [openStatus([{ start: "09:00", end: "13:00" }, { start: "16:00", end: "20:00" }], at(20, 0))?.text, "Abierto ahora, cierra a las 20:00"], // 17:00
+    [openStatus([{ start: "9:30:00", end: "18:00:00" }], at(13, 0))?.text, "Abierto ahora, cierra a las 18:00"], // horas con segundos
+    [openStatus([], at(13, 0)), null],
+    [openStatus([{ start: "18:00", end: "09:00" }], at(13, 0)), null],
+  ];
+  const wrong = cases.filter(([got, expected]) => got !== expected).map(([got, expected]) => `dio "${got}" y se esperaba "${expected}"`);
+  results.push({ name, ok: !wrong.length, detail: wrong.join(" | "), url: "lib/openNow.ts" });
+  console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
+}
+
 function checkFormats() {
   const name = "Formato de fechas, horas y precios (lib/format)";
   const year = new Date().getFullYear();
@@ -938,6 +965,41 @@ async function scenarioA(browser) {
   }
 
   for (const viewport of VIEWPORTS) {
+    await check(browser, `Portada en ${viewport.width}px: la búsqueda encuentra servicios, vive en la dirección y hay orden 'Más nuevos'`, async (page) => {
+      const norm = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const names = () => page.locator('[data-testid="business-list"] h2').allInnerTexts();
+      const expectNames = async (expected, when) => {
+        await page.waitForFunction((value) => [...document.querySelectorAll('[data-testid="business-list"] h2')].map((el) => el.innerText.trim()).join("|") === value,
+          expected.join("|"), { timeout: 5000 })
+          .catch(async () => { throw new Error(`${when}: se ve "${(await names()).join(", ")}" y se esperaba "${expected.join(", ")}"`); });
+      };
+      const byService = businesses.filter((b) => b.categories.some((c) => c.services.some((s) => norm(s.name).includes("corte clasico")))).map((b) => b.name);
+      if (!byService.length) throw new Error("Los datos de prueba no tienen un servicio 'Corte clásico'");
+      await goHome(page);
+      await page.locator('[data-testid="carousel-track"][data-ready]').waitFor();
+      await page.getByPlaceholder(/Buscar/).fill("corte clásico");
+      await expectNames(byService.sort((a, b) => Number(businesses.find((x) => x.name === b).featured) - Number(businesses.find((x) => x.name === a).featured)), "Buscar por servicio");
+      await page.waitForFunction(() => window.location.search === "?q=corte+cl%C3%A1sico", undefined, { timeout: 5000 })
+        .catch(() => { throw new Error(`La búsqueda no quedó en la dirección: "${new URL(page.url()).search}"`); });
+      await page.reload({ waitUntil: "load" });
+      await expectNames(await names().then(() => byService.slice().sort((a, b) => Number(businesses.find((x) => x.name === b).featured) - Number(businesses.find((x) => x.name === a).featured))), "Al recargar con búsqueda");
+      if ((await page.getByPlaceholder(/Buscar/).inputValue()) !== "corte clásico") throw new Error("Al recargar, el campo de búsqueda queda vacío");
+      await assertFits(page);
+      // Sin resultados: botón Limpiar
+      await page.getByPlaceholder(/Buscar/).fill("zzzz");
+      await page.getByText("No encontramos negocios").waitFor();
+      await page.getByRole("button", { name: "Limpiar", exact: true }).click();
+      await page.locator('[data-testid="carousel-track"]').waitFor();
+      if (new URL(page.url()).search) throw new Error("'Limpiar' no limpia la dirección");
+      if (await page.getByPlaceholder(/Buscar/).inputValue()) throw new Error("'Limpiar' no vacía el campo");
+      // Más nuevos: el último de la lista de datos primero
+      await page.getByRole("combobox", { name: "Orden" }).selectOption("nuevos");
+      await expectNames(businesses.map((b) => b.name).reverse(), "Orden 'Más nuevos'");
+      if (new URL(page.url()).search !== "?orden=nuevos") throw new Error("El orden nuevo no queda en la dirección");
+    }, { viewport });
+  }
+
+  for (const viewport of VIEWPORTS) {
     await check(browser, `Portada en ${viewport.width}px: filtro por zona, combinado con rubro, en la dirección y con aviso si no hay nada`, async (page) => {
       const zones = page.getByRole("group", { name: "Zona" });
       const chip = (name) => zones.getByRole("button", { name, exact: true });
@@ -975,7 +1037,7 @@ async function scenarioA(browser) {
       await expect("?zona=nunez&rubro=masajes", [], "Combinación sin negocios");
       await page.getByText("No encontramos negocios").waitFor();
       await assertFits(page);
-      await page.getByRole("button", { name: "Ver todos los negocios" }).click();
+      await page.getByRole("button", { name: "Limpiar", exact: true }).click();
       await page.locator('[data-testid="carousel-track"]').waitFor();
       if (new URL(page.url()).search) throw new Error("'Ver todos' no limpia la dirección");
 
@@ -1031,6 +1093,7 @@ async function scenarioA(browser) {
   }
 
   checkFormats();
+  checkOpenNow();
   checkAccents();
   checkFeatured();
 
@@ -1173,7 +1236,7 @@ async function scenarioA(browser) {
     await search.fill("zzzz");
     await page.getByText("No encontramos negocios").waitFor();
     await assertFits(page);
-    await page.getByRole("button", { name: "Ver todos los negocios" }).click();
+    await page.getByRole("button", { name: "Limpiar", exact: true }).click();
     await until(() => page.locator('a[href^="/site/"]').count(), 9, "No volvió a mostrar los 9 negocios");
     await search.fill("depilacion"); // sin tilde también encuentra
     await until(() => page.locator('a[href^="/site/"]').count(), (count) => count >= 1, "Buscar sin tilde no encontró nada");
@@ -1381,7 +1444,7 @@ async function scenarioA(browser) {
   }
 
   for (const slug of toTest) {
-    await check(browser, `Sitio ${slug} en 390px: sin cortes y con "Reservar turno" siempre visible`, async (page) => {
+    await check(browser, `Sitio ${slug} en 390px: sin cortes y con "Reservar turno" fijo al bajar`, async (page) => {
       await go(page, `/site/${slug}`);
       await assertFits(page);
       await checkBusinessWhatsApp(page, slug, ["Hola", "consulta"], 2); // portada y bloque de contacto
@@ -1409,13 +1472,22 @@ async function scenarioA(browser) {
       if ((await page.getByRole("link", { name: "Ver horarios y reservar" }).getAttribute("href")) !== `/site/${slug}/services`) throw new Error("'Ver horarios y reservar' no lleva a los servicios");
       const button = page.getByTestId("book-bar").getByRole("link", { name: "Reservar turno" });
       await expectAccent(button, slug, "El botón fijo");
-      for (const y of [0, 1200, 100000]) {
+      // Arriba se ve el botón principal: el fijo se esconde. Al bajar aparece; al volver arriba se esconde de nuevo.
+      const bar = page.getByTestId("book-bar");
+      await until(() => bar.getAttribute("data-hidden"), "true", "Arriba, la barra fija tendría que esconderse");
+      for (const y of [1200, 100000]) {
         await page.evaluate((top) => window.scrollTo(0, top), y);
+        await until(() => bar.getAttribute("data-hidden"), "false", "Al bajar, la barra fija no aparece");
+        await page.waitForTimeout(350); // termina de subir
         const box = await button.boundingBox();
         if (!box || box.y < 0 || box.y + box.height > 844) throw new Error("El botón fijo no está a la vista");
       }
       // La barra no tapa el final de la página
       await page.getByRole("link", { name: /Soy el dueño/ }).click({ trial: true });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await until(() => bar.getAttribute("data-hidden"), "true", "Al volver arriba, la barra no se esconde");
+      await page.evaluate(() => window.scrollTo(0, 100000));
+      await until(() => bar.getAttribute("data-hidden"), "false", "Al bajar de nuevo, la barra no aparece");
       await button.click();
       await page.waitForURL(`**/site/${slug}/services`);
       await page.locator("article").first().waitFor();
@@ -1469,13 +1541,23 @@ async function scenarioA(browser) {
         // Sin dirección cargada no aparece ni la línea ni el mapa
         if (!business.address && /Dirección/.test(text)) throw new Error(`${business.slug}: muestra una dirección sin tener el dato`);
         await expectDirections(visit.getByRole("link"), [business], `Sitio de ${business.slug}`);
+        const openLabel = await visit.getByTestId("open-now").innerText();
+        if (!/^(Abierto ahora, cierra a las \d{1,2}:\d{2}|Cerrado, abre (hoy|mañana) a las \d{1,2}:\d{2})$/.test(openLabel.trim())) throw new Error(`${business.slug}: etiqueta "${openLabel}"`);
         const hours = (await visit.getByTestId("staff-hours").allInnerTexts()).map((row) => row.replace(/\s+/g, " ").trim());
         const expected = business.staff.map((m) => `${m.name} ${m.workingHours.start} a ${m.workingHours.end}`);
         if (hours.join("|") !== expected.join("|")) throw new Error(`${business.slug}: horarios "${hours.join(", ")}"`);
         const faq = page.getByTestId("business-faq");
         const questions = faq.locator("details");
-        if ((await questions.count()) !== 3) throw new Error(`${business.slug}: hay ${await questions.count()} preguntas`);
-        for (let i = 0; i < 3; i++) {
+        const wantedFaqs = business.faqs ?? [];
+        if (wantedFaqs.length < 3 || wantedFaqs.length > 5) throw new Error(`${business.slug}: debe tener de 3 a 5 preguntas propias y tiene ${wantedFaqs.length}`);
+        if ((await questions.count()) !== wantedFaqs.length) throw new Error(`${business.slug}: hay ${await questions.count()} preguntas y se esperaban ${wantedFaqs.length}`);
+        const shownQuestions = (await questions.locator("summary").allInnerTexts()).map((t) => t.replace(/\s*\+\s*$/, "").trim());
+        if (shownQuestions.join("|") !== wantedFaqs.map((f) => f.question).join("|")) throw new Error(`${business.slug}: las preguntas no son las del negocio`);
+        // Con teclado: foco en la pregunta y Enter la abre
+        await questions.nth(0).locator("summary").focus();
+        await page.keyboard.press("Enter");
+        await until(() => questions.nth(0).evaluate((el) => el.open), true, `${business.slug}: Enter no abre la pregunta`);
+        for (let i = 1; i < wantedFaqs.length; i++) {
           await questions.nth(i).locator("summary").click();
           await questions.nth(i).locator("p").waitFor();
         }
@@ -1976,12 +2058,11 @@ async function scenarioA(browser) {
     const expected = [
       ["/", "Velune Nodo | Turnos online de estética, masajes y manicura"],
       ["/negocios", "TurnoFlow | Turnos online para tu negocio"],
-      ...["glowesthetic", "manos-de-seda"].map((slug) => {
-        const b = businesses.find((item) => item.slug === slug);
-        return [`/site/${slug}`, `${b.name} · ${b.rubro} en ${b.city}`];
-      }),
+      ...businesses.map((b) => [`/site/${b.slug}`, `${b.name} · ${b.rubro} en ${b.city}`]),
     ];
     const descriptions = new Set();
+    const titles = new Set(expected.map(([, title]) => title));
+    if (titles.size !== expected.length) throw new Error("Hay títulos repetidos");
     for (const [route, title] of expected) {
       await go(page, route);
       await page.waitForFunction((t) => document.title === t, title)
@@ -1989,6 +2070,11 @@ async function scenarioA(browser) {
       const description = await page.locator('meta[name="description"]').getAttribute("content");
       if (!description || description.length < 40) throw new Error(`${route}: sin descripción`);
       descriptions.add(description);
+      // Cada negocio comparte su propia imagen (con su nombre y color), distinta de las demás
+      if (route.startsWith("/site/")) {
+        const image = await page.locator('meta[property="og:image"]').getAttribute("content");
+        if (!image || !image.includes(route)) throw new Error(`${route}: og:image "${image}"`);
+      }
     }
     if (descriptions.size !== expected.length) throw new Error("Hay descripciones repetidas");
   }, { session: null });
@@ -2048,10 +2134,34 @@ async function scenarioA(browser) {
       if (data.name !== business.name || new URL(data.url).pathname !== `/site/${business.slug}`) throw new Error(`${business.slug}: nombre o url incorrectos`);
       if (data.address.addressLocality !== (business.zona ?? business.city)) throw new Error(`${business.slug}: zona incorrecta`);
       if (!business.address && "streetAddress" in data.address) throw new Error(`${business.slug}: inventó una calle`);
-      for (const forbidden of ["telephone", "openingHours", "openingHoursSpecification", "geo", "aggregateRating"]) {
+      for (const forbidden of ["openingHours", "geo", "aggregateRating"]) {
         if (forbidden in data) throw new Error(`${business.slug}: tiene "${forbidden}" y no hay dato real`);
       }
+      // El teléfono de relleno de los negocios de ejemplo no se publica
+      if ("telephone" in data) throw new Error(`${business.slug}: publica un teléfono de relleno`);
+      const spec = data.openingHoursSpecification?.[0];
+      const starts = business.staff.map((m) => m.workingHours.start).sort();
+      const ends = business.staff.map((m) => m.workingHours.end).sort();
+      if (spec?.opens !== starts[0] || spec?.closes !== ends.at(-1) || spec.dayOfWeek.length !== 7) throw new Error(`${business.slug}: horarios ${JSON.stringify(spec)}`);
+      const offers = data.makesOffer ?? [];
+      const wantedServices = business.categories.flatMap((c) => c.services);
+      if (offers.length !== wantedServices.length) throw new Error(`${business.slug}: ${offers.length} servicios y se esperaban ${wantedServices.length}`);
+      if (offers.some((o, i) => o.itemOffered.name !== wantedServices[i].name || o.price !== String(wantedServices[i].price) || o.priceCurrency !== "ARS")) throw new Error(`${business.slug}: servicios con datos distintos`);
     }
+  }, { session: null });
+
+  await check(browser, "SEO: el JSON-LD publica teléfono real, omite el de relleno y se escapa sin poder cerrar el script", async (page) => {
+    await go(page, "/"); // la prueba es de funciones, pero toda prueba abre una pantalla
+    const base = { slug: "x", name: "Casa </script><b>&", description: "d\u2028e", city: "Núñez", staff: [{ workingHours: { start: "9:00", end: "18:00" } }], categories: [] };
+    const real = buildLocalBusinessJsonLd({ ...base, whatsapp: "+5491157501801" }, "https://ejemplo.test");
+    if (real.telephone !== "+5491157501801") throw new Error("No publica el teléfono real");
+    const fake = buildLocalBusinessJsonLd({ ...base, whatsapp: "+5491100000001" }, "https://ejemplo.test");
+    if ("telephone" in fake) throw new Error("Publica el teléfono de relleno");
+    if ("makesOffer" in real) throw new Error("Sin servicios no debería haber ofertas");
+    if (real.openingHoursSpecification[0].opens !== "09:00") throw new Error("Hora sin cero adelante mal normalizada");
+    const text = serializeJsonLd(real);
+    if (/[<>&\u2028]/.test(text)) throw new Error("El JSON-LD tiene caracteres sin escapar");
+    if (JSON.parse(text).name !== base.name) throw new Error("El escapado cambia el contenido");
   }, { session: null });
 
   for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
@@ -3623,6 +3733,191 @@ async function scenarioA(browser) {
     await page.waitForTimeout(300);
     if ((await page.locator('input[name="customer"]').inputValue()) !== "") throw new Error("Usó datos rotos");
   }, { session: null });
+
+  section("Favoritos");
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Favoritos en ${viewport.width}px: marcar y desmarcar persiste al recargar, aparece 'Tus favoritos' y se ve en el sitio`, async (page) => {
+      await goHome(page);
+      if (await page.getByTestId("favorites-section").count()) throw new Error("Sin favoritos no tiene que haber sección");
+      await page.getByTestId("business-card").first().waitFor();
+      const heart = page.getByRole("button", { name: "Favorito: Glow Esthetic" }).first();
+      await heart.click();
+      await page.getByRole("heading", { name: "Tus favoritos" }).waitFor();
+      if ((await page.getByTestId("favorites-section").getByTestId("business-card").count()) !== 1) throw new Error("Tiene que haber 1 favorito");
+      await assertFits(page);
+      await page.reload({ waitUntil: "load" });
+      await page.getByRole("heading", { name: "Tus favoritos" }).waitFor();
+      // El corazón del sitio del negocio refleja lo mismo
+      await go(page, "/site/glowesthetic");
+      const siteHeart = page.getByRole("button", { name: "Favorito: Glow Esthetic" });
+      await until(() => siteHeart.getAttribute("aria-pressed"), "true", "El sitio no muestra el favorito marcado");
+      await siteHeart.click();
+      await until(() => siteHeart.getAttribute("aria-pressed"), "false", "No se pudo desmarcar en el sitio");
+      await goHome(page);
+      await page.waitForTimeout(300);
+      if (await page.getByTestId("favorites-section").count()) throw new Error("Desmarcado, la sección tiene que desaparecer");
+    }, { viewport, session: null });
+  }
+
+  await check(browser, "Favoritos: con el almacenamiento bloqueado o datos rotos, la portada anda igual", async (page) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "localStorage", { get() { throw new DOMException("bloqueado", "SecurityError"); }, configurable: true });
+    });
+    await goHome(page);
+    await page.getByRole("button", { name: "Favorito: Glow Esthetic" }).first().click();
+    await page.getByRole("heading", { name: "Tus favoritos" }).waitFor();
+  }, { session: null });
+
+  await check(browser, "Favoritos: datos guardados ilegibles se ignoran", async (page) => {
+    await page.addInitScript(() => localStorage.setItem("tf-favoritos", "{no es json"));
+    await goHome(page);
+    await page.waitForTimeout(300);
+    if (await page.getByTestId("favorites-section").count()) throw new Error("Usó datos rotos");
+  }, { session: null });
+
+  section("Mis turnos");
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Mis turnos en ${viewport.width}px: sin reservas hay estado vacío; al reservar aparece con código y atajos`, async (page) => {
+      await go(page, "/mis-turnos");
+      await page.getByTestId("my-bookings-empty").waitFor();
+      await page.getByRole("link", { name: "Ver negocios" }).last().waitFor();
+      await assertFits(page);
+      await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(9), time: "09:00", name: "Mis Turnos", phone: "11 5555-0404" });
+      await page.getByText("Reserva confirmada").waitFor();
+      const code = (await page.getByTestId("booking-code").innerText()).match(/T-[A-Z0-9]{6}/)?.[0];
+      if (!code) throw new Error("La reserva confirmada no muestra el código");
+      await page.getByRole("link", { name: "Ver mis turnos" }).click();
+      await page.waitForURL("**/mis-turnos");
+      await page.getByRole("heading", { name: "Próximos" }).waitFor();
+      const item = page.getByTestId("my-booking");
+      await until(() => item.count(), 1, "Mis turnos no muestra la reserva");
+      const shown = (await item.innerText()).toLowerCase();
+      for (const wanted of ["Glow Esthetic", code, "09:00"]) if (!shown.includes(wanted.toLowerCase())) throw new Error(`Mis turnos no muestra "${wanted}"`);
+      if (shown.includes("mis turnos") || shown.includes("5555")) throw new Error("Mis turnos guarda el nombre o el teléfono");
+      if (!(await item.getByRole("link", { name: "Cómo llegar" }).getAttribute("href"))?.startsWith("https://www.google.com/maps")) throw new Error("Falta 'Cómo llegar'");
+      if (!(await item.getByRole("link", { name: "Hablar por WhatsApp" }).getAttribute("href"))?.startsWith("https://wa.me/")) throw new Error("Falta 'Hablar por WhatsApp'");
+      const [download] = await Promise.all([page.waitForEvent("download"), item.getByRole("button", { name: "Agregar al calendario" }).click()]);
+      if (!download.suggestedFilename().endsWith(".ics")) throw new Error("El calendario no descarga un .ics");
+      await assertFits(page);
+      await page.reload({ waitUntil: "load" });
+      await until(() => page.getByTestId("my-booking").count(), 1, "Al recargar se perdió el turno");
+      await item.getByRole("button", { name: /Quitar de la lista/ }).click();
+      await page.getByTestId("my-bookings-empty").waitFor();
+    }, { viewport, session: null });
+  }
+
+  await check(browser, "Mis turnos: un turno pasado va a 'Pasados'; con datos rotos o almacenamiento bloqueado no se rompe", async (page) => {
+    const past = { code: "T-PASADO", slug: "glowesthetic", business: "Glow Esthetic", city: "Palermo", mapsQuery: "Glow Esthetic, Palermo", service: "Limpieza facial", staff: "Ana", date: "2020-01-02", time: "10:00", duration: "1 h" };
+    await page.addInitScript((value) => { if (!sessionStorage.getItem("sembrado")) { sessionStorage.setItem("sembrado", "1"); localStorage.setItem("tf-mis-turnos", value); } }, JSON.stringify([past, { code: 5 }, "roto"]));
+    await go(page, "/mis-turnos");
+    await page.getByRole("heading", { name: "Pasados" }).waitFor();
+    await page.getByText("No tenés turnos próximos.").waitFor();
+    await until(() => page.getByTestId("my-booking").count(), 1, "Datos inválidos no se ignoraron");
+    await page.evaluate(() => localStorage.setItem("tf-mis-turnos", "{no es json"));
+    await page.reload({ waitUntil: "load" });
+    await page.getByTestId("my-bookings-empty").waitFor();
+  }, { session: null });
+
+  await check(browser, "Mis turnos: con el almacenamiento bloqueado la página abre vacía", async (page) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "localStorage", { get() { throw new DOMException("bloqueado", "SecurityError"); }, configurable: true });
+    });
+    await go(page, "/mis-turnos");
+    await page.getByTestId("my-bookings-empty").waitFor();
+  }, { session: null });
+
+  section("Sitio de negocio: galería");
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Galería en ${viewport.width}px: el visor abre, pasa de foto con teclado y deslizando, cierra con Escape y devuelve el foco`, async (page) => {
+      await go(page, "/site/glowesthetic");
+      const photos = page.getByTestId("gallery-photo");
+      const total = await photos.count();
+      if (total < 2) throw new Error("La galería de prueba tiene menos de 2 fotos");
+      const viewer = page.getByTestId("gallery-viewer");
+      const caption = page.getByTestId("gallery-caption");
+      await photos.nth(0).scrollIntoViewIfNeeded();
+      await photos.nth(0).click();
+      await viewer.waitFor({ state: "visible" });
+      await until(() => caption.innerText(), (text) => text.includes(`1 de ${total}`), "El visor no muestra 'foto 1'");
+      if (!(await viewer.locator("img").first().getAttribute("alt"))) throw new Error("La foto ampliada no tiene texto alternativo");
+      // El foco queda adentro del visor
+      const focusInside = () => page.evaluate(() => !!document.activeElement?.closest("dialog"));
+      if (!(await focusInside())) throw new Error("El foco no entró al visor");
+      for (let i = 0; i < 6; i++) await page.keyboard.press("Tab");
+      if (!(await focusInside())) throw new Error("El foco se escapó del visor con Tab");
+      await page.keyboard.press("ArrowRight");
+      await until(() => caption.innerText(), (text) => text.includes(`2 de ${total}`), "La flecha derecha no pasó a la foto 2");
+      await page.keyboard.press("ArrowLeft");
+      await until(() => caption.innerText(), (text) => text.includes(`1 de ${total}`), "La flecha izquierda no volvió");
+      await viewer.getByRole("button", { name: "Siguiente" }).click();
+      await until(() => caption.innerText(), (text) => text.includes(`2 de ${total}`), "El botón Siguiente no anda");
+      // Deslizar hacia la izquierda: foto siguiente
+      await page.evaluate(() => {
+        const target = document.querySelector('[data-testid="gallery-viewer"] img');
+        const touch = (x) => new Touch({ identifier: 1, target, clientX: x, clientY: 100 });
+        target.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [touch(300)], changedTouches: [touch(300)] }));
+        target.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [touch(100)] }));
+      });
+      await until(() => caption.innerText(), (text) => text.includes(`3 de ${total}`) || total === 2, "Deslizar no pasó de foto");
+      await assertFits(page);
+      await page.keyboard.press("Escape");
+      await viewer.waitFor({ state: "hidden" });
+      const focusedLabel = await page.evaluate(() => document.activeElement?.getAttribute("aria-label"));
+      if (!focusedLabel?.startsWith("Ampliar foto")) throw new Error(`Al cerrar el foco quedó en "${focusedLabel}"`);
+    }, { viewport, session: null });
+  }
+
+  section("Sitio de negocio: servicios por categoría");
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Servicios en ${viewport.width}px: por categoría, precios alineados, buscador solo si hay más de 8 y cada servicio abre la reserva con él elegido`, async (page) => {
+      for (const business of businesses) {
+        const total = business.categories.reduce((n, c) => n + c.services.length, 0);
+        await go(page, `/site/${business.slug}/services`);
+        await page.getByRole("heading", { level: 2 }).first().waitFor();
+        const headings = await page.getByRole("heading", { level: 2 }).allInnerTexts();
+        if (headings.join("|") !== business.categories.map((c) => c.name).join("|")) throw new Error(`${business.slug}: categorías "${headings.join(", ")}"`);
+        const search = await page.getByRole("searchbox", { name: "Buscar servicio" }).count();
+        if ((total > 8) !== (search === 1)) throw new Error(`${business.slug}: ${total} servicios y buscador=${search}`);
+        await assertFits(page);
+      }
+      // Glow tiene muchos servicios: se abre una categoría y los precios quedan alineados a la derecha
+      await go(page, "/site/glowesthetic/services");
+      const prices = page.getByTestId("service-price");
+      await prices.first().waitFor();
+      const rights = await prices.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().right)));
+      if (new Set(rights).size !== 1) throw new Error(`Los precios no quedan alineados: ${rights.join(", ")}`);
+      const first = business0(businesses, "glowesthetic").categories[0].services[0];
+      const link = page.locator("article a").first();
+      const href = await link.getAttribute("href");
+      if (href !== `/site/glowesthetic/booking?serviceId=${first.id}`) throw new Error(`El primer servicio lleva a "${href}"`);
+      await link.click();
+      await page.waitForURL(`**/booking?serviceId=${first.id}`);
+      await page.getByText(first.name).first().waitFor();
+    }, { viewport, session: null });
+  }
+
+  section("Reserva: volver sin perder lo elegido");
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Reserva en ${viewport.width}px: los pasos hechos son links que conservan lo elegido`, async (page) => {
+      const date = isoDay(5);
+      await go(page, `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${date}&time=10:30`);
+      const steps = page.getByTestId("booking-steps").getByTestId("step-link");
+      await until(() => steps.count(), 3, "Faltan los links de los pasos hechos");
+      if (await page.locator('[aria-current="step"] a').count()) throw new Error("El paso actual no debería ser un link");
+      await assertFits(page);
+      // Volver al paso 3 conserva profesional, día y horario
+      await steps.nth(2).click();
+      await page.waitForURL(`**/booking?serviceId=101&staffId=1&date=${date}&time=10:30`);
+      await page.locator('[aria-current="step"]', { hasText: "3. Día y hora" }).waitFor();
+      await page.locator('a[aria-current="true"][href*="time=10:30"]').waitFor();
+      // Y de ahí, al paso 2: queda el servicio y se vuelve a elegir profesional
+      await page.getByTestId("booking-steps").getByTestId("step-link").nth(1).click();
+      await page.waitForURL("**/booking?serviceId=101");
+      await page.locator('[aria-current="step"]', { hasText: "2. Profesional" }).waitFor();
+      await page.getByTestId("booking-steps").getByTestId("step-link").nth(0).click();
+      await page.waitForURL("**/services");
+    }, { viewport, session: null });
+  }
 
   section("Sitio de negocio: compartir");
   await check(browser, "Compartir: con navigator.share abre la ventana del sistema con título y link (y cancelar no molesta)", async (page) => {

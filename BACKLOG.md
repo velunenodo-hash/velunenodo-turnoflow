@@ -25,6 +25,7 @@ Desde la portada hay un botón "Soy un negocio" para que el dueño ingrese a su 
 - **Imágenes:** Glow usa fotos; los otros 4 negocios usan ilustraciones propias en `public/demo/<slug>/`. Los agentes no pueden bajar fotos de internet (red bloqueada): si hacen falta imágenes nuevas, usar ilustraciones SVG o dejar un aviso para Matias.
 - El panel usa `data/business.ts` (solo Glow) y `data/businesses.ts` como valores de ejemplo mientras carga o si la base falla; los datos reales vienen de Supabase por negocio (`lib/storage.ts`).
 - **Reservas y datos editables (actualizado el 1/12):** las reservas del sitio sí se guardan como turnos pendientes (`lib/bookings.ts`, con login real en el panel y seguridad por dueño). El sitio lee de Supabase la descripción, el WhatsApp, la dirección, el color y los horarios del personal y los mezcla con los de ejemplo (`lib/siteBusiness.ts`). Mapa completo en `docs/arquitectura.md`.
+- **Guardado solo en el navegador (2/12):** favoritos (`lib/favorites.ts`, clave `tf-favoritos`), mis turnos (`lib/myBookings.ts`, `tf-mis-turnos`, sin nombre ni teléfono) y datos recordados al reservar. Si se agrega algo parecido, actualizar `/privacidad` (tarea 140).
 - El nombre de la plataforma en el código es **"Velune Nodo"** (con espacio), en el encabezado del sitio.
 - En el entorno de los agentes no hay claves de Supabase ni acceso a Google Fonts: sin variables, `/dashboard` da error 500 y `npm run build` falla. No es un error del código.
 
@@ -63,76 +64,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-
-### [ ] 110. Portada: buscador por texto
-- **Qué hacer:** Campo de búsqueda arriba de la lista que filtra al instante por nombre, rubro, zona y nombre de servicio (sin tildes ni mayúsculas). Mensaje claro si no hay resultados, con botón "Limpiar".
-- **Archivos permitidos:** `app/page.tsx`, componentes de la portada, `data/businesses.ts` (solo lectura), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** escribir "masaj" deja solo los negocios con masajes, y qa lo prueba.
-
-### [ ] 111. Portada: filtros por rubro y zona combinables, guardados en la URL
-- **Qué hacer:** Chips de rubro y de zona que se pueden combinar con el buscador. El estado vive en la URL (`?rubro=&zona=&q=`) para poder compartir y volver con el botón atrás. Contador "N negocios" que siempre coincide con la lista.
-- **Archivos permitidos:** portada, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** compartir la URL reproduce los filtros y el contador es correcto.
-
-### [ ] 112. Portada: orden de la lista
-- **Qué hacer:** Selector de orden: "Destacados primero", "A–Z" y "Más nuevos". Por defecto, destacados primero. Estable al recargar.
-- **Archivos permitidos:** portada, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** cada orden cambia la lista como se espera.
-
-### [ ] 113. Favoritos guardados en el navegador
-- **Qué hacer:** Corazón en cada tarjeta y en el sitio del negocio; se guarda en `localStorage` (sin base de datos). Sección "Tus favoritos" arriba de la lista si hay alguno. Tiene que funcionar si el almacenamiento está bloqueado (no romper).
-- **Archivos permitidos:** portada, sitio del negocio, `lib/favorites.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** marcar y desmarcar persiste al recargar y no rompe con el almacenamiento bloqueado.
-
-### [ ] 114. Página /mis-turnos para la clienta
-- **Qué hacer:** Al confirmar una reserva se guarda en el navegador (negocio, servicio, fecha, hora, código). Nueva página `/mis-turnos` con la lista de próximos y pasados, botón "Hablar por WhatsApp" con el negocio, "Agregar al calendario" y "Cómo llegar". Enlace discreto en el pie. Explicar en una línea que se guarda solo en este dispositivo.
-- **Archivos permitidos:** `app/mis-turnos/*` (nuevo), reserva, `lib/myBookings.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** reservar y ver el turno en /mis-turnos; sin turnos, estado vacío con enlace a la portada.
-
-### [ ] 115. Sitio del negocio: galería con visor ampliado
-- **Qué hacer:** Al tocar una foto de la galería se abre un visor a pantalla completa, accesible: cierra con Escape y con botón, flechas del teclado y deslizar en celular, foco atrapado dentro, texto alternativo.
-- **Archivos permitidos:** sitio del negocio, componente nuevo, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** funciona con teclado y táctil, y el foco vuelve a la foto al cerrar.
-
-### [ ] 116. Sitio del negocio: preguntas frecuentes propias
-- **Qué hacer:** Sección de preguntas frecuentes por negocio (campo opcional `faqs` en `data/businesses.ts`, 3 a 5 por negocio de ejemplo, en español natural) con acordeón accesible. Si el negocio no tiene, no se muestra la sección.
-- **Archivos permitidos:** `data/businesses.ts`, sitio del negocio, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** los 9 negocios muestran sus preguntas y el acordeón se maneja con teclado.
-
-### [ ] 117. Sitio del negocio: "Abierto ahora" y horarios
-- **Qué hacer:** Mostrar los horarios de atención y una etiqueta calculada: "Abierto ahora, cierra a las 20:00" o "Cerrado, abre mañana a las 9:00", usando hora de Argentina sin depender de la zona del dispositivo. Con función pura y probada en qa.
-- **Archivos permitidos:** sitio del negocio, `lib/openNow.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la etiqueta es correcta en distintos días y horas simulados.
-
-### [ ] 118. Sitio del negocio: botón flotante "Reservar" en celular
-- **Qué hacer:** En pantallas chicas aparece un botón fijo abajo cuando el botón principal sale de la vista, sin tapar el contenido ni el menú del sistema (respetar el área segura).
-- **Archivos permitidos:** sitio del negocio, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** aparece al bajar, desaparece arriba y no tapa nada a 390px.
-
-### [ ] 119. Sitio del negocio: servicios por categoría
-- **Qué hacer:** Agrupar los servicios por categoría con duración y precio alineados, y un buscador chico si hay más de 8. Cada servicio lleva directo a la reserva con ese servicio elegido.
-- **Archivos permitidos:** sitio del negocio, `data/businesses.ts` (campo opcional `category`), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** tocar un servicio abre la reserva con ese servicio preseleccionado.
-
-### [ ] 120. SEO: datos estructurados del negocio
-- **Qué hacer:** Agregar JSON-LD `LocalBusiness` (nombre, dirección, teléfono, horarios, servicios) en cada sitio de negocio, generado desde los datos y escapado de forma segura.
-- **Archivos permitidos:** sitio del negocio, `lib/jsonld.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el HTML de cada negocio contiene un JSON-LD válido (qa lo parsea).
-
-### [ ] 121. SEO: metadatos, sitemap e imagen para compartir por negocio
-- **Qué hacer:** Título y descripción propios por página, `sitemap.ts` con todos los negocios, y `opengraph-image` por negocio con su nombre y color. Probar que los 9 negocios generan metadatos distintos.
-- **Archivos permitidos:** `app/**/page.tsx` (metadata), `app/sitemap.ts`, `app/negocios/**/opengraph-image.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** cada negocio tiene título, descripción e imagen propios y el sitemap los lista.
-
-### [ ] 122. Reserva: indicador de progreso y volver sin perder datos
-- **Qué hacer:** Mostrar los pasos (servicio, profesional, día y hora, datos) con progreso, permitir volver atrás sin perder lo elegido y mostrar un resumen fijo del turno (servicio, precio, duración).
-- **Archivos permitidos:** flujo de reserva, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** ir y volver entre pasos conserva todo, y qa lo recorre.
-
-### [ ] 123. Reserva: recordar mis datos en este dispositivo
-- **Qué hacer:** Casilla "Recordar mis datos" (nombre y teléfono) guardada solo en el navegador, con botón "Borrar mis datos". Precargar en la próxima reserva. No guardar nada si no marca la casilla.
-- **Archivos permitidos:** flujo de reserva, `lib/savedContact.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la segunda reserva viene precargada y borrar limpia todo.
 
 ### [ ] 124. Reserva: calendario mensual con días sin lugar
 - **Qué hacer:** En el paso de día, mostrar un mes completo con los días sin disponibilidad deshabilitados y una marca en los que tienen pocos lugares. Navegación por mes y con teclado.
@@ -297,6 +228,90 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 123. Reserva: recordar mis datos en este dispositivo (PR #67)
+- **Qué hacer:** Casilla "Recordar mis datos" (nombre y teléfono) guardada solo en el navegador, con botón "Borrar mis datos". Precargar en la próxima reserva. No guardar nada si no marca la casilla.
+- **Archivos permitidos:** flujo de reserva, `lib/savedContact.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la segunda reserva viene precargada y borrar limpia todo.
+- Hecho: ya estaba hecha (PR #53, tarea 80).
+
+### [x] 122. Reserva: indicador de progreso y volver sin perder datos (PR #67)
+- **Qué hacer:** Mostrar los pasos (servicio, profesional, día y hora, datos) con progreso, permitir volver atrás sin perder lo elegido y mostrar un resumen fijo del turno (servicio, precio, duración).
+- **Archivos permitidos:** flujo de reserva, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** ir y volver entre pasos conserva todo, y qa lo recorre.
+- Hecho: los pasos hechos son links que conservan lo elegido (progreso y resumen fijo ya existían).
+
+### [x] 121. SEO: metadatos, sitemap e imagen para compartir por negocio (PR #67)
+- **Qué hacer:** Título y descripción propios por página, `sitemap.ts` con todos los negocios, y `opengraph-image` por negocio con su nombre y color. Probar que los 9 negocios generan metadatos distintos.
+- **Archivos permitidos:** `app/**/page.tsx` (metadata), `app/sitemap.ts`, `app/negocios/**/opengraph-image.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** cada negocio tiene título, descripción e imagen propios y el sitemap los lista.
+- Hecho: ya estaba (metadatos, sitemap e imagen por negocio); la prueba ahora cubre los 9 negocios.
+
+### [x] 120. SEO: datos estructurados del negocio (PR #67)
+- **Qué hacer:** Agregar JSON-LD `LocalBusiness` (nombre, dirección, teléfono, horarios, servicios) en cada sitio de negocio, generado desde los datos y escapado de forma segura.
+- **Archivos permitidos:** sitio del negocio, `lib/jsonld.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el HTML de cada negocio contiene un JSON-LD válido (qa lo parsea).
+- Hecho: `lib/jsonld.ts`. Incluye teléfono (se omite el número de relleno de los de ejemplo), horarios (mismo horario todos los días) y servicios con precio; escapado seguro.
+
+### [x] 119. Sitio del negocio: servicios por categoría (PR #67)
+- **Qué hacer:** Agrupar los servicios por categoría con duración y precio alineados, y un buscador chico si hay más de 8. Cada servicio lleva directo a la reserva con ese servicio elegido.
+- **Archivos permitidos:** sitio del negocio, `data/businesses.ts` (campo opcional `category`), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** tocar un servicio abre la reserva con ese servicio preseleccionado.
+- Hecho: categorías y link directo con el servicio elegido ya existían; ahora el buscador solo aparece con más de 8 servicios y los precios quedan alineados.
+
+### [x] 118. Sitio del negocio: botón flotante "Reservar" en celular (PR #67)
+- **Qué hacer:** En pantallas chicas aparece un botón fijo abajo cuando el botón principal sale de la vista, sin tapar el contenido ni el menú del sistema (respetar el área segura).
+- **Archivos permitidos:** sitio del negocio, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** aparece al bajar, desaparece arriba y no tapa nada a 390px.
+- Hecho: la barra fija ya existía; ahora se esconde mientras se ve el botón principal y aparece al bajar.
+
+### [x] 117. Sitio del negocio: "Abierto ahora" y horarios (PR #67)
+- **Qué hacer:** Mostrar los horarios de atención y una etiqueta calculada: "Abierto ahora, cierra a las 20:00" o "Cerrado, abre mañana a las 9:00", usando hora de Argentina sin depender de la zona del dispositivo. Con función pura y probada en qa.
+- **Archivos permitidos:** sitio del negocio, `lib/openNow.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la etiqueta es correcta en distintos días y horas simulados.
+- Hecho: `lib/openNow.ts` y etiqueta en «Horarios por profesional». Los datos no tienen días de la semana: se toma que atienden todos los días, de la hora en que abre la primera a la que cierra la última.
+
+### [x] 116. Sitio del negocio: preguntas frecuentes propias (PR #67)
+- **Qué hacer:** Sección de preguntas frecuentes por negocio (campo opcional `faqs` en `data/businesses.ts`, 3 a 5 por negocio de ejemplo, en español natural) con acordeón accesible. Si el negocio no tiene, no se muestra la sección.
+- **Archivos permitidos:** `data/businesses.ts`, sitio del negocio, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los 9 negocios muestran sus preguntas y el acordeón se maneja con teclado.
+- Hecho: campo `faqs` por negocio (4 preguntas cada uno); sin `faqs` no se muestra la sección (se quitaron las 3 genéricas).
+
+### [x] 115. Sitio del negocio: galería con visor ampliado (PR #67)
+- **Qué hacer:** Al tocar una foto de la galería se abre un visor a pantalla completa, accesible: cierra con Escape y con botón, flechas del teclado y deslizar en celular, foco atrapado dentro, texto alternativo.
+- **Archivos permitidos:** sitio del negocio, componente nuevo, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** funciona con teclado y táctil, y el foco vuelve a la foto al cerrar.
+- Hecho: visor accesible (`app/site/[slug]/Gallery.tsx`).
+
+### [x] 114. Página /mis-turnos para la clienta (PR #67)
+- **Qué hacer:** Al confirmar una reserva se guarda en el navegador (negocio, servicio, fecha, hora, código). Nueva página `/mis-turnos` con la lista de próximos y pasados, botón "Hablar por WhatsApp" con el negocio, "Agregar al calendario" y "Cómo llegar". Enlace discreto en el pie. Explicar en una línea que se guarda solo en este dispositivo.
+- **Archivos permitidos:** `app/mis-turnos/*` (nuevo), reserva, `lib/myBookings.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** reservar y ver el turno en /mis-turnos; sin turnos, estado vacío con enlace a la portada.
+- Hecho: `/mis-turnos` (`lib/myBookings.ts`). El «código» del turno se calcula en el navegador (T-XXXXXX); la base no tiene un código de reserva. No se guarda nombre ni teléfono.
+
+### [x] 113. Favoritos guardados en el navegador (PR #67)
+- **Qué hacer:** Corazón en cada tarjeta y en el sitio del negocio; se guarda en `localStorage` (sin base de datos). Sección "Tus favoritos" arriba de la lista si hay alguno. Tiene que funcionar si el almacenamiento está bloqueado (no romper).
+- **Archivos permitidos:** portada, sitio del negocio, `lib/favorites.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** marcar y desmarcar persiste al recargar y no rompe con el almacenamiento bloqueado.
+- Hecho: corazón en tarjetas y sitio, sección «Tus favoritos» (`lib/favorites.ts`, solo en el navegador).
+
+### [x] 112. Portada: orden de la lista (PR #67)
+- **Qué hacer:** Selector de orden: "Destacados primero", "A–Z" y "Más nuevos". Por defecto, destacados primero. Estable al recargar.
+- **Archivos permitidos:** portada, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** cada orden cambia la lista como se espera.
+- Hecho: nuevo orden «Más nuevos» (los de ejemplo no tienen fecha de alta: cuenta el orden de `data/businesses.ts`, el último agregado primero).
+
+### [x] 111. Portada: filtros por rubro y zona combinables, guardados en la URL (PR #67)
+- **Qué hacer:** Chips de rubro y de zona que se pueden combinar con el buscador. El estado vive en la URL (`?rubro=&zona=&q=`) para poder compartir y volver con el botón atrás. Contador "N negocios" que siempre coincide con la lista.
+- **Archivos permitidos:** portada, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** compartir la URL reproduce los filtros y el contador es correcto.
+- Hecho: la búsqueda se suma a rubro y zona en la dirección (`?q=`), con contador. Rubro, zona y orden ya existían.
+
+### [x] 110. Portada: buscador por texto (PR #67)
+- **Qué hacer:** Campo de búsqueda arriba de la lista que filtra al instante por nombre, rubro, zona y nombre de servicio (sin tildes ni mayúsculas). Mensaje claro si no hay resultados, con botón "Limpiar".
+- **Archivos permitidos:** `app/page.tsx`, componentes de la portada, `data/businesses.ts` (solo lectura), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** escribir "masaj" deja solo los negocios con masajes, y qa lo prueba.
+- Hecho: la búsqueda también encuentra por nombre de servicio y tiene botón «Limpiar» (la búsqueda por texto ya existía).
 
 ### [x] 107. Limpieza técnica: código muerto y dependencias sin uso (informe + arreglos chicos)
 - **Qué hacer:** buscar archivos, funciones, estilos y dependencias sin uso (sin instalar ni desinstalar nada), comentarios `TODO`/`FIXME`, `console.log` olvidados y datos duplicados. Borrar lo seguro y listar en `docs/limpieza.md` lo que quede para decidir.

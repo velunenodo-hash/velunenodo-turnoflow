@@ -1,7 +1,10 @@
+import Link from "next/link";
+
 // Pasos de la reserva con su barra de progreso. current = 5 significa que ya se completaron todos.
+// `links`: a dónde lleva cada paso ya hecho (del 1 al 4), para volver sin perder lo elegido.
 const STEPS = ["Servicio", "Profesional", "Día y hora", "Tus datos"];
 
-export default function BookingSteps({ current }: { current: 1 | 2 | 3 | 4 | 5 }) {
+export default function BookingSteps({ current, links }: { current: 1 | 2 | 3 | 4 | 5; links?: (string | undefined)[] }) {
   const reached = Math.min(current, STEPS.length);
 
   return (
@@ -41,7 +44,15 @@ export default function BookingSteps({ current }: { current: 1 | 2 | 3 | 4 | 5 }
                     : "font-semibold text-[var(--ui-muted)]"
               }`}
             >
-              {step}. {label}
+              {done && links?.[index] ? (
+                <Link href={links[index]!} data-testid="step-link" className="inline-flex min-h-11 items-center underline underline-offset-4">
+                  {step}. {label}
+                </Link>
+              ) : (
+                <>
+                  {step}. {label}
+                </>
+              )}
               {done && <span aria-label="completado" className="max-sm:sr-only"> ✓</span>}
             </li>
           );

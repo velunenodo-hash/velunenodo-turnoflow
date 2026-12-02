@@ -8,6 +8,7 @@ import BusinessCarousel from "./BusinessCarousel";
 import ExploreFeed from "./ExploreFeed";
 import Icon from "./Icon";
 import { rememberDirectoryQuery } from "./DirectoryLink";
+import { useFavorites } from "../../lib/favorites";
 
 type BusinessDirectoryProps = {
   businesses: Business[];
@@ -21,6 +22,7 @@ const ALL_ZONES = "Todas las zonas";
 const SORTS = [
   { value: "destacados", label: "Destacados" },
   { value: "nombre", label: "Nombre (A a Z)" },
+  { value: "nuevos", label: "Más nuevos" },
 ] as const;
 
 type Sort = (typeof SORTS)[number]["value"];
@@ -74,13 +76,29 @@ export default function BusinessDirectory({
 }: BusinessDirectoryProps) {
   const [query, setQuery] = useState("");
   const params = new URLSearchParams(query);
-  const sort: Sort = params.get("orden") === "nombre" ? "nombre" : "destacados";
+  const orden = params.get("orden");
+  const sort: Sort = orden === "nombre" || orden === "nuevos" ? orden : "destacados";
   const [searchTerm, setSearchTerm] = useState("");
+  // Lo último que escribió esta persona: sirve para no pisar el campo con la dirección que ella misma armó.
+  const typedRef = useRef("");
+  const urlSearch = params.get("q") ?? "";
+  useEffect(() => {
+    if (urlSearch !== typedRef.current) {
+      typedRef.current = urlSearch;
+      setSearchTerm(urlSearch);
+    }
+  }, [urlSearch]);
+  const changeSearch = (value: string) => {
+    typedRef.current = value.trim();
+    setSearchTerm(value);
+    writeFilters({ q: value.trim() || null });
+  };
   // Solo en el celular: ver todo en una lista en lugar del carrusel.
   const [showList, setShowList] = useState(false);
   // Modo "Explorar": una tarjeta grande por pantalla, con los filtros de ahora.
   const [exploring, setExploring] = useState(false);
 
+  const favoriteSlugs = useFavorites();
   const featuredSlugs = useMemo(() => new Set(featured.map((item) => item.slug)), [featured]);
   const others = useMemo(
     () => businesses.filter((item) => !featuredSlugs.has(item.slug)),
@@ -101,8 +119,8 @@ export default function BusinessDirectory({
   const selectedZone = fromParam(params.get("zona"), zones);
   const isFiltering =
     selectedRubro !== ALL || selectedZone !== ALL_ZONES || searchTerm.trim().length > 0;
-  // Ordenando por nombre se ve la lista: el carrusel tiene el orden de los destacados.
-  const showAsList = isFiltering || sort === "nombre";
+  // Ordenando por nombre o por antigüedad se ve la lista: el carrusel tiene el orden de los destacados.
+  const showAsList = isFiltering || sort !== "destacados";
 
   const selectRubro = (rubro: string) => writeFilters({ rubro: rubro === ALL ? null : toParam(rubro) });
   const selectZone = (zone: string) => writeFilters({ zona: zone === ALL_ZONES ? null : toParam(zone) });
@@ -133,14 +151,32 @@ export default function BusinessDirectory({
       const matchesSearch =
         search.length === 0 ||
         normalize(
-          [item.name, item.city, zoneOf(item), item.rubro, item.category].join(" "),
+          [
+            item.name,
+            item.city,
+            zoneOf(item),
+            item.rubro,
+            item.category,
+            ...item.categories.flatMap((group) => group.services.map((service) => service.name)),
+          ].join(" "),
         ).includes(search);
 
       return matchesRubro && matchesZone && matchesSearch;
     });
 
-    return sort === "nombre" ? matches.sort((a, b) => a.name.localeCompare(b.name, "es")) : matches;
-  }, [ordered, selectedRubro, selectedZone, searchTerm, sort]);
+    if (sort === "nombre") return matches.sort((a, b) => a.name.localeCompare(b.name, "es"));
+    // "Más nuevos": los de ejemplo no tienen fecha de alta; el último de la lista de datos es el más nuevo.
+    if (sort === "nuevos") {
+      const position = (item: Business) => businesses.findIndex((other) => other.slug === item.slug);
+      return matches.sort((a, b) => position(b) - position(a));
+    }
+    return matches;
+  }, [ordered, businesses, selectedRubro, selectedZone, searchTerm, sort]);
+
+  const favoriteBusinesses = useMemo(
+    () => favoriteSlugs.flatMap((slug) => businesses.filter((item) => item.slug === slug)),
+    [favoriteSlugs, businesses],
+  );
 
   const list = (items: Business[], headingLevel: "h2" | "h3") => (
     <div data-testid="business-list" className="mt-3 grid gap-3 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
@@ -172,7 +208,7 @@ export default function BusinessDirectory({
           aria-label="Buscar negocios"
           maxLength={80}
           value={searchTerm}
-          onChange={(event) => setSearchTerm(event.target.value)}
+          onChange={(event) => changeSearch(event.target.value)}
           placeholder="Buscar negocio, barrio o servicio"
           className="ui-field min-h-14 pl-13 [box-shadow:var(--shadow-glow)]"
         />
@@ -234,7 +270,7 @@ export default function BusinessDirectory({
             <span>Orden</span>
             <select
               value={sort}
-              onChange={(event) => writeFilters({ orden: event.target.value === "nombre" ? "nombre" : null })}
+              onChange={(event) => writeFilters({ orden: event.target.value === "destacados" ? null : event.target.value })}
               className="ui-field min-h-11 w-auto py-2 text-sm"
             >
               {SORTS.map((option) => (
@@ -271,23 +307,43 @@ export default function BusinessDirectory({
         </div>
       </div>
 
+      {!isFiltering && favoriteBusinesses.length > 0 && (
+        <section aria-labelledby="tus-favoritos" data-testid="favorites-section" className="mt-6">
+          <h2 id="tus-favoritos" className="text-2xl font-bold">
+            Tus favoritos
+          </h2>
+          <div className="mt-3 grid gap-3 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
+            {favoriteBusinesses.map((item) => (
+              <BusinessCard
+                key={item.slug}
+                business={item}
+                featured={featuredSlugs.has(item.slug)}
+                variant="compact"
+                headingLevel="h3"
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
       {visibleBusinesses.length === 0 ? (
         <div className="ui-card mt-3 p-8 text-center">
           <p className="text-lg font-semibold">No encontramos negocios</p>
 
           <p className="mt-2 text-sm text-[var(--ui-muted)]">
-            Probá con otra búsqueda, otro rubro u otra zona.
+            Probá con otra búsqueda, otro rubro u otra zona, o tocá «Limpiar».
           </p>
 
           <button
             type="button"
             onClick={() => {
+              typedRef.current = "";
               setSearchTerm("");
-              writeFilters({ rubro: null, zona: null });
+              writeFilters({ rubro: null, zona: null, q: null });
             }}
             className="ui-btn ui-btn-primary mt-5 text-sm"
           >
-            Ver todos los negocios
+            Limpiar
           </button>
         </div>
       ) : showAsList || showList ? (
