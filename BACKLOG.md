@@ -249,6 +249,51 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`, `BACKLOG.md`.
 - **Listo cuando:** el documento tiene capturas descritas, observaciones priorizadas y tareas nuevas creadas.
 
+### [ ] 147. Reseñas: marcar turno "Realizado" y pedir reseña por WhatsApp
+- **Qué hacer:** La base ya tiene `appointments.completed_at` y `review_token` (aplicado el 2/12; ver `docs/resenas.md`, sección 6). En el panel: estado/botón "Realizado" que guarda `completed_at` (solo se puede en turnos de hoy o pasados, no cancelados) y botón "Pedir reseña por WhatsApp" que arma el mensaje con el link `/resena/<review_token>` usando `lib/whatsapp.ts`. Leer `review_token` junto con el resto del turno. Agregar datos y pruebas en `tests/mock-supabase.mjs` y `tests/qa.mjs`. Decisiones de Matias (2/12): el link vence a los 30 días del turno realizado y solo se pide de turnos realizados desde ahora.
+- **Archivos permitidos:** panel, `lib/bookings.ts`, `lib/whatsapp.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** marcar realizado y ver el botón de WhatsApp con el link correcto, y qa lo prueba.
+
+### [ ] 148. Reseñas: página /resena/<código>
+- **Qué hacer:** Pantalla para la clienta: ingreso con email y código de un solo uso (Supabase Auth, sin contraseña; el dueño de la plataforma lo activa aparte, así que si la base real lo rechaza mostrar un mensaje claro), formulario de 1 a 5 estrellas accesible (teclado y lector) con comentario opcional de hasta 600 caracteres y llamada a `create_review` por RPC. Pantallas de "ya enviaste tu reseña", "el link venció", "este turno no se puede reseñar" y "gracias". Mostrar cómo se verá el nombre ("Camila P."). Sin respuestas de la base que expongan datos de otros. Probar con la base simulada.
+- **Archivos permitidos:** `app/resena/[token]/*` (nuevo), `lib/reviews.ts` (nuevo), `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se puede dejar una reseña de punta a punta en la base simulada y cada pantalla de error se entiende.
+
+### [ ] 149. Reseñas en el sitio del negocio
+- **Qué hacer:** Mostrar promedio y cantidad desde 3 reseñas (vista `business_ratings`), con "Todavía sin reseñas" si hay menos. Lista de los últimos comentarios con "Ver más", la respuesta del negocio debajo de cada una, nombre con inicial y fecha relativa. Estrellas accesibles (texto "4,5 de 5"). Si la base falla, la sección se oculta sin romper la página.
+- **Archivos permitidos:** sitio del negocio, `lib/reviews.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el sitio muestra promedio y comentarios con la base simulada y se oculta ante un error.
+
+### [ ] 150. Reseñas en las tarjetas de portada y /negocios
+- **Qué hacer:** Línea con estrellas, promedio y cantidad en cada tarjeta (solo si hay 3 o más). Una sola consulta para todos los negocios, no una por tarjeta.
+- **Archivos permitidos:** portada, `/negocios`, `lib/reviews.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** las tarjetas muestran la línea cuando corresponde y no hacen una consulta por negocio.
+
+### [ ] 151. Reseñas: sección en el panel para leer y responder
+- **Qué hacer:** Sección "Reseñas" en el panel: lista con filtro (sin responder / todas), responder con `reply_to_review` (hasta 600 caracteres, vista previa), y botón "Reportar" con motivo vía `report_review`. El negocio NO puede borrar, editar ni pedir reseñas fuera del flujo. Explicar esto en una línea visible.
+- **Archivos permitidos:** panel, `lib/reviews.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el dueño puede responder y reportar, y no hay ninguna opción de borrar ni editar.
+
+### [ ] 152. Reseñas: botón "Reportar" para el público
+- **Qué hacer:** En cada reseña del sitio, enlace "Reportar" que pide ingresar (misma sesión por email) y un motivo de 3 a 300 caracteres; confirma con un mensaje. Un reporte por persona por reseña en la pantalla (la base permite varios).
+- **Archivos permitidos:** sitio del negocio, `lib/reviews.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** reportar funciona con sesión, sin sesión pide ingresar.
+
+### [ ] 153. Reseñas: textos de privacidad, términos y guía del negocio
+- **Qué hacer:** Actualizar `/privacidad`, `/terminos` y `docs/guia-del-negocio.md` explicando qué se guarda de la clienta (email, nombre con inicial), que el negocio no puede borrar ni editar reseñas, el vencimiento del link a 30 días y cómo reportar. Marcar como borrador a revisar con un profesional antes de lanzar.
+- **Archivos permitidos:** `app/privacidad/*`, `app/terminos/*`, `docs/guia-del-negocio.md`, `BACKLOG.md`.
+- **Listo cuando:** los textos cubren cada dato y regla de reseñas en español simple.
+
+### [ ] 154. Reseñas: calificación mínima para "Destacado"
+- **Qué hacer:** Regla del documento: para estar en el carrusel hace falta ser `featured` y tener promedio de 4,0 o más con al menos 5 reseñas, o estar dentro de 60 días de gracia desde `created_at`. Implementarlo en `getFeaturedBusinesses` con una función pura y probada, usando `business_ratings`. Si no hay datos de reseñas, no cambiar el comportamiento actual.
+- **Archivos permitidos:** `data/businesses.ts` o `lib/*`, portada, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la regla se cumple en pruebas y sin reseñas todo sigue como antes.
+
+### [ ] 155. Corazones en la galería de trabajos
+- **Qué hacer:** Segunda etapa del documento: corazón en cada foto de la galería (no en servicios), contador local por ahora (sin tabla nueva) y estado guardado en el navegador. Documentar en el PR qué tabla haría falta para contarlos de verdad.
+- **Archivos permitidos:** sitio del negocio, `lib/favorites.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** tocar el corazón se recuerda al recargar y no rompe con el almacenamiento bloqueado.
+
 ---
 
 ## Tareas terminadas
