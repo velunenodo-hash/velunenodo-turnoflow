@@ -64,6 +64,191 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
+### [ ] 110. Portada: buscador por texto
+- **Qué hacer:** Campo de búsqueda arriba de la lista que filtra al instante por nombre, rubro, zona y nombre de servicio (sin tildes ni mayúsculas). Mensaje claro si no hay resultados, con botón "Limpiar".
+- **Archivos permitidos:** `app/page.tsx`, componentes de la portada, `data/businesses.ts` (solo lectura), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** escribir "masaj" deja solo los negocios con masajes, y qa lo prueba.
+
+### [ ] 111. Portada: filtros por rubro y zona combinables, guardados en la URL
+- **Qué hacer:** Chips de rubro y de zona que se pueden combinar con el buscador. El estado vive en la URL (`?rubro=&zona=&q=`) para poder compartir y volver con el botón atrás. Contador "N negocios" que siempre coincide con la lista.
+- **Archivos permitidos:** portada, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** compartir la URL reproduce los filtros y el contador es correcto.
+
+### [ ] 112. Portada: orden de la lista
+- **Qué hacer:** Selector de orden: "Destacados primero", "A–Z" y "Más nuevos". Por defecto, destacados primero. Estable al recargar.
+- **Archivos permitidos:** portada, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** cada orden cambia la lista como se espera.
+
+### [ ] 113. Favoritos guardados en el navegador
+- **Qué hacer:** Corazón en cada tarjeta y en el sitio del negocio; se guarda en `localStorage` (sin base de datos). Sección "Tus favoritos" arriba de la lista si hay alguno. Tiene que funcionar si el almacenamiento está bloqueado (no romper).
+- **Archivos permitidos:** portada, sitio del negocio, `lib/favorites.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** marcar y desmarcar persiste al recargar y no rompe con el almacenamiento bloqueado.
+
+### [ ] 114. Página /mis-turnos para la clienta
+- **Qué hacer:** Al confirmar una reserva se guarda en el navegador (negocio, servicio, fecha, hora, código). Nueva página `/mis-turnos` con la lista de próximos y pasados, botón "Hablar por WhatsApp" con el negocio, "Agregar al calendario" y "Cómo llegar". Enlace discreto en el pie. Explicar en una línea que se guarda solo en este dispositivo.
+- **Archivos permitidos:** `app/mis-turnos/*` (nuevo), reserva, `lib/myBookings.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** reservar y ver el turno en /mis-turnos; sin turnos, estado vacío con enlace a la portada.
+
+### [ ] 115. Sitio del negocio: galería con visor ampliado
+- **Qué hacer:** Al tocar una foto de la galería se abre un visor a pantalla completa, accesible: cierra con Escape y con botón, flechas del teclado y deslizar en celular, foco atrapado dentro, texto alternativo.
+- **Archivos permitidos:** sitio del negocio, componente nuevo, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** funciona con teclado y táctil, y el foco vuelve a la foto al cerrar.
+
+### [ ] 116. Sitio del negocio: preguntas frecuentes propias
+- **Qué hacer:** Sección de preguntas frecuentes por negocio (campo opcional `faqs` en `data/businesses.ts`, 3 a 5 por negocio de ejemplo, en español natural) con acordeón accesible. Si el negocio no tiene, no se muestra la sección.
+- **Archivos permitidos:** `data/businesses.ts`, sitio del negocio, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los 9 negocios muestran sus preguntas y el acordeón se maneja con teclado.
+
+### [ ] 117. Sitio del negocio: "Abierto ahora" y horarios
+- **Qué hacer:** Mostrar los horarios de atención y una etiqueta calculada: "Abierto ahora, cierra a las 20:00" o "Cerrado, abre mañana a las 9:00", usando hora de Argentina sin depender de la zona del dispositivo. Con función pura y probada en qa.
+- **Archivos permitidos:** sitio del negocio, `lib/openNow.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la etiqueta es correcta en distintos días y horas simulados.
+
+### [ ] 118. Sitio del negocio: botón flotante "Reservar" en celular
+- **Qué hacer:** En pantallas chicas aparece un botón fijo abajo cuando el botón principal sale de la vista, sin tapar el contenido ni el menú del sistema (respetar el área segura).
+- **Archivos permitidos:** sitio del negocio, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** aparece al bajar, desaparece arriba y no tapa nada a 390px.
+
+### [ ] 119. Sitio del negocio: servicios por categoría
+- **Qué hacer:** Agrupar los servicios por categoría con duración y precio alineados, y un buscador chico si hay más de 8. Cada servicio lleva directo a la reserva con ese servicio elegido.
+- **Archivos permitidos:** sitio del negocio, `data/businesses.ts` (campo opcional `category`), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** tocar un servicio abre la reserva con ese servicio preseleccionado.
+
+### [ ] 120. SEO: datos estructurados del negocio
+- **Qué hacer:** Agregar JSON-LD `LocalBusiness` (nombre, dirección, teléfono, horarios, servicios) en cada sitio de negocio, generado desde los datos y escapado de forma segura.
+- **Archivos permitidos:** sitio del negocio, `lib/jsonld.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el HTML de cada negocio contiene un JSON-LD válido (qa lo parsea).
+
+### [ ] 121. SEO: metadatos, sitemap e imagen para compartir por negocio
+- **Qué hacer:** Título y descripción propios por página, `sitemap.ts` con todos los negocios, y `opengraph-image` por negocio con su nombre y color. Probar que los 9 negocios generan metadatos distintos.
+- **Archivos permitidos:** `app/**/page.tsx` (metadata), `app/sitemap.ts`, `app/negocios/**/opengraph-image.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** cada negocio tiene título, descripción e imagen propios y el sitemap los lista.
+
+### [ ] 122. Reserva: indicador de progreso y volver sin perder datos
+- **Qué hacer:** Mostrar los pasos (servicio, profesional, día y hora, datos) con progreso, permitir volver atrás sin perder lo elegido y mostrar un resumen fijo del turno (servicio, precio, duración).
+- **Archivos permitidos:** flujo de reserva, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** ir y volver entre pasos conserva todo, y qa lo recorre.
+
+### [ ] 123. Reserva: recordar mis datos en este dispositivo
+- **Qué hacer:** Casilla "Recordar mis datos" (nombre y teléfono) guardada solo en el navegador, con botón "Borrar mis datos". Precargar en la próxima reserva. No guardar nada si no marca la casilla.
+- **Archivos permitidos:** flujo de reserva, `lib/savedContact.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la segunda reserva viene precargada y borrar limpia todo.
+
+### [ ] 124. Reserva: calendario mensual con días sin lugar
+- **Qué hacer:** En el paso de día, mostrar un mes completo con los días sin disponibilidad deshabilitados y una marca en los que tienen pocos lugares. Navegación por mes y con teclado.
+- **Archivos permitidos:** flujo de reserva, `lib/availability.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** un día completo no se puede elegir y se entiende por qué.
+
+### [ ] 125. Panel: vista semana
+- **Qué hacer:** Además de la vista día, una grilla de 7 días con los turnos por franja, colores por estado y por profesional, y navegación semana anterior/siguiente. En celular, se desliza horizontalmente sin romper el resto.
+- **Archivos permitidos:** panel, `lib/calendar.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** alternar día/semana funciona y los turnos aparecen en su franja.
+
+### [ ] 126. Panel: búsqueda y ficha de cliente
+- **Qué hacer:** Buscador de clientes por nombre o teléfono y una ficha con historial de turnos, total de visitas y ausencias, usando los datos que el panel ya carga (`lib/customers.ts`). Sin tablas nuevas.
+- **Archivos permitidos:** panel, `lib/customers.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** buscar un cliente muestra su historial correcto.
+
+### [ ] 127. Panel: resumen "Hoy"
+- **Qué hacer:** Tablero al entrar: próximos 3 turnos, huecos libres de hoy, cantidad pendiente de confirmar e ingreso estimado del día. Cada dato lleva a su pantalla.
+- **Archivos permitidos:** panel, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los números coinciden con la agenda del día.
+
+### [ ] 128. Panel: estadísticas nuevas con gráficos propios
+- **Qué hacer:** Servicios más pedidos, horas pico, tasa de ausencias y comparación con la semana anterior, con barras hechas en CSS/SVG (sin librerías). Accesibles: cada gráfico con tabla o texto equivalente.
+- **Archivos permitidos:** panel de estadísticas, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los gráficos se ven bien a 390px y 1280px y tienen alternativa en texto.
+
+### [ ] 129. Panel: atajos de teclado y filtros que se recuerdan
+- **Qué hacer:** Atajos (N nuevo turno, flechas de día, / buscar) con una ayuda "?" y que se desactiven al escribir en un campo. Los filtros de estado y profesional se recuerdan en el navegador.
+- **Archivos permitidos:** panel, `lib/panelPrefs.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los atajos funcionan y no interfieren al escribir.
+
+### [ ] 130. Panel: aviso de turno nuevo mientras está abierto
+- **Qué hacer:** Consultar cada cierto tiempo (con pausa si la pestaña está oculta) y avisar con un cartel y el contador en el título de la pestaña cuando entra un turno nuevo. Sonido opcional, apagado por defecto.
+- **Archivos permitidos:** panel, `tests/qa.mjs` (con base simulada), `BACKLOG.md`.
+- **Listo cuando:** un turno nuevo simulado dispara el aviso y no hay consultas con la pestaña oculta.
+
+### [ ] 131. Panel: estados vacíos y esqueletos de carga
+- **Qué hacer:** Revisar cada pantalla del panel y la portada: esqueleto mientras carga, mensaje amable y acción útil cuando no hay datos, y mensaje con reintento cuando falla.
+- **Archivos permitidos:** panel, portada, componentes, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** ninguna pantalla queda en blanco ni con un spinner infinito.
+
+### [ ] 132. Panel: plantillas de WhatsApp editables
+- **Qué hacer:** Permitir editar los mensajes (confirmación, recordatorio, reprogramación) con variables como {nombre}, {servicio}, {fecha}, {hora}. Vista previa en vivo y botón "Restaurar original". Se guardan en el navegador por ahora (anotar en el PR qué haría falta en la base).
+- **Archivos permitidos:** panel, `lib/whatsapp.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el mensaje enviado usa la plantilla y las variables se reemplazan bien.
+
+### [ ] 133. Panel: mi link y mi QR imprimible
+- **Qué hacer:** Pantalla con el link público del negocio, botón copiar, y un código QR generado en SVG sin librerías externas (o con una función propia mínima), con versión para imprimir en un cartel A5 con el nombre del negocio. Soportar `?servicio=` y `?profesional=` para links directos.
+- **Archivos permitidos:** panel, `lib/qr.ts` (nuevo), reserva (parámetros), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el QR se escanea (verificar con un decodificador en la prueba) y los links directos preseleccionan.
+
+### [ ] 134. Modo oscuro opcional
+- **Qué hacer:** Respetar `prefers-color-scheme` con variables de color, y un interruptor visible que se recuerde. Revisar los cinco acentos en ambos modos y que ningún texto quede ilegible.
+- **Archivos permitidos:** `app/globals.css`, layout, componentes, `lib/accents.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** todas las pantallas se ven bien en ambos modos y qa saca capturas de las dos.
+
+### [ ] 135. Instalable como app (PWA) y página sin conexión
+- **Qué hacer:** Completar el manifest (nombre, colores, íconos, atajos), un service worker mínimo que solo cachee lo estático, y una página "Sin conexión" clara. Leer antes la guía de Next 16 en `node_modules/next/dist/docs/`. No cachear nunca respuestas de turnos.
+- **Archivos permitidos:** `app/manifest.ts`, `public/*`, layout, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se puede instalar y sin red aparece la página de sin conexión; los datos de turnos nunca salen de caché.
+
+### [ ] 136. Rendimiento: peso por ruta y carga diferida
+- **Qué hacer:** Medir el tamaño de cada ruta (salida de build o análisis local), cargar de forma diferida lo pesado (visor, gráficos, calendario), y dejar en `docs/rendimiento.md` los números antes y después. Si el build falla por Google Fonts, medir con `next dev` y decirlo.
+- **Archivos permitidos:** componentes, `docs/rendimiento.md`, `BACKLOG.md`, `BACKLOG.md`.
+- **Listo cuando:** hay un informe con números y las rutas principales pesan menos que antes.
+
+### [ ] 137. Accesibilidad: contraste automático de todos los colores
+- **Qué hacer:** Script que calcula el contraste de cada combinación texto/fondo de los 5 acentos y los estados (pendiente, confirmado, cancelado) en claro y oscuro, y que `npm run qa` falle si alguna baja de 4.5:1 (3:1 en texto grande). Corregir las que fallen.
+- **Archivos permitidos:** `lib/accents.ts`, `app/globals.css`, `tests/contrast.mjs` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** qa incluye el chequeo y todo pasa.
+
+### [ ] 138. QA: sin scroll horizontal a 390px en cada pantalla
+- **Qué hacer:** En `tests/qa.mjs` recorrer todas las rutas públicas y del panel a 390px y fallar si el documento es más ancho que la pantalla o si algún botón mide menos de 40px de alto táctil. Corregir lo que aparezca.
+- **Archivos permitidos:** `tests/qa.mjs`, componentes, `BACKLOG.md`.
+- **Listo cuando:** qa pasa y los arreglos están listados en el PR.
+
+### [ ] 139. QA: revisión automática de accesibilidad con axe-core
+- **Qué hacer:** Esta tarea SÍ autoriza instalar `@axe-core/playwright` como dependencia de desarrollo. Correrlo sobre cada pantalla en qa; arreglar lo grave y crítico y listar en el PR lo moderado que quede.
+- **Archivos permitidos:** `package.json`, `tests/qa.mjs`, componentes, `BACKLOG.md`.
+- **Listo cuando:** qa pasa con cero problemas graves o críticos.
+
+### [ ] 140. Textos legales al día con las funciones actuales
+- **Qué hacer:** Revisar `/privacidad` y `/terminos` contra lo que la página guarda hoy (favoritos, mis turnos, datos recordados, cookies/almacenamiento, WhatsApp, Supabase) y actualizarlos en español simple. Dejar una nota visible de que son borradores a revisar con un profesional antes de lanzar.
+- **Archivos permitidos:** `app/privacidad/*`, `app/terminos/*`, `docs/textos.md`, `BACKLOG.md`.
+- **Listo cuando:** los textos mencionan cada dato que se guarda y para qué.
+
+### [ ] 141. Errores amigables y registro ordenado
+- **Qué hacer:** Páginas de error por ruta con mensaje humano y botón "Reintentar", y una función `lib/log.ts` que centralice los `console.error` con contexto (ruta, acción) sin datos personales. Reemplazar los `console.*` sueltos.
+- **Archivos permitidos:** `app/**/error.tsx`, `lib/log.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** un error simulado muestra la pantalla amable y el log no contiene teléfonos ni nombres.
+
+### [ ] 142. Documentación al día
+- **Qué hacer:** Actualizar `README.md` y `docs/arquitectura.md` con la estructura real, cómo correr qa, variables de entorno y cómo se organiza el trabajo del agente. No tocar `AGENTS.md`.
+- **Archivos permitidos:** `README.md`, `docs/arquitectura.md`, `BACKLOG.md`.
+- **Listo cuando:** un desarrollador nuevo puede levantar el proyecto solo con el README.
+
+### [ ] 143. Landing /para-negocios: calculadora de turnos perdidos
+- **Qué hacer:** Calculadora interactiva (turnos por semana, ausencias en %, precio promedio) que muestra cuánto se pierde por mes y cuánto se recupera con recordatorios. Todo el cálculo en el navegador, con textos prudentes que digan que es una estimación.
+- **Archivos permitidos:** `app/para-negocios/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los números cambian al mover los controles y no hay promesas absolutas.
+
+### [ ] 144. Promociones por negocio
+- **Qué hacer:** Campo opcional `promo` (texto corto y vencimiento) en `data/businesses.ts`; mostrarlo como cinta en la tarjeta y en el sitio del negocio, y ocultarlo al vencer. Agregar una promo vigente y una vencida de ejemplo.
+- **Archivos permitidos:** `data/businesses.ts`, tarjeta, sitio, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la vigente se ve, la vencida no, y es legible a 390px.
+
+### [ ] 145. Sitio del negocio: equipo con reserva directa
+- **Qué hacer:** Sección "Equipo" con foto, nombre, especialidad y botón "Reservar con ella/él" que abre la reserva con ese profesional elegido. Campos opcionales en los datos.
+- **Archivos permitidos:** `data/businesses.ts`, sitio, reserva, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el botón preselecciona al profesional correcto.
+
+### [ ] 146. Revisión estética con capturas (planificador)
+- **Qué hacer:** Sacar capturas de todas las pantallas nuevas a 390px y 1280px, anotar observaciones de estética y usabilidad en `docs/obs-estetica.md` y convertir las más importantes en tareas chicas al final de la cola. No tocar código de pantallas en esta tarea.
+- **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento tiene capturas descritas, observaciones priorizadas y tareas nuevas creadas.
+
 ---
 
 ## Tareas terminadas
