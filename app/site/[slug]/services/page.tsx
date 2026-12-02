@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Breadcrumbs from "../../../components/Breadcrumbs";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { getBusinessBySlug } from "../../../../data/businesses";
@@ -89,6 +90,10 @@ export default function ServicesPage() {
             </p>
           </div>
         </header>
+
+        <div className="mt-4">
+          <Breadcrumbs items={[{ label: business.name, href: `/site/${slug}` }, { label: "Servicios" }]} />
+        </div>
 
         <div className="mt-6">
           <BookingSteps current={1} />

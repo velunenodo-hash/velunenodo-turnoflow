@@ -7,6 +7,7 @@ import BusinessCard, { rubroIcon } from "./BusinessCard";
 import BusinessCarousel from "./BusinessCarousel";
 import ExploreFeed from "./ExploreFeed";
 import Icon from "./Icon";
+import { rememberDirectoryQuery } from "./DirectoryLink";
 
 type BusinessDirectoryProps = {
   businesses: Business[];
@@ -46,7 +47,10 @@ const fromParam = (param: string | null, options: string[]) =>
 function UrlQuery({ onChange }: { onChange: (query: string) => void }) {
   const query = useSearchParams().toString();
 
-  useEffect(() => onChange(query), [query, onChange]);
+  useEffect(() => {
+    rememberDirectoryQuery(query);
+    onChange(query);
+  }, [query, onChange]);
 
   return null;
 }

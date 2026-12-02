@@ -2010,6 +2010,50 @@ async function scenarioA(browser) {
     }, { viewport, session: null });
   }
 
+  await check(browser, "Navegación: desde un negocio se vuelve a la portada con el filtro elegido y 'atrás' recorre la reserva sin pantallas muertas", async (page) => {
+    await goHome(page);
+    await page.getByRole("button", { name: "Masajes", exact: true }).click();
+    await page.waitForFunction(() => location.search === "?rubro=masajes");
+    await page.locator('[data-testid="business-list"] a[href^="/site/"]').first().click();
+    await page.waitForURL("**/site/**");
+    const slug = new URL(page.url()).pathname.split("/")[2];
+    // El link de arriba conserva el filtro
+    await page.getByRole("link", { name: "← Velune Nodo" }).waitFor();
+    await page.waitForFunction(() => document.querySelector('a[href^="/?rubro="]'));
+    await page.getByRole("link", { name: "← Velune Nodo" }).click();
+    await page.waitForURL("**/?rubro=masajes");
+    // Flujo hacia adelante y "atrás" paso a paso
+    await go(page, `/site/${slug}`);
+    await page.getByRole("link", { name: /Ver servicios|Reservar turno/ }).first().click();
+    await page.waitForURL(`**/site/${slug}/services`);
+    await go(page, `/site/${slug}/booking?serviceId=${businesses.find((b) => b.slug === slug).categories[0].services[0].id}`);
+    await page.goto(BASE + `/site/${slug}/booking/confirmation?serviceId=101&staffId=1&date=${isoDay(3)}&time=10:00`, { waitUntil: "load" });
+    for (const expected of [/\/booking\?serviceId=/, /\/site\/[^/]+\/services$/]) {
+      await page.goBack();
+      if (!expected.test(page.url())) throw new Error(`Atrás llevó a ${page.url()}`);
+      await page.locator("main").waitFor();
+      if (/404|no encontrado/i.test(await page.title())) throw new Error(`Pantalla muerta en ${page.url()}`);
+    }
+  }, { session: null });
+
+  await check(browser, "Navegación: en compu, servicios, reserva y confirmación tienen migas de pan que llevan al negocio y a servicios", async (page) => {
+    for (const [route, last, count] of [
+      ["/site/glowesthetic/services", "Servicios", 3],
+      ["/site/glowesthetic/booking?serviceId=101", "Reserva", 4],
+      [`/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${isoDay(3)}&time=10:00`, "Confirmar", 5],
+    ]) {
+      await go(page, route);
+      const nav = page.getByRole("navigation", { name: "Ruta" });
+      await nav.waitFor();
+      const items = (await nav.locator("li").allInnerTexts()).map((t) => t.replace("›", "").trim());
+      if (items.length !== count || items[0] !== "Inicio" || items[1] !== "Glow Esthetic" || items.at(-1) !== last) throw new Error(`${route}: ${items.join(" > ")}`);
+      if ((await nav.locator('[aria-current="page"]').innerText()) !== last) throw new Error(`${route}: falta aria-current`);
+    }
+    await go(page, "/site/glowesthetic/services");
+    await page.getByRole("navigation", { name: "Ruta" }).getByRole("link", { name: "Glow Esthetic" }).click();
+    await page.waitForURL("**/site/glowesthetic");
+  }, { session: null, viewport: { width: 1280, height: 800 } });
+
   await check(browser, "SEO: sitemap.xml lista los negocios y robots.txt oculta el panel y el ingreso", async (page) => {
     const sitemap = await (await page.request.get(`${BASE}/sitemap.xml`)).text();
     if (/\/estado/.test(sitemap)) throw new Error("/estado aparece en el sitemap");

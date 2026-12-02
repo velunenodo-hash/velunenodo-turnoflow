@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Breadcrumbs from "../../../components/Breadcrumbs";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getAllServices } from "../../../../data/businesses";
@@ -61,6 +62,16 @@ export default async function BookingPage({
         >
           ← Volver a servicios
         </Link>
+
+        <div className="mt-2 md:mt-3">
+          <Breadcrumbs
+            items={[
+              { label: business.name, href: `/site/${slug}` },
+              { label: "Servicios", href: `/site/${slug}/services` },
+              { label: "Reserva" },
+            ]}
+          />
+        </div>
 
         <div className="mt-2 md:mt-6">
           <BookingSteps current={selectedStaff ? 3 : selectedService ? 2 : 1} />
