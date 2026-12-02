@@ -124,7 +124,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/**/page.tsx` (metadata), `app/sitemap.ts`, `app/negocios/**/opengraph-image.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** cada negocio tiene título, descripción e imagen propios y el sitemap los lista.
 
-### [ ] 122. Reserva: indicador de progreso y volver sin perder datos
+### [x] 122. Reserva: indicador de progreso y volver sin perder datos
 - **Qué hacer:** Mostrar los pasos (servicio, profesional, día y hora, datos) con progreso, permitir volver atrás sin perder lo elegido y mostrar un resumen fijo del turno (servicio, precio, duración).
 - **Archivos permitidos:** flujo de reserva, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** ir y volver entre pasos conserva todo, y qa lo recorre.

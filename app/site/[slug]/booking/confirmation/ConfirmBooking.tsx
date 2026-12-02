@@ -198,7 +198,19 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
 
   return (
     <>
-      <BookingSteps current={saved ? 5 : 4} />
+      <BookingSteps
+        current={saved ? 5 : 4}
+        // Antes de confirmar se puede volver a cualquier paso; el día y el horario elegidos se conservan.
+        links={
+          saved
+            ? undefined
+            : [
+                `/site/${slug}/services`,
+                `/site/${slug}/booking?serviceId=${serviceId}`,
+                `/site/${slug}/booking?serviceId=${serviceId}&staffId=${staffId}&date=${date}&time=${time}`,
+              ]
+        }
+      />
 
       <div className="mt-8 text-center">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[image:var(--ui-gradient)] text-3xl text-white">

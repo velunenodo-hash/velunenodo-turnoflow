@@ -81,7 +81,10 @@ export default async function ConfirmationPage({
         ) : (
           <div className="ui-card p-6">
             <div className="mb-6">
-              <BookingSteps current={selectedStaff ? 3 : selectedService ? 2 : 1} />
+              <BookingSteps
+                current={selectedStaff ? 3 : selectedService ? 2 : 1}
+                links={[`/site/${slug}/services`, selectedService ? `/site/${slug}/booking?serviceId=${selectedService.id}` : undefined]}
+              />
             </div>
 
             <h1 className="ui-serif-title text-3xl">Reserva incompleta</h1>

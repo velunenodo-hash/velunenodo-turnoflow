@@ -3896,6 +3896,29 @@ async function scenarioA(browser) {
     }, { viewport, session: null });
   }
 
+  section("Reserva: volver sin perder lo elegido");
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Reserva en ${viewport.width}px: los pasos hechos son links que conservan lo elegido`, async (page) => {
+      const date = isoDay(5);
+      await go(page, `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${date}&time=10:30`);
+      const steps = page.getByTestId("booking-steps").getByTestId("step-link");
+      await until(() => steps.count(), 3, "Faltan los links de los pasos hechos");
+      if (await page.locator('[aria-current="step"] a').count()) throw new Error("El paso actual no debería ser un link");
+      await assertFits(page);
+      // Volver al paso 3 conserva profesional, día y horario
+      await steps.nth(2).click();
+      await page.waitForURL(`**/booking?serviceId=101&staffId=1&date=${date}&time=10:30`);
+      await page.locator('[aria-current="step"]', { hasText: "3. Día y hora" }).waitFor();
+      await page.locator('a[aria-current="true"][href*="time=10:30"]').waitFor();
+      // Y de ahí, al paso 2: queda el servicio y se vuelve a elegir profesional
+      await page.getByTestId("booking-steps").getByTestId("step-link").nth(1).click();
+      await page.waitForURL("**/booking?serviceId=101");
+      await page.locator('[aria-current="step"]', { hasText: "2. Profesional" }).waitFor();
+      await page.getByTestId("booking-steps").getByTestId("step-link").nth(0).click();
+      await page.waitForURL("**/services");
+    }, { viewport, session: null });
+  }
+
   section("Sitio de negocio: compartir");
   await check(browser, "Compartir: con navigator.share abre la ventana del sistema con título y link (y cancelar no molesta)", async (page) => {
     await page.addInitScript(() => {
