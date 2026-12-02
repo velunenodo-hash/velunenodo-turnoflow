@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import DirectoryLink from "../../components/DirectoryLink";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getAllServices } from "../../../data/businesses";
@@ -89,9 +90,9 @@ export default async function PublicBusinessPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
       />
       <header className="ui-container flex items-center justify-between gap-3 py-3">
-        <Link href="/" className="flex min-h-11 items-center text-sm font-semibold tracking-tight">
+        <DirectoryLink className="flex min-h-11 items-center text-sm font-semibold tracking-tight">
           ← Velune Nodo
-        </Link>
+        </DirectoryLink>
 
         <div className="flex items-center gap-2">
           <ShareButton slug={slug} businessName={business.name} />

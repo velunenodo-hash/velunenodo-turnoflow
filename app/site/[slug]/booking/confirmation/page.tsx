@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import Breadcrumbs from "../../../../components/Breadcrumbs";
 import ConfirmBooking from "./ConfirmBooking";
 import BookingSteps from "../BookingSteps";
 import { formatDateLong } from "../../../../../lib/format";
@@ -43,6 +44,21 @@ export default async function ConfirmationPage({
   return (
     <main className="min-h-screen px-5 py-8">
       <section className="mx-auto max-w-xl">
+        <div className="mb-4">
+          <Breadcrumbs
+            items={[
+              { label: business.name, href: `/site/${slug}` },
+              { label: "Servicios", href: `/site/${slug}/services` },
+              ...(completeBooking
+                ? [
+                    { label: "Reserva", href: `/site/${slug}/booking?serviceId=${selectedService.id}&staffId=${selectedStaff.id}&date=${date}&time=${time}` },
+                    { label: "Confirmar" },
+                  ]
+                : [{ label: "Reserva incompleta" }]),
+            ]}
+          />
+        </div>
+
         {completeBooking ? (
           <ConfirmBooking
             slug={slug}
@@ -57,6 +73,7 @@ export default async function ConfirmationPage({
             date={date}
             dateLabel={formatDateLong(date)}
             time={time}
+            staffHours={selectedStaff.workingHours}
             price={selectedService.price}
             deposit={selectedService.deposit}
           />

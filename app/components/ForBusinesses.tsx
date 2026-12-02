@@ -25,10 +25,6 @@ const benefits: { icon: IconName; text: string }[] = [
   { icon: "chat", text: "Recordatorios por WhatsApp ya escritos" },
 ];
 
-// WhatsApp de contacto de TurnoFlow (el mismo número que usa /negocios)
-const WHATSAPP_URL =
-  "https://wa.me/5491157501801?text=Hola%2C%20quiero%20sumar%20mi%20negocio%20a%20Velune%20Nodo";
-
 /*
   Final de la portada, para el dueño de un negocio que llegó mirando los demás: qué gana y cómo
   se suma. Va último para no competir con el escaparate.
@@ -73,7 +69,7 @@ export default function ForBusinesses() {
           </ol>
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row md:mt-8">
-            <ButtonLink href={WHATSAPP_URL}>Quiero sumar mi negocio</ButtonLink>
+            <ButtonLink href="/para-negocios">Quiero sumar mi negocio</ButtonLink>
 
             <ButtonLink href="/negocios" variant="outline">
               Conocer TurnoFlow

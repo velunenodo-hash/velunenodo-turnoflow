@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { nearbyTimes, nextDayWithRoom } from "../../../../../lib/suggestions";
+import { durationToMinutes } from "../../../../../lib/slots";
+import { formatDateLong } from "../../../../../lib/format";
 import { createPublicBooking, validateBookingDetails } from "../../../../../lib/bookings";
 import { HONEYPOT_FIELD, HONEYPOT_MESSAGE, LIMIT_MESSAGE, countBooking, limitReached, remainingWait } from "../../../../../lib/bookingGuard";
 import { buildIcs, downloadIcs, shareAppointmentLink } from "../../../../../lib/calendar";
@@ -27,12 +30,16 @@ type ConfirmBookingProps = {
   date: string;
   dateLabel: string;
   time: string;
+  staffHours: { start: string; end: string };
   price: number;
   deposit: number;
 };
 
 export default function ConfirmBooking(props: ConfirmBookingProps) {
-  const { slug, serviceId, staffId, serviceName, staffName, date, dateLabel, time, price, deposit } = props;
+  const { slug, serviceId, staffId, serviceName, staffName, date, dateLabel, price, deposit } = props;
+  // El horario puede cambiar acá mismo si el elegido se ocupó (sin perder lo escrito)
+  const [time, setTime] = useState(props.time);
+  const [suggestions, setSuggestions] = useState<{ times: string[]; next: { date: string; firstTime: string } | null } | null>(null);
   const [customer, setCustomer] = useState("");
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
@@ -149,7 +156,28 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
       window.scrollTo(0, 0);
     } else {
       setError(result.message);
+      if (result.reason === "taken") void loadSuggestions();
     }
+  }
+
+  // Cuando el horario se ocupó: los 3 libres más cercanos ese día y el próximo día con lugar.
+  async function loadSuggestions() {
+    const minutes = durationToMinutes(props.duration);
+    const staff = { workingHours: props.staffHours };
+    const [times, next] = await Promise.all([
+      nearbyTimes({ slug, staffId, staff, serviceMinutes: minutes, date, around: time }),
+      nextDayWithRoom({ slug, staffList: [{ id: staffId, ...staff }], serviceMinutes: minutes, fromDate: date }),
+    ]);
+    setSuggestions({ times, next });
+  }
+
+  function pickSuggested(newTime: string) {
+    setTime(newTime);
+    setSuggestions(null);
+    setError("");
+    const url = new URL(window.location.href);
+    url.searchParams.set("time", newTime);
+    window.history.replaceState(null, "", url);
   }
 
   return (
@@ -278,6 +306,32 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
           {/* En el celular queda fijo abajo: resumen, aviso si algo falla y el botón. */}
           <div data-testid="booking-bar" className="ui-booking-bar space-y-3 md:space-y-4">
             <BookingSummaryRow service={serviceName} price={price} detail={`${formatDateShort(date)} · ${time} · ${staffName}`} />
+
+            {suggestions && (
+              <div data-testid="suggestions" className="rounded-xl bg-[var(--biz-accent-soft)] p-3 text-sm">
+                <p className="font-semibold">Ese horario ya no está. Probá con:</p>
+                {suggestions.times.length > 0 ? (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {suggestions.times.map((near) => (
+                      <button key={near} type="button" onClick={() => pickSuggested(near)} className="ui-btn ui-btn-outline ui-btn-sm bg-white">
+                        {near}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-1">Ese día no quedan más horarios.</p>
+                )}
+                {suggestions.next && (
+                  <Link
+                    href={`/site/${slug}/booking?serviceId=${serviceId}&staffId=${staffId}&date=${suggestions.next.date}`}
+                    data-testid="suggest-next-day"
+                    className="mt-2 inline-flex min-h-11 items-center font-semibold text-[var(--ui-accent)] underline"
+                  >
+                    Hay lugar el {formatDateLong(suggestions.next.date)} desde las {suggestions.next.firstTime}
+                  </Link>
+                )}
+              </div>
+            )}
 
             {error && (
               <p role="alert" id="booking-error" data-testid="booking-error" className="ui-appear rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">

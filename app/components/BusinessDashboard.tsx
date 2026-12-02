@@ -13,10 +13,12 @@ import ReminderSettings, { type ReminderPrefs } from "./ReminderSettings";
 import StatsPanel from "./StatsPanel";
 import CustomersPanel from "./CustomersPanel";
 import WeekView from "./WeekView";
+import PrintAgenda from "./PrintAgenda";
 import { PanelSkeleton, Spinner } from "./Loading";
 import { getBusinessBySlug } from "../../data/businesses";
 import { downloadCsv } from "../../lib/csv";
 import { toLocalISODate } from "../../lib/dates";
+import { inDateRange, presetRange, type RangePreset } from "../../lib/dateRange";
 import { businessDbId } from "../../lib/dbIds";
 import { getExampleDashboardData } from "../../lib/exampleData";
 import { staffColor } from "../../lib/staffColors";
@@ -57,7 +59,7 @@ const actionClass =
   "flex min-h-11 items-center justify-center rounded-full px-4 py-2 text-sm transition disabled:cursor-wait disabled:opacity-60";
 
 const EXAMPLE_MODE_FAILURE =
-  "No se pudo guardar: el panel está en modo ejemplo porque no se pudo usar la base de datos. Recargá la página para intentar de nuevo.";
+  "No se pudo guardar: el panel está en modo ejemplo porque no se pudo conectar con el sistema. Recargá la página para intentar de nuevo.";
 
 const STATUS_NAMES: Record<Appointment["status"], string> = {
   confirmed: "Confirmado",
@@ -140,6 +142,10 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   const [loadFailed, setLoadFailed] = useState<string | false>(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  // Filtro por fechas para el CSV y los totales (vacío = todos los turnos)
+  const [rangeOpen, setRangeOpen] = useState(false);
+  const [rangeFrom, setRangeFrom] = useState("");
+  const [rangeTo, setRangeTo] = useState("");
   const [appointmentToDelete, setAppointmentToDelete] =
     useState<Appointment | null>(null);
   const [message, setMessage] = useState("");
@@ -442,9 +448,15 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
     );
   }
 
-  // Todos los turnos cargados (de cualquier día y estado), del más viejo al más nuevo.
+  // Los turnos del rango elegido (sin rango, todos), de cualquier estado, del más viejo al más nuevo.
+  const rangeActive = Boolean(rangeFrom || rangeTo);
+  const rangeInverted = Boolean(rangeFrom && rangeTo && rangeFrom > rangeTo);
+  const rangeAppointments = dashboardAppointments.filter((appointment) =>
+    inDateRange(appointment.date, rangeFrom, rangeTo)
+  );
+
   function handleDownloadCsv() {
-    const rows = [...dashboardAppointments]
+    const rows = [...rangeAppointments]
       .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
       .map((appointment) => [
         appointment.date,
@@ -459,7 +471,9 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
     // En modo ejemplo el nombre lo avisa, para que no se confunda con los turnos reales.
     const kind = loadFailed ? "turnos-de-ejemplo" : "turnos";
 
-    downloadCsv(`${kind}-${slug}-${getTodayDate()}.csv`, [
+    const suffix = rangeActive ? `_${rangeFrom || "inicio"}_a_${rangeTo || "hoy"}` : "";
+
+    downloadCsv(`${kind}-${slug}-${getTodayDate()}${suffix}.csv`, [
       ["Fecha", "Hora", "Clienta", "Teléfono", "Servicio", "Profesional", "Estado"],
       ...rows,
     ]);
@@ -644,6 +658,14 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
     <main className="theme-dark panel-page relative min-h-screen px-4 py-6 sm:px-6 sm:py-8">
       {/* Resplandor violeta y coral de TurnoFlow, solo arriba */}
       <div aria-hidden="true" className="ui-glow !bottom-auto h-96" />
+
+      <PrintAgenda
+        businessName={site?.name ?? "Agenda"}
+        date={selectedDate}
+        appointments={dayAppointments}
+        services={dashboardServices}
+        staff={dashboardStaff}
+      />
 
       {appointmentToDelete && (
         <div className="ui-fade fixed left-0 top-0 z-50 flex h-screen w-screen items-center justify-center bg-black/60 px-6">
@@ -966,15 +988,122 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                     Turnos registrados
                   </h2>
 
-                  <button
-                    type="button"
-                    onClick={handleDownloadCsv}
-                    disabled={dashboardAppointments.length === 0}
-                    className="ui-btn ui-btn-sm ui-btn-outline !px-3 font-medium sm:!px-4 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    Descargar CSV
-                  </button>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      disabled={dayAppointments.every((appointment) => appointment.status === "cancelled")}
+                      title={`Imprimir la agenda del ${formatDateShort(selectedDate)}`}
+                      className="ui-btn ui-btn-sm ui-btn-outline !px-3 font-medium max-sm:hidden sm:!px-4 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      Imprimir agenda
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setRangeOpen((open) => !open)}
+                      aria-expanded={rangeOpen}
+                      aria-controls="range-filter"
+                      className="ui-btn ui-btn-sm ui-btn-outline !px-3 font-medium sm:!px-4"
+                    >
+                      Fechas{rangeActive ? " ✓" : ""}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleDownloadCsv}
+                      disabled={rangeAppointments.length === 0}
+                      aria-label="Descargar CSV"
+                      className="ui-btn ui-btn-sm ui-btn-outline !px-3 font-medium sm:!px-4 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {/* En el celular entra "CSV" nomás, para que los botones no pasen a otra fila */}
+                      <span aria-hidden="true" className="sm:hidden">CSV</span>
+                      <span aria-hidden="true" className="max-sm:hidden">Descargar CSV</span>
+                    </button>
+                  </div>
                 </div>
+
+                {(rangeOpen || rangeActive) && (
+                  <div id="range-filter" data-testid="range-filter" className="panel-item mt-3 p-3 sm:p-4">
+                    {rangeOpen && (
+                      <>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <label className="block text-sm font-semibold">
+                            Desde
+                            <input
+                              type="date"
+                              name="range-from"
+                              value={rangeFrom}
+                              onChange={(event) => setRangeFrom(event.target.value)}
+                              className="ui-field panel-field mt-1"
+                            />
+                          </label>
+
+                          <label className="block text-sm font-semibold">
+                            Hasta
+                            <input
+                              type="date"
+                              name="range-to"
+                              value={rangeTo}
+                              onChange={(event) => setRangeTo(event.target.value)}
+                              className="ui-field panel-field mt-1"
+                            />
+                          </label>
+                        </div>
+
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {([
+                            ["week", "Esta semana"],
+                            ["month", "Este mes"],
+                            ["lastMonth", "Mes pasado"],
+                          ] as [RangePreset, string][]).map(([preset, label]) => (
+                            <button
+                              key={preset}
+                              type="button"
+                              onClick={() => {
+                                const range = presetRange(preset, getTodayDate());
+                                setRangeFrom(range.from);
+                                setRangeTo(range.to);
+                              }}
+                              className="ui-btn ui-btn-sm ui-btn-outline !px-3 font-medium"
+                            >
+                              {label}
+                            </button>
+                          ))}
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRangeFrom("");
+                              setRangeTo("");
+                            }}
+                            disabled={!rangeActive}
+                            className="ui-btn ui-btn-sm ui-btn-outline !px-3 font-medium disabled:opacity-60"
+                          >
+                            Todos los turnos
+                          </button>
+                        </div>
+                      </>
+                    )}
+
+                    {rangeInverted ? (
+                      <p role="alert" data-testid="range-error" className="mt-3 text-sm font-semibold text-red-300">
+                        La fecha «Desde» es posterior a «Hasta».
+                      </p>
+                    ) : (
+                      <p role="status" data-testid="range-summary" className="mt-3 text-sm text-[var(--ui-muted)]">
+                        {rangeActive
+                          ? `Del ${rangeFrom ? formatDateShort(rangeFrom) : "primer turno"} al ${rangeTo ? formatDateShort(rangeTo) : "último turno"}: `
+                          : "Todos los turnos: "}
+                        <strong className="text-[var(--ui-text)]">{countAppointments(rangeAppointments.length)}</strong> ·{" "}
+                        <strong className="text-[var(--ui-text)]">
+                          {formatPrice(revenueOf(rangeAppointments.filter((appointment) => appointment.status !== "cancelled")))}
+                        </strong>{" "}
+                        de facturación (sin contar cancelados).
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 {(todayPending.length > 0 || nextAppointment) && (
                   <div data-testid="pending-summary" className="mt-4 flex flex-col gap-2">
