@@ -938,6 +938,41 @@ async function scenarioA(browser) {
   }
 
   for (const viewport of VIEWPORTS) {
+    await check(browser, `Portada en ${viewport.width}px: la búsqueda encuentra servicios, vive en la dirección y hay orden 'Más nuevos'`, async (page) => {
+      const norm = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const names = () => page.locator('[data-testid="business-list"] h2').allInnerTexts();
+      const expectNames = async (expected, when) => {
+        await page.waitForFunction((value) => [...document.querySelectorAll('[data-testid="business-list"] h2')].map((el) => el.innerText.trim()).join("|") === value,
+          expected.join("|"), { timeout: 5000 })
+          .catch(async () => { throw new Error(`${when}: se ve "${(await names()).join(", ")}" y se esperaba "${expected.join(", ")}"`); });
+      };
+      const byService = businesses.filter((b) => b.categories.some((c) => c.services.some((s) => norm(s.name).includes("corte clasico")))).map((b) => b.name);
+      if (!byService.length) throw new Error("Los datos de prueba no tienen un servicio 'Corte clásico'");
+      await goHome(page);
+      await page.locator('[data-testid="carousel-track"][data-ready]').waitFor();
+      await page.getByPlaceholder(/Buscar/).fill("corte clásico");
+      await expectNames(byService.sort((a, b) => Number(businesses.find((x) => x.name === b).featured) - Number(businesses.find((x) => x.name === a).featured)), "Buscar por servicio");
+      await page.waitForFunction(() => window.location.search === "?q=corte+cl%C3%A1sico", undefined, { timeout: 5000 })
+        .catch(() => { throw new Error(`La búsqueda no quedó en la dirección: "${new URL(page.url()).search}"`); });
+      await page.reload({ waitUntil: "load" });
+      await expectNames(await names().then(() => byService.slice().sort((a, b) => Number(businesses.find((x) => x.name === b).featured) - Number(businesses.find((x) => x.name === a).featured))), "Al recargar con búsqueda");
+      if ((await page.getByPlaceholder(/Buscar/).inputValue()) !== "corte clásico") throw new Error("Al recargar, el campo de búsqueda queda vacío");
+      await assertFits(page);
+      // Sin resultados: botón Limpiar
+      await page.getByPlaceholder(/Buscar/).fill("zzzz");
+      await page.getByText("No encontramos negocios").waitFor();
+      await page.getByRole("button", { name: "Limpiar", exact: true }).click();
+      await page.locator('[data-testid="carousel-track"]').waitFor();
+      if (new URL(page.url()).search) throw new Error("'Limpiar' no limpia la dirección");
+      if (await page.getByPlaceholder(/Buscar/).inputValue()) throw new Error("'Limpiar' no vacía el campo");
+      // Más nuevos: el último de la lista de datos primero
+      await page.getByRole("combobox", { name: "Orden" }).selectOption("nuevos");
+      await expectNames(businesses.map((b) => b.name).reverse(), "Orden 'Más nuevos'");
+      if (new URL(page.url()).search !== "?orden=nuevos") throw new Error("El orden nuevo no queda en la dirección");
+    }, { viewport });
+  }
+
+  for (const viewport of VIEWPORTS) {
     await check(browser, `Portada en ${viewport.width}px: filtro por zona, combinado con rubro, en la dirección y con aviso si no hay nada`, async (page) => {
       const zones = page.getByRole("group", { name: "Zona" });
       const chip = (name) => zones.getByRole("button", { name, exact: true });
@@ -975,7 +1010,7 @@ async function scenarioA(browser) {
       await expect("?zona=nunez&rubro=masajes", [], "Combinación sin negocios");
       await page.getByText("No encontramos negocios").waitFor();
       await assertFits(page);
-      await page.getByRole("button", { name: "Ver todos los negocios" }).click();
+      await page.getByRole("button", { name: "Limpiar", exact: true }).click();
       await page.locator('[data-testid="carousel-track"]').waitFor();
       if (new URL(page.url()).search) throw new Error("'Ver todos' no limpia la dirección");
 
@@ -1173,7 +1208,7 @@ async function scenarioA(browser) {
     await search.fill("zzzz");
     await page.getByText("No encontramos negocios").waitFor();
     await assertFits(page);
-    await page.getByRole("button", { name: "Ver todos los negocios" }).click();
+    await page.getByRole("button", { name: "Limpiar", exact: true }).click();
     await until(() => page.locator('a[href^="/site/"]').count(), 9, "No volvió a mostrar los 9 negocios");
     await search.fill("depilacion"); // sin tilde también encuentra
     await until(() => page.locator('a[href^="/site/"]').count(), (count) => count >= 1, "Buscar sin tilde no encontró nada");

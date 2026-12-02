@@ -64,17 +64,17 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 110. Portada: buscador por texto
+### [x] 110. Portada: buscador por texto
 - **Qué hacer:** Campo de búsqueda arriba de la lista que filtra al instante por nombre, rubro, zona y nombre de servicio (sin tildes ni mayúsculas). Mensaje claro si no hay resultados, con botón "Limpiar".
 - **Archivos permitidos:** `app/page.tsx`, componentes de la portada, `data/businesses.ts` (solo lectura), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** escribir "masaj" deja solo los negocios con masajes, y qa lo prueba.
 
-### [ ] 111. Portada: filtros por rubro y zona combinables, guardados en la URL
+### [x] 111. Portada: filtros por rubro y zona combinables, guardados en la URL
 - **Qué hacer:** Chips de rubro y de zona que se pueden combinar con el buscador. El estado vive en la URL (`?rubro=&zona=&q=`) para poder compartir y volver con el botón atrás. Contador "N negocios" que siempre coincide con la lista.
 - **Archivos permitidos:** portada, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** compartir la URL reproduce los filtros y el contador es correcto.
 
-### [ ] 112. Portada: orden de la lista
+### [x] 112. Portada: orden de la lista
 - **Qué hacer:** Selector de orden: "Destacados primero", "A–Z" y "Más nuevos". Por defecto, destacados primero. Estable al recargar.
 - **Archivos permitidos:** portada, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** cada orden cambia la lista como se espera.
