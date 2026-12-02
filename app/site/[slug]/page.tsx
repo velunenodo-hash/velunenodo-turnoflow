@@ -8,6 +8,7 @@ import { getAllServices } from "../../../data/businesses";
 import { getSiteBusiness } from "../../../lib/siteBusiness";
 import { formatPrice } from "../../../lib/format";
 import { buildWhatsAppLink } from "../../../lib/whatsapp";
+import BookBar from "./BookBar";
 import BusinessInfo from "./BusinessInfo";
 import Gallery from "./Gallery";
 import ShareButton from "./ShareButton";
@@ -125,7 +126,7 @@ export default async function PublicBusinessPage({
             <p className="mt-3 max-w-xl leading-7">{business.description}</p>
 
             <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <Link href={`/site/${slug}/services`} className="ui-btn ui-btn-light">
+              <Link id="reservar-principal" href={`/site/${slug}/services`} className="ui-btn ui-btn-light">
                 Ver horarios y reservar
               </Link>
 
@@ -263,15 +264,8 @@ export default async function PublicBusinessPage({
         </Link>
       </footer>
 
-      {/* En el celular, el botón de reservar queda siempre a mano */}
-      <div
-        data-testid="book-bar"
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--ui-border)] bg-white/95 px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur md:hidden"
-      >
-        <Link href={`/site/${slug}/services`} className="ui-btn ui-btn-primary w-full">
-          Reservar turno
-        </Link>
-      </div>
+      {/* En el celular, el botón de reservar aparece cuando el de arriba sale de la vista */}
+      <BookBar slug={slug} anchorId="reservar-principal" />
     </main>
   );
 }

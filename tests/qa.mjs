@@ -1441,7 +1441,7 @@ async function scenarioA(browser) {
   }
 
   for (const slug of toTest) {
-    await check(browser, `Sitio ${slug} en 390px: sin cortes y con "Reservar turno" siempre visible`, async (page) => {
+    await check(browser, `Sitio ${slug} en 390px: sin cortes y con "Reservar turno" fijo al bajar`, async (page) => {
       await go(page, `/site/${slug}`);
       await assertFits(page);
       await checkBusinessWhatsApp(page, slug, ["Hola", "consulta"], 2); // portada y bloque de contacto
@@ -1469,13 +1469,22 @@ async function scenarioA(browser) {
       if ((await page.getByRole("link", { name: "Ver horarios y reservar" }).getAttribute("href")) !== `/site/${slug}/services`) throw new Error("'Ver horarios y reservar' no lleva a los servicios");
       const button = page.getByTestId("book-bar").getByRole("link", { name: "Reservar turno" });
       await expectAccent(button, slug, "El botón fijo");
-      for (const y of [0, 1200, 100000]) {
+      // Arriba se ve el botón principal: el fijo se esconde. Al bajar aparece; al volver arriba se esconde de nuevo.
+      const bar = page.getByTestId("book-bar");
+      await until(() => bar.getAttribute("data-hidden"), "true", "Arriba, la barra fija tendría que esconderse");
+      for (const y of [1200, 100000]) {
         await page.evaluate((top) => window.scrollTo(0, top), y);
+        await until(() => bar.getAttribute("data-hidden"), "false", "Al bajar, la barra fija no aparece");
+        await page.waitForTimeout(350); // termina de subir
         const box = await button.boundingBox();
         if (!box || box.y < 0 || box.y + box.height > 844) throw new Error("El botón fijo no está a la vista");
       }
       // La barra no tapa el final de la página
       await page.getByRole("link", { name: /Soy el dueño/ }).click({ trial: true });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await until(() => bar.getAttribute("data-hidden"), "true", "Al volver arriba, la barra no se esconde");
+      await page.evaluate(() => window.scrollTo(0, 100000));
+      await until(() => bar.getAttribute("data-hidden"), "false", "Al bajar de nuevo, la barra no aparece");
       await button.click();
       await page.waitForURL(`**/site/${slug}/services`);
       await page.locator("article").first().waitFor();

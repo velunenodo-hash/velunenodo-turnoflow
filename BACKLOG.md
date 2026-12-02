@@ -104,7 +104,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** sitio del negocio, `lib/openNow.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** la etiqueta es correcta en distintos días y horas simulados.
 
-### [ ] 118. Sitio del negocio: botón flotante "Reservar" en celular
+### [x] 118. Sitio del negocio: botón flotante "Reservar" en celular
 - **Qué hacer:** En pantallas chicas aparece un botón fijo abajo cuando el botón principal sale de la vista, sin tapar el contenido ni el menú del sistema (respetar el área segura).
 - **Archivos permitidos:** sitio del negocio, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** aparece al bajar, desaparece arriba y no tapa nada a 390px.
