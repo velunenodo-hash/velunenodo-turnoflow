@@ -1182,8 +1182,7 @@ async function scenarioA(browser) {
       if (/\$|\d ?%|\d{2,}|gratis|usuarios|opiniones/i.test(text)) throw new Error("Muestra precios, cifras o testimonios");
       // Arriba queda solo el link discreto
       if ((await page.getByRole("banner").getByRole("link").allInnerTexts()).join("|") !== "Velune Nodo|Soy un negocio") throw new Error("El encabezado tiene otros links");
-      const { number, text: message } = readWhatsApp(await section.getByRole("link", { name: "Quiero sumar mi negocio" }).getAttribute("href"));
-      if (number !== "5491157501801" || message !== "Hola, quiero sumar mi negocio a Velune Nodo") throw new Error(`WhatsApp: ${number} "${message}"`);
+      if ((await section.getByRole("link", { name: "Quiero sumar mi negocio" }).getAttribute("href")) !== "/para-negocios") throw new Error("'Quiero sumar mi negocio' no lleva a /para-negocios");
       await assertFits(page);
       await page.addStyleTag({ content: "*, *::before, *::after { animation: none !important; transition: none !important; }" });
       const own = await section.innerText();
@@ -1989,11 +1988,33 @@ async function scenarioA(browser) {
     }
   }, { session: null });
 
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    await check(browser, `/para-negocios en ${viewport.width}px: beneficios, panel, alta paso a paso, preguntas y WhatsApp, sin precios inventados`, async (page) => {
+      await go(page, "/para-negocios");
+      if (!/^Sumá tu negocio/.test(await page.title())) throw new Error(`Título: ${await page.title()}`);
+      await page.getByRole("heading", { level: 1 }).waitFor();
+      for (const name of ["Todo lo que necesitás", "Así se ve tu día", "Cómo es sumarte, paso a paso", "Preguntas frecuentes", "¿Hablamos"]) {
+        await page.getByRole("heading", { level: 2, name: new RegExp(name) }).first().waitFor();
+      }
+      if ((await page.getByTestId("para-negocios-benefits").locator("li").count()) !== 4) throw new Error("Faltan beneficios");
+      if ((await page.getByTestId("alta-steps").locator("li").count()) !== 4) throw new Error("Faltan los 4 pasos del alta");
+      if ((await page.locator("details").count()) < 5) throw new Error("Faltan preguntas frecuentes");
+      const text = await page.locator("main").evaluate((el) => el.textContent);
+      if (/\$ ?\d|\d ?%|USD/i.test(text)) throw new Error("Muestra precios o porcentajes");
+      if (!/consultanos/i.test(text)) throw new Error("Falta el 'consultá' en precios");
+      for (const link of await page.getByRole("link", { name: "Hablar por WhatsApp" }).all()) {
+        const { number, text: message } = readWhatsApp(await link.getAttribute("href"));
+        if (number !== "5491157501801" || message !== "Hola, quiero sumar mi negocio a Velune Nodo") throw new Error(`WhatsApp: ${number} "${message}"`);
+      }
+      await assertFits(page);
+    }, { viewport, session: null });
+  }
+
   await check(browser, "SEO: sitemap.xml lista los negocios y robots.txt oculta el panel y el ingreso", async (page) => {
     const sitemap = await (await page.request.get(`${BASE}/sitemap.xml`)).text();
     if (/\/estado/.test(sitemap)) throw new Error("/estado aparece en el sitemap");
     const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => new URL(m[1]).pathname).sort();
-    const wanted = ["/", "/negocios", ...businesses.map((b) => `/site/${b.slug}`)].sort();
+    const wanted = ["/", "/negocios", "/para-negocios", ...businesses.map((b) => `/site/${b.slug}`)].sort();
     if (businesses.length !== 9 || paths.join() !== wanted.join()) throw new Error(`sitemap: ${paths.join(", ")}`);
     const robots = await (await page.request.get(`${BASE}/robots.txt`)).text();
     for (const line of [/^Allow: \/$/m, /^Disallow: \/dashboard$/m, /^Disallow: \/ingresar$/m, /^Sitemap: https:\/\/.+\/sitemap\.xml$/m]) {
