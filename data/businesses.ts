@@ -344,6 +344,87 @@ const brisaCategories: ServiceCategory[] = [
   },
 ];
 
+const barberiaCategories: ServiceCategory[] = [
+  {
+    id: 1,
+    name: "Cortes",
+    services: [
+      { id: 101, name: "Corte clásico", price: 9000, duration: "40 min", deposit: 2000, staffIds: [1, 2] },
+      { id: 102, name: "Corte y degradé", price: 11000, duration: "50 min", deposit: 2000, staffIds: [1] },
+      { id: 103, name: "Corte infantil", price: 7500, duration: "30 min", deposit: 1500, staffIds: [2] },
+    ],
+  },
+  {
+    id: 2,
+    name: "Barba",
+    services: [
+      { id: 201, name: "Perfilado de barba", price: 6000, duration: "30 min", deposit: 1500, staffIds: [1, 2] },
+      { id: 202, name: "Corte + barba", price: 14000, duration: "1 h 10 min", deposit: 2500, staffIds: [1] },
+    ],
+  },
+];
+
+const peluqueriaCategories: ServiceCategory[] = [
+  {
+    id: 1,
+    name: "Corte y peinado",
+    services: [
+      { id: 101, name: "Corte de pelo", price: 12000, duration: "45 min", deposit: 2500, staffIds: [1, 2] },
+      { id: 102, name: "Brushing", price: 9000, duration: "40 min", deposit: 2000, staffIds: [2] },
+      { id: 103, name: "Peinado de fiesta", price: 18000, duration: "1 h 15 min", deposit: 3500, staffIds: [2] },
+    ],
+  },
+  {
+    id: 2,
+    name: "Color y tratamientos",
+    services: [
+      { id: 201, name: "Color completo", price: 32000, duration: "2 h 30 min", deposit: 6000, staffIds: [1] },
+      { id: 202, name: "Mechas", price: 45000, duration: "3 h", deposit: 8000, staffIds: [1] },
+      { id: 203, name: "Tratamiento de keratina", price: 38000, duration: "2 h", deposit: 7000, staffIds: [1, 2] },
+    ],
+  },
+];
+
+const limaCategories: ServiceCategory[] = [
+  {
+    id: 1,
+    name: "Manos",
+    services: [
+      { id: 101, name: "Esmaltado semipermanente", price: 13000, duration: "1 h", deposit: 3000, staffIds: [1, 2] },
+      { id: 102, name: "Uñas esculpidas", price: 22000, duration: "2 h", deposit: 4000, staffIds: [1] },
+      { id: 103, name: "Retiro y cuidado", price: 8000, duration: "40 min", deposit: 2000, staffIds: [2] },
+    ],
+  },
+  {
+    id: 2,
+    name: "Diseños y pies",
+    services: [
+      { id: 201, name: "Nail art por uña", price: 1500, duration: "10 min", deposit: 1500, staffIds: [1] },
+      { id: 202, name: "Pedicura con esmaltado", price: 16000, duration: "1 h", deposit: 3000, staffIds: [2] },
+    ],
+  },
+];
+
+const raizCategories: ServiceCategory[] = [
+  {
+    id: 1,
+    name: "Masajes",
+    services: [
+      { id: 101, name: "Masaje relajante", price: 24000, duration: "1 h", deposit: 4000, staffIds: [1, 2] },
+      { id: 102, name: "Masaje descontracturante", price: 27000, duration: "1 h", deposit: 4500, staffIds: [1] },
+      { id: 103, name: "Masaje con piedras calientes", price: 32000, duration: "1 h 15 min", deposit: 5000, staffIds: [2] },
+    ],
+  },
+  {
+    id: 2,
+    name: "Para mejorar la postura",
+    services: [
+      { id: 201, name: "Espalda y cuello", price: 18000, duration: "40 min", deposit: 3000, staffIds: [1] },
+      { id: 202, name: "Piernas cansadas", price: 18000, duration: "40 min", deposit: 3000, staffIds: [2] },
+    ],
+  },
+];
+
 export const businesses: Business[] = [
   {
     slug: "glowesthetic",
@@ -479,6 +560,114 @@ export const businesses: Business[] = [
       { id: 2, name: "Paula", role: "Rituales y corporales", image: "/demo/brisa-spa/staff-2.svg", workingHours: { start: "11:00", end: "20:00" } },
     ],
     categories: brisaCategories,
+  },
+  {
+    slug: "barberia-don-ciro",
+    name: "Barbería Don Ciro",
+    featured: false,
+    rubro: "Barbería",
+    city: "Palermo",
+    zona: "Palermo",
+    category: "Cortes • Barba • Perfilado",
+    description:
+      "Cortes clásicos y de moda, barba perfilada y buena charla. Reservá tu silla online.",
+    whatsapp: "+5491100000006",
+    accent: { main: "#1e293b", to: "#334155", soft: "#e2e8f0" },
+    heroImage: "/demo/barberia-don-ciro/hero.svg",
+    badge: { title: "Corte con turno", text: "Barbería en Palermo" },
+    featuredServiceIds: [101, 102, 202],
+    gallery: [
+      { title: "Corte clásico", image: "/demo/barberia-don-ciro/gallery-1.svg" },
+      { title: "Degradé", image: "/demo/barberia-don-ciro/gallery-2.svg" },
+      { title: "Perfilado de barba", image: "/demo/barberia-don-ciro/gallery-3.svg" },
+      { title: "Corte infantil", image: "/demo/barberia-don-ciro/gallery-4.svg" },
+    ],
+    staff: [
+      { id: 1, name: "Mateo", role: "Cortes y degradé", image: "/demo/barberia-don-ciro/staff-1.svg", workingHours: { start: "10:00", end: "19:00" } },
+      { id: 2, name: "Tomás", role: "Barba y corte clásico", image: "/demo/barberia-don-ciro/staff-2.svg", workingHours: { start: "12:00", end: "21:00" } },
+    ],
+    categories: barberiaCategories,
+  },
+  {
+    slug: "tijera-viva",
+    name: "Peluquería Tijera Viva",
+    featured: false,
+    rubro: "Peluquería",
+    city: "Caballito",
+    zona: "Caballito",
+    category: "Corte • Color • Peinados",
+    description:
+      "Corte, color y peinados para todos los días y para las ocasiones especiales. Pedí tu turno online.",
+    whatsapp: "+5491100000007",
+    accent: { main: "#5b21b6", to: "#4338ca", soft: "#ede9fe" },
+    heroImage: "/demo/tijera-viva/hero.svg",
+    badge: { title: "Color y corte", text: "Peluquería en Caballito" },
+    featuredServiceIds: [101, 201, 203],
+    gallery: [
+      { title: "Corte de pelo", image: "/demo/tijera-viva/gallery-1.svg" },
+      { title: "Color", image: "/demo/tijera-viva/gallery-2.svg" },
+      { title: "Brushing", image: "/demo/tijera-viva/gallery-3.svg" },
+      { title: "Peinado de fiesta", image: "/demo/tijera-viva/gallery-4.svg" },
+    ],
+    staff: [
+      { id: 1, name: "Julieta", role: "Colorista y cortes", image: "/demo/tijera-viva/staff-1.svg", workingHours: { start: "09:30", end: "18:30" } },
+      { id: 2, name: "Romina", role: "Peinados y brushing", image: "/demo/tijera-viva/staff-2.svg", workingHours: { start: "11:00", end: "20:00" } },
+    ],
+    categories: peluqueriaCategories,
+  },
+  {
+    slug: "estudio-lima",
+    name: "Estudio Lima Uñas",
+    featured: false,
+    rubro: "Manicura y pedicura",
+    city: "Flores",
+    zona: "Flores",
+    category: "Semipermanente • Esculpidas • Nail art",
+    description:
+      "Estudio de uñas con diseños a medida, esmaltado duradero y pedicura. Reservá tu turno online.",
+    whatsapp: "+5491100000008",
+    accent: { main: "#15803d", to: "#4d7c0f", soft: "#dcfce7" },
+    heroImage: "/demo/estudio-lima/hero.svg",
+    badge: { title: "Diseños a medida", text: "Uñas en Flores" },
+    featuredServiceIds: [101, 102, 202],
+    gallery: [
+      { title: "Semipermanente", image: "/demo/estudio-lima/gallery-1.svg" },
+      { title: "Esculpidas", image: "/demo/estudio-lima/gallery-2.svg" },
+      { title: "Nail art", image: "/demo/estudio-lima/gallery-3.svg" },
+      { title: "Pedicura", image: "/demo/estudio-lima/gallery-4.svg" },
+    ],
+    staff: [
+      { id: 1, name: "Lara", role: "Esculpidas y nail art", image: "/demo/estudio-lima/staff-1.svg", workingHours: { start: "10:00", end: "18:00" } },
+      { id: 2, name: "Agustina", role: "Semipermanente y pedicura", image: "/demo/estudio-lima/staff-2.svg", workingHours: { start: "13:00", end: "21:00" } },
+    ],
+    categories: limaCategories,
+  },
+  {
+    slug: "centro-raiz",
+    name: "Centro de masajes Raíz",
+    featured: false,
+    rubro: "Masajes",
+    city: "Parque Patricios",
+    zona: "Parque Patricios",
+    category: "Relajantes • Descontracturantes • Piedras calientes",
+    description:
+      "Masajes para soltar tensiones y aliviar la espalda, en un ambiente tranquilo. Reservá online.",
+    whatsapp: "+5491100000009",
+    accent: { main: "#854d0e", to: "#a16207", soft: "#fef3c7" },
+    heroImage: "/demo/centro-raiz/hero.svg",
+    badge: { title: "Masajes a medida", text: "Centro en Parque Patricios" },
+    featuredServiceIds: [101, 102, 201],
+    gallery: [
+      { title: "Masaje relajante", image: "/demo/centro-raiz/gallery-1.svg" },
+      { title: "Descontracturante", image: "/demo/centro-raiz/gallery-2.svg" },
+      { title: "Piedras calientes", image: "/demo/centro-raiz/gallery-3.svg" },
+      { title: "Espalda y cuello", image: "/demo/centro-raiz/gallery-4.svg" },
+    ],
+    staff: [
+      { id: 1, name: "Natalia", role: "Masajes descontracturantes", image: "/demo/centro-raiz/staff-1.svg", workingHours: { start: "08:30", end: "17:30" } },
+      { id: 2, name: "Emilio", role: "Relajantes y piedras", image: "/demo/centro-raiz/staff-2.svg", workingHours: { start: "12:00", end: "21:00" } },
+    ],
+    categories: raizCategories,
   },
 ];
 
