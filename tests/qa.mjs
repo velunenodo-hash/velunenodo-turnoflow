@@ -786,7 +786,7 @@ async function scenarioA(browser) {
     const inCarousel = await page.locator('[data-testid="carousel-track"] a[href^="/site/"]').evaluateAll((els) => els.map((e) => e.getAttribute("href").replace("/site/", "")));
     if (inCarousel.slice().sort().join() !== featured.join()) throw new Error(`El carrusel muestra: ${inCarousel.join(", ")}`);
     // Los otros 4 aparecen abajo, en "Todos los negocios"
-    const below = await page.getByRole("region", { name: "Todos los negocios" }).locator('a[href^="/site/"]').evaluateAll((els) => els.map((e) => e.getAttribute("href").replace("/site/", "")));
+    const below = await page.getByRole("region", { name: "Más negocios" }).locator('a[href^="/site/"]').evaluateAll((els) => els.map((e) => e.getAttribute("href").replace("/site/", "")));
     if (below.slice().sort().join() !== others.join()) throw new Error(`La lista de abajo muestra: ${below.join(", ")}`);
     // Los rubros nuevos aparecen como filtros
     for (const rubro of ["Barbería", "Peluquería"]) {
@@ -995,7 +995,14 @@ async function scenarioA(browser) {
     const expected = getFeaturedBusinesses().map((item) => item.name);
     if (names.join() !== expected.join()) throw new Error(`Orden del día incorrecto: ${names.join(", ")}`);
     if ((await page.locator('[data-testid="carousel-track"] a').getByText("Destacado", { exact: true }).count()) !== 5) throw new Error("Falta la etiqueta 'Destacado'");
-    if ((await page.getByRole("heading", { name: "Todos los negocios" }).count()) !== 1) throw new Error("Falta 'Todos los negocios' con los 4 que no son destacados");
+    if ((await page.getByRole("heading", { name: "Más negocios" }).count()) !== 1) throw new Error("Falta 'Más negocios' con los 4 que no son destacados");
+    if (await page.getByRole("heading", { name: "Todos los negocios" }).count()) throw new Error("Con carrusel, el título de la lista no debe decir 'Todos los negocios'");
+    if ((await page.locator("#negocios").getByRole("status").innerText()).trim() !== "9 negocios") throw new Error("El contador no suma carrusel + lista (9)");
+    // Con un filtro activo se ve el resultado completo, sin separar y sin el título "Más negocios"
+    await page.getByRole("button", { name: "Barbería", exact: true }).click();
+    await until(() => page.locator('a[href^="/site/"]').count(), 1, "El filtro Barbería no dejó 1 negocio");
+    if (await page.getByRole("heading", { name: "Más negocios" }).count()) throw new Error("Con filtro no debe aparecer 'Más negocios'");
+    if ((await page.locator("#negocios").getByRole("status").innerText()).trim() !== "1 negocio") throw new Error("El contador no coincide con el filtro");
     await assertFits(page);
   });
 
@@ -1541,6 +1548,40 @@ async function scenarioA(browser) {
     if ((await page.getByText("Reserva confirmada").count()) > 0) throw new Error("Confirmó una reserva sin datos");
   });
 
+  await check(browser, "Reserva con entradas hostiles: nombres con etiquetas, larguísimos o teléfonos con letras se rechazan; comillas y emojis se muestran como texto", async (page) => {
+    const dialogs = [];
+    page.on("dialog", (dialog) => { dialogs.push(dialog.message()); dialog.dismiss(); });
+    const slot = { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(12), time: "09:00" };
+    const name = page.locator('input[name="customer"]');
+    const phone = page.locator('input[name="phone"]');
+    const confirm = page.getByRole("button", { name: "Confirmar reserva" });
+    await reservar(page, { ...slot, name: "<script>alert(1)</script>", phone: "11 2345 6789" });
+    await page.getByText(/Escribí tu nombre sin los signos/).first().waitFor();
+    await name.fill("<img src=x onerror=alert(2)>");
+    await confirm.click();
+    await page.getByText(/Escribí tu nombre sin los signos/).first().waitFor();
+    await name.fill("Ñ".repeat(200));
+    if ((await name.getAttribute("maxlength")) !== "80") throw new Error("El nombre no tiene largo máximo");
+    await confirm.click();
+    await page.getByText(/Escribí tu nombre con hasta 80 letras/).first().waitFor();
+    await name.fill("Clienta Válida");
+    for (const bad of ["abc12345678", "11 2345 6789 ext 5", "1".repeat(40), "<b>1123456789</b>"]) {
+      await phone.fill(bad);
+      await confirm.click();
+      await page.getByText(/Escribí un teléfono válido/).first().waitFor();
+    }
+    if ((await page.getByText("Reserva confirmada").count()) > 0) throw new Error("Confirmó una reserva con datos hostiles");
+    // Comillas, ampersand y emojis son texto común: se guardan y se muestran tal cual, sin interpretarse
+    const hostile = `Ana "Pepa" O'Brien & Co 😀`;
+    await name.fill(hostile);
+    await phone.fill("+54 9 11 2345-6789");
+    await confirm.click();
+    await page.getByText("Reserva confirmada").waitFor();
+    if (!(await page.getByText(hostile, { exact: true }).count())) throw new Error("El nombre con comillas y emojis no se muestra tal cual");
+    if (await page.locator("main script, main img[src='x']").count()) throw new Error("Se coló una etiqueta en la página");
+    if (dialogs.length) throw new Error(`Se ejecutó código de la entrada: ${dialogs.join(", ")}`);
+  });
+
   await check(browser, "Reserva con fecha pasada: lo explica y no ofrece horarios", async (page) => {
     await go(page, `/site/glowesthetic/booking?serviceId=101&staffId=1&date=${isoDay(-3)}`);
     await page.getByTestId("past-date").waitFor();
@@ -2051,6 +2092,23 @@ async function scenarioA(browser) {
     await page.getByRole("button", { name: "Crear turno" }).click();
     await page.waitForURL("**/dashboard/glowesthetic");
     await page.getByText("Alta Panel QA").first().waitFor();
+  });
+
+  await check(browser, "Panel: 'Nuevo turno' rechaza nombres con etiquetas o larguísimos y avisa en español", async (page) => {
+    await go(page, "/dashboard/glowesthetic/new-appointment");
+    const input = page.locator('input[placeholder^="Ej:"]');
+    if ((await input.getAttribute("maxlength")) !== "80") throw new Error("El nombre del cliente no tiene largo máximo");
+    await page.locator("select").nth(0).selectOption("1");
+    await page.locator("select").nth(1).selectOption("1");
+    await page.getByText("Horarios disponibles").waitFor();
+    await page.locator("button", { hasText: /^\d\d:\d\d$/ }).first().click();
+    await input.fill("<script>alert(1)</script>");
+    await page.getByRole("button", { name: "Crear turno" }).click();
+    await page.getByText(/Ingresá el nombre del cliente sin los signos/).first().waitFor();
+    await input.fill("X".repeat(200));
+    await page.getByRole("button", { name: "Crear turno" }).click();
+    await page.getByText(/Ingresá el nombre del cliente con hasta 80 letras/).first().waitFor();
+    if (!page.url().includes("new-appointment")) throw new Error("Salió de la pantalla con un nombre inválido");
   });
 
   // Profesionales que ofrece la lista "Personal" / "Empleado" (sin la opción vacía).
@@ -3883,7 +3941,7 @@ async function scenarioB(browser) {
   for (const viewport of VIEWPORTS) {
     await check(browser, `Portada en ${viewport.width}px: un negocio no destacado aparece abajo, en "Todos los negocios"`, async (page) => {
       await go(page, "/");
-      const others = page.getByRole("region", { name: "Todos los negocios" });
+      const others = page.getByRole("region", { name: "Más negocios" });
       await others.waitFor();
       const card = others.locator('a[href="/site/brisa-spa"]');
       if ((await card.count()) !== 1 || (await others.locator('a[href^="/site/"]').count()) !== 5) throw new Error("'Todos los negocios' no muestra a Brisa Spa y a los 4 negocios nuevos");

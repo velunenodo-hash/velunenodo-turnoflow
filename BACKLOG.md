@@ -53,22 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 91. Portada: que el título de la lista coincida con lo que muestra (observación con 9 negocios)
-- **Problema (visto a 390px con 9 negocios):** el contador dice "9 negocios" y el título de abajo dice "Todos los negocios", pero la lista solo muestra los 4 que no están en el carrusel; los 5 destacados no aparecen ahí.
-- **Qué hacer:** decidir una opción y aplicarla: (a) titular la lista "Más negocios" cuando haya destacados arriba y "Todos los negocios" solo cuando no haya carrusel (con un filtro activo, mostrar el resultado completo sin separar), o (b) listar siempre todos, con los destacados también abajo. Recomendado: la (a), más un link "Ver todos los negocios" a `/negocios`. Verificar que con un filtro (por ejemplo "Barbería") el resultado se vea claro y que el contador coincida con lo que se ve.
-- **Archivos permitidos:** componentes de la portada, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el título, el contador y las tarjetas visibles coinciden en 390px y 1280px, con y sin filtros, y qa lo verifica.
-
-### [ ] 92. Seguridad: validación y límites en todos los formularios
-- **Qué hacer:** revisar cada formulario (reserva, "Nuevo turno", editar turno, personal, servicios, "Editar mi página", ingreso, recordatorios) y asegurar: largos máximos, teléfono con formato válido, textos sin etiquetas ni caracteres de control, mensajes de error claros en español y nada de HTML interpretado (buscar `dangerouslySetInnerHTML` y `innerHTML`). Agregar pruebas en qa con entradas hostiles (largas, con `<script>`, comillas, emojis).
-- **Archivos permitidos:** componentes de formularios, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** ninguna entrada hostil rompe pantallas ni se muestra como HTML, y qa lo prueba.
-
-### [ ] 93. Seguridad: auditoría de lo que el navegador le pide a Supabase (documento)
-- **Qué hacer:** revisar todo el código que usa Supabase y escribir `docs/seguridad.md`: qué claves se usan en el navegador (solo la pública), qué tablas se leen y escriben sin iniciar sesión, qué pasa si alguien abre la consola y manda pedidos a mano (reservas falsas, leer turnos de otros, editar otro negocio), contra `docs/supabase-schema.md`. Cada hallazgo con riesgo (alto, medio, bajo) y SQL propuesto en el documento. **No ejecutar SQL**: lo revisa y aplica Claude.
-- **Archivos permitidos:** `docs/seguridad.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento lista al menos los permisos de cada tabla para visitante y para dueño, y los riesgos con su arreglo.
-
 ### [ ] 94. Seguridad: cabeceras HTTP básicas
 - **Qué hacer:** antes de tocar nada, leer en `node_modules/next/dist/docs/` cómo se configuran cabeceras. Agregar `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options` (o `frame-ancestors`) y `Permissions-Policy`. Una `Content-Security-Policy` solo si qa sigue pasando completa; si rompe algo, dejarla fuera y anotarlo en el PR.
 - **Archivos permitidos:** `next.config.*`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -152,6 +136,25 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 93. Seguridad: auditoría de lo que el navegador le pide a Supabase (documento)
+- **Qué hacer:** revisar todo el código que usa Supabase y escribir `docs/seguridad.md`: qué claves se usan en el navegador (solo la pública), qué tablas se leen y escriben sin iniciar sesión, qué pasa si alguien abre la consola y manda pedidos a mano (reservas falsas, leer turnos de otros, editar otro negocio), contra `docs/supabase-schema.md`. Cada hallazgo con riesgo (alto, medio, bajo) y SQL propuesto en el documento. **No ejecutar SQL**: lo revisa y aplica Claude.
+- **Archivos permitidos:** `docs/seguridad.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento lista al menos los permisos de cada tabla para visitante y para dueño, y los riesgos con su arreglo.
+- **Hecho (2026-12-02, PR #PRNUM):** Documento docs/seguridad.md: permisos de visitante y dueño por tabla, qué pasa con pedidos a mano desde la consola, 9 riesgos con nivel y SQL propuesto (límites y chequeo de superposición en turnos, ocultar owner_id al público, etc.). No se ejecutó SQL: lo revisa y aplica Claude.
+
+### [x] 92. Seguridad: validación y límites en todos los formularios
+- **Qué hacer:** revisar cada formulario (reserva, "Nuevo turno", editar turno, personal, servicios, "Editar mi página", ingreso, recordatorios) y asegurar: largos máximos, teléfono con formato válido, textos sin etiquetas ni caracteres de control, mensajes de error claros en español y nada de HTML interpretado (buscar `dangerouslySetInnerHTML` y `innerHTML`). Agregar pruebas en qa con entradas hostiles (largas, con `<script>`, comillas, emojis).
+- **Archivos permitidos:** componentes de formularios, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** ninguna entrada hostil rompe pantallas ni se muestra como HTML, y qa lo prueba.
+- **Hecho (2026-12-02, PR #PRNUM):** Nuevas reglas comunes en lib/validation.ts: nombres de 2 a 80 letras sin los signos < ni >, teléfonos con solo números y signos habituales (máx. 25), largos máximos en los campos (nombre, teléfono, email, clave, búsquedas, WhatsApp) y avisos claros en español. Aplicado en la reserva, Nuevo turno, Editar turno, Personal y Editar mi página (descripción y dirección sin < ni >). Revisado: no hay innerHTML y el único dangerouslySetInnerHTML es el JSON-LD que ya escapa '<'. Servicios solo edita duración y precio (números), recordatorios ya tenían tope de 600. Pruebas hostiles nuevas en qa (reserva y Nuevo turno).
+
+### [x] 91. Portada: que el título de la lista coincida con lo que muestra (observación con 9 negocios)
+- **Problema (visto a 390px con 9 negocios):** el contador dice "9 negocios" y el título de abajo dice "Todos los negocios", pero la lista solo muestra los 4 que no están en el carrusel; los 5 destacados no aparecen ahí.
+- **Qué hacer:** decidir una opción y aplicarla: (a) titular la lista "Más negocios" cuando haya destacados arriba y "Todos los negocios" solo cuando no haya carrusel (con un filtro activo, mostrar el resultado completo sin separar), o (b) listar siempre todos, con los destacados también abajo. Recomendado: la (a), más un link "Ver todos los negocios" a `/negocios`. Verificar que con un filtro (por ejemplo "Barbería") el resultado se vea claro y que el contador coincida con lo que se ve.
+- **Archivos permitidos:** componentes de la portada, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el título, el contador y las tarjetas visibles coinciden en 390px y 1280px, con y sin filtros, y qa lo verifica.
+- **Hecho (2026-12-02, PR #PRNUM):** La lista de abajo de la portada ahora se titula 'Más negocios' (solo los que no están en el carrusel) y 'Todos los negocios' solo cuando no hay carrusel; con un filtro se ve el resultado completo sin título y el contador siempre coincide. No se agregó el link a /negocios que proponía la tarea porque esa página es la de venta de TurnoFlow, no un listado de negocios; ya existe 'Ver todos como lista' en el celular. Prueba en qa.
 
 ### [x] 47. Reseñas y reputación: documento de diseño (solo documento, sin código) (PR #59; okey de Matias 1/12)
 - **Requiere okey de Matias:** solo se escribe el documento; no se implementa nada hasta que él y Claude lo revisen.

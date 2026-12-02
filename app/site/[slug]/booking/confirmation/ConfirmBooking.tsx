@@ -6,6 +6,7 @@ import { createPublicBooking } from "../../../../../lib/bookings";
 import { buildIcs, downloadIcs, shareAppointmentLink } from "../../../../../lib/calendar";
 import { formatDateShort, formatPrice } from "../../../../../lib/format";
 import { bookingMemoryKey, readPref, writePref } from "../../../../../lib/panelPrefs";
+import { MAX_PERSON_NAME, MAX_PHONE } from "../../../../../lib/validation";
 import { buildWhatsAppLink } from "../../../../../lib/whatsapp";
 import Icon from "../../../../components/Icon";
 import { Spinner } from "../../../../components/Loading";
@@ -195,6 +196,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
               value={customer}
               onChange={(event) => setCustomer(event.target.value)}
               autoComplete="name"
+              maxLength={MAX_PERSON_NAME}
               className="ui-field mt-2"
             />
           </label>
@@ -205,6 +207,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
               type="tel"
               name="phone"
               {...fieldProps("phone")}
+              maxLength={MAX_PHONE}
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
               autoComplete="tel"

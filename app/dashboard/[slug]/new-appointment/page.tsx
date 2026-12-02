@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { MAX_PERSON_NAME, cleanText, validatePersonName } from "../../../../lib/validation";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Appointment } from "../../../../data/appointments";
@@ -165,8 +166,9 @@ export default function NewAppointment() {
     setShowSummary(false);
     setSavedMessage("");
 
-    if (!clientName.trim()) {
-      fail("Ingresá el nombre del cliente.", "turno-cliente");
+    const nameError = validatePersonName(clientName, "el nombre del cliente");
+    if (nameError) {
+      fail(nameError.replace(/^Escribí/, "Ingresá"), "turno-cliente");
       return;
     }
 
@@ -188,7 +190,7 @@ export default function NewAppointment() {
     const newAppointment: Appointment = {
       id: 0, // lo asigna la base
 
-      customer: clientName,
+      customer: cleanText(clientName),
       serviceId: selectedService.id,
       staffId: selectedEmployee.id,
       date: selectedDate,
@@ -255,6 +257,7 @@ export default function NewAppointment() {
                   setSavedMessage("");
                 }}
                 placeholder="Ej: María López"
+                maxLength={MAX_PERSON_NAME}
                 className="mt-2 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white outline-none placeholder:text-slate-500"
               />
             </div>

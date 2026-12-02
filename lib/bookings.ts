@@ -2,6 +2,7 @@ import { toLocalISODate } from "./dates";
 import { businessDbId, serviceDbId, staffDbId } from "./dbIds";
 import { isSupabaseConfigured, supabase } from "./supabase";
 import { withTimeout } from "./storage";
+import { validatePersonName, validatePhoneNumber } from "./validation";
 
 export type BookingInput = {
   slug: string;
@@ -16,9 +17,7 @@ export type BookingInput = {
 export type BookingResult = { ok: true } | { ok: false; message: string };
 
 export function validateBookingDetails(customer: string, phone: string): string | null {
-  if (customer.trim().length < 2) return "Escribí tu nombre.";
-  if (phone.replace(/\D/g, "").length < 8) return "Escribí un teléfono válido (con código de área).";
-  return null;
+  return validatePersonName(customer) ?? validatePhoneNumber(phone);
 }
 
 // Guarda la reserva del sitio público como turno "pendiente" en Supabase.
