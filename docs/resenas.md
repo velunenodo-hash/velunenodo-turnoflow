@@ -246,3 +246,8 @@ Cada tarea incluye sus pruebas automáticas y actualiza `BACKLOG.md`, como siemp
 6. ¿Las reseñas de turnos anteriores a que existiera la función se pueden pedir? Propuesta: solo de turnos realizados desde que se active.
 7. ¿Los corazones de la galería van en la primera etapa o después?
 8. ¿Se les cobra algo a los negocios por tener reseñas? Propuesta: no, es parte de la página.
+
+## Cambio decidido el 2/12/2026: quién puede reseñar
+
+Para evitar que el negocio elija solo a los clientes contentos, **un turno se puede reseñar automáticamente** cuando está confirmado y ya pasó su hora (más la duración del servicio), salvo que el negocio lo marque como **"No asistió"** (columna `appointments.no_show_at`). Los turnos cancelados no se pueden reseñar. El link vence a los 30 días. El paso "Realizado" ya no es necesario para reseñar. Control de abusos: Matias revisa los negocios con un porcentaje anormal de "No asistió" y el cliente puede usar "Reportar".
+
