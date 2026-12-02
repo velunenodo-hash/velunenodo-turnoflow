@@ -248,7 +248,7 @@ async function assertFits(page) {
       if (box.width <= 1 || el.closest("nextjs-portal, script, style, select")) continue;
       // En el carrusel de la portada las tarjetas vecinas asoman a propósito (se desliza hacia el costado).
       // Lo mismo la fila de zonas, que en el celular se desliza.
-      const scroller = el.closest('[data-testid="carousel-track"], [data-testid="zone-chips"], [data-testid="stats-strip"], [data-testid="status-filters"]');
+      const scroller = el.closest('[data-testid="carousel-track"], [data-testid="zone-chips"], [data-testid="rubro-chips"], [data-testid="stats-strip"], [data-testid="status-filters"]');
       if (scroller && scroller.scrollWidth > scroller.clientWidth) continue;
       const style = getComputedStyle(el);
       const clipped =
@@ -3488,6 +3488,50 @@ async function scenarioA(browser) {
     await page.getByRole("button", { name: "Ir a hoy" }).click();
     await assertFits(page);
   });
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Portada en ${viewport.width}px: filtros compactos (rubros y zonas en una fila que se desliza en el celular), con el primer negocio a la vista`, async (page) => {
+      await goHome(page);
+      await settle(page);
+      const info = await page.evaluate(() => {
+        const rect = (sel) => document.querySelector(sel)?.getBoundingClientRect();
+        const rubros = rect('[data-testid="rubro-chips"]');
+        const zonas = rect('[data-testid="zone-chips"]');
+        const rubroEl = document.querySelector('[data-testid="rubro-chips"]');
+        const firstBusiness = document.querySelector('[data-testid="carousel-track"] a[href^="/site/"], [data-testid="business-card"]')?.getBoundingClientRect();
+        const fade = getComputedStyle(rubroEl.parentElement, "::after");
+        const order = document.querySelector('select').getBoundingClientRect();
+        const status = document.querySelector('#negocios [role="status"]').getBoundingClientRect();
+        const explore = document.querySelector('[data-testid="explore-open"]').getBoundingClientRect();
+        return {
+          rubroHeight: Math.round(rubros.height), zonaHeight: Math.round(zonas.height),
+          scrolls: rubroEl.scrollWidth > rubroEl.clientWidth,
+          fade: fade.display !== "none" && fade.backgroundImage.includes("linear-gradient"),
+          businessTop: Math.round(firstBusiness.top),
+          sameRow: Math.abs(order.top + order.height / 2 - (status.top + status.height / 2)) < 12,
+          exploreTop: Math.round(explore.top),
+        };
+      });
+      if (viewport.width < 768) {
+        if (info.rubroHeight > 60 || info.zonaHeight > 60) throw new Error(`Los filtros ocupan varias filas (rubros ${info.rubroHeight}px, zonas ${info.zonaHeight}px)`);
+        if (!info.scrolls || !info.fade) throw new Error(`Los rubros no se deslizan o falta el degradé: ${JSON.stringify(info)}`);
+        if (!info.sameRow) throw new Error("Orden no está junto al contador de negocios");
+        if (info.businessTop > 844 - 120) throw new Error(`El primer negocio empieza a ${info.businessTop}px: no se ve sin bajar`);
+        // Explorar y la vista de lista comparten una fila
+        const buttons = await page.evaluate(() => ["Explorar", "Ver todos como lista"].map((name) => {
+          const box = [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === name).getBoundingClientRect();
+          return Math.round(box.top + box.height / 2);
+        }));
+        if (Math.abs(buttons[0] - buttons[1]) > 3) throw new Error(`Explorar y "Ver todos como lista" están en filas distintas: ${buttons}`);
+      } else if (info.fade) {
+        throw new Error("En compu no hace falta el degradé");
+      }
+      // Siguen funcionando: elegir un rubro filtra, con la fila a la vista
+      await page.getByRole("button", { name: "Masajes", exact: true }).click();
+      await until(() => page.locator('a[href^="/site/"]').count(), 2, "El filtro de rubro no dejó 2 negocios");
+      await assertFits(page);
+    }, { viewport });
+  }
 
   section("Panel: pestaña Clientes");
   for (const viewport of VIEWPORTS) {

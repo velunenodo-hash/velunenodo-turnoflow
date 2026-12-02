@@ -166,28 +166,36 @@ export default function BusinessDirectory({
         />
       </div>
 
-      <div role="group" aria-label="Rubro" className="ui-enter mt-5 flex flex-wrap gap-2" style={{ "--enter-delay": "0.42s" } as CSSProperties}>
-        {rubros.map((rubro) => (
-          <button
-            key={rubro}
-            type="button"
-            aria-pressed={selectedRubro === rubro}
-            onClick={() => selectRubro(rubro)}
-            className="ui-chip"
-          >
-            <Icon name={rubro === ALL ? "grid" : rubroIcon(rubro)} className="h-4 w-4" />
-            {rubro}
-          </button>
-        ))}
+      {/* En el celular los rubros van en una sola fila que se desliza; el degradé del borde avisa que hay más. */}
+      <div className="ui-fade-edge ui-enter mt-4 md:mt-5" style={{ "--enter-delay": "0.42s" } as CSSProperties}>
+        <div
+          role="group"
+          aria-label="Rubro"
+          data-testid="rubro-chips"
+          className="-mx-[var(--space-gutter)] flex gap-2 overflow-x-auto px-[var(--space-gutter)] py-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
+        >
+          {rubros.map((rubro) => (
+            <button
+              key={rubro}
+              type="button"
+              aria-pressed={selectedRubro === rubro}
+              onClick={() => selectRubro(rubro)}
+              className="ui-chip shrink-0"
+            >
+              <Icon name={rubro === ALL ? "grid" : rubroIcon(rubro)} className="h-4 w-4" />
+              {rubro}
+            </button>
+          ))}
+        </div>
       </div>
 
+      <div className="ui-fade-edge ui-enter mt-1" style={{ "--enter-delay": "0.5s" } as CSSProperties}>
       <div
         ref={zoneRowRef}
         role="group"
         aria-label="Zona"
         data-testid="zone-chips"
-        style={{ "--enter-delay": "0.5s" } as CSSProperties}
-        className="ui-enter relative -mx-[var(--space-gutter)] mt-2 flex gap-2 overflow-x-auto px-[var(--space-gutter)] py-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
+        className="relative -mx-[var(--space-gutter)] flex gap-2 overflow-x-auto px-[var(--space-gutter)] py-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
       >
         {zones.map((zone) => (
           <button
@@ -202,15 +210,16 @@ export default function BusinessDirectory({
           </button>
         ))}
       </div>
+      </div>
 
-      <div className="mt-4 flex min-h-11 flex-wrap items-center justify-between gap-2">
+      <div className="mt-3 grid grid-cols-2 items-center gap-2 md:mt-4 md:flex md:min-h-11 md:flex-wrap md:justify-between">
         <p role="status" className="text-sm text-[var(--ui-muted)]">
           {visibleBusinesses.length === 1
             ? "1 negocio"
             : `${visibleBusinesses.length} negocios`}
         </p>
 
-        <label className="flex items-center gap-2 text-sm text-[var(--ui-muted)]">
+        <label className="flex items-center justify-end gap-2 text-sm text-[var(--ui-muted)]">
           <span>Orden</span>
           <select
             value={sort}
@@ -230,7 +239,7 @@ export default function BusinessDirectory({
             type="button"
             data-testid="explore-open"
             onClick={() => setExploring(true)}
-            className="ui-btn ui-btn-primary ui-btn-sm"
+            className="ui-btn ui-btn-primary ui-btn-sm w-full md:w-auto"
           >
             <Icon name="sparkles" className="h-4 w-4" />
             Explorar
@@ -241,7 +250,7 @@ export default function BusinessDirectory({
           <button
             type="button"
             onClick={() => setShowList((value) => !value)}
-            className="ui-btn ui-btn-outline ui-btn-sm md:hidden"
+            className="ui-btn ui-btn-outline ui-btn-sm w-full md:hidden"
           >
             {showList ? "Ver destacados" : "Ver todos como lista"}
           </button>
