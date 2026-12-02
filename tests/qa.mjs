@@ -1813,10 +1813,6 @@ async function scenarioA(browser) {
 
   await checkKeepalive("Keepalive: responde ok con la base disponible", { ok: true });
   await checkEstado("Estado: /estado muestra versión, base (OK con ms) y hora, con noindex", { supabase: /OK: Responde \(\d+ ms\)/ });
-  await check(browser, "SEO: /estado no está en el sitemap", async (page) => {
-    const sitemap = await (await page.request.get(`${BASE}/sitemap.xml`)).text();
-    if (/\/estado/.test(sitemap)) throw new Error("/estado aparece en el sitemap");
-  });
 
   await check(browser, "Base: vercel.json llama a /api/keepalive una vez por día", async (page) => {
     const { crons = [] } = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
@@ -1950,6 +1946,7 @@ async function scenarioA(browser) {
 
   await check(browser, "SEO: sitemap.xml lista los negocios y robots.txt oculta el panel y el ingreso", async (page) => {
     const sitemap = await (await page.request.get(`${BASE}/sitemap.xml`)).text();
+    if (/\/estado/.test(sitemap)) throw new Error("/estado aparece en el sitemap");
     const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => new URL(m[1]).pathname).sort();
     const wanted = ["/", "/negocios", ...businesses.map((b) => `/site/${b.slug}`)].sort();
     if (businesses.length !== 9 || paths.join() !== wanted.join()) throw new Error(`sitemap: ${paths.join(", ")}`);
