@@ -109,7 +109,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** sitio del negocio, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** aparece al bajar, desaparece arriba y no tapa nada a 390px.
 
-### [ ] 119. Sitio del negocio: servicios por categoría
+### [x] 119. Sitio del negocio: servicios por categoría
 - **Qué hacer:** Agrupar los servicios por categoría con duración y precio alineados, y un buscador chico si hay más de 8. Cada servicio lleva directo a la reserva con ese servicio elegido.
 - **Archivos permitidos:** sitio del negocio, `data/businesses.ts` (campo opcional `category`), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** tocar un servicio abre la reserva con ese servicio preseleccionado.

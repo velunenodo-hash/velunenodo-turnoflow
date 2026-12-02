@@ -250,6 +250,8 @@ async function checkEstado(name, { supabase }) {
   }
 }
 
+const business0 = (list, slug) => list.find((b) => b.slug === slug);
+
 async function reservar(page, { slug, serviceId, staffId, date, time, name = "", phone = "" }) {
   await go(page, `/site/${slug}/booking/confirmation?serviceId=${serviceId}&staffId=${staffId}&date=${date}&time=${time}`);
   if (name) await page.locator('input[name="customer"]').fill(name);
@@ -3833,6 +3835,35 @@ async function scenarioA(browser) {
       await viewer.waitFor({ state: "hidden" });
       const focusedLabel = await page.evaluate(() => document.activeElement?.getAttribute("aria-label"));
       if (!focusedLabel?.startsWith("Ampliar foto")) throw new Error(`Al cerrar el foco quedó en "${focusedLabel}"`);
+    }, { viewport, session: null });
+  }
+
+  section("Sitio de negocio: servicios por categoría");
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Servicios en ${viewport.width}px: por categoría, precios alineados, buscador solo si hay más de 8 y cada servicio abre la reserva con él elegido`, async (page) => {
+      for (const business of businesses) {
+        const total = business.categories.reduce((n, c) => n + c.services.length, 0);
+        await go(page, `/site/${business.slug}/services`);
+        await page.getByRole("heading", { level: 2 }).first().waitFor();
+        const headings = await page.getByRole("heading", { level: 2 }).allInnerTexts();
+        if (headings.join("|") !== business.categories.map((c) => c.name).join("|")) throw new Error(`${business.slug}: categorías "${headings.join(", ")}"`);
+        const search = await page.getByRole("searchbox", { name: "Buscar servicio" }).count();
+        if ((total > 8) !== (search === 1)) throw new Error(`${business.slug}: ${total} servicios y buscador=${search}`);
+        await assertFits(page);
+      }
+      // Glow tiene muchos servicios: se abre una categoría y los precios quedan alineados a la derecha
+      await go(page, "/site/glowesthetic/services");
+      const prices = page.getByTestId("service-price");
+      await prices.first().waitFor();
+      const rights = await prices.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().right)));
+      if (new Set(rights).size !== 1) throw new Error(`Los precios no quedan alineados: ${rights.join(", ")}`);
+      const first = business0(businesses, "glowesthetic").categories[0].services[0];
+      const link = page.locator("article a").first();
+      const href = await link.getAttribute("href");
+      if (href !== `/site/glowesthetic/booking?serviceId=${first.id}`) throw new Error(`El primer servicio lleva a "${href}"`);
+      await link.click();
+      await page.waitForURL(`**/booking?serviceId=${first.id}`);
+      await page.getByText(first.name).first().waitFor();
     }, { viewport, session: null });
   }
 

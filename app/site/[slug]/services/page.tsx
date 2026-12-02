@@ -14,6 +14,9 @@ export default function ServicesPage() {
     const slug = params.slug;
     const business = getBusinessBySlug(slug);
     const categories = useMemo(() => business?.categories ?? [], [business]);
+    // El buscador solo hace falta cuando la lista es larga.
+    const totalServices = categories.reduce((sum, category) => sum + category.services.length, 0);
+    const showSearch = totalServices > 8;
 
     const [searchTerm, setSearchTerm] = useState("");
     const [openCategoryId, setOpenCategoryId] = useState<number | null>(
@@ -109,10 +112,11 @@ export default function ServicesPage() {
           </h1>
 
           <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--ui-muted)] md:text-base">
-            Buscá por nombre o explorá las categorías disponibles.
+            {showSearch ? "Buscá por nombre o explorá las categorías disponibles." : "Explorá las categorías y tocá el servicio que quieras reservar."}
           </p>
         </div>
 
+        {showSearch && (
         <div className="mt-6">
           <input
             type="search"
@@ -124,6 +128,7 @@ export default function ServicesPage() {
             className="ui-field"
           />
         </div>
+        )}
 
         <div className="mt-4 space-y-2">
           {filteredCategories.length === 0 ? (
@@ -185,7 +190,7 @@ export default function ServicesPage() {
                             </div>
 
                             <div className="flex shrink-0 items-center gap-3">
-                              <p className="text-lg font-bold text-[var(--ui-accent)]">
+                              <p data-testid="service-price" className="min-w-20 text-right text-lg font-bold tabular-nums text-[var(--ui-accent)]">
                                 {formatPrice(service.price)}
                               </p>
 
