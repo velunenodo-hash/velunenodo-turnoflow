@@ -10,6 +10,10 @@ export const QA_USERS = {
   "calma-masajes": { id: "user-calma", email: "calma@qa.test" },
   "piel-suave": { id: "user-piel", email: "piel@qa.test" },
   "brisa-spa": { id: "user-brisa", email: "brisa@qa.test" },
+  "barberia-don-ciro": { id: "user-barberia", email: "barberia@qa.test" },
+  "tijera-viva": { id: "user-tijera", email: "tijera@qa.test" },
+  "estudio-lima": { id: "user-lima", email: "lima@qa.test" },
+  "centro-raiz": { id: "user-raiz", email: "raiz@qa.test" },
   // Usuario válido pero sin negocio asignado
   sinnegocio: { id: "user-nadie", email: "nadie@qa.test" },
 };
@@ -43,6 +47,10 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
       { id: 3, slug: "calma-masajes", owner_id: QA_USERS["calma-masajes"].id },
       { id: 4, slug: "piel-suave", owner_id: QA_USERS["piel-suave"].id },
       { id: 5, slug: "brisa-spa", owner_id: QA_USERS["brisa-spa"].id },
+      { id: 6, slug: "barberia-don-ciro", owner_id: QA_USERS["barberia-don-ciro"].id },
+      { id: 7, slug: "tijera-viva", owner_id: QA_USERS["tijera-viva"].id },
+      { id: 8, slug: "estudio-lima", owner_id: QA_USERS["estudio-lima"].id },
+      { id: 9, slug: "centro-raiz", owner_id: QA_USERS["centro-raiz"].id },
     ],
     appointments: [
       { id: 1, customer: "María López", date: isoDay(0), time: "10:00", status: "confirmed", service_id: 1, staff_id: 1 },
