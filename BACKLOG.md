@@ -53,17 +53,18 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 47. Reseñas y reputación: documento de diseño (solo documento, sin código)
+---
+
+## Tareas terminadas
+
+### [x] 47. Reseñas y reputación: documento de diseño (solo documento, sin código)
 - **Requiere okey de Matias:** solo se escribe el documento; no se implementa nada hasta que él y Claude lo revisen.
 - **Idea de Matias:** que los negocios tengan reputación visible (estrellas, comentarios, respuestas del negocio), como Google Maps, y que ser "Destacado" pueda exigir un mínimo de calidad además del pago.
 - **Qué hacer:** escribir `docs/resenas.md`, en lenguaje simple, explicando: (1) cómo funciona: solo puede opinar quien tuvo un turno marcado como realizado, con un enlace único enviado por WhatsApp (usar `lib/whatsapp.ts`); (2) calificación de 1 a 5 estrellas, comentario opcional, nombre con inicial del apellido; (3) promedio visible desde 3 reseñas, cantidad y últimos comentarios en el sitio del negocio; (4) el negocio puede responder en público pero no borrar ni editar reseñas, y puede reportarlas; (5) corazones solo para la galería de trabajos, no para el servicio; (6) tabla `reviews` y campos nuevos, con el SQL propuesto (sin ejecutarlo) y las políticas RLS (público lee reseñas aprobadas, la clienta crea una sola por turno con su token, el dueño responde solo las de su negocio); (7) cómo evitar reseñas falsas, spam y abuso, y cómo moderar; (8) cambios en la política de privacidad y el consentimiento; (9) cómo se conecta con "Destacado" (calificación mínima); (10) lista de tareas chicas para implementarlo, en orden; (11) riesgos y preguntas para Matias.
 - **Decisiones de Matias (1/12):** el negocio no puede borrar, editar ni pedir reseñas, solo responder; hay un botón "Reportar" que llega al dueño de la plataforma; para reseñar hay que estar registrado (email con código) y tener un turno realizado.
 - **Archivos permitidos:** `docs/resenas.md`, `BACKLOG.md`.
 - **Listo cuando:** el documento existe, es entendible sin saber programar y termina con las preguntas para Matias.
-
----
-
-## Tareas terminadas
+- **Hecho (2026-12-01):** `docs/resenas.md` (PR #59): cómo funcionan las reseñas con las decisiones de Matias, SQL propuesto sin ejecutar, moderación, privacidad, relación con 'Destacado', tareas de implementación y preguntas. Esperando okey de Matias; nada implementado.
 
 ### [x] 89. Portada en celular: menos filtros antes de los negocios (observación a 390px)
 - **Problema:** los chips de rubro ocupan 3 filas, después van zonas, "Orden", "Explorar" y recién ahí aparece el primer negocio (~540px de filtros).
