@@ -9,6 +9,10 @@ export const BUSINESS_DB_ID: Record<string, number> = {
   "calma-masajes": 3,
   "piel-suave": 4,
   "brisa-spa": 5,
+  "don-filo": 6,
+  "salon-rizos": 7,
+  "estudio-lima": 8,
+  "centro-raiz": 9,
 };
 
 export function businessDbId(slug: string): number | undefined {
