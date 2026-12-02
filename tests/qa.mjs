@@ -3700,6 +3700,57 @@ async function scenarioA(browser) {
     if (await page.getByTestId("favorites-section").count()) throw new Error("Usó datos rotos");
   }, { session: null });
 
+  section("Mis turnos");
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Mis turnos en ${viewport.width}px: sin reservas hay estado vacío; al reservar aparece con código y atajos`, async (page) => {
+      await go(page, "/mis-turnos");
+      await page.getByTestId("my-bookings-empty").waitFor();
+      await page.getByRole("link", { name: "Ver negocios" }).last().waitFor();
+      await assertFits(page);
+      await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(9), time: "09:00", name: "Mis Turnos", phone: "11 5555-0404" });
+      await page.getByText("Reserva confirmada").waitFor();
+      const code = (await page.getByTestId("booking-code").innerText()).match(/T-[A-Z0-9]{6}/)?.[0];
+      if (!code) throw new Error("La reserva confirmada no muestra el código");
+      await page.getByRole("link", { name: "Ver mis turnos" }).click();
+      await page.waitForURL("**/mis-turnos");
+      await page.getByRole("heading", { name: "Próximos" }).waitFor();
+      const item = page.getByTestId("my-booking");
+      await until(() => item.count(), 1, "Mis turnos no muestra la reserva");
+      const shown = (await item.innerText()).toLowerCase();
+      for (const wanted of ["Glow Esthetic", code, "09:00"]) if (!shown.includes(wanted.toLowerCase())) throw new Error(`Mis turnos no muestra "${wanted}"`);
+      if (shown.includes("mis turnos") || shown.includes("5555")) throw new Error("Mis turnos guarda el nombre o el teléfono");
+      if (!(await item.getByRole("link", { name: "Cómo llegar" }).getAttribute("href"))?.startsWith("https://www.google.com/maps")) throw new Error("Falta 'Cómo llegar'");
+      if (!(await item.getByRole("link", { name: "Hablar por WhatsApp" }).getAttribute("href"))?.startsWith("https://wa.me/")) throw new Error("Falta 'Hablar por WhatsApp'");
+      const [download] = await Promise.all([page.waitForEvent("download"), item.getByRole("button", { name: "Agregar al calendario" }).click()]);
+      if (!download.suggestedFilename().endsWith(".ics")) throw new Error("El calendario no descarga un .ics");
+      await assertFits(page);
+      await page.reload({ waitUntil: "load" });
+      await until(() => page.getByTestId("my-booking").count(), 1, "Al recargar se perdió el turno");
+      await item.getByRole("button", { name: /Quitar de la lista/ }).click();
+      await page.getByTestId("my-bookings-empty").waitFor();
+    }, { viewport, session: null });
+  }
+
+  await check(browser, "Mis turnos: un turno pasado va a 'Pasados'; con datos rotos o almacenamiento bloqueado no se rompe", async (page) => {
+    const past = { code: "T-PASADO", slug: "glowesthetic", business: "Glow Esthetic", city: "Palermo", mapsQuery: "Glow Esthetic, Palermo", service: "Limpieza facial", staff: "Ana", date: "2020-01-02", time: "10:00", duration: "1 h" };
+    await page.addInitScript((value) => { if (!sessionStorage.getItem("sembrado")) { sessionStorage.setItem("sembrado", "1"); localStorage.setItem("tf-mis-turnos", value); } }, JSON.stringify([past, { code: 5 }, "roto"]));
+    await go(page, "/mis-turnos");
+    await page.getByRole("heading", { name: "Pasados" }).waitFor();
+    await page.getByText("No tenés turnos próximos.").waitFor();
+    await until(() => page.getByTestId("my-booking").count(), 1, "Datos inválidos no se ignoraron");
+    await page.evaluate(() => localStorage.setItem("tf-mis-turnos", "{no es json"));
+    await page.reload({ waitUntil: "load" });
+    await page.getByTestId("my-bookings-empty").waitFor();
+  }, { session: null });
+
+  await check(browser, "Mis turnos: con el almacenamiento bloqueado la página abre vacía", async (page) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "localStorage", { get() { throw new DOMException("bloqueado", "SecurityError"); }, configurable: true });
+    });
+    await go(page, "/mis-turnos");
+    await page.getByTestId("my-bookings-empty").waitFor();
+  }, { session: null });
+
   section("Sitio de negocio: compartir");
   await check(browser, "Compartir: con navigator.share abre la ventana del sistema con título y link (y cancelar no molesta)", async (page) => {
     await page.addInitScript(() => {

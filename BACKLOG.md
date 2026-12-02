@@ -84,7 +84,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** portada, sitio del negocio, `lib/favorites.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** marcar y desmarcar persiste al recargar y no rompe con el almacenamiento bloqueado.
 
-### [ ] 114. Página /mis-turnos para la clienta
+### [x] 114. Página /mis-turnos para la clienta
 - **Qué hacer:** Al confirmar una reserva se guarda en el navegador (negocio, servicio, fecha, hora, código). Nueva página `/mis-turnos` con la lista de próximos y pasados, botón "Hablar por WhatsApp" con el negocio, "Agregar al calendario" y "Cómo llegar". Enlace discreto en el pie. Explicar en una línea que se guarda solo en este dispositivo.
 - **Archivos permitidos:** `app/mis-turnos/*` (nuevo), reserva, `lib/myBookings.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** reservar y ver el turno en /mis-turnos; sin turnos, estado vacío con enlace a la portada.

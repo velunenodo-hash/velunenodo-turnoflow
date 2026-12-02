@@ -65,6 +65,7 @@ export default async function Home() {
 
       <SiteFooter
         links={[
+          { href: "/mis-turnos", label: "Mis turnos" },
           { href: "/negocios", label: "Para negocios" },
           { href: "/ingresar", label: "Ingresar al panel" },
           { href: "/terminos", label: "Términos" },

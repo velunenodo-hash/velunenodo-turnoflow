@@ -9,6 +9,7 @@ import { createPublicBooking, validateBookingDetails } from "../../../../../lib/
 import { HONEYPOT_FIELD, HONEYPOT_MESSAGE, LIMIT_MESSAGE, countBooking, limitReached, remainingWait } from "../../../../../lib/bookingGuard";
 import { buildIcs, downloadIcs, shareAppointmentLink } from "../../../../../lib/calendar";
 import { formatDateShort, formatPrice } from "../../../../../lib/format";
+import { bookingCode, saveMyBooking } from "../../../../../lib/myBookings";
 import { bookingMemoryKey, readPref, writePref } from "../../../../../lib/panelPrefs";
 import { MAX_PERSON_NAME, MAX_PHONE } from "../../../../../lib/validation";
 import { buildWhatsAppLink } from "../../../../../lib/whatsapp";
@@ -21,6 +22,7 @@ type ConfirmBookingProps = {
   slug: string;
   businessName: string;
   city: string;
+  mapsQuery: string;
   whatsapp?: string;
   serviceId: number;
   staffId: number;
@@ -152,6 +154,20 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
       countBooking(phone);
       // Si tildó recordar se guardan; si lo destildó, se borran los que había.
       writePref(bookingMemoryKey, remember ? JSON.stringify({ customer: customer.trim(), phone: phone.trim() }) : null);
+      // Para la página "Mis turnos": sin nombre ni teléfono, solo en este navegador.
+      saveMyBooking({
+        code: bookingCode({ slug, date, time, staffId, serviceId }),
+        slug,
+        business: props.businessName,
+        city: props.city,
+        whatsapp: props.whatsapp,
+        mapsQuery: props.mapsQuery,
+        service: serviceName,
+        staff: staffName,
+        date,
+        time,
+        duration: props.duration,
+      });
       setSaved(true);
       window.scrollTo(0, 0);
     } else {
@@ -365,7 +381,13 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
       )}
 
       {saved && (
-        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        <p data-testid="booking-code" className="mt-6 text-center text-sm text-[var(--ui-muted)]">
+          Tu código de turno: <span className="font-semibold text-[var(--ui-text)]">{bookingCode({ slug, date, time, staffId, serviceId })}</span>
+        </p>
+      )}
+
+      {saved && (
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <button type="button" onClick={addToCalendar} className="ui-btn ui-btn-outline w-full bg-white">
             <Icon name="calendar" className="h-5 w-5" />
             Agregar a mi calendario
@@ -391,6 +413,12 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
         >
           Escribinos por WhatsApp
         </a>
+      )}
+
+      {saved && (
+        <Link href="/mis-turnos" className="ui-btn ui-btn-outline mt-3 w-full bg-white">
+          Ver mis turnos
+        </Link>
       )}
 
       <Link
