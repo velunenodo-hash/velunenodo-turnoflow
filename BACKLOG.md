@@ -114,7 +114,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** sitio del negocio, `data/businesses.ts` (campo opcional `category`), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** tocar un servicio abre la reserva con ese servicio preseleccionado.
 
-### [ ] 120. SEO: datos estructurados del negocio
+### [x] 120. SEO: datos estructurados del negocio
 - **Qué hacer:** Agregar JSON-LD `LocalBusiness` (nombre, dirección, teléfono, horarios, servicios) en cada sitio de negocio, generado desde los datos y escapado de forma segura.
 - **Archivos permitidos:** sitio del negocio, `lib/jsonld.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el HTML de cada negocio contiene un JSON-LD válido (qa lo parsea).

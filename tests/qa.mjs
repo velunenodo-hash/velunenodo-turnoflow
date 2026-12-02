@@ -14,6 +14,7 @@ import { businesses, getFeaturedBusinesses } from "../data/businesses.ts";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../lib/format.ts";
 import { buildIcs } from "../lib/calendar.ts";
 import { openStatus } from "../lib/openNow.ts";
+import { buildLocalBusinessJsonLd, serializeJsonLd } from "../lib/jsonld.ts";
 import { inDateRange, presetRange } from "../lib/dateRange.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
@@ -2129,10 +2130,34 @@ async function scenarioA(browser) {
       if (data.name !== business.name || new URL(data.url).pathname !== `/site/${business.slug}`) throw new Error(`${business.slug}: nombre o url incorrectos`);
       if (data.address.addressLocality !== (business.zona ?? business.city)) throw new Error(`${business.slug}: zona incorrecta`);
       if (!business.address && "streetAddress" in data.address) throw new Error(`${business.slug}: inventó una calle`);
-      for (const forbidden of ["telephone", "openingHours", "openingHoursSpecification", "geo", "aggregateRating"]) {
+      for (const forbidden of ["openingHours", "geo", "aggregateRating"]) {
         if (forbidden in data) throw new Error(`${business.slug}: tiene "${forbidden}" y no hay dato real`);
       }
+      // El teléfono de relleno de los negocios de ejemplo no se publica
+      if ("telephone" in data) throw new Error(`${business.slug}: publica un teléfono de relleno`);
+      const spec = data.openingHoursSpecification?.[0];
+      const starts = business.staff.map((m) => m.workingHours.start).sort();
+      const ends = business.staff.map((m) => m.workingHours.end).sort();
+      if (spec?.opens !== starts[0] || spec?.closes !== ends.at(-1) || spec.dayOfWeek.length !== 7) throw new Error(`${business.slug}: horarios ${JSON.stringify(spec)}`);
+      const offers = data.makesOffer ?? [];
+      const wantedServices = business.categories.flatMap((c) => c.services);
+      if (offers.length !== wantedServices.length) throw new Error(`${business.slug}: ${offers.length} servicios y se esperaban ${wantedServices.length}`);
+      if (offers.some((o, i) => o.itemOffered.name !== wantedServices[i].name || o.price !== String(wantedServices[i].price) || o.priceCurrency !== "ARS")) throw new Error(`${business.slug}: servicios con datos distintos`);
     }
+  }, { session: null });
+
+  await check(browser, "SEO: el JSON-LD publica teléfono real, omite el de relleno y se escapa sin poder cerrar el script", async (page) => {
+    await go(page, "/"); // la prueba es de funciones, pero toda prueba abre una pantalla
+    const base = { slug: "x", name: "Casa </script><b>&", description: "d\u2028e", city: "Núñez", staff: [{ workingHours: { start: "9:00", end: "18:00" } }], categories: [] };
+    const real = buildLocalBusinessJsonLd({ ...base, whatsapp: "+5491157501801" }, "https://ejemplo.test");
+    if (real.telephone !== "+5491157501801") throw new Error("No publica el teléfono real");
+    const fake = buildLocalBusinessJsonLd({ ...base, whatsapp: "+5491100000001" }, "https://ejemplo.test");
+    if ("telephone" in fake) throw new Error("Publica el teléfono de relleno");
+    if ("makesOffer" in real) throw new Error("Sin servicios no debería haber ofertas");
+    if (real.openingHoursSpecification[0].opens !== "09:00") throw new Error("Hora sin cero adelante mal normalizada");
+    const text = serializeJsonLd(real);
+    if (/[<>&\u2028]/.test(text)) throw new Error("El JSON-LD tiene caracteres sin escapar");
+    if (JSON.parse(text).name !== base.name) throw new Error("El escapado cambia el contenido");
   }, { session: null });
 
   for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {

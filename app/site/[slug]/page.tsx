@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { getAllServices } from "../../../data/businesses";
 import { getSiteBusiness } from "../../../lib/siteBusiness";
 import { formatPrice } from "../../../lib/format";
+import { buildLocalBusinessJsonLd, serializeJsonLd } from "../../../lib/jsonld";
 import { buildWhatsAppLink } from "../../../lib/whatsapp";
 import BookBar from "./BookBar";
 import BusinessInfo from "./BusinessInfo";
@@ -68,29 +69,14 @@ export default async function PublicBusinessPage({
     ? `https://www.instagram.com/${encodeURIComponent(business.instagram)}/`
     : null;
 
-  // Datos para buscadores. Solo lo que existe de verdad: sin teléfono (los números de ejemplo son de
-  // relleno), sin horarios y sin calle si no está cargada.
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "LocalBusiness",
-    name: business.name,
-    description: business.description,
-    url: `${SITE_URL}/site/${slug}`,
-    address: {
-      "@type": "PostalAddress",
-      ...(business.address ? { streetAddress: business.address } : {}),
-      addressLocality: business.zona ?? business.city,
-      addressCountry: "AR",
-    },
-    ...(instagramLink ? { sameAs: [instagramLink] } : {}),
-  };
+  // Datos para buscadores: solo lo que el negocio tiene cargado (ver lib/jsonld.ts).
+  const structuredData = buildLocalBusinessJsonLd({ ...business, slug }, SITE_URL, instagramLink);
 
   return (
     <main className="min-h-screen pb-28 md:pb-0">
       <script
         type="application/ld+json"
-        // "<" se escribe como \u003c para que ningún texto cierre la etiqueta antes de tiempo
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }}
       />
       <header className="ui-container flex items-center justify-between gap-3 py-3">
         <DirectoryLink className="flex min-h-11 items-center text-sm font-semibold tracking-tight">
