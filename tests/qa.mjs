@@ -13,6 +13,7 @@ import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
 import { businesses, getFeaturedBusinesses } from "../data/businesses.ts";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../lib/format.ts";
 import { buildIcs } from "../lib/calendar.ts";
+import { inDateRange, presetRange } from "../lib/dateRange.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
 // Puertos por debajo de los que el sistema usa para conexiones salientes (32768 en adelante):
@@ -4158,6 +4159,55 @@ async function scenarioA(browser) {
     }
     const dates = lines.slice(1).map((line) => line.split('"')[1] + line.split('"')[3]);
     if (dates.join() !== [...dates].sort().join()) throw new Error("Las filas no están ordenadas por fecha y hora");
+  }, { data: CSV_ROWS });
+
+  await check(browser, "Panel: filtrar por fechas (Desde / Hasta y atajos) cambia el total, la facturación y el CSV exportado", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    await page.getByRole("button", { name: /^Fechas/ }).click();
+    const filter = page.getByTestId("range-filter");
+    const summary = page.getByTestId("range-summary");
+    if (!/Todos los turnos/.test(await summary.innerText())) throw new Error("Sin rango debería decir 'Todos los turnos'");
+    const exportRange = async () => {
+      const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Descargar CSV" }).click()]);
+      const text = fs.readFileSync(await download.path(), "utf8");
+      return { name: download.suggestedFilename(), lines: text.slice(1).trimEnd().split("\r\n").slice(1) };
+    };
+    // Un solo día: el pendiente de isoDay(40) (servicio de $12.000, que sí cuenta)
+    await filter.locator('input[name="range-from"]').fill(isoDay(40));
+    await filter.locator('input[name="range-to"]').fill(isoDay(40));
+    await until(() => summary.innerText(), (t) => /1 turno/.test(t), "Resumen de un día");
+    if (!(await summary.innerText()).includes(formatPrice(12000))) throw new Error(`Facturación: ${await summary.innerText()}`);
+    let csv = await exportRange();
+    if (csv.name !== `turnos-glowesthetic-${isoDay(0)}_${isoDay(40)}_a_${isoDay(40)}.csv`) throw new Error(`Nombre: ${csv.name}`);
+    if (csv.lines.length !== 1 || !csv.lines[0].includes(isoDay(40))) throw new Error(`CSV de un día: ${csv.lines.join(" / ")}`);
+    // Dos días: el cancelado entra al CSV pero no a la facturación
+    await filter.locator('input[name="range-to"]').fill(isoDay(41));
+    await until(() => summary.innerText(), (t) => /2 turnos/.test(t), "Resumen de dos días");
+    if (!(await summary.innerText()).includes(formatPrice(12000))) throw new Error(`El cancelado no debería sumar: ${await summary.innerText()}`);
+    csv = await exportRange();
+    if (csv.lines.length !== 2) throw new Error(`CSV de dos días: ${csv.lines.length} filas`);
+    // Atajos: lo que dice el resumen coincide con los turnos de la base en ese rango
+    const rows = await (await fetch(`http://localhost:${MOCK_PORT}/rest/v1/appointments?business_id=eq.1`)).json();
+    for (const [label, preset] of [["Esta semana", "week"], ["Este mes", "month"], ["Mes pasado", "lastMonth"]]) {
+      await filter.getByRole("button", { name: label }).click();
+      const range = presetRange(preset, isoDay(0));
+      if ((await filter.locator('input[name="range-from"]').inputValue()) !== range.from || (await filter.locator('input[name="range-to"]').inputValue()) !== range.to) throw new Error(`${label}: fechas mal`);
+      const expected = rows.filter((row) => inDateRange(row.date, range.from, range.to)).length;
+      await until(() => summary.innerText(), (t) => t.includes(expected === 1 ? "1 turno" : `${expected} turnos`), `Resumen de '${label}' (${expected})`);
+      if (expected > 0) {
+        csv = await exportRange();
+        if (csv.lines.length !== expected) throw new Error(`${label}: el CSV trae ${csv.lines.length} y debería traer ${expected}`);
+      }
+    }
+    // Desde posterior a Hasta: avisa y no inventa un resumen
+    await filter.locator('input[name="range-from"]').fill(isoDay(41));
+    await filter.locator('input[name="range-to"]').fill(isoDay(40));
+    await page.getByTestId("range-error").waitFor();
+    // "Todos los turnos" vuelve al CSV completo con el nombre de siempre
+    await filter.getByRole("button", { name: "Todos los turnos" }).click();
+    csv = await exportRange();
+    if (csv.name !== `turnos-glowesthetic-${isoDay(0)}.csv` || csv.lines.length !== rows.length) throw new Error(`CSV completo: ${csv.name}, ${csv.lines.length}`);
   }, { data: CSV_ROWS });
 
   await check(browser, "Panel en modo ejemplo: el CSV avisa en el nombre que son datos de ejemplo", async (page) => {
