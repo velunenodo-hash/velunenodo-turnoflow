@@ -8,6 +8,7 @@ import BusinessCarousel from "./BusinessCarousel";
 import ExploreFeed from "./ExploreFeed";
 import Icon from "./Icon";
 import { rememberDirectoryQuery } from "./DirectoryLink";
+import { useFavorites } from "../../lib/favorites";
 
 type BusinessDirectoryProps = {
   businesses: Business[];
@@ -97,6 +98,7 @@ export default function BusinessDirectory({
   // Modo "Explorar": una tarjeta grande por pantalla, con los filtros de ahora.
   const [exploring, setExploring] = useState(false);
 
+  const favoriteSlugs = useFavorites();
   const featuredSlugs = useMemo(() => new Set(featured.map((item) => item.slug)), [featured]);
   const others = useMemo(
     () => businesses.filter((item) => !featuredSlugs.has(item.slug)),
@@ -170,6 +172,11 @@ export default function BusinessDirectory({
     }
     return matches;
   }, [ordered, businesses, selectedRubro, selectedZone, searchTerm, sort]);
+
+  const favoriteBusinesses = useMemo(
+    () => favoriteSlugs.flatMap((slug) => businesses.filter((item) => item.slug === slug)),
+    [favoriteSlugs, businesses],
+  );
 
   const list = (items: Business[], headingLevel: "h2" | "h3") => (
     <div data-testid="business-list" className="mt-3 grid gap-3 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
@@ -299,6 +306,25 @@ export default function BusinessDirectory({
           )}
         </div>
       </div>
+
+      {!isFiltering && favoriteBusinesses.length > 0 && (
+        <section aria-labelledby="tus-favoritos" data-testid="favorites-section" className="mt-6">
+          <h2 id="tus-favoritos" className="text-2xl font-bold">
+            Tus favoritos
+          </h2>
+          <div className="mt-3 grid gap-3 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
+            {favoriteBusinesses.map((item) => (
+              <BusinessCard
+                key={item.slug}
+                business={item}
+                featured={featuredSlugs.has(item.slug)}
+                variant="compact"
+                headingLevel="h3"
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       {visibleBusinesses.length === 0 ? (
         <div className="ui-card mt-3 p-8 text-center">

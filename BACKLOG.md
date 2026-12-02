@@ -79,7 +79,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** portada, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** cada orden cambia la lista como se espera.
 
-### [ ] 113. Favoritos guardados en el navegador
+### [x] 113. Favoritos guardados en el navegador
 - **Qué hacer:** Corazón en cada tarjeta y en el sitio del negocio; se guarda en `localStorage` (sin base de datos). Sección "Tus favoritos" arriba de la lista si hay alguno. Tiene que funcionar si el almacenamiento está bloqueado (no romper).
 - **Archivos permitidos:** portada, sitio del negocio, `lib/favorites.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** marcar y desmarcar persiste al recargar y no rompe con el almacenamiento bloqueado.
@@ -129,7 +129,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** flujo de reserva, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** ir y volver entre pasos conserva todo, y qa lo recorre.
 
-### [ ] 123. Reserva: recordar mis datos en este dispositivo
+### [x] 123. Reserva: recordar mis datos en este dispositivo
 - **Qué hacer:** Casilla "Recordar mis datos" (nombre y teléfono) guardada solo en el navegador, con botón "Borrar mis datos". Precargar en la próxima reserva. No guardar nada si no marca la casilla.
 - **Archivos permitidos:** flujo de reserva, `lib/savedContact.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** la segunda reserva viene precargada y borrar limpia todo.

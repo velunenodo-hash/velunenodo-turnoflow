@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import DirectoryLink from "../../components/DirectoryLink";
+import FavoriteButton from "../../components/FavoriteButton";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getAllServices } from "../../../data/businesses";
@@ -95,6 +96,7 @@ export default async function PublicBusinessPage({
         </DirectoryLink>
 
         <div className="flex items-center gap-2">
+          <FavoriteButton slug={slug} name={business.name} />
           <ShareButton slug={slug} businessName={business.name} />
 
           <Link href={`/site/${slug}/services`} className="ui-btn ui-btn-primary ui-btn-sm max-md:hidden">

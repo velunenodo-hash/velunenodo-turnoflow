@@ -3659,6 +3659,47 @@ async function scenarioA(browser) {
     if ((await page.locator('input[name="customer"]').inputValue()) !== "") throw new Error("Usó datos rotos");
   }, { session: null });
 
+  section("Favoritos");
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Favoritos en ${viewport.width}px: marcar y desmarcar persiste al recargar, aparece 'Tus favoritos' y se ve en el sitio`, async (page) => {
+      await goHome(page);
+      if (await page.getByTestId("favorites-section").count()) throw new Error("Sin favoritos no tiene que haber sección");
+      await page.getByTestId("business-card").first().waitFor();
+      const heart = page.getByRole("button", { name: "Favorito: Glow Esthetic" }).first();
+      await heart.click();
+      await page.getByRole("heading", { name: "Tus favoritos" }).waitFor();
+      if ((await page.getByTestId("favorites-section").getByTestId("business-card").count()) !== 1) throw new Error("Tiene que haber 1 favorito");
+      await assertFits(page);
+      await page.reload({ waitUntil: "load" });
+      await page.getByRole("heading", { name: "Tus favoritos" }).waitFor();
+      // El corazón del sitio del negocio refleja lo mismo
+      await go(page, "/site/glowesthetic");
+      const siteHeart = page.getByRole("button", { name: "Favorito: Glow Esthetic" });
+      await until(() => siteHeart.getAttribute("aria-pressed"), "true", "El sitio no muestra el favorito marcado");
+      await siteHeart.click();
+      await until(() => siteHeart.getAttribute("aria-pressed"), "false", "No se pudo desmarcar en el sitio");
+      await goHome(page);
+      await page.waitForTimeout(300);
+      if (await page.getByTestId("favorites-section").count()) throw new Error("Desmarcado, la sección tiene que desaparecer");
+    }, { viewport, session: null });
+  }
+
+  await check(browser, "Favoritos: con el almacenamiento bloqueado o datos rotos, la portada anda igual", async (page) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "localStorage", { get() { throw new DOMException("bloqueado", "SecurityError"); }, configurable: true });
+    });
+    await goHome(page);
+    await page.getByRole("button", { name: "Favorito: Glow Esthetic" }).first().click();
+    await page.getByRole("heading", { name: "Tus favoritos" }).waitFor();
+  }, { session: null });
+
+  await check(browser, "Favoritos: datos guardados ilegibles se ignoran", async (page) => {
+    await page.addInitScript(() => localStorage.setItem("tf-favoritos", "{no es json"));
+    await goHome(page);
+    await page.waitForTimeout(300);
+    if (await page.getByTestId("favorites-section").count()) throw new Error("Usó datos rotos");
+  }, { session: null });
+
   section("Sitio de negocio: compartir");
   await check(browser, "Compartir: con navigator.share abre la ventana del sistema con título y link (y cancelar no molesta)", async (page) => {
     await page.addInitScript(() => {
