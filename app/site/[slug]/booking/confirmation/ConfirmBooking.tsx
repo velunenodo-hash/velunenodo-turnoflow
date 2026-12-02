@@ -169,7 +169,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
           {saved ? "¡Tu turno está listo!" : "Confirmá tu reserva"}
         </h1>
 
-        <p className="mt-3 text-[var(--ui-muted)]">
+        <p className="mt-3 break-words text-[var(--ui-muted)]">
           {saved
             ? `Gracias, ${customer.trim()}. El negocio va a confirmar tu turno. Guardá los datos de tu reserva.`
             : "Dejanos tu nombre y teléfono para reservar el turno."}
@@ -219,10 +219,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {/* Campo trampa (honeypot): fuera de pantalla, sin foco y sin avisar a lectores de pantalla. */}
           <div aria-hidden="true" className="pointer-events-none absolute -left-[9999px] top-auto h-px w-px overflow-hidden">
-            <label>
-              No completar este campo
-              <input type="text" name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" defaultValue="" />
-            </label>
+            <input type="text" name={HONEYPOT_FIELD} aria-label="No completar este campo" tabIndex={-1} autoComplete="off" defaultValue="" />
           </div>
 
           <label className="block">

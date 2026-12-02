@@ -1560,8 +1560,14 @@ async function scenarioA(browser) {
     await name.fill("<img src=x onerror=alert(2)>");
     await confirm.click();
     await page.getByText(/Escribí tu nombre sin los signos/).first().waitFor();
-    await name.fill("Ñ".repeat(200));
+    // El campo corta en 80; si algo lo salteara, el aviso de la regla también existe
     if ((await name.getAttribute("maxlength")) !== "80") throw new Error("El nombre no tiene largo máximo");
+    await name.fill("Ñ".repeat(200));
+    if ((await name.inputValue()).length > 80) throw new Error("El campo del nombre acepta más de 80 letras");
+    await name.evaluate((el) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, "Ñ".repeat(200));
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
     await confirm.click();
     await page.getByText(/Escribí tu nombre con hasta 80 letras/).first().waitFor();
     await name.fill("Clienta Válida");
@@ -2168,7 +2174,10 @@ async function scenarioA(browser) {
     await input.fill("<script>alert(1)</script>");
     await page.getByRole("button", { name: "Crear turno" }).click();
     await page.getByText(/Ingresá el nombre del cliente sin los signos/).first().waitFor();
-    await input.fill("X".repeat(200));
+    await input.evaluate((el) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, "X".repeat(200));
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
     await page.getByRole("button", { name: "Crear turno" }).click();
     await page.getByText(/Ingresá el nombre del cliente con hasta 80 letras/).first().waitFor();
     if (!page.url().includes("new-appointment")) throw new Error("Salió de la pantalla con un nombre inválido");
