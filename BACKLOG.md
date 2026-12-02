@@ -19,12 +19,12 @@ Desde la portada hay un botón "Soy un negocio" para que el dueño ingrese a su 
 ## Cómo está el código realmente (revisado el 29/11/2026)
 
 - **Ojo, agentes (1/12):** el 1/12 dos corridas del desarrollador hicieron a la vez las tareas 55, 56, 70, 71 y 72. Antes de abrir el PR, hacer `git fetch origin main` y revisar que la tarea no se haya hecho mientras tanto.
-- **El dashboard ya usa Supabase** para turnos, servicios y personal (`lib/storage.ts`), pero asume **un solo negocio** (Glow). La tabla `services` de Supabase usa ids 1 a 3, distintos de los del sitio público.
-- **Las reservas del sitio público no se guardan.** La pantalla de confirmación solo arma una dirección con los datos; nunca llega a Supabase ni al dashboard. No se pide ni el nombre del cliente.
+- **El panel ya usa Supabase** para turnos, servicios y personal de cada negocio (`lib/storage.ts`); los ids de la base se traducen con `lib/dbIds.ts`.
 - **El sitio público ya lee los datos desde `data/businesses.ts`** (5 negocios de ejemplo, uno por dirección). `data/catalog.ts` se eliminó.
 - **La portada `/` ya es el directorio** (carrusel de destacados en el celular y grilla en compu, con buscador y filtro; `featured` en `data/businesses.ts`). La página de venta de TurnoFlow pasó a `/negocios`.
 - **Imágenes:** Glow usa fotos; los otros 4 negocios usan ilustraciones propias en `public/demo/<slug>/`. Los agentes no pueden bajar fotos de internet (red bloqueada): si hacen falta imágenes nuevas, usar ilustraciones SVG o dejar un aviso para Matias.
-- El dashboard todavía usa `data/business.ts` (solo Glow) como valor inicial. Se resuelve junto con Supabase multi-negocio.
+- El panel usa `data/business.ts` (solo Glow) y `data/businesses.ts` como valores de ejemplo mientras carga o si la base falla; los datos reales vienen de Supabase por negocio (`lib/storage.ts`).
+- **Reservas y datos editables (actualizado el 1/12):** las reservas del sitio sí se guardan como turnos pendientes (`lib/bookings.ts`, con login real en el panel y seguridad por dueño). El sitio lee de Supabase la descripción, el WhatsApp, la dirección, el color y los horarios del personal y los mezcla con los de ejemplo (`lib/siteBusiness.ts`). Mapa completo en `docs/arquitectura.md`.
 - El nombre de la plataforma en el código es **"Velune Nodo"** (con espacio), en el encabezado del sitio.
 - En el entorno de los agentes no hay claves de Supabase ni acceso a Google Fonts: sin variables, `/dashboard` da error 500 y `npm run build` falla. No es un error del código.
 
@@ -71,38 +71,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** componentes de la portada, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el primer negocio queda visible en 390x844 sin scroll (qa lo mide) y los filtros siguen funcionando.
 
-### [ ] 82. Zonas táctiles y tamaños de texto
-- **Qué hacer:** revisar que todo lo que se toca mida al menos 44×44 px en celular y que el texto no baje de 14 px (salvo etiquetas), arreglar lo que no cumpla y agregar un chequeo automático en `tests/qa.mjs`.
-- **Archivos permitidos:** componentes, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el chequeo pasa en portada, sitio, reserva y panel.
-
-### [ ] 83. Portada: fondo vivo y entrada del hero
-- **Qué hacer:** animación sutil del degradado del fondo (lenta, solo en compu o cuando el usuario no pidió menos movimiento) y entrada escalonada del título, el buscador y los chips, sin saltos de layout ni librerías.
-- **Archivos permitidos:** `app/globals.css`, componentes de portada, `BACKLOG.md`.
-- **Listo cuando:** se ve fluido, con `prefers-reduced-motion` queda estático y qa pasa.
-
-### [ ] 84. Documentación para quien continúe el proyecto
-- **Qué hacer:** `docs/arquitectura.md` en lenguaje simple: mapa de carpetas, qué hace cada pantalla, cómo fluye una reserva de punta a punta, cómo se probó (qa y mock), dónde están los datos de ejemplo y qué vive en Supabase; y actualizar la sección "Cómo está el código realmente" de `BACKLOG.md`.
-- **Archivos permitidos:** `docs/arquitectura.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento existe y coincide con el código actual.
-
-### [ ] 85. Cancelar o reprogramar una reserva (documento de diseño y SQL)
-- **Qué hacer:** `docs/cancelar-reserva.md`: cómo el cliente puede cancelar o pedir cambio de turno con un link único (token) sin registrarse, el SQL mínimo (columna de token, función segura para cancelar solo con el token) y los textos. No ejecutar SQL: lo aplica Claude.
-- **Archivos permitidos:** `docs/cancelar-reserva.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento existe, el SQL es idempotente y deja claras las dudas para Matias.
-
-### [ ] 86. Bloqueos de agenda (feriados y vacaciones), documento y SQL
-- **Qué hacer:** `docs/bloqueos-agenda.md`: tabla de bloqueos por negocio o profesional (fecha desde y hasta, motivo), política de RLS para el dueño, y cómo la reserva deja de ofrecer esos horarios. No ejecutar SQL.
-- **Archivos permitidos:** `docs/bloqueos-agenda.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento existe y el SQL es idempotente.
-
-### [ ] 87. Checklist de lanzamiento (documento)
-- **Pedido de Matias (1/12):** que al lanzar la página al mercado tenga la mejor aceptación posible por parte de los negocios y de sus clientes.
-- **Qué hacer:** escribir `docs/lanzamiento.md` en lenguaje simple con lo que falta para salir al mercado, en categorías: producto (qué pantallas y funciones tienen que estar sólidas), confianza (términos y privacidad revisados por un profesional, seguridad y permisos, copias de seguridad), operación (dominio propio, correo de contacto, WhatsApp del negocio, qué pasa si algo falla, a quién avisa un dueño), primer negocio real (datos que pedirle, carga, prueba con él, ajustes; apoyarse en `docs/alta-de-negocios.md`), promoción (dónde y cómo mostrar la página, sin prometer cifras) y medición (qué mirar los primeros 30 días). Cada ítem lleva: quién lo hace (Matias, Claude o el agente), si ya está hecho según el backlog y qué lo bloquea. Dejar preguntas abiertas para Matias al final.
-- **Archivos permitidos:** `docs/lanzamiento.md`, `BACKLOG.md`.
-- **Agregar al checklist:** activar la protección contra contraseñas filtradas en Supabase Auth (Authentication → Sign In / Providers → Password) y cambiar las claves compartidas de los dueños de ejemplo antes de cargar datos reales.
-- **Listo cuando:** el documento existe, refleja el estado real del backlog y se entiende sin saber programar.
-
 ### [ ] 47. Reseñas y reputación: documento de diseño (solo documento, sin código)
 - **Requiere okey de Matias:** solo se escribe el documento; no se implementa nada hasta que él y Claude lo revisen.
 - **Idea de Matias:** que los negocios tengan reputación visible (estrellas, comentarios, respuestas del negocio), como Google Maps, y que ser "Destacado" pueda exigir un mínimo de calidad además del pago.
@@ -114,6 +82,44 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 87. Checklist de lanzamiento (documento)
+- **Pedido de Matias (1/12):** que al lanzar la página al mercado tenga la mejor aceptación posible por parte de los negocios y de sus clientes.
+- **Qué hacer:** escribir `docs/lanzamiento.md` en lenguaje simple con lo que falta para salir al mercado, en categorías: producto (qué pantallas y funciones tienen que estar sólidas), confianza (términos y privacidad revisados por un profesional, seguridad y permisos, copias de seguridad), operación (dominio propio, correo de contacto, WhatsApp del negocio, qué pasa si algo falla, a quién avisa un dueño), primer negocio real (datos que pedirle, carga, prueba con él, ajustes; apoyarse en `docs/alta-de-negocios.md`), promoción (dónde y cómo mostrar la página, sin prometer cifras) y medición (qué mirar los primeros 30 días). Cada ítem lleva: quién lo hace (Matias, Claude o el agente), si ya está hecho según el backlog y qué lo bloquea. Dejar preguntas abiertas para Matias al final.
+- **Archivos permitidos:** `docs/lanzamiento.md`, `BACKLOG.md`.
+- **Agregar al checklist:** activar la protección contra contraseñas filtradas en Supabase Auth (Authentication → Sign In / Providers → Password) y cambiar las claves compartidas de los dueños de ejemplo antes de cargar datos reales.
+- **Listo cuando:** el documento existe, refleja el estado real del backlog y se entiende sin saber programar.
+- **Hecho (2026-12-01, PR #56):** `docs/lanzamiento.md`: checklist por categorías con responsable, estado y bloqueo de cada ítem, incluidos los dos pendientes de Supabase pedidos, y 7 preguntas para Matias. Se notó que falta una tarea para cargar servicios y personal desde el panel.
+
+### [x] 86. Bloqueos de agenda (feriados y vacaciones), documento y SQL
+- **Qué hacer:** `docs/bloqueos-agenda.md`: tabla de bloqueos por negocio o profesional (fecha desde y hasta, motivo), política de RLS para el dueño, y cómo la reserva deja de ofrecer esos horarios. No ejecutar SQL.
+- **Archivos permitidos:** `docs/bloqueos-agenda.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe y el SQL es idempotente.
+- **Hecho (2026-12-01, PR #56):** `docs/bloqueos-agenda.md`: tabla `schedule_blocks` con RLS, función `blocked_slots` para la reserva y trigger que rechaza turnos nuevos en un bloqueo. SQL idempotente y 4 preguntas para Matias. Falta que Claude lo revise y aplique.
+
+### [x] 85. Cancelar o reprogramar una reserva (documento de diseño y SQL)
+- **Qué hacer:** `docs/cancelar-reserva.md`: cómo el cliente puede cancelar o pedir cambio de turno con un link único (token) sin registrarse, el SQL mínimo (columna de token, función segura para cancelar solo con el token) y los textos. No ejecutar SQL: lo aplica Claude.
+- **Archivos permitidos:** `docs/cancelar-reserva.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe, el SQL es idempotente y deja claras las dudas para Matias.
+- **Hecho (2026-12-01, PR #56):** `docs/cancelar-reserva.md`: link único por turno, SQL idempotente (token, funciones para ver, cancelar y pedir cambio) y textos. 5 preguntas para Matias. Falta que Claude lo revise y aplique.
+
+### [x] 84. Documentación para quien continúe el proyecto
+- **Qué hacer:** `docs/arquitectura.md` en lenguaje simple: mapa de carpetas, qué hace cada pantalla, cómo fluye una reserva de punta a punta, cómo se probó (qa y mock), dónde están los datos de ejemplo y qué vive en Supabase; y actualizar la sección "Cómo está el código realmente" de `BACKLOG.md`.
+- **Archivos permitidos:** `docs/arquitectura.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe y coincide con el código actual.
+- **Hecho (2026-12-01, PR #56):** `docs/arquitectura.md` en lenguaje simple (carpetas, pantallas, recorrido de una reserva, datos, pruebas). Se actualizó "Cómo está el código realmente" de este archivo.
+
+### [x] 83. Portada: fondo vivo y entrada del hero
+- **Qué hacer:** animación sutil del degradado del fondo (lenta, solo en compu o cuando el usuario no pidió menos movimiento) y entrada escalonada del título, el buscador y los chips, sin saltos de layout ni librerías.
+- **Archivos permitidos:** `app/globals.css`, componentes de portada, `BACKLOG.md`.
+- **Listo cuando:** se ve fluido, con `prefers-reduced-motion` queda estático y qa pasa.
+- **Hecho (2026-12-01, PR #56):** La portada entra de a poco (título, bajada, buscador y filtros, uno tras otro, solo con opacidad y desplazamiento) y el fondo violeta/coral se mueve muy despacio en pantallas grandes. Con "reducir movimiento" queda todo quieto; qa lo verifica en 390px y 1280px.
+
+### [x] 82. Zonas táctiles y tamaños de texto
+- **Qué hacer:** revisar que todo lo que se toca mida al menos 44×44 px en celular y que el texto no baje de 14 px (salvo etiquetas), arreglar lo que no cumpla y agregar un chequeo automático en `tests/qa.mjs`.
+- **Archivos permitidos:** componentes, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el chequeo pasa en portada, sitio, reserva y panel.
+- **Hecho (2026-12-01, PR #56):** Chequeo nuevo en `tests/qa.mjs` (celular 390px: portada, /negocios, ingreso, sitio, servicios, reserva, confirmación y las 4 pestañas del panel): todo lo que se toca mide 44×44 px y el texto no baja de 14 px (salvo etiquetas en mayúsculas y la ilustración de /negocios). Se subió el texto chico a 14 px en todo el sitio (`--text-xs` en `app/globals.css` y varias clases), los puntitos del carrusel pasaron a 44 px de ancho y dos links sueltos (Volver al inicio, Cambiar fecha u horario) ahora son zonas de 44 px.
 
 ### [x] 81. QA: chequeo de links rotos
 - **Qué hacer:** una prueba que recorra los links internos (`<a href="/...">`) de portada, /negocios, un sitio y el panel y verifique que ninguno devuelva 404, y que los de `wa.me` y Google Maps estén bien armados.

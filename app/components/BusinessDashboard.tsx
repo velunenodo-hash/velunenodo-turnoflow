@@ -826,7 +826,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
               aria-describedby={
                 item.value === "today" && todayPending.length > 0 ? "today-pending-description" : undefined
               }
-              className={`relative flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-full px-1 py-2 text-[0.8125rem] font-semibold transition max-sm:min-h-14 max-sm:flex-col max-sm:gap-0.5 sm:gap-2 sm:px-2 sm:text-sm ${
+              className={`relative flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-full px-1 py-2 text-sm font-semibold transition max-sm:min-h-14 max-sm:flex-col max-sm:gap-0.5 sm:gap-2 sm:px-2 sm:text-sm ${
                 tab === item.value
                   ? "panel-selected"
                   : "text-[var(--ui-muted)] hover:bg-white/10"

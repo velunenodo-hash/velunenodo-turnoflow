@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Business } from "../../data/businesses";
 import BusinessCard, { rubroIcon } from "./BusinessCard";
 import BusinessCarousel from "./BusinessCarousel";
@@ -151,7 +151,7 @@ export default function BusinessDirectory({
         <UrlQuery onChange={setQuery} />
       </Suspense>
 
-      <div className="relative md:max-w-2xl">
+      <div className="ui-enter relative md:max-w-2xl" style={{ "--enter-delay": "0.3s" } as CSSProperties}>
         <Icon
           name="search"
           className="pointer-events-none absolute left-4 top-1/2 h-6 w-6 -translate-y-1/2 text-[var(--ui-accent)]"
@@ -166,7 +166,7 @@ export default function BusinessDirectory({
         />
       </div>
 
-      <div role="group" aria-label="Rubro" className="mt-5 flex flex-wrap gap-2">
+      <div role="group" aria-label="Rubro" className="ui-enter mt-5 flex flex-wrap gap-2" style={{ "--enter-delay": "0.42s" } as CSSProperties}>
         {rubros.map((rubro) => (
           <button
             key={rubro}
@@ -186,7 +186,8 @@ export default function BusinessDirectory({
         role="group"
         aria-label="Zona"
         data-testid="zone-chips"
-        className="relative -mx-[var(--space-gutter)] mt-2 flex gap-2 overflow-x-auto px-[var(--space-gutter)] py-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
+        style={{ "--enter-delay": "0.5s" } as CSSProperties}
+        className="ui-enter relative -mx-[var(--space-gutter)] mt-2 flex gap-2 overflow-x-auto px-[var(--space-gutter)] py-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
       >
         {zones.map((zone) => (
           <button

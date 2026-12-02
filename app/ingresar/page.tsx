@@ -11,7 +11,7 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
   return (
     <main className="min-h-screen bg-[var(--biz-bg)] px-5 py-6 text-[var(--biz-text)]">
       <section className="mx-auto max-w-xl">
-        <Link href="/" className="text-sm font-semibold">
+        <Link href="/" className="inline-flex min-h-11 items-center text-sm font-semibold">
           ← Volver al inicio
         </Link>
 

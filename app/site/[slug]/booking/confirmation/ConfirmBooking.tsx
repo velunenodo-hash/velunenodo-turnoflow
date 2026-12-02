@@ -177,7 +177,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
         {!saved && (
           <Link
             href={`/site/${slug}/booking?serviceId=${serviceId}&staffId=${staffId}&date=${date}`}
-            className="mt-5 inline-block text-sm font-semibold text-[var(--ui-accent)] underline"
+            className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--ui-accent)] underline"
           >
             Cambiar fecha u horario
           </Link>

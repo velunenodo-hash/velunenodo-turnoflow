@@ -261,6 +261,50 @@ async function assertFits(page) {
   if (problem) throw new Error(`En ${page.viewportSize().width}px hay ${problem}`);
 }
 
+// Zonas táctiles (44×44 px) y tamaño del texto (14 px) de lo que hay en pantalla, pensado para el celular.
+// Quedan afuera los links dentro de un párrafo, lo que no se ve y las etiquetas (texto en mayúsculas o
+// con letra espaciada, como "SERVICIOS" o "Destacado").
+async function touchProblems(page) {
+  return page.evaluate(() => {
+    const found = [];
+    const describe = (el) => `${el.tagName.toLowerCase()}${el.getAttribute("data-testid") ? `[${el.getAttribute("data-testid")}]` : ""} "${(el.getAttribute("aria-label") || el.textContent || el.getAttribute("name") || "").trim().replace(/\s+/g, " ").slice(0, 30)}"`;
+    const visible = (el) => {
+      const box = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      return box.width > 1 && box.height > 1 && style.visibility !== "hidden" && style.display !== "none" && !el.closest("nextjs-portal, [aria-hidden='true'], [inert]");
+    };
+    const targets = new Set();
+    for (const el of document.querySelectorAll('a[href], button, select, textarea, [role="tab"], input:not([type="hidden"])')) {
+      if (!visible(el) && !(el.matches('input[type="radio"], input[type="checkbox"]') && el.labels?.[0] && visible(el.labels[0]))) continue;
+      const own = el.matches('input[type="radio"], input[type="checkbox"]') && el.labels?.[0] ? el.labels[0] : el;
+      if (el.matches("a")) {
+        const parent = el.parentElement;
+        const inText = getComputedStyle(el).display === "inline" && [...parent.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+        if (inText) continue;
+      }
+      if (getComputedStyle(el).position === "fixed" && el.getBoundingClientRect().right < 0) continue;
+      targets.add(own);
+    }
+    for (const el of targets) {
+      // Medida de diseño (sin la escala del carrusel, que achica a los vecinos del centro)
+      const width = el.offsetWidth || el.getBoundingClientRect().width;
+      const height = el.offsetHeight || el.getBoundingClientRect().height;
+      if (width < 43.5 || height < 43.5) found.push(`zona táctil de ${Math.round(width)}×${Math.round(height)} px: ${describe(el)}`);
+    }
+    for (const el of document.body.querySelectorAll("*")) {
+      if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+      // La ilustración del panel en /negocios es un dibujo, no una pantalla real
+      if (el.closest("script, style, nextjs-portal, svg, figure") || !visible(el)) continue;
+      const style = getComputedStyle(el);
+      const size = parseFloat(style.fontSize);
+      if (size >= 13.95) continue;
+      const label = style.textTransform === "uppercase" || parseFloat(style.letterSpacing) > 0.5;
+      if (!label) found.push(`texto de ${size} px: ${describe(el)}`);
+    }
+    return [...new Set(found)];
+  });
+}
+
 // Textos de ayuda dentro de los campos (placeholder) que no entran y quedan cortados.
 async function clippedPlaceholders(page) {
   return page.evaluate(() => {
@@ -3338,6 +3382,27 @@ async function scenarioA(browser) {
     if ((await page.locator("#personal-1-fin").count()) !== 1) throw new Error("Cerró la edición aunque no se guardó");
   });
 
+  section("Zonas táctiles y tamaño de texto");
+  await check(browser, "Celular (390px): lo que se toca mide 44×44 px y el texto no baja de 14 px en portada, sitio, reserva y panel", async (page) => {
+    const found = [];
+    const scan = async (where) => {
+      await page.waitForLoadState("networkidle");
+      await settle(page);
+      found.push(...(await touchProblems(page)).map((problem) => `${where}: ${problem}`));
+    };
+    await goHome(page); await scan("/");
+    await go(page, "/negocios"); await scan("/negocios");
+    await go(page, "/ingresar"); await scan("/ingresar");
+    await go(page, "/site/glowesthetic"); await scan("/site/glowesthetic");
+    await go(page, "/site/glowesthetic/services"); await scan("/services");
+    await go(page, `/site/glowesthetic/booking?serviceId=101&staffId=1&date=${isoDay(5)}&time=09:00`); await scan("/booking");
+    await go(page, `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${isoDay(5)}&time=09:00`); await scan("/confirmation");
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    for (const tab of ["Hoy", "Semana", "Clientes", "Mi negocio"]) { await openTab(page, tab); await scan(`panel ${tab}`); }
+    if (found.length) { console.log(found.map((f) => `      · ${f}`).join("\n")); throw new Error(`${found.length} problemas: ${found.slice(0, 3).join(" | ")}`); }
+  });
+
   section("Links de las pantallas principales");
   await check(browser, "Links: ninguno interno da 404 y los de WhatsApp y Google Maps están bien armados", async (page) => {
     const seen = new Set();
@@ -3455,6 +3520,41 @@ async function scenarioA(browser) {
       if (slow) throw new Error(`${route}: hay ${slow} controles con transiciones lentas`);
     }
   });
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Portada en ${viewport.width}px: el título, el buscador y los filtros entran de a uno y el fondo se mueve solo en compu`, async (page) => {
+      await goHome(page);
+      const read = () => page.evaluate(() => {
+        const name = (el) => getComputedStyle(el).animationName;
+        return {
+          title: name(document.querySelector("h1")),
+          search: name(document.querySelector('input[type="search"]').parentElement),
+          chips: name(document.querySelector('[data-testid="zone-chips"]')),
+          glow: name(document.querySelector(".ui-glow")),
+          delays: ["h1", 'input[type="search"]', '[data-testid="zone-chips"]'].map((sel) => {
+            const el = document.querySelector(sel);
+            return parseFloat(getComputedStyle(sel.startsWith("input") ? el.parentElement : el).animationDelay);
+          }),
+        };
+      });
+      const moving = await read();
+      if (moving.title !== "ui-enter" || moving.search !== "ui-enter" || moving.chips !== "ui-enter") throw new Error(`Sin entrada escalonada: ${JSON.stringify(moving)}`);
+      if (!(moving.delays[0] < moving.delays[1] && moving.delays[1] < moving.delays[2])) throw new Error(`Los retrasos no van en orden: ${moving.delays}`);
+      const wantGlow = viewport.width >= 768 ? "ui-glow-drift" : "none";
+      if (moving.glow !== wantGlow) throw new Error(`Fondo: animación ${moving.glow}, se esperaba ${wantGlow}`);
+      // Terminada la entrada, todo queda a plena opacidad
+      await settle(page);
+      const opacity = await page.evaluate(() => ["h1", 'input[type="search"]', '[data-testid="zone-chips"]'].map((s) => getComputedStyle(document.querySelector(s)).opacity));
+      if (opacity.some((o) => o !== "1")) throw new Error(`Opacidad después de entrar: ${opacity}`);
+      await assertFits(page);
+    }, { viewport });
+
+    await check(browser, `Portada en ${viewport.width}px con "reducir movimiento": todo queda quieto`, async (page) => {
+      await goHome(page);
+      const names = await page.evaluate(() => [document.querySelector("h1"), document.querySelector('[data-testid="zone-chips"]'), document.querySelector(".ui-glow")].map((el) => getComputedStyle(el).animationName));
+      if (names.some((n) => n !== "none")) throw new Error(`Animaciones con reducir movimiento: ${names}`);
+    }, { viewport, reducedMotion: "reduce" });
+  }
 
   for (const viewport of VIEWPORTS) {
     await check(browser, `Aparición en ${viewport.width}px: al bajar hasta el final todo queda con opacidad 1, y sin la técnica se ve igual`, async (page) => {
