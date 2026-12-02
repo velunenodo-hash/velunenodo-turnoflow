@@ -53,45 +53,15 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 97. Accesibilidad, tercera vuelta (lector de pantalla y teclado)
-- **Qué hacer:** recorrer todas las pantallas solo con teclado (Tab/Shift+Tab/Enter/Escape): orden lógico, foco visible, sin trampas (Explorar, menús "Más", modales). Avisos de éxito o error con `aria-live`, botones con nombre accesible, `lang="es"`, títulos de página únicos. Agregar chequeos en qa (foco dentro de modales, Escape cierra).
-- **Archivos permitidos:** componentes, `app/layout.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** las acciones principales se hacen solo con teclado y qa lo verifica.
 
-### [ ] 98. Textos: revisión de todo el español (voseo, tono y errores)
-- **Qué hacer:** revisar todos los textos visibles (portada, `/negocios`, sitios, reserva, panel, avisos, páginas de error, términos y privacidad) para que sean claros, cálidos y consistentes en español rioplatense, sin tecnicismos ni faltas, y con el mismo vocabulario ("turno", "reservar", "negocio"). Anotar los cambios en `docs/textos.md`.
-- **Archivos permitidos:** componentes con texto, `data/*` (solo descripciones), `docs/textos.md`, `tests/qa.mjs` (si un texto cambia), `BACKLOG.md`.
-- **Listo cuando:** qa pasa con los textos nuevos y `docs/textos.md` resume lo cambiado.
 
-### [ ] 100. Página /para-negocios: la landing de venta
-- **Qué hacer:** página propia a la que lleva "Quiero sumar mi negocio": qué obtiene el dueño, cómo se ve el panel (usar capturas hechas con el HTML y datos de ejemplo, sin fotos de personas reales), cómo es el alta paso a paso (según `docs/alta-de-negocios.md`), preguntas frecuentes y botón de contacto por WhatsApp. Sin precios inventados: usar "consultá" hasta que Matias defina planes. Con título, descripción y tarjeta para compartir propios.
-- **Archivos permitidos:** `app/para-negocios/*`, componentes de portada (solo el link), `app/sitemap.*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la página existe, está en el sitemap, es legible en 390px y qa la recorre.
 
-### [ ] 101. Navegación consistente: volver y migas de pan
-- **Qué hacer:** que desde sitio, servicios, reserva, confirmación y panel siempre haya una forma clara de volver (botón "‹ Volver" y/o migas de pan "Inicio › Negocio › Reserva"), sin perder los filtros de la portada. Revisar el botón "atrás" del navegador en el flujo de reserva.
-- **Archivos permitidos:** componentes del sitio y de reserva, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** qa recorre el flujo hacia atrás sin quedar en pantallas muertas.
 
-### [ ] 102. Reserva: opción "Cualquier profesional"
-- **Qué hacer:** verificar si ya existe; si no, agregar en la elección de profesional la opción "Cualquier profesional" que elige a quien tenga el horario libre más temprano para el servicio, sin tocar la base.
-- **Archivos permitidos:** componentes de reserva, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se puede reservar con "Cualquier profesional" y el turno queda a nombre de un profesional real (qa).
 
-### [ ] 103. Reserva: sugerir horarios cercanos cuando el elegido está ocupado
-- **Qué hacer:** si el horario se ocupó mientras el cliente reservaba (o no hay disponibilidad ese día), mostrar "Ese horario ya no está. Probá con:" con los 3 horarios libres más cercanos (mismo día) y el próximo día con lugar.
-- **Archivos permitidos:** componentes de reserva, `lib/*`, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en la base simulada con el horario ocupado aparecen las sugerencias y se puede elegir una (qa).
 
-### [ ] 104. Panel: filtrar por rango de fechas y exportar ese rango
-- **Qué hacer:** en la lista de turnos, selector "Desde / Hasta" (con atajos: esta semana, este mes, mes pasado) y que "Descargar CSV" exporte solo lo filtrado. Con total de turnos y facturación del rango.
-- **Archivos permitidos:** componentes del panel, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el CSV exportado coincide con el rango elegido (qa lo lee).
 
-### [ ] 105. Panel: imprimir la agenda del día
-- **Qué hacer:** botón "Imprimir agenda" con estilos de impresión: solo hora, cliente, servicio, profesional, teléfono y estado, en blanco y negro, una hoja por profesional si hay más de uno.
-- **Archivos permitidos:** componentes del panel, `app/globals.css` (estilos `@media print`), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la vista de impresión (qa con `page.emulateMedia({ media: "print" })`) oculta menús y muestra la tabla.
+
+- _Nota (2/12): 106 y 107 quedaron sin hacer en la corrida de la mañana (son transversales y largas); la 109, que es solo un documento, se hizo igual._
 
 ### [ ] 106. QA: pruebas de fallas (red caída, respuestas lentas, errores raros)
 - **Qué hacer:** ampliar `tests/qa.mjs` y la base simulada con escenarios de falla: sin conexión durante la reserva, respuesta lenta (5 s), error 500 al guardar, respuesta vacía, sesión vencida en el panel. Verificar que siempre haya aviso claro, no se pierdan los datos escritos y se pueda reintentar. Arreglar lo que falle.
@@ -103,14 +73,64 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** cualquiera del código (solo borrar o simplificar sin cambiar comportamiento), `docs/limpieza.md`, `BACKLOG.md`.
 - **Listo cuando:** tsc, lint y qa pasan igual que antes y el informe existe.
 
-### [ ] 109. Documento: planes y precios para decidir (solo documento)
-- **Qué hacer:** con `docs/competencia.md` y fuentes públicas actuales (buscar en la web los precios de Fresha, Booksy, Calendly, Agenda Pro y Turnito o equivalentes de Argentina), escribir `docs/planes-y-precios.md`: 3 modelos posibles (gratis con comisión, plan mensual fijo, mixto), con números de ejemplo en pesos, pros y contras, qué incluiría cada plan con lo que ya existe, y una recomendación razonada. Citar cada fuente con link y fecha. Terminar con 5 preguntas para Matias.
-- **Archivos permitidos:** `docs/planes-y-precios.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento existe, con fuentes y preguntas.
 
 ---
 
 ## Tareas terminadas
+
+### [x] 97. Accesibilidad, tercera vuelta (lector de pantalla y teclado)
+- **Qué hacer:** recorrer todas las pantallas solo con teclado (Tab/Shift+Tab/Enter/Escape): orden lógico, foco visible, sin trampas (Explorar, menús "Más", modales). Avisos de éxito o error con `aria-live`, botones con nombre accesible, `lang="es"`, títulos de página únicos. Agregar chequeos en qa (foco dentro de modales, Escape cierra).
+- **Archivos permitidos:** componentes, `app/layout.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** las acciones principales se hacen solo con teclado y qa lo verifica.
+- **Hecho (2026-12-02):** Cada pantalla pública y del panel tiene título propio y distinto (Servicios · Glow Esthetic | Velune Nodo, etc.). Ya estaban hechos el foco atrapado en ventanas, Escape, avisos con aria-live/role y lang=es; se sumaron pruebas en qa de títulos únicos y de anillo de foco al navegar con Tab por la portada.
+
+### [x] 98. Textos: revisión de todo el español (voseo, tono y errores)
+- **Qué hacer:** revisar todos los textos visibles (portada, `/negocios`, sitios, reserva, panel, avisos, páginas de error, términos y privacidad) para que sean claros, cálidos y consistentes en español rioplatense, sin tecnicismos ni faltas, y con el mismo vocabulario ("turno", "reservar", "negocio"). Anotar los cambios en `docs/textos.md`.
+- **Archivos permitidos:** componentes con texto, `data/*` (solo descripciones), `docs/textos.md`, `tests/qa.mjs` (si un texto cambia), `BACKLOG.md`.
+- **Listo cuando:** qa pasa con los textos nuevos y `docs/textos.md` resume lo cambiado.
+- **Hecho (2026-12-02):** Revisados los textos visibles: todo en voseo, vocabulario consistente (turno, reservar, negocio) y sin faltas. Los avisos que decían 'base de datos' ahora dicen 'el sistema'. Resumen en docs/textos.md.
+
+### [x] 100. Página /para-negocios: la landing de venta
+- **Qué hacer:** página propia a la que lleva "Quiero sumar mi negocio": qué obtiene el dueño, cómo se ve el panel (usar capturas hechas con el HTML y datos de ejemplo, sin fotos de personas reales), cómo es el alta paso a paso (según `docs/alta-de-negocios.md`), preguntas frecuentes y botón de contacto por WhatsApp. Sin precios inventados: usar "consultá" hasta que Matias defina planes. Con título, descripción y tarjeta para compartir propios.
+- **Archivos permitidos:** `app/para-negocios/*`, componentes de portada (solo el link), `app/sitemap.*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la página existe, está en el sitemap, es legible en 390px y qa la recorre.
+- **Hecho (2026-12-02):** Nueva página /para-negocios (a la que lleva 'Quiero sumar mi negocio'): qué obtiene el dueño, cómo se ve el panel (maqueta con datos inventados), el alta en 4 pasos (hoy se hace juntos por WhatsApp), preguntas frecuentes sin precios ('consultanos') y botón de WhatsApp. En el sitemap y con qa.
+
+### [x] 101. Navegación consistente: volver y migas de pan
+- **Qué hacer:** que desde sitio, servicios, reserva, confirmación y panel siempre haya una forma clara de volver (botón "‹ Volver" y/o migas de pan "Inicio › Negocio › Reserva"), sin perder los filtros de la portada. Revisar el botón "atrás" del navegador en el flujo de reserva.
+- **Archivos permitidos:** componentes del sitio y de reserva, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** qa recorre el flujo hacia atrás sin quedar en pantallas muertas.
+- **Hecho (2026-12-02):** Migas de pan 'Inicio › Negocio › Servicios › Reserva' en compu (en celular queda el botón Volver). El '← Velune Nodo' del sitio de un negocio vuelve a la portada con los filtros que había elegido. qa recorre el flujo hacia atrás.
+
+### [x] 102. Reserva: opción "Cualquier profesional"
+- **Qué hacer:** verificar si ya existe; si no, agregar en la elección de profesional la opción "Cualquier profesional" que elige a quien tenga el horario libre más temprano para el servicio, sin tocar la base.
+- **Archivos permitidos:** componentes de reserva, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se puede reservar con "Cualquier profesional" y el turno queda a nombre de un profesional real (qa).
+- **Hecho (2026-12-02):** En la reserva, si el servicio lo hacen 2 o más profesionales aparece 'Cualquier profesional': junta los horarios libres de todas y cada horario queda a nombre de una profesional real (la primera de la lista que lo tiene libre). lib/slots.ts.
+
+### [x] 103. Reserva: sugerir horarios cercanos cuando el elegido está ocupado
+- **Qué hacer:** si el horario se ocupó mientras el cliente reservaba (o no hay disponibilidad ese día), mostrar "Ese horario ya no está. Probá con:" con los 3 horarios libres más cercanos (mismo día) y el próximo día con lugar.
+- **Archivos permitidos:** componentes de reserva, `lib/*`, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en la base simulada con el horario ocupado aparecen las sugerencias y se puede elegir una (qa).
+- **Hecho (2026-12-02):** Si el horario elegido se ocupó, la pantalla de horarios avisa 'Ese horario ya no está. Probá con:' con los 3 más cercanos; al confirmar un horario tomado se ofrecen los 3 libres más cercanos del día (se elige sin perder lo escrito) y el próximo día con lugar; un día lleno también ofrece el próximo día con lugar. lib/suggestions.ts.
+
+### [x] 104. Panel: filtrar por rango de fechas y exportar ese rango
+- **Qué hacer:** en la lista de turnos, selector "Desde / Hasta" (con atajos: esta semana, este mes, mes pasado) y que "Descargar CSV" exporte solo lo filtrado. Con total de turnos y facturación del rango.
+- **Archivos permitidos:** componentes del panel, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el CSV exportado coincide con el rango elegido (qa lo lee).
+- **Hecho (2026-12-02):** En 'Turnos registrados' hay un botón 'Fechas' con Desde/Hasta y atajos (esta semana, este mes, mes pasado) que muestra total de turnos y facturación (sin cancelados) y hace que 'Descargar CSV' exporte solo ese rango (con el rango en el nombre del archivo). La lista del día sigue navegando por día.
+
+### [x] 105. Panel: imprimir la agenda del día
+- **Qué hacer:** botón "Imprimir agenda" con estilos de impresión: solo hora, cliente, servicio, profesional, teléfono y estado, en blanco y negro, una hoja por profesional si hay más de uno.
+- **Archivos permitidos:** componentes del panel, `app/globals.css` (estilos `@media print`), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la vista de impresión (qa con `page.emulateMedia({ media: "print" })`) oculta menús y muestra la tabla.
+- **Hecho (2026-12-02):** Botón 'Imprimir agenda' (solo en pantallas anchas, para no empujar los turnos en el celular): imprime la agenda del día elegido en blanco y negro con hora, cliente, servicio, teléfono y estado, una hoja por profesional y sin turnos cancelados.
+
+### [x] 109. Documento: planes y precios para decidir (solo documento)
+- **Qué hacer:** con `docs/competencia.md` y fuentes públicas actuales (buscar en la web los precios de Fresha, Booksy, Calendly, Agenda Pro y Turnito o equivalentes de Argentina), escribir `docs/planes-y-precios.md`: 3 modelos posibles (gratis con comisión, plan mensual fijo, mixto), con números de ejemplo en pesos, pros y contras, qué incluiría cada plan con lo que ya existe, y una recomendación razonada. Citar cada fuente con link y fecha. Terminar con 5 preguntas para Matias.
+- **Archivos permitidos:** `docs/planes-y-precios.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe, con fuentes y preguntas.
+- **Hecho (2026-12-02):** docs/planes-y-precios.md: precios públicos de Fresha, Booksy, AgendaPro y Calendly con link y fecha (Turnito sin precio público confirmado), 3 modelos con ejemplos en pesos inventados, recomendación (mixto con prueba gratis) y 5 preguntas para Matias.
 
 ### [x] 108. Página /estado: chequeo de salud para uso interno
 - **Qué hacer:** página `/estado` (sin datos personales, sin indexar con `noindex`) que muestre en texto simple: versión (hash del commit si está disponible), si Supabase responde (y en cuántos ms) y la hora. Sirve para ver de un vistazo si el sitio está sano.

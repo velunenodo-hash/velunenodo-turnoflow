@@ -1013,9 +1013,12 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                       type="button"
                       onClick={handleDownloadCsv}
                       disabled={rangeAppointments.length === 0}
+                      aria-label="Descargar CSV"
                       className="ui-btn ui-btn-sm ui-btn-outline !px-3 font-medium sm:!px-4 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      Descargar CSV
+                      {/* En el celular entra "CSV" nomás, para que los botones no pasen a otra fila */}
+                      <span aria-hidden="true" className="sm:hidden">CSV</span>
+                      <span aria-hidden="true" className="max-sm:hidden">Descargar CSV</span>
                     </button>
                   </div>
                 </div>
