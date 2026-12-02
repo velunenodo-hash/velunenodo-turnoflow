@@ -94,7 +94,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** sitio del negocio, componente nuevo, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** funciona con teclado y táctil, y el foco vuelve a la foto al cerrar.
 
-### [ ] 116. Sitio del negocio: preguntas frecuentes propias
+### [x] 116. Sitio del negocio: preguntas frecuentes propias
 - **Qué hacer:** Sección de preguntas frecuentes por negocio (campo opcional `faqs` en `data/businesses.ts`, 3 a 5 por negocio de ejemplo, en español natural) con acordeón accesible. Si el negocio no tiene, no se muestra la sección.
 - **Archivos permitidos:** `data/businesses.ts`, sitio del negocio, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** los 9 negocios muestran sus preguntas y el acordeón se maneja con teclado.

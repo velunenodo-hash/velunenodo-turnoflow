@@ -1509,8 +1509,16 @@ async function scenarioA(browser) {
         if (hours.join("|") !== expected.join("|")) throw new Error(`${business.slug}: horarios "${hours.join(", ")}"`);
         const faq = page.getByTestId("business-faq");
         const questions = faq.locator("details");
-        if ((await questions.count()) !== 3) throw new Error(`${business.slug}: hay ${await questions.count()} preguntas`);
-        for (let i = 0; i < 3; i++) {
+        const wantedFaqs = business.faqs ?? [];
+        if (wantedFaqs.length < 3 || wantedFaqs.length > 5) throw new Error(`${business.slug}: debe tener de 3 a 5 preguntas propias y tiene ${wantedFaqs.length}`);
+        if ((await questions.count()) !== wantedFaqs.length) throw new Error(`${business.slug}: hay ${await questions.count()} preguntas y se esperaban ${wantedFaqs.length}`);
+        const shownQuestions = (await questions.locator("summary").allInnerTexts()).map((t) => t.replace(/\s*\+\s*$/, "").trim());
+        if (shownQuestions.join("|") !== wantedFaqs.map((f) => f.question).join("|")) throw new Error(`${business.slug}: las preguntas no son las del negocio`);
+        // Con teclado: foco en la pregunta y Enter la abre
+        await questions.nth(0).locator("summary").focus();
+        await page.keyboard.press("Enter");
+        await until(() => questions.nth(0).evaluate((el) => el.open), true, `${business.slug}: Enter no abre la pregunta`);
+        for (let i = 1; i < wantedFaqs.length; i++) {
           await questions.nth(i).locator("summary").click();
           await questions.nth(i).locator("p").waitFor();
         }

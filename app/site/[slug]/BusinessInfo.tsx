@@ -7,25 +7,8 @@ import { formatTime } from "../../../lib/format";
   si falta uno (la dirección, por ejemplo), esa línea no aparece.
 */
 export default function BusinessInfo({ business }: { business: Business }) {
-  const { address, city, staff, whatsapp } = business;
-  const contactWay = whatsapp ? " (en esta página tenés el botón de WhatsApp)" : "";
-
-  const questions = [
-    {
-      question: "¿Cómo reservo un turno?",
-      answer:
-        "Elegís servicio, profesional, día y horario, y dejás tu nombre y tu teléfono. No hace falta crear una cuenta. El turno queda pendiente hasta que el negocio lo confirme.",
-    },
-    {
-      question: "¿Puedo cancelar o cambiar mi turno?",
-      answer: `Sí, hablando con el negocio${contactWay}. Desde esta página no se cancela ni se cambia. Las condiciones, como la seña, las pone cada negocio.`,
-    },
-    {
-      question: "¿Cómo me avisan?",
-      answer:
-        "El negocio usa el teléfono que dejaste al reservar para confirmarte el turno o avisarte de un cambio. Si querés saber cómo quedó tu pedido, podés consultarle.",
-    },
-  ];
+  const { address, city, staff } = business;
+  const questions = business.faqs ?? [];
 
   return (
     <>
@@ -77,6 +60,7 @@ export default function BusinessInfo({ business }: { business: Business }) {
         </div>
       </section>
 
+      {questions.length > 0 && (
       <section aria-labelledby="preguntas" data-testid="business-faq" className="ui-container ui-reveal py-10 md:py-16">
         <p className="ui-accent-eyebrow">Antes de reservar</p>
         <h2 id="preguntas" className="ui-serif-title mt-3 text-3xl md:text-5xl">Preguntas frecuentes</h2>
@@ -98,6 +82,7 @@ export default function BusinessInfo({ business }: { business: Business }) {
           ))}
         </div>
       </section>
+      )}
     </>
   );
 }

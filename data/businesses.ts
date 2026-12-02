@@ -76,6 +76,8 @@ export type Business = {
   gallery: GalleryItem[];
   staff: StaffMember[];
   categories: ServiceCategory[];
+  /** Preguntas frecuentes propias del negocio (3 a 5). Sin ninguna, el sitio no muestra la sección. */
+  faqs?: { question: string; answer: string }[];
 };
 
 const glowCategories: ServiceCategory[] = [
@@ -451,6 +453,12 @@ export const businesses: Business[] = [
       { id: 1, name: "Sofía", role: "Uñas y belleza de pies", image: "/demo/team1.jpg", workingHours: { start: "09:00", end: "18:00" } },
       { id: 2, name: "Camila", role: "Pestañas, cejas y facial", image: "/demo/team2.jpg", workingHours: { start: "10:00", end: "19:00" } },
     ],
+    faqs: [
+      { question: "¿Cómo reservo un turno en Glow Esthetic?", answer: "Elegís el servicio, la profesional, el día y el horario, y dejás tu nombre y tu teléfono. No hace falta crear una cuenta: el turno queda pendiente hasta que el salón lo confirme." },
+      { question: "¿Puedo combinar uñas y pestañas el mismo día?", answer: "Se puede, pero cada servicio se reserva por separado. Si querés los dos seguidos, elegí horarios consecutivos o escribinos por WhatsApp y lo coordinamos." },
+      { question: "¿Qué pasa si llego tarde?", answer: "Avisanos por WhatsApp apenas lo sepas. Según la agenda del día vemos si se puede atender con menos tiempo o conviene mover el turno." },
+      { question: "¿Puedo cancelar o cambiar mi turno?", answer: "Sí, hablando con el salón por WhatsApp. Desde esta página no se cancela ni se cambia. Las condiciones, como la seña, las pone el negocio." },
+    ],
     categories: glowCategories,
   },
   {
@@ -477,6 +485,12 @@ export const businesses: Business[] = [
     staff: [
       { id: 1, name: "Lucía", role: "Manicura y nail art", image: "/demo/manos-de-seda/staff-1.svg", workingHours: { start: "09:00", end: "18:00" } },
       { id: 2, name: "Marina", role: "Pedicura y belleza de pies", image: "/demo/manos-de-seda/staff-2.svg", workingHours: { start: "11:00", end: "20:00" } },
+    ],
+    faqs: [
+      { question: "¿Cómo reservo un turno en Manos de Seda?", answer: "Elegís servicio, profesional, día y horario, y dejás tu nombre y tu teléfono. El turno queda pendiente hasta que el estudio lo confirme." },
+      { question: "¿Tengo que ir con las uñas sin esmalte?", answer: "Para manicura y pedicura conviene llegar sin esmalte si es posible. Si traés uno puesto, lo sacamos en el turno; consultá antes si eso cambia el tiempo reservado." },
+      { question: "¿Puedo ir con una persona acompañante?", answer: "Consultalo antes por WhatsApp: depende del lugar disponible el día de tu turno." },
+      { question: "¿Puedo cancelar o cambiar mi turno?", answer: "Sí, hablando con el estudio por WhatsApp. Desde esta página no se cancela ni se cambia." },
     ],
     categories: manosCategories,
   },
@@ -505,6 +519,12 @@ export const businesses: Business[] = [
       { id: 1, name: "Diego", role: "Masaje descontracturante", image: "/demo/calma-masajes/staff-1.svg", workingHours: { start: "10:00", end: "19:00" } },
       { id: 2, name: "Ana", role: "Relajantes y reflexología", image: "/demo/calma-masajes/staff-2.svg", workingHours: { start: "12:00", end: "21:00" } },
     ],
+    faqs: [
+      { question: "¿Cómo reservo un turno en Calma Masajes?", answer: "Elegís el masaje, la profesional, el día y el horario, y dejás tu nombre y tu teléfono. El turno queda pendiente hasta que el centro lo confirme." },
+      { question: "¿Qué masaje me conviene si es mi primera vez?", answer: "Si buscás relajarte, un masaje relajante suele ser el más suave. Si tenés contracturas, el descontracturante trabaja más profundo. Ante la duda, escribinos y te orientamos." },
+      { question: "¿Qué tengo que llevar?", answer: "Con ropa cómoda alcanza. Si tenés una lesión, una molestia puntual o alguna condición de salud, contáselo al profesional antes de empezar." },
+      { question: "¿Puedo cancelar o cambiar mi turno?", answer: "Sí, hablando con el centro por WhatsApp. Desde esta página no se cancela ni se cambia. Las condiciones las pone el negocio." },
+    ],
     categories: calmaCategories,
   },
   {
@@ -531,6 +551,12 @@ export const businesses: Business[] = [
     staff: [
       { id: 1, name: "Julieta", role: "Depilación láser", image: "/demo/piel-suave/staff-1.svg", workingHours: { start: "09:00", end: "17:00" } },
       { id: 2, name: "Romina", role: "Cera y cuidado de la piel", image: "/demo/piel-suave/staff-2.svg", workingHours: { start: "10:00", end: "19:00" } },
+    ],
+    faqs: [
+      { question: "¿Cómo reservo un turno en Piel Suave?", answer: "Elegís la zona o tratamiento, la profesional, el día y el horario, y dejás tu nombre y tu teléfono. El turno queda pendiente hasta que el centro lo confirme." },
+      { question: "¿Cómo me preparo para la depilación?", answer: "Cada técnica tiene sus indicaciones, por ejemplo el largo del vello o evitar el sol antes. Consultá por WhatsApp qué corresponde para tu tratamiento." },
+      { question: "¿Cuántas sesiones necesito?", answer: "Depende de la técnica y de cada persona. En tu primera visita la profesional te dice cuántas sesiones conviene y cada cuánto." },
+      { question: "¿Puedo cancelar o cambiar mi turno?", answer: "Sí, hablando con el centro por WhatsApp. Desde esta página no se cancela ni se cambia." },
     ],
     categories: pielCategories,
   },
@@ -559,6 +585,12 @@ export const businesses: Business[] = [
       { id: 1, name: "Valeria", role: "Faciales", image: "/demo/brisa-spa/staff-1.svg", workingHours: { start: "10:00", end: "19:00" } },
       { id: 2, name: "Paula", role: "Rituales y corporales", image: "/demo/brisa-spa/staff-2.svg", workingHours: { start: "11:00", end: "20:00" } },
     ],
+    faqs: [
+      { question: "¿Cómo reservo un turno en Brisa Spa?", answer: "Elegís el ritual o tratamiento, la profesional, el día y el horario, y dejás tu nombre y tu teléfono. El turno queda pendiente hasta que el spa lo confirme." },
+      { question: "¿Conviene llegar con anticipación?", answer: "Sí, llegar unos minutos antes te permite relajarte y empezar a tu hora. Si vas a llegar tarde, avisanos por WhatsApp." },
+      { question: "¿Puedo regalar un turno?", answer: "Consultanos por WhatsApp y vemos cómo hacerlo para la persona que quieras sorprender." },
+      { question: "¿Puedo cancelar o cambiar mi turno?", answer: "Sí, hablando con el spa por WhatsApp. Desde esta página no se cancela ni se cambia. Las condiciones las pone el negocio." },
+    ],
     categories: brisaCategories,
   },
   {
@@ -585,6 +617,12 @@ export const businesses: Business[] = [
     staff: [
       { id: 1, name: "Mateo", role: "Cortes y degradé", image: "/demo/barberia-don-ciro/staff-1.svg", workingHours: { start: "10:00", end: "19:00" } },
       { id: 2, name: "Tomás", role: "Barba y corte clásico", image: "/demo/barberia-don-ciro/staff-2.svg", workingHours: { start: "12:00", end: "21:00" } },
+    ],
+    faqs: [
+      { question: "¿Cómo reservo un turno en la barbería?", answer: "Elegís el corte o servicio, el barbero, el día y el horario, y dejás tu nombre y tu teléfono. El turno queda pendiente hasta que la barbería lo confirme." },
+      { question: "¿Puedo pedir corte y barba juntos?", answer: "Sí. Reservá los dos servicios en horarios seguidos o escribinos por WhatsApp para dejarlo armado." },
+      { question: "¿Atienden sin turno?", answer: "La agenda online es la forma más segura de tener lugar. Si pasás sin turno, depende de los huecos que haya ese día." },
+      { question: "¿Puedo cancelar o cambiar mi turno?", answer: "Sí, hablando con la barbería por WhatsApp. Desde esta página no se cancela ni se cambia." },
     ],
     categories: barberiaCategories,
   },
@@ -613,6 +651,12 @@ export const businesses: Business[] = [
       { id: 1, name: "Julieta", role: "Colorista y cortes", image: "/demo/tijera-viva/staff-1.svg", workingHours: { start: "09:30", end: "18:30" } },
       { id: 2, name: "Romina", role: "Peinados y brushing", image: "/demo/tijera-viva/staff-2.svg", workingHours: { start: "11:00", end: "20:00" } },
     ],
+    faqs: [
+      { question: "¿Cómo reservo un turno en la peluquería?", answer: "Elegís el servicio, el profesional, el día y el horario, y dejás tu nombre y tu teléfono. El turno queda pendiente hasta que la peluquería lo confirme." },
+      { question: "¿Puedo cambiarme el color en una sola visita?", answer: "Depende de tu cabello y del color que busques. Escribinos por WhatsApp con una foto y te decimos cuánto tiempo reservar." },
+      { question: "¿Tengo que lavarme el pelo antes de ir?", answer: "Para un corte, mejor llegar con el pelo limpio. Para color, consultá antes qué conviene en tu caso." },
+      { question: "¿Puedo cancelar o cambiar mi turno?", answer: "Sí, hablando con la peluquería por WhatsApp. Desde esta página no se cancela ni se cambia." },
+    ],
     categories: peluqueriaCategories,
   },
   {
@@ -640,6 +684,12 @@ export const businesses: Business[] = [
       { id: 1, name: "Lara", role: "Esculpidas y nail art", image: "/demo/estudio-lima/staff-1.svg", workingHours: { start: "10:00", end: "18:00" } },
       { id: 2, name: "Agustina", role: "Semipermanente y pedicura", image: "/demo/estudio-lima/staff-2.svg", workingHours: { start: "13:00", end: "21:00" } },
     ],
+    faqs: [
+      { question: "¿Cómo reservo un turno en Estudio Lima?", answer: "Elegís el servicio, la profesional, el día y el horario, y dejás tu nombre y tu teléfono. El turno queda pendiente hasta que el estudio lo confirme." },
+      { question: "¿Puedo llevar una idea de diseño?", answer: "Sí, podés mostrar una foto de referencia en el turno. Si es un diseño elaborado, avisanos antes por WhatsApp para reservar el tiempo justo." },
+      { question: "¿Cada cuánto conviene renovar el semipermanente?", answer: "Suele depender de cómo crecen tus uñas. En el turno la profesional te dice cuándo volver." },
+      { question: "¿Puedo cancelar o cambiar mi turno?", answer: "Sí, hablando con el estudio por WhatsApp. Desde esta página no se cancela ni se cambia." },
+    ],
     categories: limaCategories,
   },
   {
@@ -666,6 +716,12 @@ export const businesses: Business[] = [
     staff: [
       { id: 1, name: "Natalia", role: "Masajes descontracturantes", image: "/demo/centro-raiz/staff-1.svg", workingHours: { start: "08:30", end: "17:30" } },
       { id: 2, name: "Emilio", role: "Relajantes y piedras", image: "/demo/centro-raiz/staff-2.svg", workingHours: { start: "12:00", end: "21:00" } },
+    ],
+    faqs: [
+      { question: "¿Cómo reservo un turno en Centro Raíz?", answer: "Elegís el masaje, el profesional, el día y el horario, y dejás tu nombre y tu teléfono. El turno queda pendiente hasta que el centro lo confirme." },
+      { question: "¿Qué son las piedras calientes?", answer: "Es un masaje que combina el trabajo manual con piedras tibias para aflojar la tensión. Si tenés dudas sobre si te conviene, consultanos." },
+      { question: "¿Hay algo que tenga que avisar antes?", answer: "Sí: si tenés una lesión, embarazo o alguna condición de salud, contáselo al profesional antes de empezar para que adapte el masaje." },
+      { question: "¿Puedo cancelar o cambiar mi turno?", answer: "Sí, hablando con el centro por WhatsApp. Desde esta página no se cancela ni se cambia." },
     ],
     categories: raizCategories,
   },
