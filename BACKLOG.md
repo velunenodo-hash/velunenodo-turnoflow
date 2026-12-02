@@ -53,11 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 94. Seguridad: cabeceras HTTP básicas
-- **Qué hacer:** antes de tocar nada, leer en `node_modules/next/dist/docs/` cómo se configuran cabeceras. Agregar `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options` (o `frame-ancestors`) y `Permissions-Policy`. Una `Content-Security-Policy` solo si qa sigue pasando completa; si rompe algo, dejarla fuera y anotarlo en el PR.
-- **Archivos permitidos:** `next.config.*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** las respuestas traen las cabeceras (qa las verifica) y todo lo demás sigue funcionando.
-
 ### [ ] 95. Reservas: freno contra spam sin tocar la base
 - **Qué hacer:** campo trampa invisible (honeypot) y tiempo mínimo de 3 segundos entre abrir el formulario y confirmar; máximo 3 reservas por teléfono y día guardado en el navegador con aviso amable; mensajes claros si se bloquea. No guardar nada nuevo en la base.
 - **Archivos permitidos:** componentes y `lib/bookings.ts`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -136,6 +131,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 94. Seguridad: cabeceras HTTP básicas
+- **Qué hacer:** antes de tocar nada, leer en `node_modules/next/dist/docs/` cómo se configuran cabeceras. Agregar `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options` (o `frame-ancestors`) y `Permissions-Policy`. Una `Content-Security-Policy` solo si qa sigue pasando completa; si rompe algo, dejarla fuera y anotarlo en el PR.
+- **Archivos permitidos:** `next.config.*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** las respuestas traen las cabeceras (qa las verifica) y todo lo demás sigue funcionando.
+- **Hecho (2026-12-02, PR #PRNUM):** Todas las páginas responden con X-Content-Type-Options, Referrer-Policy, X-Frame-Options (DENY) y Permissions-Policy (sin cámara, micrófono ni ubicación) desde next.config.ts, según la guía de Next en node_modules. La Content-Security-Policy quedó afuera a propósito: Next mete scripts propios en la página y exigiría un nonce por pedido, lo que desactiva el guardado de páginas (y las pruebas de este entorno no pueden confirmar que no rompa la vista previa de Vercel). Prueba en qa.
 
 ### [x] 93. Seguridad: auditoría de lo que el navegador le pide a Supabase (documento)
 - **Qué hacer:** revisar todo el código que usa Supabase y escribir `docs/seguridad.md`: qué claves se usan en el navegador (solo la pública), qué tablas se leen y escriben sin iniciar sesión, qué pasa si alguien abre la consola y manda pedidos a mano (reservas falsas, leer turnos de otros, editar otro negocio), contra `docs/supabase-schema.md`. Cada hallazgo con riesgo (alto, medio, bajo) y SQL propuesto en el documento. **No ejecutar SQL**: lo revisa y aplica Claude.

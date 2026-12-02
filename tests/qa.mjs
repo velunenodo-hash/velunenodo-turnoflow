@@ -1730,6 +1730,27 @@ async function scenarioA(browser) {
     await go(page, "/");
   });
 
+  await check(browser, "Cabeceras de seguridad: portada, sitio, panel y API las traen", async (page) => {
+    const expected = {
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "strict-origin-when-cross-origin",
+      "x-frame-options": "DENY",
+    };
+    for (const route of ["/", "/negocios", "/site/glowesthetic", "/dashboard/glowesthetic", "/api/keepalive", "/robots.txt"]) {
+      const res = await page.request.get(BASE + route);
+      const headers = res.headers();
+      for (const [key, value] of Object.entries(expected)) {
+        if (headers[key] !== value) throw new Error(`${route}: falta ${key}: ${value} (dice "${headers[key]}")`);
+      }
+      if (!/camera=\(\)/.test(headers["permissions-policy"] ?? "") || !/geolocation=\(\)/.test(headers["permissions-policy"] ?? "")) {
+        throw new Error(`${route}: falta Permissions-Policy`);
+      }
+    }
+    // Las pantallas siguen funcionando con las cabeceras (nada bloqueado)
+    await go(page, "/");
+    await page.getByRole("heading", { level: 1 }).waitFor();
+  });
+
   section("Para negocios, términos, SEO y accesibilidad");
   for (const viewport of VIEWPORTS) {
     await check(browser, `/negocios en ${viewport.width}px: 6 secciones, maqueta a la vista, WhatsApp correcto y sin cortes`, async (page) => {
