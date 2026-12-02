@@ -57,7 +57,7 @@ const actionClass =
   "flex min-h-11 items-center justify-center rounded-full px-4 py-2 text-sm transition disabled:cursor-wait disabled:opacity-60";
 
 const EXAMPLE_MODE_FAILURE =
-  "No se pudo guardar: el panel está en modo ejemplo porque no se pudo usar la base de datos. Recargá la página para intentar de nuevo.";
+  "No se pudo guardar: el panel está en modo ejemplo porque no se pudo conectar con el sistema. Recargá la página para intentar de nuevo.";
 
 const STATUS_NAMES: Record<Appointment["status"], string> = {
   confirmed: "Confirmado",

@@ -21,7 +21,7 @@ export async function getOwnedSlugs(userId: string): Promise<string[] | null> {
 
 export async function signInOwner(email: string, password: string): Promise<SignInResult> {
   if (!isSupabaseConfigured) {
-    return { ok: false, message: "El ingreso no está disponible en este momento (falta conectar la base de datos)." };
+    return { ok: false, message: "El ingreso no está disponible en este momento (falta conectar el sistema)." };
   }
 
   try {
@@ -99,7 +99,7 @@ async function checkCurrentPassword(currentPassword: string): Promise<ChangePass
 // Cambia la clave del dueño que tiene la sesión iniciada, solo si escribe bien la actual.
 export async function changeOwnerPassword(currentPassword: string, password: string): Promise<ChangePasswordResult> {
   if (!isSupabaseConfigured) {
-    return { ok: false, message: "No se puede cambiar la clave en este momento (falta conectar la base de datos)." };
+    return { ok: false, message: "No se puede cambiar la clave en este momento (falta conectar el sistema)." };
   }
 
   const current = await checkCurrentPassword(currentPassword);

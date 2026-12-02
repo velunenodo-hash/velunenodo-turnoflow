@@ -216,7 +216,7 @@ export default function NewAppointment() {
       setIsSaving(false);
       setError(
         saveError.message === "Supabase no está configurado"
-          ? "No hay conexión con la base de datos: este panel está en modo ejemplo y no guarda turnos."
+          ? "No hay conexión con el sistema: este panel está en modo ejemplo y no guarda turnos."
           : "No se pudo guardar el turno. Probá de nuevo."
       );
       return;
