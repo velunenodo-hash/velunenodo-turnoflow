@@ -1,65 +1,28 @@
 import Link from "next/link";
 import type { Service, StaffMember } from "../../../../data/businesses";
 import { getTakenSlots } from "../../../../lib/availability";
-
-function timeToMinutes(time: string) {
-  const [hours, minutes] = time.split(":").map(Number);
-  return hours * 60 + minutes;
-}
-
-function minutesToTime(totalMinutes: number) {
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-
-  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(
-    2,
-    "0",
-  )}`;
-}
-
-function durationToMinutes(duration: string) {
-  const hoursMatch = duration.match(/(\d+)\s*h/);
-  const minutesMatch = duration.match(/(\d+)\s*min/);
-
-  const hours = Number(hoursMatch?.[1] ?? 0);
-  const minutes = Number(minutesMatch?.[1] ?? 0);
-
-  return hours * 60 + minutes;
-}
+import { durationToMinutes, freeTimes, mergeFreeTimes } from "../../../../lib/slots";
 
 type TimeSlotsProps = {
   slug: string;
   service: Service;
-  staff: StaffMember;
+  // Un solo profesional, o todos los que hacen el servicio con `anyStaff` ("Cualquier profesional")
+  staffList: StaffMember[];
+  anyStaff?: boolean;
   date: string;
   time?: string;
 };
 
-// Horarios libres de una profesional en un día.
-export default async function TimeSlots({ slug, service, staff, date, time }: TimeSlotsProps) {
-  const takenSlots = await getTakenSlots(slug, staff.id, date);
+// Horarios libres de un profesional (o de cualquiera) en un día.
+export default async function TimeSlots({ slug, service, staffList, anyStaff = false, date, time }: TimeSlotsProps) {
   const serviceMinutes = durationToMinutes(service.duration);
-
-  const allTimes = Array.from(
-    {
-      length:
-        Math.floor(
-          (timeToMinutes(staff.workingHours.end) -
-            timeToMinutes(staff.workingHours.start) -
-            serviceMinutes) /
-            30,
-        ) + 1,
-    },
-    (_, index) =>
-      minutesToTime(timeToMinutes(staff.workingHours.start) + index * 30),
+  const entries = await Promise.all(
+    staffList.map(async (staff) => ({
+      staff,
+      times: freeTimes(staff, serviceMinutes, await getTakenSlots(slug, staff.id, date)),
+    })),
   );
-
-  // Se ocultan los horarios que se pisan con un turno ya reservado
-  const availableTimes = allTimes.filter((candidate) => {
-    const start = timeToMinutes(candidate);
-    const end = start + serviceMinutes;
-    return !takenSlots.some((slot) => start < slot.end && end > slot.start);
-  });
+  const availableTimes = mergeFreeTimes(entries);
 
   if (availableTimes.length === 0) {
     return (
@@ -74,10 +37,10 @@ export default async function TimeSlots({ slug, service, staff, date, time }: Ti
 
   return (
     <div className="ui-appear mt-4 grid grid-cols-3 gap-3">
-      {availableTimes.map((availableTime) => (
+      {availableTimes.map(({ time: availableTime, staff }) => (
         <Link
           key={availableTime}
-          href={`/site/${slug}/booking?serviceId=${service.id}&staffId=${staff.id}&date=${date}&time=${availableTime}`}
+          href={`/site/${slug}/booking?serviceId=${service.id}&staffId=${staff.id}${anyStaff ? "&any=1" : ""}&date=${date}&time=${availableTime}`}
           aria-current={time === availableTime ? "true" : undefined}
           className={`rounded-full border px-3 py-3 text-center font-semibold transition active:scale-[0.98] ${
             time === availableTime

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 
 export const DIRECTORY_QUERY_KEY = "vn-directory-query";
 
@@ -14,18 +14,23 @@ export function rememberDirectoryQuery(query: string) {
 }
 
 // Link a la portada que conserva los filtros que la persona había elegido (si no hay, va a "/").
-export default function DirectoryLink({ className, children }: { className?: string; children: ReactNode }) {
-  const [href, setHref] = useState("/");
+const noSubscribe = () => () => {};
 
-  useEffect(() => {
-    try {
-      const query = sessionStorage.getItem(DIRECTORY_QUERY_KEY);
-      if (query) setHref(`/?${query}`);
-    } catch {}
-  }, []);
+function readQuery() {
+  try {
+    return sessionStorage.getItem(DIRECTORY_QUERY_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+// Link a la portada que conserva los filtros que la persona había elegido (si no hay, va a "/").
+export default function DirectoryLink({ className, children }: { className?: string; children: ReactNode }) {
+  // En el servidor no hay filtros guardados: "/" primero, y en el navegador se completa.
+  const query = useSyncExternalStore(noSubscribe, readQuery, () => "");
 
   return (
-    <Link href={href} className={className}>
+    <Link href={query ? `/?${query}` : "/"} className={className}>
       {children}
     </Link>
   );

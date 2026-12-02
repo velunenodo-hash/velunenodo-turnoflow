@@ -2054,6 +2054,38 @@ async function scenarioA(browser) {
     await page.waitForURL("**/site/glowesthetic");
   }, { session: null, viewport: { width: 1280, height: 800 } });
 
+  await check(browser, "Reserva con 'Cualquier profesional': junta los horarios libres y el turno queda a nombre de una profesional real", async (page) => {
+    const date = isoDay(3);
+    await go(page, "/site/glowesthetic/booking?serviceId=102");
+    await page.getByRole("link", { name: /Cualquier profesional/ }).click();
+    await page.waitForURL("**staffId=any*");
+    await page.locator('input[type="date"]').fill(date);
+    await page.getByRole("button", { name: "Continuar" }).first().click();
+    await page.waitForURL("**date=*");
+    const times = await page.locator('a[href*="time="]').evaluateAll((links) => links.map((a) => [new URL(a.href).searchParams.get("time"), new URL(a.href).searchParams.get("staffId")]));
+    const byTime = Object.fromEntries(times);
+    // Sofía (09:00–18:00) y Camila (10:00–19:00), servicio de 1 h: de 09:00 a 18:00
+    if (byTime["09:00"] !== "1") throw new Error(`09:00 debería ser de Sofía (1): ${JSON.stringify(byTime)}`);
+    // Sofía tiene ocupado 10:00: ese horario pasa a Camila
+    if (byTime["10:00"] !== "2") throw new Error(`10:00 debería pasar a Camila (2): ${JSON.stringify(byTime)}`);
+    if (byTime["18:00"] !== "2") throw new Error("18:00 solo lo tiene libre Camila");
+    await page.locator('a[href*="time=10:00"]').click();
+    await page.waitForURL("**time=10:00*");
+    if (!/Cualquier profesional: te atiende Camila/.test(await page.locator("main").innerText())) throw new Error("No dice quién atiende");
+    if ((await page.getByRole("link", { name: /Cualquier profesional/ }).getAttribute("aria-current")) !== "true") throw new Error("'Cualquier profesional' no queda marcado");
+    await page.getByRole("link", { name: /Confirmar reserva/ }).first().click();
+    await page.waitForURL("**/confirmation*");
+    if (new URL(page.url()).searchParams.get("staffId") !== "2") throw new Error("La reserva no quedó con una profesional real");
+    await page.locator('input[name="customer"]').fill("Cliente Cualquiera");
+    await page.locator('input[name="phone"]').fill("11 2345 6789");
+    await page.getByRole("button", { name: "Confirmar reserva" }).click();
+    await page.getByText("Reserva confirmada").waitFor();
+    if (!/Camila/.test(await page.getByTestId("booking-summary").innerText())) throw new Error("El resumen no nombra a Camila");
+    // Con una sola profesional no aparece la opción
+    await go(page, "/site/glowesthetic/booking?serviceId=101");
+    if ((await page.getByRole("link", { name: /Cualquier profesional/ }).count()) !== 0) throw new Error("Aparece con una sola profesional");
+  }, { session: null, data: [{ customer: "Ocupa Sofía", service_id: 102, staff_id: 1, date: isoDay(3), time: "10:00" }] });
+
   await check(browser, "SEO: sitemap.xml lista los negocios y robots.txt oculta el panel y el ingreso", async (page) => {
     const sitemap = await (await page.request.get(`${BASE}/sitemap.xml`)).text();
     if (/\/estado/.test(sitemap)) throw new Error("/estado aparece en el sitemap");

@@ -16,6 +16,7 @@ type BookingPageProps = {
   searchParams: Promise<{
   serviceId?: string;
   staffId?: string;
+  any?: string;
   date?: string;
   time?: string;
 }>;
@@ -26,7 +27,7 @@ export default async function BookingPage({
   searchParams,
 }: BookingPageProps) {
   const { slug } = await params;
-  const { serviceId, staffId, date, time } = await searchParams;
+  const { serviceId, staffId, any, date, time } = await searchParams;
 
   const business = await getSiteBusiness(slug);
 
@@ -44,6 +45,9 @@ export default async function BookingPage({
   const selectedStaff = availableStaff.find(
     (employee) => employee.id === Number(staffId),
   );
+  // "Cualquier profesional": se muestran los horarios de todas y cada horario queda con una profesional real
+  const anyStaff = availableStaff.length > 1 && (staffId === "any" || any === "1");
+  const staffChosen = Boolean(selectedStaff) || anyStaff;
 
   const today = todayInArgentina();
   const isPastDate = Boolean(date && date < today);
@@ -74,7 +78,7 @@ export default async function BookingPage({
         </div>
 
         <div className="mt-2 md:mt-6">
-          <BookingSteps current={selectedStaff ? 3 : selectedService ? 2 : 1} />
+          <BookingSteps current={staffChosen ? 3 : selectedService ? 2 : 1} />
         </div>
 
         <div className="mt-5 md:mt-8">
@@ -83,7 +87,7 @@ export default async function BookingPage({
           </p>
 
           <h1 className="ui-serif-title mt-2 text-3xl md:text-4xl">
-            {selectedStaff ? "Elegí fecha y hora" : "Elegí una profesional"}
+            {staffChosen ? "Elegí fecha y hora" : "Elegí una profesional"}
           </h1>
 
           {selectedService ? (
@@ -121,11 +125,12 @@ export default async function BookingPage({
 
                 <div className="mt-4 space-y-3">
                 {availableStaff.length > 0 ? (
-                    availableStaff.map((employee) => (
+                    <>
+                    {availableStaff.map((employee) => (
                     <Link
                         key={employee.id}
                         href={`/site/${slug}/booking?serviceId=${serviceId}&staffId=${employee.id}`}
-                        aria-current={selectedStaff?.id === employee.id ? "true" : undefined}
+                        aria-current={!anyStaff && selectedStaff?.id === employee.id ? "true" : undefined}
                         className="ui-card ui-card-hover flex w-full items-center justify-between p-5 text-left aria-[current=true]:border-[var(--ui-accent)] aria-[current=true]:bg-[var(--biz-accent-soft)]"
                         >
                         <div>
@@ -142,7 +147,24 @@ export default async function BookingPage({
                         ›
                         </span>
                     </Link>
-                    ))
+                    ))}
+                    {availableStaff.length > 1 && (
+                    <Link
+                        href={`/site/${slug}/booking?serviceId=${serviceId}&staffId=any`}
+                        aria-current={anyStaff ? "true" : undefined}
+                        className="ui-card ui-card-hover flex w-full items-center justify-between p-5 text-left aria-[current=true]:border-[var(--ui-accent)] aria-[current=true]:bg-[var(--biz-accent-soft)]"
+                        >
+                        <div>
+                        <p className="font-bold">Cualquier profesional</p>
+                        <p className="mt-1 text-sm text-[var(--ui-muted)]">Te mostramos todos los horarios libres.</p>
+                        </div>
+
+                        <span aria-hidden="true" className="text-xl text-[var(--ui-accent)]">
+                        ›
+                        </span>
+                    </Link>
+                    )}
+                    </>
                 ) : (
                     <div className="ui-card p-5 text-center">
                     <p className="text-[var(--ui-muted)]">
@@ -156,7 +178,7 @@ export default async function BookingPage({
                 </div>
             </div>
             )}
-            {selectedService && selectedStaff && (
+            {selectedService && staffChosen && (
                 <div id="fecha" className="ui-card mt-6 scroll-mt-4 p-5 md:mt-8">
                     <p className="ui-accent-eyebrow">
                     Siguiente paso
@@ -167,7 +189,7 @@ export default async function BookingPage({
                     </h2>
 
                     <p className="mt-2 text-sm text-[var(--ui-muted)]">
-                    Profesional seleccionada: {selectedStaff.name}
+                    {anyStaff ? (selectedStaff ? `Cualquier profesional: te atiende ${selectedStaff.name}` : "Cualquier profesional") : `Profesional seleccionada: ${selectedStaff?.name}`}
                     </p>
 
                     <form id="booking-date" method="get" className="mt-5">
@@ -180,11 +202,11 @@ export default async function BookingPage({
                     <input
                         type="hidden"
                         name="staffId"
-                        value={selectedStaff.id}
+                        value={anyStaff ? "any" : selectedStaff?.id}
                     />
 
                     <input
-                        key={`${selectedStaff.id}-${date ?? ""}`}
+                        key={`${anyStaff ? "any" : selectedStaff?.id}-${date ?? ""}`}
                         type="date"
                         name="date"
                         aria-label="Fecha del turno"
@@ -220,11 +242,12 @@ export default async function BookingPage({
 
                             {!isPastDate && (
                               // Los horarios libres se consultan aparte: el resto de la pantalla no espera.
-                              <Suspense key={`${selectedStaff.id}-${date}`} fallback={<SlotsSkeleton />}>
+                              <Suspense key={`${anyStaff ? "any" : selectedStaff?.id}-${date}`} fallback={<SlotsSkeleton />}>
                                 <TimeSlots
                                   slug={slug}
                                   service={selectedService}
-                                  staff={selectedStaff}
+                                  staffList={anyStaff ? availableStaff : selectedStaff ? [selectedStaff] : []}
+                                  anyStaff={anyStaff}
                                   date={date}
                                   time={time}
                                 />
@@ -244,7 +267,7 @@ export default async function BookingPage({
 
                         <div className="mt-4 space-y-2 text-sm">
                         <p>Servicio: {selectedService.name}</p>
-                        <p>Profesional: {selectedStaff.name}</p>
+                        <p>Profesional: {selectedStaff?.name}</p>
                         <p>Fecha: {formatDateLong(date)}</p>
                         <p>Horario: {time}</p>
                         </div>
@@ -265,14 +288,14 @@ export default async function BookingPage({
             service={selectedService.name}
             price={selectedService.price}
             detail={
-              !selectedStaff
+              !staffChosen
                 ? "Falta elegir profesional"
                 : !date
-                  ? `Con ${selectedStaff.name} · falta el día`
+                  ? `Con ${selectedStaff?.name ?? "cualquier profesional"} · falta el día`
                   : isPastDate
                     ? "Esa fecha ya pasó"
                     : time
-                      ? `${formatDateShort(date)} · ${time} · ${selectedStaff.name}`
+                      ? `${formatDateShort(date)} · ${time} · ${selectedStaff?.name}`
                       : `${formatDateShort(date)} · falta el horario`
             }
           >
@@ -280,7 +303,7 @@ export default async function BookingPage({
               <Link href={confirmHref} className="ui-btn ui-btn-primary w-full">
                 Confirmar reserva
               </Link>
-            ) : !selectedStaff ? (
+            ) : !staffChosen ? (
               <a href="#profesionales" className="ui-btn ui-btn-primary w-full">
                 Elegir profesional
               </a>
