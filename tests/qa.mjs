@@ -26,7 +26,9 @@ const IGNORED_CONSOLE = /Failed to load resource|favicon|next\/font|fonts\.g|ERR
 
 const results = [];
 // Con QA_ONLY="texto" solo corren las pruebas cuyo nombre lo contiene (para arreglar una sin esperar todas).
-const ONLY = process.env.QA_ONLY;
+// Se pueden separar varias con "|" (por ejemplo QA_ONLY="Reserva sin|Panel con").
+const ONLY_LIST = process.env.QA_ONLY?.split("|");
+const matchesOnly = (name) => !ONLY_LIST || ONLY_LIST.some((part) => name.includes(part));
 
 function findChromium() {
   if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
@@ -145,7 +147,7 @@ async function settle(page) {
 // `expectedErrors`: errores que la prueba provoca a propósito y no cuentan como falla.
 // `data`: turnos que se cargan en la base simulada antes de empezar.
 async function check(browser, name, fn, { session = "glowesthetic", expectedErrors, data, ...contextOptions } = {}) {
-  if (ONLY && !name.includes(ONLY)) return;
+  if (!matchesOnly(name)) return;
   printSection();
   const storageState = session
     ? { cookies: [], origins: [{ origin: BASE, localStorage: [{ name: SESSION_KEY, value: JSON.stringify(qaSession(session)) }] }] }
@@ -209,7 +211,7 @@ const goHome = async (page) => {
 // La ruta que usa el cron diario de Vercel para que Supabase no se pause.
 // No es una pantalla: se pide directo, sin navegador.
 async function checkKeepalive(name, { ok, reason }) {
-  if (ONLY && !name.includes(ONLY)) return;
+  if (!matchesOnly(name)) return;
   printSection();
   try {
     const res = await fetch(`${BASE}/api/keepalive`, { signal: AbortSignal.timeout(60000) });
@@ -228,7 +230,7 @@ async function checkKeepalive(name, { ok, reason }) {
 
 // /estado: página interna de salud. Se pide directo y se mira el texto.
 async function checkEstado(name, { supabase }) {
-  if (ONLY && !name.includes(ONLY)) return;
+  if (!matchesOnly(name)) return;
   printSection();
   try {
     const res = await fetch(`${BASE}/estado`, { signal: AbortSignal.timeout(60000) });
@@ -558,6 +560,36 @@ async function expectSkeleton(page, testId, label) {
   }
   if ((await skeleton.locator(".ui-skeleton").count()) < 3) throw new Error(`El esqueleto "${label}" no muestra bloques`);
   if (!(await skeleton.textContent()).includes(label)) throw new Error(`El esqueleto no dice "${label}"`);
+}
+
+// Falla inventada para un pedido a la base simulada: el navegador pierde la conexión ({ abort }),
+// la base responde lento ({ delay }) o con un error / una respuesta rara ({ status, body }).
+// Devuelve un objeto: `state.fault = null` hace que la base vuelva a responder bien (para reintentar).
+async function injectFault(page, pathPart, methods, fault) {
+  const state = { fault };
+  await page.route(new RegExp(`localhost:${MOCK_PORT}/(rest|auth)/v1/${pathPart}(\\?|$)`), async (route) => {
+    const current = state.fault;
+    if (!current || !methods.includes(route.request().method())) return route.fallback();
+    if (current.delay) await new Promise((resolve) => setTimeout(resolve, current.delay));
+    if (current.abort) return route.abort("internetdisconnected");
+    if (current.status) {
+      return route.fulfill({ status: current.status, contentType: "application/json", body: current.body ?? "", headers: { "access-control-allow-origin": "*" } });
+    }
+    return route.fallback();
+  });
+  return state;
+}
+
+// Falla de la base simulada para los pedidos que hace el servidor de Next (el navegador no los ve).
+// `setServerFault()` sin argumentos la apaga; /__reset también.
+async function setServerFault(params) {
+  const query = new URLSearchParams(params ?? {}).toString();
+  await fetch(`http://localhost:${MOCK_PORT}/__fault?${query}`);
+}
+
+// Lo que hay de verdad en la base simulada (para comprobar que una falla no guardó nada).
+async function dbRows(table, query = "") {
+  return (await fetch(`http://localhost:${MOCK_PORT}/rest/v1/${table}${query}`)).json();
 }
 
 async function resetMock() {
@@ -4266,6 +4298,165 @@ async function scenarioA(browser) {
       else await page.locator("input, select").first().waitFor();
     });
   }
+
+  // ── Fallas: red caída, respuestas lentas y errores raros ──
+  // En cada una: aviso claro, no se pierde lo escrito, no queda nada guardado a medias y se puede reintentar.
+  section("Fallas de red y respuestas raras");
+  const BOOKING = { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(5), time: "09:00", name: "Cliente Falla", phone: "11 2345 6789" };
+  const byCustomer = (name) => `?customer=eq.${encodeURIComponent(name)}`;
+  const bookingFaults = [
+    ["sin conexión", { abort: true }],
+    ["con error 500 del servidor", { status: 500, body: JSON.stringify({ code: "XX000", message: "boom" }) }],
+    ["con sesión vencida (401)", { status: 401, body: JSON.stringify({ code: "PGRST303", message: "JWT expired" }) }],
+    ["con un error sin cuerpo (502)", { status: 502, body: "" }],
+  ];
+  for (const [label, fault] of bookingFaults) {
+    await check(browser, `Reserva ${label}: avisa, conserva lo escrito, no guarda nada y se puede reintentar`, async (page) => {
+      const state = await injectFault(page, "appointments", ["POST"], fault);
+      await reservar(page, BOOKING);
+      const error = page.getByTestId("booking-error");
+      await error.waitFor();
+      if (!/No pudimos guardar tu reserva/.test(await error.innerText())) throw new Error(`Aviso inesperado: ${await error.innerText()}`);
+      if ((await page.getByText("Reserva confirmada").count()) > 0) throw new Error("Confirmó una reserva que no se guardó");
+      if ((await page.locator('input[name="customer"]').inputValue()) !== BOOKING.name || (await page.locator('input[name="phone"]').inputValue()) !== BOOKING.phone) {
+        throw new Error("Se perdió lo escrito");
+      }
+      const confirm = page.getByRole("button", { name: "Confirmar reserva" });
+      await until(() => confirm.isEnabled(), true, "El botón no volvió a estar disponible para reintentar");
+      if ((await dbRows("appointments", byCustomer(BOOKING.name))).length !== 0) throw new Error("Quedó un turno guardado aunque falló");
+      state.fault = null;
+      await confirm.click();
+      await page.getByText("Reserva confirmada").waitFor({ timeout: 15000 });
+      if ((await dbRows("appointments", byCustomer(BOOKING.name))).length !== 1) throw new Error("El reintento no guardó exactamente un turno");
+    });
+  }
+  await check(browser, "Reserva con respuesta lenta (5 s): muestra 'Guardando...', no deja tocar dos veces y confirma un solo turno", async (page) => {
+    await injectFault(page, "appointments", ["POST"], { delay: 5000 });
+    await reservar(page, BOOKING);
+    const saving = page.getByRole("button", { name: "Guardando..." });
+    await saving.waitFor();
+    if (!(await saving.isDisabled())) throw new Error("Se puede volver a tocar mientras guarda");
+    await page.getByText("Reserva confirmada").waitFor({ timeout: 20000 });
+    if ((await dbRows("appointments", byCustomer(BOOKING.name))).length !== 1) throw new Error("No quedó exactamente un turno");
+  });
+  await check(browser, "Reserva que tarda más de lo tolerable (la base no contesta): avisa, conserva lo escrito y se puede reintentar", async (page) => {
+    const state = await injectFault(page, "appointments", ["POST"], { delay: 30000, abort: true });
+    await reservar(page, BOOKING);
+    const error = page.getByTestId("booking-error");
+    await error.waitFor({ timeout: 20000 });
+    if ((await page.getByText("Reserva confirmada").count()) > 0) throw new Error("Confirmó una reserva sin respuesta");
+    if ((await page.locator('input[name="customer"]').inputValue()) !== BOOKING.name) throw new Error("Se perdió lo escrito");
+    state.fault = null;
+    const confirm = page.getByRole("button", { name: "Confirmar reserva" });
+    await until(() => confirm.isEnabled(), true, "El botón no volvió a estar disponible");
+    await confirm.click();
+    await page.getByText("Reserva confirmada").waitFor({ timeout: 15000 });
+  });
+  const serverFaults = [
+    ["con respuesta vacía", { match: "taken_slots", status: "200", body: "" }],
+    ["con respuesta rara (no es una lista)", { match: "taken_slots", status: "200", body: "{\"hola\":1}" }],
+    ["con error 500", { match: "taken_slots", status: "500", body: "{\"message\":\"boom\"}" }],
+    ["con la conexión cortada", { match: "taken_slots", abort: "1" }],
+    ["muy lenta (más de 3 s)", { match: "taken_slots", status: "200", body: "[]", delay: "5000" }],
+  ];
+  for (const [label, params] of serverFaults) {
+    await check(browser, `Horarios de la reserva ${label}: se ofrecen igual y la pantalla no queda en blanco`, async (page) => {
+      await setServerFault(params);
+      try {
+        await go(page, `/site/glowesthetic/booking?serviceId=101&staffId=1&date=${isoDay(5)}`);
+        await page.getByRole("button", { name: "Continuar" }).waitFor();
+        await page.locator('a[href*="time="]').first().waitFor({ timeout: 20000 });
+      } finally {
+        await setServerFault();
+      }
+    });
+  }
+
+  const camilaCard = (page) => page.getByTestId("appointment-card").filter({ hasText: "Camila Pérez" });
+  const panelFaults = [
+    ["sin conexión", { abort: true }, /No se pudo guardar.*(conexión|respondió)/],
+    ["con error 500 del servidor", { status: 500, body: JSON.stringify({ code: "XX000", message: "boom" }) }, /No se pudo guardar/],
+    ["con sesión vencida (401)", { status: 401, body: JSON.stringify({ code: "PGRST303", message: "JWT expired" }) }, /No se pudo guardar.*sesión/],
+    ["con respuesta vacía (la base no cambió nada)", { status: 200, body: "[]" }, /No se pudo guardar/],
+  ];
+  for (const [label, fault, expected] of panelFaults) {
+    await check(browser, `Panel ${label} al confirmar un turno: avisa, el turno no cambia y se puede reintentar`, async (page) => {
+      await go(page, "/dashboard/glowesthetic");
+      const card = camilaCard(page);
+      await card.waitFor();
+      const state = await injectFault(page, "appointments", ["PATCH"], fault);
+      await card.getByRole("button", { name: "Confirmar" }).click();
+      const error = card.getByTestId("save-error");
+      await error.waitFor();
+      if (!expected.test(await error.innerText())) throw new Error(`Aviso inesperado: ${await error.innerText()}`);
+      if ((await card.getByRole("button", { name: "Confirmar" }).count()) !== 1) throw new Error("El turno cambió en pantalla aunque no se guardó");
+      if ((await dbRows("appointments", "?id=eq.2"))[0].status !== "pending") throw new Error("El turno cambió en la base aunque falló");
+      state.fault = null;
+      await card.getByRole("button", { name: "Confirmar" }).click();
+      await card.getByRole("button", { name: "Confirmar" }).waitFor({ state: "detached" });
+      if ((await dbRows("appointments", "?id=eq.2"))[0].status !== "confirmed") throw new Error("El reintento no guardó el cambio");
+    });
+  }
+  await check(browser, "Panel con respuesta lenta (5 s) al confirmar: muestra 'Guardando...' y al final guarda", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    const card = camilaCard(page);
+    await card.waitFor();
+    await injectFault(page, "appointments", ["PATCH"], { delay: 5000 });
+    await card.getByRole("button", { name: "Confirmar" }).click();
+    await card.getByText("Guardando...").waitFor();
+    await card.getByRole("button", { name: "Confirmar" }).waitFor({ state: "detached", timeout: 20000 });
+    if ((await dbRows("appointments", "?id=eq.2"))[0].status !== "confirmed") throw new Error("No se guardó");
+  });
+  await check(browser, "Panel: si la base responde vacío al cargar los turnos, no queda en blanco ni se rompe", async (page) => {
+    await injectFault(page, "appointments", ["GET"], { status: 200, body: "" });
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByRole("heading", { level: 1 }).first().waitFor();
+  });
+  await check(browser, "Panel con la sesión vencida al cargar (401): avisa en vez de mostrar turnos o quedar en blanco", async (page) => {
+    await injectFault(page, "appointments", ["GET"], { status: 401, body: JSON.stringify({ code: "PGRST303", message: "JWT expired" }) });
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText(/MODO EJEMPLO/).waitFor();
+    if ((await page.getByText("Datos reales de Supabase").count()) > 0) throw new Error("Dice 'Datos reales' con la sesión vencida");
+    if ((await page.getByText(/sesión/i).count()) === 0) throw new Error("No explica que venció la sesión");
+  });
+  await check(browser, "Panel con la sesión borrada: manda a Ingresar sin mostrar turnos", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByTestId("appointment-card").first().waitFor();
+    await page.evaluate((key) => localStorage.removeItem(key), SESSION_KEY);
+    await page.reload();
+    await page.waitForURL("**/ingresar**");
+    if ((await page.getByTestId("appointment-card").count()) > 0) throw new Error("Mostró turnos sin sesión");
+  });
+  await check(browser, "Nuevo turno con error 500: avisa, conserva lo escrito y al reintentar se guarda", async (page) => {
+    await go(page, "/dashboard/glowesthetic/new-appointment");
+    const name = page.locator('input[placeholder^="Ej:"]');
+    await name.fill("Alta Falla QA");
+    await page.locator("select").nth(0).selectOption("1");
+    await page.locator("select").nth(1).selectOption("1");
+    await page.getByText("Horarios disponibles").waitFor();
+    await page.locator("button", { hasText: /^\d\d:\d\d$/ }).first().click();
+    const state = await injectFault(page, "appointments", ["POST"], { status: 500, body: JSON.stringify({ code: "XX000", message: "boom" }) });
+    await page.getByRole("button", { name: "Crear turno" }).click();
+    await page.getByText(/No se pudo guardar el turno/).first().waitFor();
+    if ((await name.inputValue()) !== "Alta Falla QA") throw new Error("Se perdió lo escrito");
+    if ((await dbRows("appointments", byCustomer("Alta Falla QA"))).length !== 0) throw new Error("Quedó guardado aunque falló");
+    state.fault = null;
+    await page.getByRole("button", { name: "Crear turno" }).click();
+    await page.waitForURL("**/dashboard/glowesthetic");
+    if ((await dbRows("appointments", byCustomer("Alta Falla QA"))).length !== 1) throw new Error("El reintento no guardó un turno");
+  });
+  await check(browser, "Ingreso con la base caída: avisa y se puede volver a probar", async (page) => {
+    const state = await injectFault(page, "token", ["POST"], { abort: true });
+    await go(page, "/ingresar");
+    await page.getByLabel("Email").fill(QA_USERS.glowesthetic.email);
+    await page.getByLabel("Clave").fill(QA_PASSWORD);
+    await page.getByRole("button", { name: "Ingresar al panel" }).click();
+    await page.getByTestId("signin-error").waitFor();
+    if (/dashboard/.test(page.url())) throw new Error("Entró sin conexión");
+    state.fault = null;
+    await page.getByRole("button", { name: "Ingresar al panel" }).click();
+    await page.waitForURL("**/dashboard/**");
+  }, { session: null, expectedErrors: /Failed to fetch/ });
 }
 
 async function scenarioB(browser) {

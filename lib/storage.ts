@@ -29,6 +29,10 @@ function saveFailureReason(error: SaveError) {
   if (error.code === "42501" || error.code === NO_ROWS.code) {
     return "la base no aceptó el cambio. Recargá la página; si sigue igual, cerrá sesión y volvé a ingresar.";
   }
+  // Sesión vencida: la base la rechaza con "JWT expired" (PGRST301/PGRST303).
+  if (error.code === "PGRST301" || error.code === "PGRST303" || /jwt/i.test(error.message)) {
+    return "tu sesión venció. Cerrá sesión y volvé a ingresar.";
+  }
   if (/fetch|network|load failed/i.test(error.message)) {
     return "no hay conexión con el servidor. Revisá tu internet y probá de nuevo.";
   }
