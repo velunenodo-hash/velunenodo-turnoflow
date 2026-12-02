@@ -305,6 +305,11 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/notificaciones.md`, `BACKLOG.md`.
 - **Listo cuando:** el documento existe, se entiende sin saber programar, trae el SQL propuesto y termina con las preguntas para Matias.
 
+### [ ] 175. Portada: orden "Mejor calificados"
+- **Qué hacer:** Pedido de Matias (2/12): sumar al selector de orden (tarea 112) la opción "Mejor calificados". Ordena por promedio de reseñas y, a igual promedio, por cantidad de reseñas, usando `business_ratings` (solo cuenta con 3 o más reseñas, ver tareas 149 y 150). Los negocios sin reseñas suficientes quedan al final, ordenados A–Z. Si ningún negocio tiene calificación todavía, la opción se muestra deshabilitada con la leyenda "Disponible cuando haya reseñas" y el orden por defecto no cambia. Que el orden elegido quede en la URL (`?orden=`) como los demás filtros. Pruebas con la base simulada con y sin reseñas.
+- **Archivos permitidos:** portada, `/negocios`, `lib/reviews.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** con reseñas simuladas el orden es correcto, sin reseñas la opción está deshabilitada y los demás órdenes siguen igual.
+
 ---
 
 ## Tareas terminadas
