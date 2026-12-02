@@ -1582,6 +1582,48 @@ async function scenarioA(browser) {
     if (dialogs.length) throw new Error(`Se ejecutó código de la entrada: ${dialogs.join(", ")}`);
   });
 
+  await check(browser, "Freno contra spam: el campo trampa lleno se rechaza, no se confirma antes de 3 segundos y el campo no se ve ni se alcanza con Tab", async (page) => {
+    const slot = { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(15), time: "09:00", name: "Clienta Real", phone: "11 3456 7890" };
+    await go(page, `/site/${slot.slug}/booking/confirmation?serviceId=101&staffId=1&date=${slot.date}&time=${slot.time}`);
+    const trap = page.locator('input[name="website"]');
+    if ((await trap.count()) !== 1) throw new Error("Falta el campo trampa");
+    const box = await trap.boundingBox();
+    if (box && box.x > -1000 && box.x < 2000 && box.y > -1000 && box.y < 5000 && box.x + box.width > 0) throw new Error(`El campo trampa se ve en pantalla (${Math.round(box.x)}, ${Math.round(box.y)})`);
+    if ((await trap.getAttribute("tabindex")) !== "-1" || (await trap.evaluate((el) => el.closest("[aria-hidden='true']") !== null)) !== true) throw new Error("El campo trampa se alcanza con Tab o con lector de pantalla");
+    await page.locator('input[name="customer"]').fill(slot.name);
+    await page.locator('input[name="phone"]').fill(slot.phone);
+    await trap.evaluate((el) => { el.value = "http://spam.example"; });
+    await page.getByRole("button", { name: "Confirmar reserva" }).click();
+    await page.getByText("No pudimos enviar tu reserva").waitFor();
+    if ((await page.getByText("Reserva confirmada").count()) > 0) throw new Error("Confirmó con el campo trampa lleno");
+    // Una persona de verdad (campo vacío) confirma tocando rápido, pero no antes de 3 segundos desde que abrió el formulario
+    await trap.evaluate((el) => { el.value = ""; });
+    await page.goto(BASE + `/site/${slot.slug}/booking/confirmation?serviceId=101&staffId=1&date=${slot.date}&time=${slot.time}`, { waitUntil: "load" });
+    const opened = Date.now();
+    await page.locator('input[name="customer"]').fill(slot.name);
+    await page.locator('input[name="phone"]').fill(slot.phone);
+    await page.getByRole("button", { name: "Confirmar reserva" }).click();
+    await page.getByText("Reserva confirmada").waitFor({ timeout: 15000 });
+    const elapsed = Date.now() - opened;
+    if (elapsed < 2800) throw new Error(`Confirmó a los ${elapsed} ms: se esperaban al menos 3000`);
+  });
+
+  await check(browser, "Freno contra spam: 3 reservas por teléfono y día, la cuarta avisa y no se guarda; otro teléfono sigue pudiendo", async (page) => {
+    const phone = "11 4567 8901";
+    const times = ["09:00", "10:30", "12:00"];
+    for (const time of times) {
+      await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(14), time, name: "Clienta Frecuente", phone });
+      await page.getByText("Reserva confirmada").waitFor({ timeout: 15000 });
+    }
+    await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(14), time: "13:30", name: "Clienta Frecuente", phone: "(11) 4567-8901" });
+    await page.getByText(/Ya hiciste 3 reservas hoy con este teléfono/).waitFor();
+    if ((await page.getByText("Reserva confirmada").count()) > 0) throw new Error("Guardó la cuarta reserva");
+    // Otro teléfono, mismo navegador: pasa
+    await page.locator('input[name="phone"]').fill("11 5678 9012");
+    await page.getByRole("button", { name: "Confirmar reserva" }).click();
+    await page.getByText("Reserva confirmada").waitFor({ timeout: 15000 });
+  });
+
   await check(browser, "Reserva con fecha pasada: lo explica y no ofrece horarios", async (page) => {
     await go(page, `/site/glowesthetic/booking?serviceId=101&staffId=1&date=${isoDay(-3)}`);
     await page.getByTestId("past-date").waitFor();

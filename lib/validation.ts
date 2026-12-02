@@ -6,8 +6,7 @@ export const MAX_EMAIL = 120;
 export const MAX_PASSWORD = 128;
 
 // Caracteres de control (salvo el salto de línea y la tabulación, que no se usan en estos campos).
-// eslint-disable-next-line no-control-regex
-const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁦-⁩]/;
+const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/;
 
 // Texto que parece una etiqueta o que abre una: < o >.
 export const hasMarkup = (value: string) => /[<>]/.test(value);

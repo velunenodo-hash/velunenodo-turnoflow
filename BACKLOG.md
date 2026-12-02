@@ -53,11 +53,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-### [ ] 95. Reservas: freno contra spam sin tocar la base
-- **Qué hacer:** campo trampa invisible (honeypot) y tiempo mínimo de 3 segundos entre abrir el formulario y confirmar; máximo 3 reservas por teléfono y día guardado en el navegador con aviso amable; mensajes claros si se bloquea. No guardar nada nuevo en la base.
-- **Archivos permitidos:** componentes y `lib/bookings.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** una reserva normal pasa sin fricción, un envío automático (campo trampa lleno) se rechaza, y qa lo prueba.
-
 ### [ ] 96. Rendimiento: imágenes y peso de las páginas
 - **Qué hacer:** medir el peso de portada, `/negocios`, un sitio y el panel (qa o script); usar `next/image` con tamaños adecuados y carga diferida donde falte, `loading="lazy"` en galerías, evitar saltos de diseño (ancho y alto definidos). Informe antes/después en la descripción del PR.
 - **Archivos permitidos:** componentes visuales, `next.config.*` (solo imágenes), `tests/qa.mjs`, `BACKLOG.md`.
@@ -131,6 +126,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 95. Reservas: freno contra spam sin tocar la base
+- **Qué hacer:** campo trampa invisible (honeypot) y tiempo mínimo de 3 segundos entre abrir el formulario y confirmar; máximo 3 reservas por teléfono y día guardado en el navegador con aviso amable; mensajes claros si se bloquea. No guardar nada nuevo en la base.
+- **Archivos permitidos:** componentes y `lib/bookings.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** una reserva normal pasa sin fricción, un envío automático (campo trampa lleno) se rechaza, y qa lo prueba.
+- **Hecho (2026-12-02, PR #PRNUM):** La reserva tiene un campo trampa invisible (si se llena, se rechaza con aviso), no confirma antes de 3 segundos desde que se abrió el formulario (si se toca antes, espera lo que falta mostrando 'Guardando...' en vez de dar error, para no molestar a quien escribe rápido) y permite hasta 3 reservas por teléfono y día en el mismo navegador, con aviso amable de que escriba al negocio. No guarda nada nuevo en la base (lib/bookingGuard.ts). Es un freno contra robots simples: no frena a quien mande pedidos a mano (ver docs/seguridad.md, riesgo 1). Pruebas en qa.
 
 ### [x] 94. Seguridad: cabeceras HTTP básicas
 - **Qué hacer:** antes de tocar nada, leer en `node_modules/next/dist/docs/` cómo se configuran cabeceras. Agregar `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options` (o `frame-ancestors`) y `Permissions-Policy`. Una `Content-Security-Policy` solo si qa sigue pasando completa; si rompe algo, dejarla fuera y anotarlo en el PR.
