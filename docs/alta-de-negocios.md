@@ -320,3 +320,15 @@ Cada tarea de código suma sus pruebas a `npm run qa` y amplía la base simulada
 8. Cuando haya negocios reales, ¿los 5 de ejemplo siguen en la portada? (Sus números de WhatsApp son inventados.)
 9. ¿Pensás cobrarles a los negocios? ¿Desde cuándo?
 10. ¿Ponemos ya la tarea 0 (el error de "Nuevo turno") primera en el backlog?
+
+### Decisiones de Matias (2/12/2026)
+
+1. Cada negocio se aprueba antes de publicarse (lo aprueba Matias).
+2. Registro por invitación al principio.
+3. Un solo negocio por cuenta.
+5. Rubros: lista fija con la opción "Otro".
+6. Días cerrados (feriados, vacaciones): no en la primera versión.
+7. **Las fotos propias son imprescindibles:** hay que sumar la subida de fotos (Supabase Storage, con límites de tamaño y tipo, y permisos para que cada dueño toque solo las suyas) antes de lanzar.
+8. Los 5 negocios de ejemplo se sacan de la portada al lanzar (sus WhatsApp son inventados).
+10. La tarea 0 va primera en el backlog (el agente la verifica y la arregla si hace falta).
+4 y 9 (dominio/nombre definitivo y si se cobra): pendientes de respuesta.

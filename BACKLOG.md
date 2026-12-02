@@ -65,6 +65,11 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
+### [ ] 159. "Nuevo turno" y "Editar turno": profesionales según los servicios reales (tarea 0 de `docs/alta-de-negocios.md`)
+- **Qué hacer:** verificar si el problema sigue: en el panel, al crear o editar un turno con un servicio real (por ejemplo ids 101, 2101), la lista de profesionales no puede quedar vacía. Si sigue, tomar quién hace cada servicio de los datos del sitio (o de la base, si ya los lee) en vez del supuesto "todas hacen los servicios 1, 2 y 3". Probar con Glow y con Manos de Seda y los 4 negocios nuevos. Si ya está resuelto, dejarlo anotado en el PR con la prueba que lo demuestra.
+- **Archivos permitidos:** panel, `lib/*`, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en los 9 negocios se puede cargar y editar un turno con cualquier servicio y aparece al menos un profesional, y qa lo prueba.
+
 ### [ ] 124. Reserva: calendario mensual con días sin lugar
 - **Qué hacer:** En el paso de día, mostrar un mes completo con los días sin disponibilidad deshabilitados y una marca en los que tienen pocos lugares. Navegación por mes y con teclado.
 - **Archivos permitidos:** flujo de reserva, `lib/availability.ts`, `tests/qa.mjs`, `BACKLOG.md`.
