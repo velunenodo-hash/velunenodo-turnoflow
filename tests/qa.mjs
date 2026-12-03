@@ -302,7 +302,7 @@ async function assertFits(page) {
       if (box.width <= 1 || el.closest("nextjs-portal, script, style, select")) continue;
       // En el carrusel de la portada las tarjetas vecinas asoman a propósito (se desliza hacia el costado).
       // Lo mismo la fila de zonas y la de estados del panel, que en el celular se deslizan.
-      const scroller = el.closest('[data-testid="carousel-track"], [data-testid="zone-chips"], [data-testid="rubro-chips"], [data-testid="status-chips"]');
+      const scroller = el.closest('[data-testid="week-grid-scroll"], [data-testid="carousel-track"], [data-testid="zone-chips"], [data-testid="rubro-chips"], [data-testid="status-chips"]');
       if (scroller && scroller.scrollWidth > scroller.clientWidth) continue;
       const style = getComputedStyle(el);
       const clipped =
@@ -4374,6 +4374,27 @@ async function scenarioA(browser) {
     }
   });
 
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en ${viewport.width}px: grilla semanal con cada turno en su franja y cambio de semana`, async (page) => {
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      await openTab(page, "Semana");
+      const grid = page.getByTestId("week-grid");
+      await grid.locator(`[data-slot="${isoDay(0)} 07"]`).getByText("Franja Temprana").waitFor();
+      const range = await grid.getByTestId("week-range").innerText();
+      await assertFits(page);
+      await grid.getByRole("button", { name: "Siguiente ›" }).click();
+      await until(() => grid.getByTestId("week-range").innerText(), (value) => value !== range, "No cambió de semana");
+      await grid.locator(`[data-slot="${isoDay(7)} 07"]`).getByText("Semana Que Viene").waitFor();
+      await grid.getByRole("button", { name: "‹ Anterior" }).click();
+      await until(() => grid.getByTestId("week-range").innerText(), range, "No volvió a la semana actual");
+      await assertFits(page);
+    }, { viewport, data: [
+      { customer: "Franja Temprana", date: isoDay(0), time: "07:30" },
+      { customer: "Semana Que Viene", date: isoDay(7), time: "07:00" },
+    ] });
+  }
+
   section("Panel: pestaña Clientes");
   for (const viewport of VIEWPORTS) {
     await check(browser, `Clientes en ${viewport.width}px: lista única por nombre y teléfono, visitas, último turno, servicio favorito, buscador y WhatsApp`, async (page) => {
@@ -4398,6 +4419,11 @@ async function scenarioA(browser) {
       const bruno = rows.filter({ hasText: "Bruno Sosa" });
       if (!(await bruno.innerText()).includes("Sin teléfono") || (await bruno.getByRole("link").count())) throw new Error("Bruno no tiene teléfono: no debería tener botón");
       if (!(await bruno.getByTestId("customer-visits").innerText()).startsWith("0")) throw new Error("Bruno solo tiene un turno cancelado: 0 visitas");
+      // Ficha: historial completo, del más nuevo al más viejo
+      await ana.getByText("Ver historial (4 turnos)").click();
+      const history = await ana.getByTestId("customer-history").locator("li").allInnerTexts();
+      if (history.length !== 4 || !history[0].includes(formatDateShort(isoDay(2))) || !history[1].includes("Cancelado")) throw new Error(`Historial de Ana: ${history.join(" / ")}`);
+      await assertFits(page);
       // Buscador: sin tildes ni mayúsculas, y por teléfono
       const search = page.getByRole("searchbox", { name: "Buscar clientes" });
       await search.fill("DIAZ");

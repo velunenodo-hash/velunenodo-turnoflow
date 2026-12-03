@@ -13,6 +13,7 @@ import ReminderSettings, { type ReminderPrefs } from "./ReminderSettings";
 import StatsPanel from "./StatsPanel";
 import CustomersPanel from "./CustomersPanel";
 import WeekView from "./WeekView";
+import WeekGrid from "./WeekGrid";
 import PrintAgenda from "./PrintAgenda";
 import { PanelSkeleton, Spinner } from "./Loading";
 import { getBusinessBySlug } from "../../data/businesses";
@@ -1518,6 +1519,13 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                 appointments={dashboardAppointments}
                 staff={dashboardStaff}
                 selectedDate={selectedDate}
+                onSelectDate={openDay}
+              />
+
+              <WeekGrid
+                appointments={dashboardAppointments}
+                staff={dashboardStaff}
+                services={dashboardServices}
                 onSelectDate={openDay}
               />
 
