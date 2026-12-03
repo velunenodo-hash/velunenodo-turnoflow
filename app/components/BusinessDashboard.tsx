@@ -50,6 +50,7 @@ import {
   withTimeout,
   updateAppointmentInSupabase,
 } from "../../lib/storage";
+import { logWarning } from "../../lib/log";
 
 function timeToMinutes(time: string) {
   const [hours, minutes] = time.split(":").map(Number);
@@ -212,7 +213,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
         setDashboardServices(data.services);
         setDashboardStaff(data.staff);
       } catch (error) {
-        console.warn("No se pudieron cargar los datos del panel:", error);
+        logWarning("No se pudieron cargar los datos del panel", error);
         setLoadFailed(
           error instanceof Error ? error.message : "Error desconocido"
         );

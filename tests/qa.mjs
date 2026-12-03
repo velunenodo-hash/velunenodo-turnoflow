@@ -19,6 +19,7 @@ import { buildLocalBusinessJsonLd, serializeJsonLd } from "../lib/jsonld.ts";
 import { inDateRange, presetRange } from "../lib/dateRange.ts";
 import { estimatedIncome, freeGaps } from "../lib/todaySummary.ts";
 import { checkContrast } from "./contrast.mjs";
+import { describeError, cleanRoute } from "../lib/log.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
 // Puertos por debajo de los que el sistema usa para conexiones salientes (32768 en adelante):
@@ -841,6 +842,18 @@ function checkAllContrast() {
   const { measured, problems } = checkContrast();
   results.push({ name, ok: !problems.length, detail: problems.slice(0, 6).join(" | "), url: "tests/contrast.mjs" });
   console.log(problems.length ? `  ✘ ${name}\n      → ${problems.slice(0, 6).join(" | ")}` : `  ✔ ${name} (${measured} combinaciones)`);
+}
+
+// El registro de errores no copia teléfonos, nombres citados, emails ni códigos.
+function checkLog() {
+  const name = "Registro de errores sin datos personales (lib/log)";
+  const text = describeError({ name: "PostgrestError", code: "23505", details: "Camila Pérez",
+    message: 'Key (customer_phone)=(+54 9 11 5555-0000) de "Camila Pérez", camila@correo.com, +54 9 11 5555 0000' });
+  const wrong = ["Camila", "camila@", "5555"].filter((secret) => text.includes(secret)).map((secret) => `se ve "${secret}" en: ${text}`);
+  if (!text.includes("23505")) wrong.push(`falta el código del error: ${text}`);
+  if (cleanRoute("/resena/abc123?x=1") !== "/resena/[código]") wrong.push("la dirección de reseña muestra el código");
+  results.push({ name, ok: !wrong.length, detail: wrong.join(" | "), url: "lib/log.ts" });
+  console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
 }
 
 // Negocios destacados de la portada: reglas de la rotación diaria.
@@ -2408,13 +2421,20 @@ async function scenarioA(browser) {
     }, { viewport, expectedErrors: /404/ });
   }
 
+  checkLog();
+
   await check(browser, "Errores: si una pantalla se rompe, aviso simple, 'Reintentar' la recupera y hay link al inicio", async (page) => {
+    const logged = [];
+    page.on("console", (m) => { if (m.type() === "error") logged.push(m.text()); });
     // Un turno de hoy sin hora (un dato roto) hace que el panel no se pueda dibujar.
     await page.route("**/rest/v1/appointments*", (route) =>
       route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
         body: JSON.stringify([{ id: 1, business_id: 1, customer: "Dato Roto QA", date: isoDay(0), time: null, status: "confirmed", service_id: 1, staff_id: 1 }]) }));
     await go(page, "/dashboard/glowesthetic");
     await page.getByRole("heading", { level: 1, name: "Algo salió mal" }).waitFor();
+    await page.getByText("No pudimos mostrar tu panel").waitFor();
+    const ours = await until(() => logged.find((text) => text.startsWith("[/dashboard/glowesthetic] mostrar el panel:")), Boolean, "El error no quedó anotado");
+    if (ours.includes("Dato Roto")) throw new Error(`El registro copia datos de la persona: ${ours}`);
     if ((await page.getByRole("link", { name: "Volver al inicio" }).getAttribute("href")) !== "/") throw new Error("No hay link al inicio");
     await assertFits(page);
     await page.unroute("**/rest/v1/appointments*");

@@ -20,6 +20,7 @@ import {
   getStaffFromSupabase,
   withTimeout,
 } from "../../../../lib/storage";
+import { logWarning } from "../../../../lib/log";
 
 function timeToMinutes(time: string) {
   const [hours, minutes] = time.split(":").map(Number);
@@ -71,7 +72,7 @@ export default function NewAppointment() {
         setServices(loadedServices);
         setStaff(loadedStaff);
       } catch (error) {
-        console.warn("No se pudieron cargar los datos, se usan los de ejemplo:", error);
+        logWarning("No se pudieron cargar los datos", error);
       }
     });
   }, [businessId]);

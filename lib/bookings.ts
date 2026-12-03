@@ -3,6 +3,7 @@ import { businessDbId, serviceDbId, staffDbId } from "./dbIds";
 import { isSupabaseConfigured, supabase } from "./supabase";
 import { withTimeout } from "./storage";
 import { validatePersonName, validatePhoneNumber } from "./validation";
+import { logWarning } from "./log";
 
 export type BookingInput = {
   slug: string;
@@ -57,13 +58,13 @@ export async function createPublicBooking(input: BookingInput): Promise<BookingR
       if (error.code === "23505") {
         return { ok: false, message: "Ese horario ya no está: lo reservó otra persona.", reason: "taken" };
       }
-      console.warn("No se pudo guardar la reserva:", error);
+      logWarning("No se pudo guardar la reserva", error);
       return { ok: false, message: "No pudimos guardar tu reserva. Probá de nuevo en unos minutos." };
     }
 
     return { ok: true };
   } catch (error) {
-    console.warn("No se pudo guardar la reserva:", error);
+    logWarning("No se pudo guardar la reserva", error);
     return { ok: false, message: "No pudimos guardar tu reserva. Probá de nuevo en unos minutos." };
   }
 }

@@ -13,6 +13,7 @@ import {
   withTimeout,
 } from "../../../../../lib/storage";
 import { ListSkeleton, Spinner } from "../../../../components/Loading";
+import { logWarning } from "../../../../../lib/log";
 
 export default function ServicesPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -28,7 +29,7 @@ export default function ServicesPage() {
 
       setServices(servicesFromSupabase);
     } catch (error) {
-      console.warn("No se pudieron cargar los servicios, se muestran los de ejemplo:", error);
+      logWarning("No se pudieron cargar los servicios", error);
     } finally {
       setIsLoaded(true);
     }
@@ -160,7 +161,7 @@ export default function ServicesPage() {
         setEditingServiceId(null);
         document.getElementById(`editar-service-${service.id}`)?.focus();
       } catch (error) {
-        console.warn("No se pudo guardar el servicio:", error);
+        logWarning("No se pudo guardar el servicio", error);
       } finally {
         setIsSaving(false);
       }

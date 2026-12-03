@@ -102,11 +102,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/privacidad/*`, `app/terminos/*`, `docs/textos.md`, `BACKLOG.md`.
 - **Listo cuando:** los textos mencionan cada dato que se guarda y para qué.
 
-### [ ] 141. Errores amigables y registro ordenado
-- **Qué hacer:** Páginas de error por ruta con mensaje humano y botón "Reintentar", y una función `lib/log.ts` que centralice los `console.error` con contexto (ruta, acción) sin datos personales. Reemplazar los `console.*` sueltos.
-- **Archivos permitidos:** `app/**/error.tsx`, `lib/log.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** un error simulado muestra la pantalla amable y el log no contiene teléfonos ni nombres.
-
 ### [ ] 142. Documentación al día
 - **Qué hacer:** Actualizar `README.md` y `docs/arquitectura.md` con la estructura real, cómo correr qa, variables de entorno y cómo se organiza el trabajo del agente. No tocar `AGENTS.md`.
 - **Archivos permitidos:** `README.md`, `docs/arquitectura.md`, `BACKLOG.md`.
@@ -218,6 +213,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 141. Errores amigables y registro ordenado (carril panel)
+- Pantalla de error propia para el panel, el sitio del negocio y Mis turnos, con "Reintentar". `lib/log.ts` centraliza el registro con pantalla y acción, sin teléfonos, emails ni detalles de la base.
 
 ### [x] 139. QA: revisión automática de accesibilidad con axe-core (carril panel)
 - axe-core corre en el barrido de pantallas y qa falla ante problemas graves o críticos. Arreglo: la fila de fotos del Explorar se alcanza con el teclado. Queda como aviso menor `image-redundant-alt` (texto de imagen repetido).

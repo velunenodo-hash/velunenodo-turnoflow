@@ -20,6 +20,7 @@ import {
   withTimeout,
 } from "../../lib/storage";
 import { Spinner } from "./Loading";
+import { logWarning } from "../../lib/log";
 
 type Notice = { ok: boolean; text: string };
 
@@ -54,7 +55,7 @@ export default function EditPageCard({ slug, businessId }: { slug: string; busin
           }));
         }
       } catch (error) {
-        console.warn("No se pudo leer lo guardado de la página:", error);
+        logWarning("No se pudo leer lo guardado de la página", error);
         setLoadWarning(true);
       } finally {
         setLoaded(true);
