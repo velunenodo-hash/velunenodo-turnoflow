@@ -23,6 +23,9 @@ export const sharedKey = (slug: string) => `tf-compartido-${slug}`;
 export const reminderTemplateKey = (slug: string) => `tf-recordatorio-texto-${slug}`;
 export const reminderDayKey = (slug: string) => `tf-recordatorio-dia-${slug}`;
 
+// Sonido al entrar un turno nuevo (apagado si no se eligió).
+export const newSoundKey = (slug: string) => `tf-sonido-turno-${slug}`;
+
 // Filtros de la lista de "Hoy".
 export const statusFilterKey = (slug: string) => `tf-filtro-estado-${slug}`;
 export const staffFilterKey = (slug: string) => `tf-filtro-profesional-${slug}`;

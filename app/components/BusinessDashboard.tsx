@@ -16,6 +16,7 @@ import CustomersPanel from "./CustomersPanel";
 import WeekView from "./WeekView";
 import WeekGrid from "./WeekGrid";
 import PrintAgenda from "./PrintAgenda";
+import NewAppointmentsNotice from "./NewAppointmentsNotice";
 import ShortcutsHelp from "./ShortcutsHelp";
 import { useRouter } from "next/navigation";
 import { PanelSkeleton, Spinner } from "./Loading";
@@ -1877,6 +1878,19 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
             </>
           )}
         </div>
+        {/* Al final: el cartel aparece abajo, fijo sobre la barra en el celular, y no empuja la agenda. */}
+        {!loadFailed && (
+          <NewAppointmentsNotice
+            slug={slug}
+            businessId={businessId}
+            known={dashboardAppointments}
+            onNew={(fresh) => setDashboardAppointments((list) => [...list, ...fresh.filter((item) => !list.some((other) => other.id === item.id))])}
+            onShow={(appointment) => {
+              chooseTab("today");
+              goToAppointment(appointment);
+            }}
+          />
+        )}
       </section>
     </main>
   );

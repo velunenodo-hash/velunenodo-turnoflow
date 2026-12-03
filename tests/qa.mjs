@@ -3281,6 +3281,33 @@ async function scenarioA(browser) {
     await page.waitForURL(/new-appointment/);
   }, { viewport: { width: 1280, height: 900 } });
 
+  await check(browser, "Aviso de turno nuevo: aparece con contador en el título y no se consulta con la pestaña oculta", async (page) => {
+    await page.clock.install();
+    let asked = 0;
+    page.on("request", (request) => {
+      if (request.method() === "GET" && request.url().includes("/rest/v1/appointments")) asked++;
+    });
+    const setHidden = (hidden) => page.evaluate((value) => {
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => value });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByTestId("appointment-card").first().waitFor();
+    await setHidden(true);
+    const before = asked;
+    await addAppointments([{ date: isoDay(0), time: "17:00", customer: "Nueva Reserva", status: "pending" }]);
+    await page.clock.fastForward(200000);
+    await page.waitForTimeout(500);
+    if (asked !== before) throw new Error("Consulta con la pestaña oculta");
+    await setHidden(false);
+    await page.getByTestId("new-appointments").getByText("Entró 1 turno nuevo").waitFor();
+    await until(async () => (await page.title()).startsWith("(1) "), true, "El título no lleva el contador");
+    await page.getByTestId("new-appointments").getByRole("button", { name: "Ver" }).click();
+    await page.locator('[data-testid="appointment-card"][data-highlighted]').getByText("Nueva Reserva").waitFor();
+    await until(async () => (await page.title()).startsWith("("), false, "El contador queda en el título");
+    if (await page.getByLabel("Sonido al entrar un turno").isChecked()) throw new Error("El sonido arranca encendido");
+  });
+
   section("Panel: turnos, semana, avisos y recordatorios");
   await check(browser, "Panel en 390px: 'Hoy' con 3 turnos entra en unas dos pantallas y cada pestaña muestra lo suyo", async (page) => {
     await go(page, "/dashboard/glowesthetic");

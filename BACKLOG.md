@@ -72,11 +72,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Avance (PR #86, falta confirmar el "Listo cuando"):** reintento de las fallas de tiempo con aviso en el resumen, precalentado de más rutas y `next dev` compilando de cero en cada escenario (causa probable del 404 transitorio). Antes de este último arreglo hubo una corrida 300/300 y otra 299/300. Falta correr 3 veces seguidas y ver que todas den verde. (3/12: arreglada además la prueba de la barra de reserva a 390px, que medía antes de que llegaran los horarios y fallaba en `main`.)
 - **Listo cuando:** 3 corridas completas seguidas de `npm run qa` terminan 100% verdes.
 
-### [ ] 130. Panel: aviso de turno nuevo mientras está abierto
-- **Qué hacer:** Consultar cada cierto tiempo (con pausa si la pestaña está oculta) y avisar con un cartel y el contador en el título de la pestaña cuando entra un turno nuevo. Sonido opcional, apagado por defecto.
-- **Archivos permitidos:** panel, `tests/qa.mjs` (con base simulada), `BACKLOG.md`.
-- **Listo cuando:** un turno nuevo simulado dispara el aviso y no hay consultas con la pestaña oculta.
-
 ### [ ] 131. Panel: estados vacíos y esqueletos de carga
 - **Qué hacer:** Revisar cada pantalla del panel y la portada: esqueleto mientras carga, mensaje amable y acción útil cuando no hay datos, y mensaje con reintento cuando falla.
 - **Archivos permitidos:** panel, portada, componentes, `tests/qa.mjs`, `BACKLOG.md`.
@@ -290,6 +285,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 130. Panel: aviso de turno nuevo mientras está abierto (PR #PRNUM)
+- **Qué hacer:** Consultar cada cierto tiempo (con pausa si la pestaña está oculta) y avisar con un cartel y el contador en el título de la pestaña cuando entra un turno nuevo. Sonido opcional, apagado por defecto.
+- **Archivos permitidos:** panel, `tests/qa.mjs` (con base simulada), `BACKLOG.md`.
+- **Listo cuando:** un turno nuevo simulado dispara el aviso y no hay consultas con la pestaña oculta.
+- **Hecho:** consulta cada 45 s solo con la pestaña a la vista; cartel, contador en el título y sonido opcional apagado por defecto.
 
 ### [x] 129. Panel: atajos de teclado y filtros que se recuerdan (PR #PRNUM)
 - **Qué hacer:** Atajos (N nuevo turno, flechas de día, / buscar) con una ayuda "?" y que se desactiven al escribir en un campo. Los filtros de estado y profesional se recuerdan en el navegador.
