@@ -277,37 +277,37 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ## Tareas terminadas
 
-### [x] 132. Panel: plantillas de WhatsApp editables (PR #PRNUM)
+### [x] 132. Panel: plantillas de WhatsApp editables (PR #91)
 - **Qué hacer:** Permitir editar los mensajes (confirmación, recordatorio, reprogramación) con variables como {nombre}, {servicio}, {fecha}, {hora}. Vista previa en vivo y botón "Restaurar original". Se guardan en el navegador por ahora (anotar en el PR qué haría falta en la base).
 - **Archivos permitidos:** panel, `lib/whatsapp.ts`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el mensaje enviado usa la plantilla y las variables se reemplazan bien.
 - **Hecho:** plantillas de confirmación, cambio de horario (nueva, en 'Más') y recordatorio (ya existía), con vista previa y 'Restaurar original'. Se guardan en el navegador; para compartirlas entre dispositivos haría falta guardarlas en la base.
 
-### [x] 131. Panel: estados vacíos y esqueletos de carga (PR #PRNUM)
+### [x] 131. Panel: estados vacíos y esqueletos de carga (PR #91)
 - **Qué hacer:** Revisar cada pantalla del panel y la portada: esqueleto mientras carga, mensaje amable y acción útil cuando no hay datos, y mensaje con reintento cuando falla.
 - **Archivos permitidos:** panel, portada, componentes, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** ninguna pantalla queda en blanco ni con un spinner infinito.
 - **Hecho:** esqueletos y estados vacíos ya estaban (tarea 52); faltaba el botón 'Reintentar' cuando el panel no puede cargar.
 
-### [x] 130. Panel: aviso de turno nuevo mientras está abierto (PR #PRNUM)
+### [x] 130. Panel: aviso de turno nuevo mientras está abierto (PR #91)
 - **Qué hacer:** Consultar cada cierto tiempo (con pausa si la pestaña está oculta) y avisar con un cartel y el contador en el título de la pestaña cuando entra un turno nuevo. Sonido opcional, apagado por defecto.
 - **Archivos permitidos:** panel, `tests/qa.mjs` (con base simulada), `BACKLOG.md`.
 - **Listo cuando:** un turno nuevo simulado dispara el aviso y no hay consultas con la pestaña oculta.
 - **Hecho:** consulta cada 45 s solo con la pestaña a la vista; cartel, contador en el título y sonido opcional apagado por defecto.
 
-### [x] 129. Panel: atajos de teclado y filtros que se recuerdan (PR #PRNUM)
+### [x] 129. Panel: atajos de teclado y filtros que se recuerdan (PR #91)
 - **Qué hacer:** Atajos (N nuevo turno, flechas de día, / buscar) con una ayuda "?" y que se desactiven al escribir en un campo. Los filtros de estado y profesional se recuerdan en el navegador.
 - **Archivos permitidos:** panel, `lib/panelPrefs.ts`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** los atajos funcionan y no interfieren al escribir.
 - **Hecho:** N, flechas, / y ? (ayuda); filtros de estado y de profesional (nuevo) recordados en el navegador.
 
-### [x] 128. Panel: estadísticas nuevas con gráficos propios (PR #PRNUM)
+### [x] 128. Panel: estadísticas nuevas con gráficos propios (PR #91)
 - **Qué hacer:** Servicios más pedidos, horas pico, tasa de ausencias y comparación con la semana anterior, con barras hechas en CSS/SVG (sin librerías). Accesibles: cada gráfico con tabla o texto equivalente.
 - **Archivos permitidos:** panel de estadísticas, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** los gráficos se ven bien a 390px y 1280px y tienen alternativa en texto.
 - **Hecho:** comparación con los 7 días anteriores, tasa de cancelación y texto alternativo del gráfico por día (horarios pico y servicios más pedidos ya existían). La tasa de ausencias real queda para cuando se marque 'No asistió' (tarea 147).
 
-### [x] 127. Panel: resumen "Hoy" (PR #PRNUM)
+### [x] 127. Panel: resumen "Hoy" (PR #91)
 - **Qué hacer:** Tablero al entrar: próximos 3 turnos, huecos libres de hoy, cantidad pendiente de confirmar e ingreso estimado del día. Cada dato lleva a su pantalla.
 - **Archivos permitidos:** panel, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** los números coinciden con la agenda del día.
