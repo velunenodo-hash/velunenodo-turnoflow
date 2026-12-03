@@ -74,7 +74,8 @@ async function waitForServer(url, ms = 120000) {
 async function startApp(env) {
   // Cada escenario compila de cero: con lo guardado del anterior, `next dev` llegaba a servir variables
   // viejas o un 404 en pantallas que existen.
-  fs.rmSync(".next/dev", { recursive: true, force: true });
+  // El servidor anterior puede estar terminando de escribir: se reintenta para no cortar toda la corrida.
+  fs.rmSync(".next/dev", { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
   const child = spawn("npx", ["next", "dev", "-p", String(APP_PORT)], {
     env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_QA_REAL_BUSINESSES: "all", ...env },
     detached: true,
@@ -3250,6 +3251,35 @@ async function scenarioA(browser) {
       await assertFits(page);
     }, { viewport: { width, height: 844 }, data: [{ date: isoDay(-2), time: "09:00", customer: "Turno Anterior" }] });
   }
+
+  await check(browser, "Atajos de teclado: ayuda, buscar, cambiar de día y turno nuevo, sin interferir al escribir; los filtros se recuerdan", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    const cards = page.getByTestId("appointment-card");
+    await cards.first().waitFor();
+    await page.keyboard.press("?");
+    await page.getByTestId("shortcuts-help").waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByTestId("shortcuts-help").waitFor({ state: "detached" });
+    await page.keyboard.press("ArrowRight");
+    await until(() => cards.count(), 1, "La flecha no pasa al día siguiente");
+    await page.keyboard.press("ArrowLeft");
+    await until(() => cards.count(), 3, "La flecha no vuelve a hoy");
+    await page.keyboard.press("/");
+    await page.keyboard.type("n/?");
+    const search = page.getByLabel("Buscar turnos por nombre de la clienta");
+    if ((await search.inputValue()) !== "n/?") throw new Error("Los atajos interfieren al escribir");
+    if (!page.url().endsWith("/dashboard/glowesthetic")) throw new Error("La N navegó mientras se escribía");
+    await search.fill("");
+    await page.getByRole("button", { name: "Pendientes", exact: true }).click();
+    await page.getByLabel("Filtrar por profesional").selectOption({ label: "Camila" });
+    await until(() => cards.count(), 1, "Los filtros no se aplican");
+    await page.reload();
+    await until(() => cards.count(), 1, "Los filtros no se recuerdan");
+    if ((await page.getByLabel("Filtrar por profesional").inputValue()) !== "2") throw new Error("No recuerda el profesional");
+    await page.getByRole("heading", { name: "Turnos registrados" }).click();
+    await page.keyboard.press("n");
+    await page.waitForURL(/new-appointment/);
+  }, { viewport: { width: 1280, height: 900 } });
 
   section("Panel: turnos, semana, avisos y recordatorios");
   await check(browser, "Panel en 390px: 'Hoy' con 3 turnos entra en unas dos pantallas y cada pestaña muestra lo suyo", async (page) => {

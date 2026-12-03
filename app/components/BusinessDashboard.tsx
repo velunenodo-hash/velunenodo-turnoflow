@@ -16,6 +16,8 @@ import CustomersPanel from "./CustomersPanel";
 import WeekView from "./WeekView";
 import WeekGrid from "./WeekGrid";
 import PrintAgenda from "./PrintAgenda";
+import ShortcutsHelp from "./ShortcutsHelp";
+import { useRouter } from "next/navigation";
 import { PanelSkeleton, Spinner } from "./Loading";
 import { getBusinessBySlug } from "../../data/businesses";
 import { downloadCsv } from "../../lib/csv";
@@ -25,7 +27,7 @@ import { businessDbId } from "../../lib/dbIds";
 import { getExampleDashboardData } from "../../lib/exampleData";
 import { staffColor } from "../../lib/staffColors";
 import { estimatedIncome, freeGaps } from "../../lib/todaySummary";
-import { readPref, reminderDayKey, reminderTemplateKey, sharedKey, writePref } from "../../lib/panelPrefs";
+import { readPref, reminderDayKey, reminderTemplateKey, sharedKey, staffFilterKey, statusFilterKey, writePref } from "../../lib/panelPrefs";
 import {
   appointmentMessage,
   buildWhatsAppLink,
@@ -144,7 +146,14 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   const [isLoaded, setIsLoaded] = useState(false);
   const [loadFailed, setLoadFailed] = useState<string | false>(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(
+    () => STATUS_FILTERS.find((filter) => filter.value === readPref(statusFilterKey(slug)))?.value ?? "all"
+  );
+  // 0 = todos los profesionales.
+  const [staffFilter, setStaffFilter] = useState(() => Number(readPref(staffFilterKey(slug))) || 0);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const router = useRouter();
   // Filtro por fechas para el CSV y los totales (vacío = todos los turnos)
   const [rangeOpen, setRangeOpen] = useState(false);
   const [rangeFrom, setRangeFrom] = useState("");
@@ -224,6 +233,17 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
     return () => clearTimeout(timer);
   }, [highlightId]);
 
+  // Solo lo que se elige a mano se recuerda (no los "ver todo" de los atajos).
+  function chooseStatus(next: StatusFilter) {
+    writePref(statusFilterKey(slug), next === "all" ? null : next);
+    setStatusFilter(next);
+  }
+
+  function chooseStaff(next: number) {
+    writePref(staffFilterKey(slug), next ? String(next) : null);
+    setStaffFilter(next);
+  }
+
   function markShared() {
     writePref(sharedKey(slug), "1");
     setHasShared(true);
@@ -299,6 +319,31 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
       document.removeEventListener("keydown", handleKey);
     };
   }, [openMenuId]);
+
+  // Atajos de teclado de "Hoy". No hacen nada mientras se escribe o hay una ventana abierta.
+  useEffect(() => {
+    const handleKey = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement;
+      if (target.closest?.('input, textarea, select, [contenteditable="true"], [role="tablist"], [role="dialog"]')) return;
+      if (document.querySelector('[role="dialog"]')) return;
+
+      if (event.key === "?") setIsHelpOpen((open) => !open);
+      else if (event.key === "Escape") setIsHelpOpen(false);
+      else if (tab !== "today") return;
+      else if (event.key === "n" || event.key === "N") router.push(`/dashboard/${slug}/new-appointment`);
+      else if (event.key === "ArrowLeft") setSelectedDate((date) => addDays(date, -1));
+      else if (event.key === "ArrowRight") setSelectedDate((date) => addDays(date, 1));
+      else if (event.key === "/") searchInput.current?.focus();
+      else return;
+
+      event.preventDefault();
+    };
+
+    document.addEventListener("keydown", handleKey);
+
+    return () => document.removeEventListener("keydown", handleKey);
+  }, [tab, slug, router]);
 
   // Al elegir algo del menú se cierra y el foco vuelve a "Más" del mismo turno.
   function chooseFromMenu(appointmentId: number, action: () => void) {
@@ -403,6 +448,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
     setSelectedDate(date);
     setSearchTerm("");
     setStatusFilter("all");
+    setStaffFilter(0);
   }
 
   // Cada turno se guarda por separado: si alguno falla, los demás quedan confirmados.
@@ -524,9 +570,13 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
     (appointment) => appointment.date === selectedDate
   );
 
+  // Un profesional recordado que ya no está no filtra nada.
+  const activeStaffFilter = dashboardStaff.some((member) => member.id === staffFilter) ? staffFilter : 0;
+
   const filteredAppointments = dayAppointments.filter(
     (appointment) =>
       (statusFilter === "all" || appointment.status === statusFilter) &&
+      (!activeStaffFilter || appointment.staffId === activeStaffFilter) &&
       normalizeText(appointment.customer).includes(normalizeText(searchTerm))
   );
 
@@ -1035,6 +1085,17 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                   <div className="flex gap-2">
                     <button
                       type="button"
+                      onClick={() => setIsHelpOpen((open) => !open)}
+                      aria-expanded={isHelpOpen}
+                      aria-label="Atajos de teclado"
+                      title="Atajos de teclado (?)"
+                      className="ui-btn ui-btn-sm ui-btn-outline !px-4 font-medium max-sm:hidden"
+                    >
+                      ?
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={() => window.print()}
                       disabled={dayAppointments.every((appointment) => appointment.status === "cancelled")}
                       title={`Imprimir la agenda del ${formatDateShort(selectedDate)}`}
@@ -1066,6 +1127,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                     </button>
                   </div>
                 </div>
+
+                {isHelpOpen && <ShortcutsHelp />}
 
                 {(rangeOpen || rangeActive) && (
                   <div id="range-filter" data-testid="range-filter" className="panel-item mt-3 p-3 sm:p-4">
@@ -1197,7 +1260,9 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                   </div>
                 )}
 
+                <div className="mt-4 flex gap-2">
                 <input
+                  ref={searchInput}
                   type="text"
                   placeholder="Buscar cliente..."
                   aria-label="Buscar turnos por nombre de la clienta"
@@ -1205,8 +1270,23 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                   onChange={(event) =>
                     setSearchTerm(event.target.value)
                   }
-                  className="ui-field panel-field mt-4"
+                  className="ui-field panel-field min-w-0 flex-1"
                 />
+
+                  <select
+                    aria-label="Filtrar por profesional"
+                    value={activeStaffFilter}
+                    onChange={(event) => chooseStaff(Number(event.target.value))}
+                    className="ui-field panel-field !w-36 shrink-0 sm:!w-52"
+                  >
+                    <option value={0}>Todo el equipo</option>
+                    {dashboardStaff.map((member) => (
+                      <option key={member.id} value={member.id}>
+                        {member.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
                 <div
                   role="group"
@@ -1219,7 +1299,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                       key={filter.value}
                       type="button"
                       aria-pressed={statusFilter === filter.value}
-                      onClick={() => setStatusFilter(filter.value)}
+                      onClick={() => chooseStatus(filter.value)}
                       className={`${actionClass} border ${
                         statusFilter === filter.value
                           ? "panel-filter-selected font-semibold"
@@ -1257,7 +1337,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                           type="button"
                           onClick={() => {
                             setSearchTerm("");
-                            setStatusFilter("all");
+                            chooseStatus("all");
+                            chooseStaff(0);
                           }}
                           className="ui-btn ui-btn-sm ui-btn-outline mt-4"
                         >
