@@ -5888,6 +5888,20 @@ async function scenarioPlans(browser) {
     await assertFits(page);
   }, { session: null });
 
+  await check(browser, "Plan: la marca Hecho con Velune Nodo aparece solo en el sitio del plan gratis", async (page) => {
+    // El sitio se rearma cada 30 s: se prueban dos negocios distintos y se recarga hasta ver el cambio.
+    await go(page, "/site/glowesthetic");
+    if (await page.getByTestId("made-with").count()) throw new Error("Aparece sin plan gratis");
+    await patchMock("businesses", 6, { plan: "gratis" });
+    await until(async () => {
+      await go(page, "/site/barberia-don-ciro");
+      return page.getByTestId("made-with").count();
+    }, 1, "No aparece en el plan gratis");
+    const href = await page.getByRole("link", { name: "Hecho con Velune Nodo" }).getAttribute("href");
+    if (href !== "/para-negocios") throw new Error(`La marca lleva a ${href}`);
+    await assertFits(page);
+  }, { session: null });
+
   for (const [count, text] of [[40, "pocas reservas"], [50, "Llegaste al tope"]]) {
     await check(browser, `Plan gratis: aviso con ${count} turnos en el mes`, async (page) => {
       await patchMock("businesses", 1, { plan: "gratis" });

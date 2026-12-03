@@ -10,6 +10,18 @@ export const PLAN_WHATSAPP_URL = "https://wa.me/5491157501801?text=Hola%2C%20qui
 /** Uso del plan gratis. `limit` null: sin tope. */
 export type FreePlanUsage = { used: number; limit: number | null };
 
+// Para el sitio público: true solo si la base dice que el negocio está en el plan gratis. Si la
+// columna no existe o la base no responde, false (no se muestra la marca).
+export async function isFreePlan(slug: string): Promise<boolean> {
+  if (!isSupabaseConfigured) return false;
+  try {
+    const { data, error } = await withTimeout(Promise.resolve(supabase.from("businesses").select("plan").eq("slug", slug).limit(1)), 3000);
+    return !error && (data?.[0] as { plan?: string } | undefined)?.plan === "gratis";
+  } catch {
+    return false;
+  }
+}
+
 // Para el panel del dueño. Devuelve null en el plan pago y también si no se puede saber (la función
 // no existe o la base falla): así nunca se bloquea nada por error.
 export async function loadFreePlanUsage(businessId: number): Promise<FreePlanUsage | null> {
