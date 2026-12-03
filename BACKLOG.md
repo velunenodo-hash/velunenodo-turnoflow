@@ -73,11 +73,34 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** panel, componentes del Explorar y del sitio del negocio, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el dueño carga un par, se ve en el Explorar con la línea deslizable y qa lo prueba.
 
-### [ ] 190. BLOQUEADA hasta terminar las tareas de reseñas 147 a 151. Reseñas flotando sobre la foto en el Explorar
+### [ ] 190. Reseñas flotando sobre la foto en el Explorar
+- **Desbloqueada (3/12):** las reseñas (147 a 151) ya están publicadas.
 - **Contexto:** Pedido de Matias (3/12): que las reseñas aparezcan flotando y cuando son muchas vayan cambiando y desapareciendo para dar paso a otra.
 - **Qué hacer:** En cada negocio del Explorar, una reseña real a la vez sobre la foto (estrellas, texto corto de hasta 120 caracteres con puntos suspensivos y primer nombre), que aparece con un fundido suave, queda unos 5 segundos y es reemplazada por otra, rotando entre las mejores y más recientes aprobadas (nunca las ocultas ni reportadas). Si hay una sola, queda fija; si no hay ninguna, no se muestra nada. No tapar la barra inferior ni los botones. Sin animaciones con `prefers-reduced-motion`.
 - **Archivos permitidos:** componentes del Explorar, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** un negocio con varias reseñas muestra una por vez rotando, uno sin reseñas no muestra nada, y qa lo prueba.
+
+### [ ] 197. Documento: cómo cobrar el plan pago y las señas con Mercado Pago (diseño, sin implementar)
+- **Contexto:** Matias decidió modelo mixto (plan gratis permanente, plan pago sin tope, sin comisión por turno). Falta decidir cómo se cobra. Hoy no se implementa nada.
+- **Qué hacer:** Escribir `docs/pagos-mercadopago.md` en lenguaje simple: (1) opciones para cobrar la suscripción del plan pago (suscripciones de Mercado Pago, link de pago manual mensual, transferencia con aviso); ventajas, costos y esfuerzo de cada una; (2) opciones para que un negocio cobre una seña al reservar (con su propia cuenta de Mercado Pago, sin pasar plata por la plataforma); (3) qué tablas y columnas harían falta (propuesta de SQL, SIN ejecutar), qué avisos recibir (webhooks) y cómo evitar fraudes; (4) qué haría falta de Matias (cuenta, monotributo, facturación) y una recomendación con orden de pasos. Usar solo información pública y marcar lo que haya que verificar. Sin claves ni datos reales.
+- **Archivos permitidos:** `docs/pagos-mercadopago.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento deja claro qué opción conviene, qué se haría primero y qué decide Matias.
+
+### [ ] 198. Documento: plan para probar con negocios reales (piloto)
+- **Qué hacer:** Escribir `docs/piloto-con-negocios.md`: cómo conseguir y acompañar de 3 a 5 negocios para probar la plataforma. Incluye: perfil ideal de negocio, mensaje corto para proponérselo (listo para copiar), guion para la primera charla y la puesta en marcha en 20 minutos, qué cartel QR imprimir, qué medir durante dos semanas (turnos, cancelaciones, no asistencias, reseñas), preguntas para pedirles opinión, y qué datos se guardan y cómo se les explica (privacidad). Tomar lo ya escrito en `docs/guia-del-negocio.md`, `docs/medicion.md` y `docs/alta-de-negocios.md`.
+- **Archivos permitidos:** `docs/piloto-con-negocios.md`, `BACKLOG.md`.
+- **Listo cuando:** Matias puede usarlo como guion tal cual para su primera conversación con un negocio.
+
+### [ ] 199. Página de ayuda con preguntas frecuentes (/ayuda)
+- **Qué hacer:** Crear `/ayuda` con preguntas frecuentes en dos secciones, "Soy cliente" y "Tengo un negocio", con acordeones accesibles (teclado y lector de pantalla), buscador simple que filtra las preguntas, y botón de WhatsApp de contacto si existe uno configurado. Sacar el contenido de `docs/textos.md`, `docs/guia-del-negocio.md` y los textos legales ya publicados, sin inventar funciones que no existan (por ejemplo, no prometer pagos online). Enlazarla desde el pie de página. Agregar la ruta al sitemap. Probar en qa a 390px y 1280px.
+- **Archivos permitidos:** `app/ayuda/**`, pie de página (componente de footer), `app/sitemap.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** /ayuda carga, el buscador filtra, los acordeones se abren con teclado y qa lo prueba sin errores.
+
+### [ ] 200. Documento: límites del plan gratis de Vercel y Supabase y qué hacer al acercarse
+- **Contexto:** Vercel avisó el 3/12 que el almacenamiento de funciones iba por el 75% por la cantidad de versiones de prueba (114 en un día). Matias quiere mantener todo gratis hasta terminar el diseño definitivo.
+- **Qué hacer:** Escribir `docs/limites-gratis.md`: tabla simple con cada límite relevante del plan gratis de Vercel (funciones, ancho de banda, builds, almacenamiento de funciones, retención de versiones) y de Supabase (base, storage, usuarios, correos de autenticación, pausa por inactividad), qué consume cada uno en este proyecto, cómo ver el uso, a qué porcentaje avisar, y acciones concretas para bajarlo (retención de versiones de prueba, `ignoreCommand` de `vercel.json`, comprimir imágenes y audio, limpiar historias vencidas). Verificar los números en las páginas oficiales y poner la fecha de consulta y los links. Proponer, SIN ejecutar, el SQL de limpieza de historias vencidas.
+- **Archivos permitidos:** `docs/limites-gratis.md`, `BACKLOG.md`.
+- **Listo cuando:** Matias sabe de un vistazo qué mirar cada semana y qué hacer si algo pasa del 80%.
 
 ### [ ] 195. Panel: sección "Mi Explorar" para elegir la música del negocio
 - **Qué hacer:** El SQL ya está aplicado (3/12 14:05): `businesses.music` existe y el dueño puede editarla. En el panel, una sección "Mi Explorar" con un selector de los 6 temas (nombres simples: Suave=`lofi-suave`, Bossa=`bossa-nova`, Movido=`deep-house`, Ambiental=`ambiental`, Alegre=`pop-acustico`, Funk=`funk-suave`), un botón "Escuchar" en cada uno (los audios están en `public/audio/`) y un botón Guardar. Se guarda en `music`. Sin valor, el Explorar usa `lofi-suave`. El Explorar debe leer `music` desde la base y, si no hay, desde `data/businesses.ts`. Ver `docs/explorar-musica-del-negocio.md`. Si la columna falla al leer o guardar, mostrar un aviso amable, sin romper el panel. NO ejecutar SQL.
