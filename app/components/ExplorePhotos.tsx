@@ -1,0 +1,80 @@
+"use client";
+
+import Image from "next/image";
+import { useRef, useState } from "react";
+import type { GalleryItem } from "../../data/businesses";
+
+/** Desliza a la foto de al lado dentro de un carril (lo usan las flechas y el teclado). */
+export function stepPhotos(track: HTMLElement, step: number) {
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const index = Math.round(track.scrollLeft / track.clientWidth) + step;
+  track.scrollTo({ left: index * track.clientWidth, behavior: still ? "instant" : "smooth" });
+}
+
+type ExplorePhotosProps = {
+  items: GalleryItem[];
+  businessName: string;
+  /** El negocio está en pantalla o al lado: recién ahí se piden sus fotos */
+  near: boolean;
+};
+
+// Fotos de un negocio en Explorar: se deslizan de costado (scroll-snap). Solo se carga la actual
+// y la siguiente.
+export default function ExplorePhotos({ items, businessName, near }: ExplorePhotosProps) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [current, setCurrent] = useState(0);
+  const [seen, setSeen] = useState(0);
+
+  const onScroll = () => {
+    const track = trackRef.current;
+    if (!track || !track.clientWidth) return;
+    const index = Math.round(track.scrollLeft / track.clientWidth);
+    setCurrent(index);
+    setSeen((value) => Math.max(value, index));
+  };
+
+  const arrow = (step: number, label: string, symbol: string, side: string) => (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={step < 0 ? current === 0 : current === items.length - 1}
+      onClick={() => trackRef.current && stepPhotos(trackRef.current, step)}
+      className={`absolute top-1/2 ${side} flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-2xl text-white disabled:opacity-30`}
+    >
+      <span aria-hidden="true">{symbol}</span>
+    </button>
+  );
+
+  return (
+    <div className="relative min-h-36 w-full flex-1">
+      <div
+        ref={trackRef}
+        onScroll={onScroll}
+        data-testid="explore-photos"
+        role="group"
+        aria-label={`Fotos de ${businessName}: deslizá de costado`}
+        className="ui-carousel absolute inset-0 flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-3xl bg-black/20"
+      >
+        {items.map((item, index) => (
+          <div key={item.image} data-testid="explore-photo" className="relative h-full w-full shrink-0 snap-center snap-always">
+            {near && index <= seen + 1 && (
+              <Image src={item.image} alt={item.title} fill loading="eager" sizes="(max-width: 767px) 100vw, 576px" className="object-contain" />
+            )}
+          </div>
+        ))}
+      </div>
+
+      {arrow(-1, "Foto anterior", "‹", "left-2")}
+      {arrow(1, "Foto siguiente", "›", "right-2")}
+
+      <p data-testid="explore-photo-position" className="sr-only" aria-live="polite">
+        Foto {current + 1} de {items.length}
+      </p>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center gap-1.5">
+        {items.map((item, index) => (
+          <span key={item.image} className={`block h-2 rounded-full bg-white shadow ${index === current ? "w-5" : "w-2 opacity-60"}`} />
+        ))}
+      </div>
+    </div>
+  );
+}

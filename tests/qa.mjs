@@ -1379,6 +1379,74 @@ async function scenarioA(browser) {
     if (await page.getByTestId("explore-open").count()) throw new Error("Hay botón Explorar sin negocios");
   }, { viewport: VIEWPORTS[0], session: null });
 
+  await check(browser, "Explorar: las fotos de un negocio se deslizan con flechas y teclado, y se cargan de a una", async (page) => {
+    await go(page, "/");
+    await page.waitForLoadState("networkidle");
+    await page.getByTestId("explore-open").click();
+    const slide = page.getByTestId("explore-slide").first();
+    await slide.waitFor();
+    const name = await slide.getAttribute("aria-label");
+    const total = businesses.find((b) => b.name === name).gallery.length;
+    const position = slide.getByTestId("explore-photo-position");
+    await until(() => slide.locator("img").count(), 2, "Debe cargar solo la foto actual y la siguiente");
+    await slide.getByRole("button", { name: "Foto siguiente" }).click();
+    await until(() => position.textContent(), `Foto 2 de ${total}`, "La flecha no pasó de foto");
+    await until(() => slide.locator("img").count(), 3, "No precargó la siguiente");
+    await page.keyboard.press("ArrowRight");
+    await until(() => position.textContent(), `Foto 3 de ${total}`, "El teclado no pasó de foto");
+    await page.keyboard.press("ArrowLeft");
+    await until(() => position.textContent(), `Foto 2 de ${total}`, "El teclado no volvió");
+    const snap = await slide.getByTestId("explore-photos").evaluate((el) => getComputedStyle(el).scrollSnapType);
+    if (!/x mandatory/.test(snap)) throw new Error(`Sin scroll-snap horizontal: ${snap}`);
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[0], session: null });
+
+  await check(browser, "Explorar: la música empieza apagada, se activa, cambia con el negocio, respeta el tema elegido y se silencia", async (page) => {
+    await go(page, "/?orden=nombre");
+    await page.waitForLoadState("networkidle");
+    await page.getByTestId("explore-open").click();
+    const slides = page.getByTestId("explore-slide");
+    await slides.first().waitFor();
+    const audio = page.getByTestId("explore-audio");
+    const state = () => audio.evaluate((el) => `${el.getAttribute("src") ?? ""} ${el.paused ? "pausa" : "suena"}`);
+    if ((await state()) !== " pausa") throw new Error(`Empieza con audio: ${await state()}`);
+    const toggle = page.getByTestId("music-toggle");
+    const label = async (index) => {
+      const name = await slides.nth(index).getAttribute("aria-label");
+      return businesses.find((b) => b.name === name).music;
+    };
+    await toggle.click();
+    await until(state, `/audio/${await label(0)}.mp3 suena`, "No sonó el tema del negocio");
+    if ((await page.getByRole("group", { name: "Temas" }).getByRole("button").count()) !== 6) throw new Error("No están los 6 temas");
+    await slides.nth(1).evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+    await until(state, `/audio/${await label(1)}.mp3 suena`, "No cambió con el negocio");
+    const group = page.getByRole("group", { name: "Temas" });
+    if (!(await group.count())) await page.getByRole("button", { name: "Elegir tema" }).click();
+    await group.getByRole("button", { name: "Funk" }).click();
+    await until(state, "/audio/funk-suave.mp3 suena", "No puso el tema elegido");
+    await slides.nth(2).evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+    await until(() => page.getByTestId("explore-position").innerText(), `3 de ${businesses.length}`, "No bajó");
+    await until(state, "/audio/funk-suave.mp3 suena", "No respetó el tema elegido");
+    await toggle.click();
+    await until(state, "/audio/funk-suave.mp3 pausa", "No se silenció");
+    await assertFits(page);
+    await toggle.click();
+    await page.keyboard.press("Escape");
+    await page.getByTestId("explore").waitFor({ state: "detached" });
+  }, { viewport: VIEWPORTS[0], session: null });
+
+  await check(browser, "Explorar: sin archivos de audio todo funciona y el botón de música desaparece", async (page) => {
+    await page.route("**/audio/*.mp3", (route) => route.fulfill({ status: 404, body: "" }));
+    await go(page, "/");
+    await page.waitForLoadState("networkidle");
+    await page.getByTestId("explore-open").click();
+    const toggle = page.getByTestId("music-toggle");
+    await toggle.click();
+    await toggle.waitFor({ state: "detached" });
+    await page.getByTestId("explore-slide").first().getByRole("link", { name: "Ver y reservar" }).waitFor();
+    await page.keyboard.press("Escape");
+  }, { viewport: VIEWPORTS[0], session: null });
+
   await check(browser, "Explorar en 1280px: se ve centrado y sin cortes", async (page) => {
     await go(page, "/");
     await page.waitForLoadState("networkidle");
@@ -5075,6 +5143,8 @@ async function main() {
   try { await scenarioB(browser); } finally { await stop(); }
 
   await resetMock();
+  // Otros negocios "reales" que antes: sin borrar, el navegador recibiría lo compilado para el escenario anterior.
+  fs.rmSync(".next/dev", { recursive: true, force: true });
   stop = await startApp({
     NEXT_PUBLIC_SUPABASE_URL: `http://localhost:${MOCK_PORT}`,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: "qa",

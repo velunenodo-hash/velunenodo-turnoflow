@@ -79,6 +79,8 @@ export type Business = {
   /** Ids de los servicios que se muestran destacados en el inicio */
   featuredServiceIds: number[];
   gallery: GalleryItem[];
+  /** Tema de public/audio (sin ".mp3") que suena en Explorar. Sin dato: "lofi-suave". */
+  music?: string;
   staff: StaffMember[];
   categories: ServiceCategory[];
   /** Preguntas frecuentes propias del negocio (3 a 5). Sin ninguna, el sitio no muestra la sección. */
@@ -435,6 +437,7 @@ const raizCategories: ServiceCategory[] = [
 export const businesses: Business[] = [
   {
     slug: "glowesthetic",
+    music: "pop-acustico",
     name: "Glow Esthetic",
     example: true,
     featured: true,
@@ -471,6 +474,7 @@ export const businesses: Business[] = [
   },
   {
     slug: "manos-de-seda",
+    music: "ambiental",
     name: "Manos de Seda",
     example: true,
     featured: true,
@@ -507,6 +511,7 @@ export const businesses: Business[] = [
   },
   {
     slug: "calma-masajes",
+    music: "deep-house",
     name: "Calma Masajes",
     example: true,
     featured: true,
@@ -543,6 +548,7 @@ export const businesses: Business[] = [
   },
   {
     slug: "piel-suave",
+    music: "funk-suave",
     name: "Piel Suave",
     example: true,
     featured: true,
@@ -579,6 +585,7 @@ export const businesses: Business[] = [
   },
   {
     slug: "brisa-spa",
+    music: "bossa-nova",
     name: "Brisa Spa",
     example: true,
     featured: true,
@@ -615,6 +622,7 @@ export const businesses: Business[] = [
   },
   {
     slug: "barberia-don-ciro",
+    music: "bossa-nova",
     name: "Barbería Don Ciro",
     example: true,
     featured: false,
@@ -651,6 +659,7 @@ export const businesses: Business[] = [
   },
   {
     slug: "tijera-viva",
+    music: "pop-acustico",
     name: "Peluquería Tijera Viva",
     example: true,
     featured: false,
@@ -687,6 +696,7 @@ export const businesses: Business[] = [
   },
   {
     slug: "estudio-lima",
+    music: "deep-house",
     name: "Estudio Lima Uñas",
     example: true,
     featured: false,
@@ -723,6 +733,7 @@ export const businesses: Business[] = [
   },
   {
     slug: "centro-raiz",
+    music: "lofi-suave",
     name: "Centro de masajes Raíz",
     example: true,
     featured: false,
