@@ -247,16 +247,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** sitio del negocio, `lib/plans.ts`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** aparece solo en plan gratis y no tapa nada a 390px.
 
-### [ ] 166. Visibilidad: botones de compartir negocio y turno
-- **Qué hacer:** En el sitio de cada negocio y al confirmar una reserva: "Compartir" con la API nativa del celular (si existe) y alternativas "Copiar link" y "WhatsApp" con un texto listo. El link compartido incluye `?ref=compartido` (se ignora en la lógica, queda para medir). No guardar datos personales en el link.
-- **Archivos permitidos:** sitio del negocio, reserva confirmada, `lib/share.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** los tres botones funcionan y el texto compartido es correcto.
-
-### [ ] 167. Visibilidad: imágenes listas para Instagram desde el panel
-- **Qué hacer:** En el panel, sección "Para tus redes": generar con `ImageResponse` (sin librerías nuevas) imágenes 1080x1350 y 1080x1920 con el nombre del negocio, color de acento, un servicio destacado y el link/QR, descargables. Dos o tres plantillas. Leer antes la guía de Next 16 en `node_modules/next/dist/docs/` sobre `ImageResponse`.
-- **Archivos permitidos:** panel, `app/api/**` o rutas de imagen, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se descargan imágenes con las medidas correctas y el texto no se corta con nombres largos.
-
 ### [ ] 168. Visibilidad: cartel imprimible con QR para el mostrador
 - **Qué hacer:** Mejorar el cartel imprimible (tarea del QR): A5 y A4, con "Reservá tu turno escaneando", nombre, logo o inicial, color de acento y el QR. Probar la impresión en blanco y negro.
 - **Archivos permitidos:** panel, `lib/qr.ts`, estilos de impresión, `tests/qa.mjs`, `BACKLOG.md`.
@@ -280,6 +270,18 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 167. Visibilidad: imágenes listas para Instagram desde el panel (carril docs)
+- **Qué hacer:** En el panel, sección "Para tus redes": generar con `ImageResponse` (sin librerías nuevas) imágenes 1080x1350 y 1080x1920 con el nombre del negocio, color de acento, un servicio destacado y el link/QR, descargables. Dos o tres plantillas. Leer antes la guía de Next 16 en `node_modules/next/dist/docs/` sobre `ImageResponse`.
+- **Archivos permitidos:** panel, `app/api/**` o rutas de imagen, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se descargan imágenes con las medidas correctas y el texto no se corta con nombres largos.
+- **Hecho (carril docs):** panel → Mi negocio → «Para tus redes»: 3 estilos, publicación 1080×1350 e historia 1080×1920, con servicio destacado y link (sin QR: el QR es de la tarea 133).
+
+### [x] 166. Visibilidad: botones de compartir negocio y turno (carril docs)
+- **Qué hacer:** En el sitio de cada negocio y al confirmar una reserva: "Compartir" con la API nativa del celular (si existe) y alternativas "Copiar link" y "WhatsApp" con un texto listo. El link compartido incluye `?ref=compartido` (se ignora en la lógica, queda para medir). No guardar datos personales en el link.
+- **Archivos permitidos:** sitio del negocio, reserva confirmada, `lib/share.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los tres botones funcionan y el texto compartido es correcto.
+- **Hecho (carril docs):** al confirmar la reserva aparecen «Compartir», «Copiar link» y «WhatsApp»; el «Compartir» del sitio del negocio usa el mismo link con `?ref=compartido`. Solo viaja el negocio, nunca datos del turno.
 
 ### [x] 165. Visibilidad: páginas por rubro y barrio para Google (carril docs)
 - **Qué hacer:** Páginas públicas `/rubro/<rubro>` y `/zona/<barrio>` y la combinación `/<rubro>/<barrio>` (por ejemplo "Barberías en Palermo"), generadas desde los negocios publicados, con título, descripción, texto introductorio propio por página, lista de tarjetas, enlaces entre páginas relacionadas y entrada en el sitemap. Si una combinación no tiene negocios, no existe (404) para no llenar Google de páginas vacías.

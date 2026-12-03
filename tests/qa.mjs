@@ -4491,6 +4491,27 @@ async function scenarioA(browser) {
     await assertFits(page);
   }, { session: null });
 
+  await check(browser, "Para tus redes: el panel descarga imágenes PNG de 1080x1350 y 1080x1920", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByRole("tab", { name: /Mi negocio/ }).click();
+    const box = page.getByTestId("social-images");
+    await box.getByLabel("Estilo").selectOption("servicio");
+    for (const [name, height] of [["Publicación (1080×1350)", 1350], ["Historia (1080×1920)", 1920]]) {
+      const href = await box.getByRole("link", { name }).getAttribute("href");
+      const res = await page.request.get(BASE + href, { timeout: 60000 });
+      if (res.status() !== 200 || res.headers()["content-type"] !== "image/png") throw new Error(`${href}: ${res.status()}`);
+      const png = await res.body();
+      if (png.readUInt32BE(16) !== 1080 || png.readUInt32BE(20) !== height) throw new Error(`Medidas: ${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`);
+      if (!/^attachment; filename=.+\.png"$/.test(res.headers()["content-disposition"] ?? "")) throw new Error("No se descarga como archivo");
+    }
+    const [download] = await Promise.all([page.waitForEvent("download"), box.getByRole("link", { name: "Historia (1080×1920)" }).click()]);
+    if (!download.suggestedFilename().endsWith(".png")) throw new Error(download.suggestedFilename());
+    for (const bad of ["/api/redes/no-existe", "/api/redes/glowesthetic?formato=otro"]) {
+      if ((await page.request.get(BASE + bad)).status() !== 404) throw new Error(`${bad} debería dar 404`);
+    }
+    await assertFits(page);
+  });
+
   section("App instalable (manifest)");
   await check(browser, "Manifest: /manifest.webmanifest es JSON válido con nombre, colores e ícono que existe; el layout declara theme-color", async (page) => {
     const res = await page.request.get(`${BASE}/manifest.webmanifest`);
