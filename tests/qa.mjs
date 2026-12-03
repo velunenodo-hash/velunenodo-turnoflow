@@ -68,7 +68,7 @@ async function waitForServer(url, ms = 120000) {
 
 async function startApp(env) {
   const child = spawn("npx", ["next", "dev", "-p", String(APP_PORT)], {
-    env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", ...env },
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_QA_REAL_BUSINESSES: "all", ...env },
     detached: true,
     stdio: "ignore",
   });
@@ -4971,6 +4971,76 @@ async function scenarioD(browser) {
   await checkKeepalive("Keepalive con error de permisos: avisa sin romper", { ok: false, reason: /permission denied/ });
 }
 
+// Negocios de ejemplo tal como se publican (todos ficticios), salvo uno puesto como real.
+async function scenarioExample(browser) {
+  const real = "centro-raiz";
+  const none = async (page, what) => {
+    if (await page.locator('a[href^="https://wa.me/549"]').count()) throw new Error(`${what}: hay un WhatsApp a un número inventado`);
+  };
+
+  await check(browser, "Ejemplo: los 9 negocios están marcados como de ejemplo en los datos", async (page) => {
+    if (businesses.length < 9 || businesses.some((b) => b.example !== true)) throw new Error("Hay negocios sin example: true");
+    await go(page, "/");
+  }, { session: null });
+
+  await check(browser, "Ejemplo: portada, tarjetas y Explorar lo avisan; el negocio real no", async (page) => {
+    await go(page, "/?orden=nombre");
+    await page.getByTestId("example-banner").getByText("Estos negocios son ficticios").waitFor();
+    for (const card of await page.getByTestId("business-card").all()) {
+      const isReal = (await card.locator(`a[href="/site/${real}"]`).count()) > 0;
+      const tags = await card.getByTestId("example-tag").count();
+      if (tags !== (isReal ? 0 : 1)) throw new Error(`Etiqueta mal puesta: ${await card.innerText()}`);
+    }
+    await page.getByTestId("explore-open").click();
+    const slides = page.getByTestId("explore-slide");
+    if ((await slides.getByTestId("example-tag").count()) !== businesses.length - 1) throw new Error("Explorar sin etiqueta Ejemplo");
+    if ((await slides.locator('a[href^="https://wa.me/"]').count()) !== 1) throw new Error("Explorar: solo el real debe tener WhatsApp");
+    await assertFits(page);
+  }, { session: null });
+
+  await check(browser, "Ejemplo: cada sitio lo dice, sin WhatsApp y con noindex", async (page) => {
+    for (const { slug } of businesses.filter((b) => b.slug !== real)) {
+      await go(page, `/site/${slug}`);
+      await page.locator("h1").waitFor();
+      if (!(await page.getByTestId("example-tag").count())) throw new Error(`${slug}: sin etiqueta`);
+      await page.getByTestId("example-no-whatsapp").getByText(/no disponible en negocios de ejemplo/i).waitFor();
+      await none(page, slug);
+      if (!(await page.locator('meta[name="robots"][content*="noindex"]').count())) throw new Error(`${slug}: sin noindex`);
+    }
+    await assertFits(page);
+    await go(page, `/site/${real}`);
+    await page.locator("h1").waitFor();
+    if (await page.getByTestId("example-tag").count()) throw new Error("El real aparece como ejemplo");
+    if (!(await page.locator('a[href^="https://wa.me/549"]').count())) throw new Error("El real perdió el WhatsApp");
+    if (await page.locator('meta[name="robots"][content*="noindex"]').count()) throw new Error("El real tiene noindex");
+    const sitemap = await (await page.request.get(`${BASE}/sitemap.xml`)).text();
+    const sites = [...sitemap.matchAll(/\/site\/([a-z-]+)</g)].map((m) => m[1]);
+    if (sites.join() !== real) throw new Error(`sitemap: ${sites.join()}`);
+  }, { session: null });
+
+  await check(browser, "Ejemplo: la reserva avisa que es de prueba, antes y después, sin WhatsApp al negocio", async (page) => {
+    await go(page, `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${isoDay(3)}&time=10:00`);
+    await page.getByTestId("example-booking").getByText("Reserva de prueba").waitFor();
+    await page.locator('input[name="customer"]').fill("Cliente QA");
+    await page.locator('input[name="phone"]').fill("11 2345 6789");
+    await page.getByRole("button", { name: "Confirmar reserva" }).click();
+    await page.getByText("Reserva confirmada").waitFor();
+    await page.getByTestId("example-booking").waitFor();
+    await page.getByTestId("example-no-whatsapp").waitFor();
+    await none(page, "Confirmación");
+    await assertFits(page);
+    await go(page, "/mis-turnos");
+    await page.getByTestId("my-booking").getByTestId("example-tag").waitFor();
+    await none(page, "Mis turnos");
+  }, { session: null });
+
+  await check(browser, "Ejemplo: el panel muestra \"Negocio de ejemplo\"", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByTestId("example-panel").waitFor();
+    await assertFits(page);
+  });
+}
+
 async function main() {
   const executablePath = findChromium();
   const browser = await chromium.launch({ executablePath, args: ["--no-sandbox"] });
@@ -4987,6 +5057,14 @@ async function main() {
   // En este escenario, además, un negocio deja de ser destacado (para probar "Todos los negocios").
   stop = await startApp({ NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_ANON_KEY: "", QA_NOT_FEATURED: "brisa-spa" });
   try { await scenarioB(browser); } finally { await stop(); }
+
+  await resetMock();
+  stop = await startApp({
+    NEXT_PUBLIC_SUPABASE_URL: `http://localhost:${MOCK_PORT}`,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: "qa",
+    NEXT_PUBLIC_QA_REAL_BUSINESSES: "centro-raiz",
+  });
+  try { await scenarioExample(browser); } finally { await stop(); }
 
   const hung = await startMockSupabase(MOCK_PORT + 1, { hang: true });
   stop = await startApp({

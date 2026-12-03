@@ -659,6 +659,12 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
       {/* Resplandor violeta y coral de TurnoFlow, solo arriba */}
       <div aria-hidden="true" className="ui-glow !bottom-auto h-96" />
 
+      {site?.example && (
+        <p data-testid="example-panel" className="ui-card relative mx-auto mb-4 max-w-6xl px-4 py-2 text-sm font-semibold print:hidden">
+          Negocio de ejemplo: es ficticio y sirve para probar el panel.
+        </p>
+      )}
+
       <PrintAgenda
         businessName={site?.name ?? "Agenda"}
         date={selectedDate}

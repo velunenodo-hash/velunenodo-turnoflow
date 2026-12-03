@@ -36,6 +36,11 @@ export type Business = {
   slug: string;
   name: string;
   /**
+   * Negocio ficticio, de muestra: lo dice en todas las pantallas, no ofrece WhatsApp (el número es
+   * inventado y podría ser de otra persona) y no se muestra a Google. En un negocio real: `false`.
+   */
+  example: boolean;
+  /**
    * Aparece en el carrusel de destacados de la portada. Hoy es un dato fijo; más adelante va a
    * depender del plan de cada negocio.
    */
@@ -431,6 +436,7 @@ export const businesses: Business[] = [
   {
     slug: "glowesthetic",
     name: "Glow Esthetic",
+    example: true,
     featured: true,
     rubro: "Estética",
     city: "Villa Lugano",
@@ -464,6 +470,7 @@ export const businesses: Business[] = [
   {
     slug: "manos-de-seda",
     name: "Manos de Seda",
+    example: true,
     featured: true,
     rubro: "Manicura y pedicura",
     city: "Palermo",
@@ -497,6 +504,7 @@ export const businesses: Business[] = [
   {
     slug: "calma-masajes",
     name: "Calma Masajes",
+    example: true,
     featured: true,
     rubro: "Masajes",
     city: "Caballito",
@@ -530,6 +538,7 @@ export const businesses: Business[] = [
   {
     slug: "piel-suave",
     name: "Piel Suave",
+    example: true,
     featured: true,
     rubro: "Depilación",
     city: "Belgrano",
@@ -563,6 +572,7 @@ export const businesses: Business[] = [
   {
     slug: "brisa-spa",
     name: "Brisa Spa",
+    example: true,
     featured: true,
     rubro: "Spa",
     city: "Núñez",
@@ -596,6 +606,7 @@ export const businesses: Business[] = [
   {
     slug: "barberia-don-ciro",
     name: "Barbería Don Ciro",
+    example: true,
     featured: false,
     rubro: "Barbería",
     city: "Palermo",
@@ -629,6 +640,7 @@ export const businesses: Business[] = [
   {
     slug: "tijera-viva",
     name: "Peluquería Tijera Viva",
+    example: true,
     featured: false,
     rubro: "Peluquería",
     city: "Caballito",
@@ -662,6 +674,7 @@ export const businesses: Business[] = [
   {
     slug: "estudio-lima",
     name: "Estudio Lima Uñas",
+    example: true,
     featured: false,
     rubro: "Manicura y pedicura",
     city: "Flores",
@@ -695,6 +708,7 @@ export const businesses: Business[] = [
   {
     slug: "centro-raiz",
     name: "Centro de masajes Raíz",
+    example: true,
     featured: false,
     rubro: "Masajes",
     city: "Parque Patricios",
@@ -726,6 +740,15 @@ export const businesses: Business[] = [
     categories: raizCategories,
   },
 ];
+
+// Solo para la prueba automática: ver cómo queda un negocio real ("all" o una lista de slugs).
+// En la página publicada la variable no existe y todos siguen siendo de ejemplo.
+const qaReal = process.env.NEXT_PUBLIC_QA_REAL_BUSINESSES;
+if (qaReal) {
+  for (const business of businesses) {
+    if (qaReal === "all" || qaReal.split(",").includes(business.slug)) business.example = false;
+  }
+}
 
 const MAX_FEATURED = 6;
 

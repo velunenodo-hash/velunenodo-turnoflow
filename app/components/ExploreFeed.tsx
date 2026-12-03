@@ -7,6 +7,7 @@ import { formatPrice } from "../../lib/format";
 import { buildWhatsAppLink } from "../../lib/whatsapp";
 import { rubroIcon } from "./BusinessCard";
 import DirectionsLink from "./DirectionsLink";
+import { EXAMPLE_NO_WHATSAPP, ExampleTag } from "./ExampleNotice";
 import Icon from "./Icon";
 
 type ExploreFeedProps = {
@@ -132,7 +133,7 @@ export default function ExploreFeed({ businesses, onClose }: ExploreFeedProps) {
       >
         {businesses.map((business, index) => {
           const services = getAllServices(business).slice(0, 3);
-          const whatsapp = buildWhatsAppLink(
+          const whatsapp = business.example ? null : buildWhatsAppLink(
             business.whatsapp ?? "",
             `Hola ${business.name}, vi su página y quiero hacer una consulta.`,
           );
@@ -162,6 +163,7 @@ export default function ExploreFeed({ businesses, onClose }: ExploreFeedProps) {
                     <Icon name="pin" className="h-5 w-5" />
                     {business.zona ?? business.city}
                   </span>
+                  {business.example && <ExampleTag />}
                 </p>
 
                 <h2 className="mt-3 text-4xl font-bold leading-tight">{business.name}</h2>
@@ -200,6 +202,10 @@ export default function ExploreFeed({ businesses, onClose }: ExploreFeedProps) {
                         <Icon name="chat" className="h-4 w-4" />
                         WhatsApp
                       </a>
+                    ) : business.example ? (
+                      <span data-testid="example-no-whatsapp" className="self-center text-center text-xs">
+                        WhatsApp: {EXAMPLE_NO_WHATSAPP.toLowerCase()}
+                      </span>
                     ) : (
                       <span />
                     )}
