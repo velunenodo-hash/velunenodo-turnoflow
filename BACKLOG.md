@@ -132,11 +132,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `data/businesses.ts`, tarjeta, sitio, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** la vigente se ve, la vencida no, y es legible a 390px.
 
-### [ ] 145. Sitio del negocio: equipo con reserva directa
-- **Qué hacer:** Sección "Equipo" con foto, nombre, especialidad y botón "Reservar con ella/él" que abre la reserva con ese profesional elegido. Campos opcionales en los datos.
-- **Archivos permitidos:** `data/businesses.ts`, sitio, reserva, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el botón preselecciona al profesional correcto.
-
 ### [ ] 146. Revisión estética con capturas (planificador)
 - **Qué hacer:** Sacar capturas de todas las pantallas nuevas a 390px y 1280px, anotar observaciones de estética y usabilidad en `docs/obs-estetica.md` y convertir las más importantes en tareas chicas al final de la cola. No tocar código de pantallas en esta tarea.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`, `BACKLOG.md`.
@@ -147,30 +142,15 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** panel, `lib/bookings.ts`, `lib/whatsapp.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** se puede marcar "No asistió" y ver el botón de WhatsApp con el link correcto en turnos confirmados pasados, no aparece en turnos futuros ni cancelados, y qa lo prueba.
 
-### [ ] 149. Reseñas en el sitio del negocio
-- **Qué hacer:** Mostrar promedio y cantidad desde 3 reseñas (vista `business_ratings`), con "Todavía sin reseñas" si hay menos. Lista de los últimos comentarios con "Ver más", la respuesta del negocio debajo de cada una, nombre con inicial y fecha relativa. Estrellas accesibles (texto "4,5 de 5"). Si la base falla, la sección se oculta sin romper la página.
-- **Archivos permitidos:** sitio del negocio, `lib/reviews.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el sitio muestra promedio y comentarios con la base simulada y se oculta ante un error.
-
 ### [ ] 151. Reseñas: sección en el panel para leer y responder
 - **Qué hacer:** Sección "Reseñas" en el panel: lista con filtro (sin responder / todas), responder con `reply_to_review` (hasta 600 caracteres, vista previa), y botón "Reportar" con motivo vía `report_review`. El negocio NO puede borrar, editar ni pedir reseñas fuera del flujo. Explicar esto en una línea visible.
 - **Archivos permitidos:** panel, `lib/reviews.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el dueño puede responder y reportar, y no hay ninguna opción de borrar ni editar.
 
-### [ ] 152. Reseñas: botón "Reportar" para el público
-- **Qué hacer:** En cada reseña del sitio, enlace "Reportar" que pide ingresar (misma sesión por email) y un motivo de 3 a 300 caracteres; confirma con un mensaje. Un reporte por persona por reseña en la pantalla (la base permite varios).
-- **Archivos permitidos:** sitio del negocio, `lib/reviews.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** reportar funciona con sesión, sin sesión pide ingresar.
-
 ### [ ] 153. Reseñas: textos de privacidad, términos y guía del negocio
 - **Qué hacer:** Actualizar `/privacidad`, `/terminos` y `docs/guia-del-negocio.md` explicando qué se guarda de la clienta (email, nombre con inicial), que el negocio no puede borrar ni editar reseñas, el vencimiento del link a 30 días y cómo reportar. Marcar como borrador a revisar con un profesional antes de lanzar.
 - **Archivos permitidos:** `app/privacidad/*`, `app/terminos/*`, `docs/guia-del-negocio.md`, `BACKLOG.md`.
 - **Listo cuando:** los textos cubren cada dato y regla de reseñas en español simple.
-
-### [ ] 155. Corazones en la galería de trabajos
-- **Qué hacer:** Segunda etapa del documento: corazón en cada foto de la galería (no en servicios), contador local por ahora (sin tabla nueva) y estado guardado en el navegador. Documentar en el PR qué tabla haría falta para contarlos de verdad.
-- **Archivos permitidos:** sitio del negocio, `lib/favorites.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** tocar el corazón se recuerda al recargar y no rompe con el almacenamiento bloqueado.
 
 ### [ ] 162. BLOQUEADA hasta que Claude aplique `docs/planes-sql.md`: panel con uso del plan y funciones por plan
 - **Qué hacer:** Leer `plan` del negocio (si la columna no existe o falla, tratar como plan pago, sin límites, para no romper nada). En el panel: barra "12 de 50 turnos este mes" para el plan gratis con aviso al 80% y al 100%; las pantallas de Estadísticas, CSV y vista semana muestran una tarjeta "Disponible en el plan pago" con botón de WhatsApp para consultar, sin perder los datos. Pruebas con la base simulada en ambos planes.
@@ -205,6 +185,18 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 149. Reseñas en el sitio del negocio (carril explorar)
+- Promedio desde 3, lista con respuesta del negocio y "Ver más"; si la base falla, la sección no aparece.
+
+### [x] 152. Botón "Reportar" para el público (carril explorar)
+- Pide ingresar con email y código si hace falta, y un motivo.
+
+### [x] 145. Equipo con reserva directa (carril explorar)
+- Cada profesional tiene "Reservar con <nombre>"; usa la foto o iniciales y la especialidad que ya estaban en los datos.
+
+### [x] 155. Corazones en la galería (carril explorar)
+- Se recuerdan solo en el navegador (clave `tf-me-gusta`; sumarla a `/privacidad` en la tarea 140 o 153). Para contarlos de verdad haría falta una tabla `photo_likes` (negocio, foto, usuario, fecha; única por usuario y foto) y una vista con el total por foto.
 
 ### [x] 150. Reseñas en las tarjetas (carril explorar)
 - Estrellas, promedio y cantidad desde 3 reseñas en las tarjetas del directorio, con una sola consulta. Las páginas por rubro y barrio (carril docs) no la muestran todavía.

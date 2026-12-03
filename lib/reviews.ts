@@ -2,7 +2,7 @@
 // así no se pisa la sesión del dueño de un negocio abierta en el mismo navegador.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { withTimeout } from "./storage";
-import { isSupabaseConfigured } from "./supabase";
+import { isSupabaseConfigured, supabase } from "./supabase";
 
 export const CODE_LENGTH = 8;
 export const MAX_COMMENT = 600;
@@ -91,4 +91,84 @@ export async function createReview(token: string, rating: number, comment: strin
 export function shortName(full: string): string {
   const [first = "", second] = full.trim().split(/\s+/);
   return second ? `${first} ${second[0]}.` : first;
+}
+
+export type Review = {
+  id: number;
+  displayName: string;
+  serviceName: string | null;
+  rating: number;
+  comment: string | null;
+  reply: string | null;
+  createdAt: string;
+};
+
+export type BusinessReviews = { reviews: Review[]; rating: { average: number; total: number } | null };
+
+// Reseñas publicadas de un negocio. null si la base falla o no está: la sección no se muestra.
+export async function getBusinessReviews(businessId: number): Promise<BusinessReviews | null> {
+  if (!isSupabaseConfigured) return null;
+  try {
+    const [list, ratings] = await withTimeout(
+      Promise.all([
+        Promise.resolve(
+          supabase
+            .from("reviews")
+            .select("id, display_name, service_name, rating, comment, reply, created_at")
+            .eq("business_id", businessId)
+            .eq("status", "published")
+            .order("created_at", { ascending: false })
+            .limit(50)
+        ),
+        Promise.resolve(supabase.from("business_ratings").select("total, average").eq("business_id", businessId)),
+      ]),
+      5000
+    );
+    if (list.error || !Array.isArray(list.data)) return null;
+    const summary = ratings.error ? undefined : ratings.data?.[0];
+    return {
+      reviews: list.data.map((row) => ({
+        id: Number(row.id),
+        displayName: String(row.display_name ?? ""),
+        serviceName: row.service_name ?? null,
+        rating: Math.min(5, Math.max(1, Math.round(Number(row.rating) || 1))),
+        comment: row.comment ?? null,
+        reply: row.reply ?? null,
+        createdAt: String(row.created_at),
+      })),
+      rating: summary ? { total: Number(summary.total), average: Number(summary.average) } : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export const MIN_REASON = 3;
+export const MAX_REASON = 300;
+
+export async function reportReview(reviewId: number, reason: string): Promise<Result> {
+  const failed = "No pudimos enviar el reporte. Probá de nuevo en un momento.";
+  if (!isSupabaseConfigured) return { ok: false, message: failed };
+  try {
+    const { error } = await withTimeout(
+      Promise.resolve(reviewClient().rpc("report_review", { p_review_id: reviewId, p_reason: reason.trim() })),
+      10000
+    );
+    return error ? { ok: false, message: failed } : { ok: true };
+  } catch {
+    return { ok: false, message: failed };
+  }
+}
+
+const DAY_MS = 86_400_000;
+
+/** "hoy", "hace 3 días", "hace 2 meses" */
+export function relativeDate(iso: string, now = Date.now()): string {
+  const time = new Date(iso).getTime();
+  if (Number.isNaN(time)) return "";
+  const days = Math.max(0, Math.floor((now - time) / DAY_MS));
+  const format = new Intl.RelativeTimeFormat("es-AR", { numeric: "auto" });
+  if (days < 30) return format.format(-days, "day");
+  if (days < 365) return format.format(-Math.floor(days / 30), "month");
+  return format.format(-Math.floor(days / 365), "year");
 }
