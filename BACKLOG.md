@@ -65,12 +65,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 183. Explorar con dirección propia (/explorar) para poder compartirlo
-- **Pedido de Matias (3/12):** hoy el Explorar es un modo que se abre con un botón en la portada, y entrar a `/explorar` da 404. Debe tener su propia dirección.
-- **Qué hacer:** que `/explorar` abra directamente el modo Explorar (con los mismos filtros por parámetros que la portada, por ejemplo `/explorar?rubro=estetica`), que "Cerrar" vuelva a la portada y que el botón "Explorar" de la portada lleve a esa dirección. Que `/explorar/<slug>` empiece en ese negocio (para compartir un negocio puntual). Agregar `/explorar` al sitemap y a las pruebas de qa (incluido el 404 de un slug que no existe).
-- **Archivos permitidos:** `app/explorar/**`, componentes del Explorar y de la portada, `app/sitemap.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** `/explorar` y `/explorar/<slug>` abren el Explorar, "Cerrar" vuelve a la portada y qa lo comprueba.
-
 ### [ ] 184. Explorar: reservar sin salir (panel de horarios libres)
 - **Contexto:** Pedido de Matias (3/12). Hoy "Ver y reservar" saca a la persona del Explorar.
 - **Qué hacer:** En cada negocio del Explorar, un toque en "Reservar" sube desde abajo un panel (hoja inferior que se cierra deslizando hacia abajo) con: servicio, profesional (si hay), día (hoy, mañana y los próximos) y horarios libres. SOLO se muestran horarios realmente libres: los ya ocupados, confirmados, pendientes o fuera del horario del negocio NO aparecen, usando la misma lógica de disponibilidad de la reserva actual (no duplicarla: reutilizarla). Al elegir, pedir nombre y teléfono y confirmar con el mismo flujo y las mismas validaciones de la reserva normal (incluida la confirmación y "Mis turnos"), sin salir del Explorar; al terminar mostrar la confirmación dentro del panel y volver al Explorar. Teclado del celular sin tapar el botón de confirmar.
@@ -348,6 +342,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 183. Explorar con dirección propia (/explorar) para poder compartirlo (carril explorar)
+- /explorar abre el Explorar (con los mismos filtros), /explorar/<slug> empieza en ese negocio, "Cerrar" vuelve a la portada, está en el sitemap y en qa.
 
 ### [x] 132. Panel: plantillas de WhatsApp editables (PR #91)
 - **Qué hacer:** Permitir editar los mensajes (confirmación, recordatorio, reprogramación) con variables como {nombre}, {servicio}, {fecha}, {hora}. Vista previa en vivo y botón "Restaurar original". Se guardan en el navegador por ahora (anotar en el PR qué haría falta en la base).

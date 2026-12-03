@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { getAllServices, type Business } from "../../data/businesses";
 import { formatPrice } from "../../lib/format";
 import { buildWhatsAppLink } from "../../lib/whatsapp";
@@ -15,6 +15,8 @@ import Icon from "./Icon";
 type ExploreFeedProps = {
   /** Los negocios que se ven en la portada con los filtros activos, en ese orden */
   businesses: Business[];
+  /** En cuál empieza (/explorar/<slug>) */
+  initialIndex?: number;
   onClose: () => void;
 };
 
@@ -25,11 +27,18 @@ const FOCUSABLE = "a[href], button:not([disabled])";
   solo CSS) y, dentro de cada una, sus fotos se deslizan de costado. Se cierra con el botón o con
   Escape. Con "reducir movimiento", las flechas pasan de foto sin animación.
 */
-export default function ExploreFeed({ businesses, onClose }: ExploreFeedProps) {
+export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: ExploreFeedProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const feedRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(initialIndex);
+
+  // Antes de pintar: se salta al negocio del link, sin animación.
+  const startRef = useRef(initialIndex);
+  useLayoutEffect(() => {
+    const feed = feedRef.current;
+    if (feed && startRef.current) feed.scrollTop = startRef.current * feed.clientHeight;
+  }, []);
 
   // Al abrir: el foco va al botón de cerrar, la página de atrás no se mueve, y al cerrar todo vuelve.
   useEffect(() => {

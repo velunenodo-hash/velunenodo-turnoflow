@@ -1,0 +1,53 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useMemo } from "react";
+import type { Business } from "../../data/businesses";
+import { filterDirectory } from "./directory";
+import ExploreFeed from "./ExploreFeed";
+import { askExploreFocus } from "./exploreReturn";
+
+type ExploreScreenProps = {
+  businesses: Business[];
+  featured: Business[];
+  /** El negocio de /explorar/<slug> */
+  startSlug?: string;
+};
+
+// La pantalla de /explorar: los mismos filtros de la portada, leídos de la dirección.
+export default function ExploreScreen({ businesses, featured, startSlug }: ExploreScreenProps) {
+  const router = useRouter();
+  const query = useSearchParams().toString();
+
+  const list = useMemo(() => {
+    const { matches } = filterDirectory(businesses, featured, query);
+    // Si el negocio del link quedó fuera de los filtros, igual se muestra primero.
+    const start = businesses.find((item) => item.slug === startSlug);
+    return start && !matches.some((item) => item.slug === start.slug) ? [start, ...matches] : matches;
+  }, [businesses, featured, query, startSlug]);
+
+  const home = query ? `/?${query}` : "/";
+  const close = () => {
+    askExploreFocus();
+    router.push(home);
+  };
+
+  if (list.length === 0) {
+    return (
+      <main className="theme-dark flex min-h-screen flex-col items-center justify-center gap-4 px-5 text-center">
+        <h1 className="text-2xl font-bold">No encontramos negocios</h1>
+        <Link href="/" className="ui-btn ui-btn-primary">
+          Volver a la portada
+        </Link>
+      </main>
+    );
+  }
+
+  return (
+    <main className="theme-dark min-h-screen">
+      <h1 className="sr-only">Explorar negocios</h1>
+      <ExploreFeed businesses={list} initialIndex={Math.max(0, list.findIndex((item) => item.slug === startSlug))} onClose={close} />
+    </main>
+  );
+}

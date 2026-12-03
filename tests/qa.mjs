@@ -88,7 +88,7 @@ async function startApp(env) {
     "/dashboard/glowesthetic/settings", "/dashboard/glowesthetic/settings/services", "/dashboard/glowesthetic/settings/staff",
     "/dashboard/glowesthetic/new-appointment", "/dashboard/glowesthetic/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes", "/api/keepalive",
     "/dashboard/glowesthetic/settings/account", "/dashboard/manos-de-seda/new-appointment", "/dashboard/manos-de-seda/edit-appointment/1",
-    "/mis-turnos", "/para-negocios", "/estado", "/sitemap.xml", "/no-existe", "/site/no-existe",
+    "/mis-turnos", "/para-negocios", "/estado", "/explorar", "/explorar/glowesthetic", "/sitemap.xml", "/no-existe", "/site/no-existe",
     ...businesses.map((business) => `/site/${business.slug}`)]) {
     // Con la base colgada una página puede tardar: no se espera para siempre.
     // `next dev` a veces responde 404 mientras compila una pantalla que existe: se vuelve a pedir.
@@ -1382,7 +1382,7 @@ async function scenarioA(browser) {
       // Escape cierra, y el foco vuelve al botón "Explorar"
       await page.keyboard.press("Escape");
       await dialog.waitFor({ state: "detached" });
-      if (!(await opener.evaluate((el) => el === document.activeElement))) throw new Error("El foco no volvió al botón Explorar");
+      await until(() => opener.evaluate((el) => el === document.activeElement), true, "El foco no volvió al botón Explorar");
       if (await page.evaluate(() => document.body.style.overflow) === "hidden") throw new Error("La portada quedó bloqueada");
       // También se cierra con el botón
       await opener.click();
@@ -1391,6 +1391,26 @@ async function scenarioA(browser) {
       await dialog.waitFor({ state: "detached" });
     }, { viewport: VIEWPORTS[0], session: null, reducedMotion });
   }
+
+  await check(browser, "Explorar tiene dirección propia: /explorar, /explorar/<negocio>, filtros, Cerrar y 404", async (page) => {
+    await go(page, "/explorar?rubro=masajes");
+    const slides = page.getByTestId("explore-slide");
+    await slides.first().waitFor();
+    const expected = businesses.filter((b) => b.rubro === "Masajes");
+    if ((await slides.count()) !== expected.length) throw new Error("/explorar no filtra por rubro");
+    await page.getByRole("button", { name: "Cerrar" }).click();
+    await page.getByTestId("explore").waitFor({ state: "detached" });
+    await until(() => new URL(page.url()).pathname + new URL(page.url()).search, "/?rubro=masajes", "Cerrar no volvió a la portada con el filtro");
+    const target = businesses[3];
+    await go(page, `/explorar/${target.slug}`);
+    await page.waitForLoadState("networkidle");
+    await until(() => page.getByTestId("explore-feed").evaluate((el) => {
+      const slide = [...el.children].find((c) => Math.abs(c.getBoundingClientRect().top) < 2);
+      return slide?.getAttribute("aria-label");
+    }), target.name, "No empieza en el negocio del link");
+    const res = await page.request.get(`${BASE}/explorar/no-existe`);
+    if (res.status() !== 404) throw new Error(`/explorar/no-existe respondió ${res.status()}`);
+  }, { viewport: VIEWPORTS[0], session: null });
 
   await check(browser, "Explorar respeta los filtros de la portada y la lista queda como estaba", async (page) => {
     await go(page, "/?rubro=masajes");
@@ -2431,7 +2451,7 @@ async function scenarioA(browser) {
     const sitemap = await (await page.request.get(`${BASE}/sitemap.xml`)).text();
     if (/\/estado/.test(sitemap)) throw new Error("/estado aparece en el sitemap");
     const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => new URL(m[1]).pathname).sort();
-    const wanted = ["/", "/negocios", "/para-negocios", ...businesses.map((b) => `/site/${b.slug}`)].sort();
+    const wanted = ["/", "/explorar", "/negocios", "/para-negocios", ...businesses.map((b) => `/site/${b.slug}`)].sort();
     if (businesses.length !== 9 || paths.join() !== wanted.join()) throw new Error(`sitemap: ${paths.join(", ")}`);
     const robots = await (await page.request.get(`${BASE}/robots.txt`)).text();
     for (const line of [/^Allow: \/$/m, /^Disallow: \/dashboard$/m, /^Disallow: \/ingresar$/m, /^Sitemap: https:\/\/.+\/sitemap\.xml$/m]) {
@@ -5329,6 +5349,7 @@ async function scenarioExample(browser) {
     if (wrong.length) throw new Error(`Etiqueta mal puesta: ${wrong.join(" / ")}`);
     await page.getByTestId("explore-open").click();
     const slides = page.getByTestId("explore-slide");
+    await slides.first().waitFor();
     if ((await slides.getByTestId("example-tag").count()) !== businesses.length - 1) throw new Error("Explorar sin etiqueta Ejemplo");
     if ((await slides.locator('a[href^="https://wa.me/"]').count()) !== 1) throw new Error("Explorar: solo el real debe tener WhatsApp");
     await assertFits(page);
