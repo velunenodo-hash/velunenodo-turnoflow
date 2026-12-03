@@ -50,6 +50,35 @@ export type AppointmentMessage = {
   status: "confirmed" | "pending" | "cancelled";
 };
 
+export const DEFAULT_CONFIRMATION_TEMPLATE =
+  "Hola {nombre}, te escribimos de {negocio}. Tu turno de {servicio} el {fecha} a las {hora} está confirmado. ¡Te esperamos!";
+
+export const DEFAULT_RESCHEDULE_TEMPLATE =
+  "Hola {nombre}, te escribimos de {negocio}. Tu turno de {servicio} cambió: ahora es el {fecha} a las {hora}. ¿Te queda bien?";
+
+// Reemplaza {nombre}, {hora}... Una variable mal escrita queda a la vista, para que se note en la vista previa.
+export function fillTemplate(text: string, values: Record<string, string>) {
+  return text.replace(/\{(\p{L}+)\}/gu, (found, name: string) => {
+    const key = name.toLowerCase().replace("í", "i");
+    return Object.hasOwn(values, key) ? values[key] : found;
+  });
+}
+
+// El mensaje del negocio (o el original si lo dejó vacío) con los datos del turno.
+export function templateMessage(
+  { customer, service, date, time, business }: Omit<AppointmentMessage, "status">,
+  template: string,
+  original: string
+) {
+  return fillTemplate(template.trim() || original, {
+    nombre: customer,
+    servicio: service,
+    fecha: date,
+    hora: time,
+    negocio: business,
+  });
+}
+
 // Aviso a la clienta desde el panel. Cambia según el estado, para no dar por confirmado
 // un turno pendiente o cancelado.
 export function appointmentMessage({ customer, service, date, time, business, status }: AppointmentMessage) {
@@ -92,9 +121,5 @@ export function reminderMessage(
     ? template.trim() + pending
     : DEFAULT_REMINDER_TEMPLATE.replace(" Si no podés venir", `${pending} Si no podés venir`);
 
-  // Una variable mal escrita queda a la vista, para que se note en la vista previa.
-  return text.replace(/\{(\p{L}+)\}/gu, (found, name: string) => {
-    const key = name.toLowerCase().replace("í", "i");
-    return Object.hasOwn(values, key) ? values[key] : found;
-  });
+  return fillTemplate(text, values);
 }

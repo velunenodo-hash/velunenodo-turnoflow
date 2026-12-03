@@ -70,37 +70,8 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Qué hacer:** investigar la causa (esperas fijas, tiempos de compilación de `next dev` en la primera visita, puertos o estado compartido entre pruebas) y arreglarla: precalentar las rutas antes de medir, reemplazar esperas fijas por esperas a condiciones, aislar el estado, subir tiempos solo donde corresponda, y reintentar una vez automáticamente una prueba que falla por tiempo mostrando un aviso en el resumen. Correr la suite completa 3 veces seguidas y dejar el resultado en el PR.
 - **Archivos permitidos:** `tests/*`, `package.json` (solo scripts), `BACKLOG.md`.
 - **Avance (PR #86, falta confirmar el "Listo cuando"):** reintento de las fallas de tiempo con aviso en el resumen, precalentado de más rutas y `next dev` compilando de cero en cada escenario (causa probable del 404 transitorio). Antes de este último arreglo hubo una corrida 300/300 y otra 299/300. Falta correr 3 veces seguidas y ver que todas den verde. (3/12: arreglada además la prueba de la barra de reserva a 390px, que medía antes de que llegaran los horarios y fallaba en `main`.)
+- **Avance (3/12, segunda vuelta):** una corrida completa 304/304 sin reintentos; otra se cortó entera porque no se podía borrar `.next/dev` mientras el servidor anterior seguía escribiendo (arreglado con reintentos al borrar). Siguen faltando las 3 seguidas.
 - **Listo cuando:** 3 corridas completas seguidas de `npm run qa` terminan 100% verdes.
-
-### [ ] 127. Panel: resumen "Hoy"
-- **Qué hacer:** Tablero al entrar: próximos 3 turnos, huecos libres de hoy, cantidad pendiente de confirmar e ingreso estimado del día. Cada dato lleva a su pantalla.
-- **Archivos permitidos:** panel, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** los números coinciden con la agenda del día.
-
-### [ ] 128. Panel: estadísticas nuevas con gráficos propios
-- **Qué hacer:** Servicios más pedidos, horas pico, tasa de ausencias y comparación con la semana anterior, con barras hechas en CSS/SVG (sin librerías). Accesibles: cada gráfico con tabla o texto equivalente.
-- **Archivos permitidos:** panel de estadísticas, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** los gráficos se ven bien a 390px y 1280px y tienen alternativa en texto.
-
-### [ ] 129. Panel: atajos de teclado y filtros que se recuerdan
-- **Qué hacer:** Atajos (N nuevo turno, flechas de día, / buscar) con una ayuda "?" y que se desactiven al escribir en un campo. Los filtros de estado y profesional se recuerdan en el navegador.
-- **Archivos permitidos:** panel, `lib/panelPrefs.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** los atajos funcionan y no interfieren al escribir.
-
-### [ ] 130. Panel: aviso de turno nuevo mientras está abierto
-- **Qué hacer:** Consultar cada cierto tiempo (con pausa si la pestaña está oculta) y avisar con un cartel y el contador en el título de la pestaña cuando entra un turno nuevo. Sonido opcional, apagado por defecto.
-- **Archivos permitidos:** panel, `tests/qa.mjs` (con base simulada), `BACKLOG.md`.
-- **Listo cuando:** un turno nuevo simulado dispara el aviso y no hay consultas con la pestaña oculta.
-
-### [ ] 131. Panel: estados vacíos y esqueletos de carga
-- **Qué hacer:** Revisar cada pantalla del panel y la portada: esqueleto mientras carga, mensaje amable y acción útil cuando no hay datos, y mensaje con reintento cuando falla.
-- **Archivos permitidos:** panel, portada, componentes, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** ninguna pantalla queda en blanco ni con un spinner infinito.
-
-### [ ] 132. Panel: plantillas de WhatsApp editables
-- **Qué hacer:** Permitir editar los mensajes (confirmación, recordatorio, reprogramación) con variables como {nombre}, {servicio}, {fecha}, {hora}. Vista previa en vivo y botón "Restaurar original". Se guardan en el navegador por ahora (anotar en el PR qué haría falta en la base).
-- **Archivos permitidos:** panel, `lib/whatsapp.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el mensaje enviado usa la plantilla y las variables se reemplazan bien.
 
 ### [ ] 133. Panel: mi link y mi QR imprimible
 - **Qué hacer:** Pantalla con el link público del negocio, botón copiar, y un código QR generado en SVG sin librerías externas (o con una función propia mínima), con versión para imprimir en un cartel A5 con el nombre del negocio. Soportar `?servicio=` y `?profesional=` para links directos.
@@ -305,6 +276,42 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 132. Panel: plantillas de WhatsApp editables (PR #91)
+- **Qué hacer:** Permitir editar los mensajes (confirmación, recordatorio, reprogramación) con variables como {nombre}, {servicio}, {fecha}, {hora}. Vista previa en vivo y botón "Restaurar original". Se guardan en el navegador por ahora (anotar en el PR qué haría falta en la base).
+- **Archivos permitidos:** panel, `lib/whatsapp.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el mensaje enviado usa la plantilla y las variables se reemplazan bien.
+- **Hecho:** plantillas de confirmación, cambio de horario (nueva, en 'Más') y recordatorio (ya existía), con vista previa y 'Restaurar original'. Se guardan en el navegador; para compartirlas entre dispositivos haría falta guardarlas en la base.
+
+### [x] 131. Panel: estados vacíos y esqueletos de carga (PR #91)
+- **Qué hacer:** Revisar cada pantalla del panel y la portada: esqueleto mientras carga, mensaje amable y acción útil cuando no hay datos, y mensaje con reintento cuando falla.
+- **Archivos permitidos:** panel, portada, componentes, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** ninguna pantalla queda en blanco ni con un spinner infinito.
+- **Hecho:** esqueletos y estados vacíos ya estaban (tarea 52); faltaba el botón 'Reintentar' cuando el panel no puede cargar.
+
+### [x] 130. Panel: aviso de turno nuevo mientras está abierto (PR #91)
+- **Qué hacer:** Consultar cada cierto tiempo (con pausa si la pestaña está oculta) y avisar con un cartel y el contador en el título de la pestaña cuando entra un turno nuevo. Sonido opcional, apagado por defecto.
+- **Archivos permitidos:** panel, `tests/qa.mjs` (con base simulada), `BACKLOG.md`.
+- **Listo cuando:** un turno nuevo simulado dispara el aviso y no hay consultas con la pestaña oculta.
+- **Hecho:** consulta cada 45 s solo con la pestaña a la vista; cartel, contador en el título y sonido opcional apagado por defecto.
+
+### [x] 129. Panel: atajos de teclado y filtros que se recuerdan (PR #91)
+- **Qué hacer:** Atajos (N nuevo turno, flechas de día, / buscar) con una ayuda "?" y que se desactiven al escribir en un campo. Los filtros de estado y profesional se recuerdan en el navegador.
+- **Archivos permitidos:** panel, `lib/panelPrefs.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los atajos funcionan y no interfieren al escribir.
+- **Hecho:** N, flechas, / y ? (ayuda); filtros de estado y de profesional (nuevo) recordados en el navegador.
+
+### [x] 128. Panel: estadísticas nuevas con gráficos propios (PR #91)
+- **Qué hacer:** Servicios más pedidos, horas pico, tasa de ausencias y comparación con la semana anterior, con barras hechas en CSS/SVG (sin librerías). Accesibles: cada gráfico con tabla o texto equivalente.
+- **Archivos permitidos:** panel de estadísticas, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los gráficos se ven bien a 390px y 1280px y tienen alternativa en texto.
+- **Hecho:** comparación con los 7 días anteriores, tasa de cancelación y texto alternativo del gráfico por día (horarios pico y servicios más pedidos ya existían). La tasa de ausencias real queda para cuando se marque 'No asistió' (tarea 147).
+
+### [x] 127. Panel: resumen "Hoy" (PR #91)
+- **Qué hacer:** Tablero al entrar: próximos 3 turnos, huecos libres de hoy, cantidad pendiente de confirmar e ingreso estimado del día. Cada dato lleva a su pantalla.
+- **Archivos permitidos:** panel, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los números coinciden con la agenda del día.
+- **Hecho:** fila de datos de hoy (próximos, por confirmar, huecos libres, ingreso estimado); en el celular se abre con 'Resumen' para que la agenda siga en la primera pantalla.
 
 ### [x] 181. Explorar inmersivo: la foto (y después el video) ocupa casi toda la pantalla, como TikTok (PR #90)
 - **Pedido de Matias (2/12, después de probar la tarea 176 en el celular):** hoy la foto queda dentro de un recuadro con bordes, y el Explorar parece una galería de fotos. La idea es que se sienta como TikTok: la foto ocupa toda la pantalla (de borde a borde y de arriba abajo, con `object-fit: cover` y alto `100dvh`) y es lo primero que se ve; después van a venir videos y tiene que sentirse igual.

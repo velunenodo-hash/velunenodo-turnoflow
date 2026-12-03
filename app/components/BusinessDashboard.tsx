@@ -9,12 +9,17 @@ import ShareCard from "./ShareCard";
 import EditPageCard from "./EditPageCard";
 import Icon, { type IconName } from "./Icon";
 import { StaffDot, StaffLegend } from "./StaffColors";
+import MessageTemplates, { type MessagePrefs } from "./MessageTemplates";
 import ReminderSettings, { type ReminderPrefs } from "./ReminderSettings";
 import StatsPanel from "./StatsPanel";
+import TodaySummary from "./TodaySummary";
 import CustomersPanel from "./CustomersPanel";
 import WeekView from "./WeekView";
 import WeekGrid from "./WeekGrid";
 import PrintAgenda from "./PrintAgenda";
+import NewAppointmentsNotice from "./NewAppointmentsNotice";
+import ShortcutsHelp from "./ShortcutsHelp";
+import { useRouter } from "next/navigation";
 import { PanelSkeleton, Spinner } from "./Loading";
 import { getBusinessBySlug } from "../../data/businesses";
 import { downloadCsv } from "../../lib/csv";
@@ -23,12 +28,17 @@ import { inDateRange, presetRange, type RangePreset } from "../../lib/dateRange"
 import { businessDbId } from "../../lib/dbIds";
 import { getExampleDashboardData } from "../../lib/exampleData";
 import { staffColor } from "../../lib/staffColors";
-import { readPref, reminderDayKey, reminderTemplateKey, sharedKey, writePref } from "../../lib/panelPrefs";
+import { estimatedIncome, freeGaps } from "../../lib/todaySummary";
+import { confirmationTemplateKey, rescheduleTemplateKey } from "../../lib/panelPrefs";
+import { readPref, reminderDayKey, reminderTemplateKey, sharedKey, staffFilterKey, statusFilterKey, writePref } from "../../lib/panelPrefs";
 import {
   appointmentMessage,
   buildWhatsAppLink,
+  DEFAULT_CONFIRMATION_TEMPLATE,
   DEFAULT_REMINDER_TEMPLATE,
+  DEFAULT_RESCHEDULE_TEMPLATE,
   reminderMessage,
+  templateMessage,
 } from "../../lib/whatsapp";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../../lib/format";
 
@@ -110,8 +120,8 @@ function getTodayDate() {
   return toLocalISODate();
 }
 
-// El primer turno activo que todavía no empezó, de hoy o de más adelante.
-function findNextAppointment(appointments: Appointment[]) {
+// Los turnos activos que todavía no empezaron, de hoy o de más adelante, en orden.
+function findUpcoming(appointments: Appointment[]) {
   const now = new Date();
   const moment = `${toLocalISODate(now)} ${minutesToTime(now.getHours() * 60 + now.getMinutes())}`;
 
@@ -121,7 +131,7 @@ function findNextAppointment(appointments: Appointment[]) {
         appointment.status !== "cancelled" &&
         `${appointment.date} ${appointment.time.slice(0, 5)}` >= moment
     )
-    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))[0];
+    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
 }
 
 function countAppointments(count: number) {
@@ -142,7 +152,14 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   const [isLoaded, setIsLoaded] = useState(false);
   const [loadFailed, setLoadFailed] = useState<string | false>(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(
+    () => STATUS_FILTERS.find((filter) => filter.value === readPref(statusFilterKey(slug)))?.value ?? "all"
+  );
+  // 0 = todos los profesionales.
+  const [staffFilter, setStaffFilter] = useState(() => Number(readPref(staffFilterKey(slug))) || 0);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const router = useRouter();
   // Filtro por fechas para el CSV y los totales (vacío = todos los turnos)
   const [rangeOpen, setRangeOpen] = useState(false);
   const [rangeFrom, setRangeFrom] = useState("");
@@ -164,8 +181,13 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
     template: readPref(reminderTemplateKey(slug)) ?? DEFAULT_REMINDER_TEMPLATE,
     day: readPref(reminderDayKey(slug)) === "hoy" ? "hoy" : "mañana",
   }));
+  const [messages, setMessages] = useState<MessagePrefs>(() => ({
+    confirmation: readPref(confirmationTemplateKey(slug)) ?? DEFAULT_CONFIRMATION_TEMPLATE,
+    reschedule: readPref(rescheduleTemplateKey(slug)) ?? DEFAULT_RESCHEDULE_TEMPLATE,
+  }));
   // "Primeros pasos": si ya se copió o compartió el link desde este navegador.
   const [hasShared, setHasShared] = useState(() => readPref(sharedKey(slug)) === "1");
+  const [isSummaryOpen, setIsSummaryOpen] = useState(false);
   // Turno resaltado al saltar al próximo.
   const [highlightId, setHighlightId] = useState<number | null>(null);
   const [tab, setTab] = useState<Tab>(() => rememberedTabs.get(slug) ?? "today");
@@ -221,6 +243,17 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
     return () => clearTimeout(timer);
   }, [highlightId]);
 
+  // Se recuerda lo que se ve: también cuando un atajo vuelve a mostrar todo.
+  function chooseStatus(next: StatusFilter) {
+    writePref(statusFilterKey(slug), next === "all" ? null : next);
+    setStatusFilter(next);
+  }
+
+  function chooseStaff(next: number) {
+    writePref(staffFilterKey(slug), next ? String(next) : null);
+    setStaffFilter(next);
+  }
+
   function markShared() {
     writePref(sharedKey(slug), "1");
     setHasShared(true);
@@ -231,6 +264,12 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
     writePref(reminderTemplateKey(slug), next.template === DEFAULT_REMINDER_TEMPLATE ? null : next.template);
     writePref(reminderDayKey(slug), next.day);
     setReminder(next);
+  }
+
+  function changeMessages(next: MessagePrefs) {
+    writePref(confirmationTemplateKey(slug), next.confirmation === DEFAULT_CONFIRMATION_TEMPLATE ? null : next.confirmation);
+    writePref(rescheduleTemplateKey(slug), next.reschedule === DEFAULT_RESCHEDULE_TEMPLATE ? null : next.reschedule);
+    setMessages(next);
   }
 
   function goToShareCard() {
@@ -296,6 +335,31 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
       document.removeEventListener("keydown", handleKey);
     };
   }, [openMenuId]);
+
+  // Atajos de teclado de "Hoy". No hacen nada mientras se escribe o hay una ventana abierta.
+  useEffect(() => {
+    const handleKey = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement;
+      if (target.closest?.('input, textarea, select, [contenteditable="true"], [role="tablist"], [role="dialog"]')) return;
+      if (document.querySelector('[role="dialog"]')) return;
+
+      if (event.key === "?") setIsHelpOpen((open) => !open);
+      else if (event.key === "Escape") setIsHelpOpen(false);
+      else if (tab !== "today") return;
+      else if (event.key === "n" || event.key === "N") router.push(`/dashboard/${slug}/new-appointment`);
+      else if (event.key === "ArrowLeft") setSelectedDate((date) => addDays(date, -1));
+      else if (event.key === "ArrowRight") setSelectedDate((date) => addDays(date, 1));
+      else if (event.key === "/") searchInput.current?.focus();
+      else return;
+
+      event.preventDefault();
+    };
+
+    document.addEventListener("keydown", handleKey);
+
+    return () => document.removeEventListener("keydown", handleKey);
+  }, [tab, slug, router]);
 
   // Al elegir algo del menú se cierra y el foco vuelve a "Más" del mismo turno.
   function chooseFromMenu(appointmentId: number, action: () => void) {
@@ -399,7 +463,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   function showDay(date: string) {
     setSelectedDate(date);
     setSearchTerm("");
-    setStatusFilter("all");
+    chooseStatus("all");
+    chooseStaff(0);
   }
 
   // Cada turno se guarda por separado: si alguno falla, los demás quedan confirmados.
@@ -424,10 +489,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
     }
   }
 
-  function goToNextAppointment() {
-    const next = findNextAppointment(dashboardAppointments);
-    if (!next) return;
-
+  function goToAppointment(next: Appointment) {
     showDay(next.date);
     setHighlightId(next.id);
     // Cuando ya está dibujado el día de ese turno.
@@ -524,9 +586,13 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
     (appointment) => appointment.date === selectedDate
   );
 
+  // Un profesional recordado que ya no está no filtra nada.
+  const activeStaffFilter = dashboardStaff.some((member) => member.id === staffFilter) ? staffFilter : 0;
+
   const filteredAppointments = dayAppointments.filter(
     (appointment) =>
       (statusFilter === "all" || appointment.status === statusFilter) &&
+      (!activeStaffFilter || appointment.staffId === activeStaffFilter) &&
       normalizeText(appointment.customer).includes(normalizeText(searchTerm))
   );
 
@@ -567,7 +633,9 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   const bulkFailures = todayPending.filter(
     (appointment) => bulkFailedIds.includes(appointment.id) && saveErrors[appointment.id]
   ).length;
-  const nextAppointment = findNextAppointment(dashboardAppointments);
+  const upcoming = findUpcoming(dashboardAppointments);
+  const nextAppointment = upcoming[0];
+  const now = new Date();
 
   // Cada paso se tilda según lo cargado. Un negocio que ya junta varios turnos está en marcha,
   // aunque el link no se haya copiado desde este navegador.
@@ -789,6 +857,9 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
             <p className="mt-1 text-xs">
               Motivo: {loadFailed}
             </p>
+            <button type="button" onClick={() => window.location.reload()} className="ui-btn ui-btn-sm ui-btn-outline mt-2">
+              Reintentar
+            </button>
           </div>
         ) : (
           <p className="max-sm:sr-only mb-3 inline-block rounded-full border border-emerald-300/30 bg-emerald-300/10 px-3 py-1 text-xs font-semibold text-emerald-200">
@@ -806,9 +877,24 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
               </span>
             </h1>
 
-            <p data-testid="panel-today" className="mt-1 text-sm text-[var(--ui-muted)] sm:mt-2 sm:text-base">
-              Hoy es {dateForMessage(getTodayDate())}
-            </p>
+            <div className="mt-1 flex items-center justify-between gap-2 sm:mt-2">
+              <p data-testid="panel-today" className="text-sm text-[var(--ui-muted)] sm:text-base">
+                Hoy es {dateForMessage(getTodayDate())}
+              </p>
+
+              {/* Solo en el celular y en "Hoy". Los márgenes negativos dan 44px para el dedo sin sumar alto. */}
+              {tab === "today" && (
+                <button
+                  type="button"
+                  aria-expanded={isSummaryOpen}
+                  aria-controls="today-summary"
+                  onClick={() => setIsSummaryOpen((open) => !open)}
+                  className="-my-3 flex min-h-11 shrink-0 items-center px-2 text-sm font-semibold text-[var(--ui-accent)] underline underline-offset-4 sm:hidden"
+                >
+                  Resumen {isSummaryOpen ? "▴" : "▾"}
+                </button>
+              )}
+            </div>
           </div>
 
           <nav
@@ -896,6 +982,26 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
           {tab === "today" && (
             <>
               {showFirstSteps && <FirstSteps steps={firstSteps} />}
+
+              <TodaySummary
+                shownOnPhone={isSummaryOpen}
+                today={getTodayDate()}
+                upcoming={upcoming.slice(0, 3)}
+                gaps={freeGaps(dashboardAppointments, dashboardServices, dashboardStaff, getTodayDate(), now.getHours() * 60 + now.getMinutes())}
+                pending={todayPending.length}
+                income={estimatedIncome(dashboardAppointments, dashboardServices, getTodayDate())}
+                newAppointmentHref={`/dashboard/${slug}/new-appointment`}
+                onOpenAppointment={goToAppointment}
+                onShowPending={() => {
+                  showDay(getTodayDate());
+                  setStatusFilter("pending");
+                  setTimeout(() => listTitle.current?.focus());
+                }}
+                onShowToday={() => {
+                  showDay(getTodayDate());
+                  setTimeout(() => listTitle.current?.focus());
+                }}
+              />
 
               {dateNav}
 
@@ -998,6 +1104,17 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                   <div className="flex gap-2">
                     <button
                       type="button"
+                      onClick={() => setIsHelpOpen((open) => !open)}
+                      aria-expanded={isHelpOpen}
+                      aria-label="Atajos de teclado"
+                      title="Atajos de teclado (?)"
+                      className="ui-btn ui-btn-sm ui-btn-outline !px-4 font-medium max-sm:hidden"
+                    >
+                      ?
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={() => window.print()}
                       disabled={dayAppointments.every((appointment) => appointment.status === "cancelled")}
                       title={`Imprimir la agenda del ${formatDateShort(selectedDate)}`}
@@ -1029,6 +1146,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                     </button>
                   </div>
                 </div>
+
+                {isHelpOpen && <ShortcutsHelp />}
 
                 {(rangeOpen || rangeActive) && (
                   <div id="range-filter" data-testid="range-filter" className="panel-item mt-3 p-3 sm:p-4">
@@ -1136,7 +1255,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                       {nextAppointment && (
                         <button
                           type="button"
-                          onClick={goToNextAppointment}
+                          onClick={() => goToAppointment(nextAppointment)}
                           className="ui-btn ui-btn-sm ui-btn-outline !px-3 font-medium"
                         >
                           Próximo turno:{" "}
@@ -1160,7 +1279,9 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                   </div>
                 )}
 
+                <div className="mt-4 flex flex-wrap gap-2">
                 <input
+                  ref={searchInput}
                   type="text"
                   placeholder="Buscar cliente..."
                   aria-label="Buscar turnos por nombre de la clienta"
@@ -1168,8 +1289,23 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                   onChange={(event) =>
                     setSearchTerm(event.target.value)
                   }
-                  className="ui-field panel-field mt-4"
+                  className="ui-field panel-field min-w-[10.5rem] flex-1"
                 />
+
+                  <select
+                    aria-label="Filtrar por profesional"
+                    value={activeStaffFilter}
+                    onChange={(event) => chooseStaff(Number(event.target.value))}
+                    className="ui-field panel-field !w-32 grow sm:!w-52 sm:grow-0"
+                  >
+                    <option value={0}>Todo el equipo</option>
+                    {dashboardStaff.map((member) => (
+                      <option key={member.id} value={member.id}>
+                        {member.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
                 <div
                   role="group"
@@ -1182,7 +1318,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                       key={filter.value}
                       type="button"
                       aria-pressed={statusFilter === filter.value}
-                      onClick={() => setStatusFilter(filter.value)}
+                      onClick={() => chooseStatus(filter.value)}
                       className={`${actionClass} border ${
                         statusFilter === filter.value
                           ? "panel-filter-selected font-semibold"
@@ -1220,7 +1356,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                           type="button"
                           onClick={() => {
                             setSearchTerm("");
-                            setStatusFilter("all");
+                            chooseStatus("all");
+                            chooseStaff(0);
                           }}
                           className="ui-btn ui-btn-sm ui-btn-outline mt-4"
                         >
@@ -1247,19 +1384,28 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                       (staff) => staff.id === appointment.staffId
                     );
 
+                    const messageData = {
+                      customer: appointment.customer,
+                      service: service?.name ?? "tu servicio",
+                      date: dateForMessage(appointment.date),
+                      time: formatTime(appointment.time),
+                      business: site?.name ?? "el negocio",
+                    };
                     const whatsappLink = appointment.customerPhone
                       ? buildWhatsAppLink(
                           appointment.customerPhone,
-                          appointmentMessage({
-                            customer: appointment.customer,
-                            service: service?.name ?? "tu servicio",
-                            date: dateForMessage(appointment.date),
-                            time: formatTime(appointment.time),
-                            business: site?.name ?? "el negocio",
-                            status: appointment.status,
-                          })
+                          appointment.status === "confirmed"
+                            ? templateMessage(messageData, messages.confirmation, DEFAULT_CONFIRMATION_TEMPLATE)
+                            : appointmentMessage({ ...messageData, status: appointment.status })
                         )
                       : null;
+                    const rescheduleLink =
+                      appointment.customerPhone && appointment.status !== "cancelled"
+                        ? buildWhatsAppLink(
+                            appointment.customerPhone,
+                            templateMessage(messageData, messages.reschedule, DEFAULT_RESCHEDULE_TEMPLATE)
+                          )
+                        : null;
 
                     const isSaving = savingIds.includes(appointment.id);
                 const isMenuOpen = openMenuId === appointment.id && !isSaving;
@@ -1405,6 +1551,12 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                                 >
                                   Marcar como pendiente
                                 </button>
+                              )}
+
+                              {rescheduleLink && (
+                                <a href={rescheduleLink} target="_blank" rel="noopener noreferrer" className="panel-menu-item">
+                                  Avisar cambio de horario
+                                </a>
                               )}
 
                               {appointment.status !== "cancelled" && (
@@ -1607,6 +1759,16 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
               <EditPageCard slug={slug} businessId={businessId} />
 
+              <MessageTemplates
+                prefs={messages}
+                onChange={changeMessages}
+                example={{
+                  business: site?.name ?? "tu negocio",
+                  service: dashboardServices[0]?.name ?? "tu servicio",
+                  date: dateForMessage(addDays(getTodayDate(), 1)),
+                }}
+              />
+
               <ReminderSettings
                 prefs={reminder}
                 onChange={changeReminder}
@@ -1759,6 +1921,19 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
             </>
           )}
         </div>
+        {/* Al final: el cartel aparece abajo, fijo sobre la barra en el celular, y no empuja la agenda. */}
+        {!loadFailed && (
+          <NewAppointmentsNotice
+            slug={slug}
+            businessId={businessId}
+            known={dashboardAppointments}
+            onNew={(fresh) => setDashboardAppointments((list) => [...list, ...fresh.filter((item) => !list.some((other) => other.id === item.id))])}
+            onShow={(appointment) => {
+              chooseTab("today");
+              goToAppointment(appointment);
+            }}
+          />
+        )}
       </section>
     </main>
   );

@@ -23,5 +23,15 @@ export const sharedKey = (slug: string) => `tf-compartido-${slug}`;
 export const reminderTemplateKey = (slug: string) => `tf-recordatorio-texto-${slug}`;
 export const reminderDayKey = (slug: string) => `tf-recordatorio-dia-${slug}`;
 
+export const confirmationTemplateKey = (slug: string) => `tf-confirmacion-texto-${slug}`;
+export const rescheduleTemplateKey = (slug: string) => `tf-cambio-texto-${slug}`;
+
+// Sonido al entrar un turno nuevo (apagado si no se eligió).
+export const newSoundKey = (slug: string) => `tf-sonido-turno-${slug}`;
+
+// Filtros de la lista de "Hoy".
+export const statusFilterKey = (slug: string) => `tf-filtro-estado-${slug}`;
+export const staffFilterKey = (slug: string) => `tf-filtro-profesional-${slug}`;
+
 // Nombre y teléfono de quien reserva, si pidió recordarlos en este dispositivo (nunca se envían a ningún servidor).
 export const bookingMemoryKey = "tf-reserva-datos";

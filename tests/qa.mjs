@@ -16,6 +16,7 @@ import { buildIcs } from "../lib/calendar.ts";
 import { openStatus } from "../lib/openNow.ts";
 import { buildLocalBusinessJsonLd, serializeJsonLd } from "../lib/jsonld.ts";
 import { inDateRange, presetRange } from "../lib/dateRange.ts";
+import { estimatedIncome, freeGaps } from "../lib/todaySummary.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
 // Puertos por debajo de los que el sistema usa para conexiones salientes (32768 en adelante):
@@ -73,7 +74,8 @@ async function waitForServer(url, ms = 120000) {
 async function startApp(env) {
   // Cada escenario compila de cero: con lo guardado del anterior, `next dev` llegaba a servir variables
   // viejas o un 404 en pantallas que existen.
-  fs.rmSync(".next/dev", { recursive: true, force: true });
+  // El servidor anterior puede estar terminando de escribir: se reintenta para no cortar toda la corrida.
+  fs.rmSync(".next/dev", { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
   const child = spawn("npx", ["next", "dev", "-p", String(APP_PORT)], {
     env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_QA_REAL_BUSINESSES: "all", ...env },
     detached: true,
@@ -3204,6 +3206,132 @@ async function scenarioA(browser) {
     }
     if (found.length) throw new Error(found.join(" | "));
   }, { data: SECONDS_ROWS });
+  section("Panel: resumen de hoy");
+  await check(browser, "Resumen de hoy: los números coinciden con la agenda y cada dato lleva a su lugar", async (page) => {
+    // Cuenta pura: un turno de 10:00 a 11:30 parte la jornada de 9 a 13 en dos huecos; el cancelado no ocupa.
+    const day = "2030-01-07";
+    const services = [{ id: 1, duration: 90, price: 12000 }];
+    const rows = [
+      { date: day, time: "10:00", status: "confirmed", staffId: 1, serviceId: 1 },
+      { date: day, time: "12:00", status: "cancelled", staffId: 1, serviceId: 1 },
+    ];
+    const staff = [{ id: 1, name: "Sofía", workingHours: { start: "09:00", end: "13:00" } }];
+    const gaps = freeGaps(rows, services, staff, day, 0).map((gap) => `${gap.from}-${gap.to}`).join();
+    if (gaps !== "09:00-10:00,11:30-13:00") throw new Error(`Huecos mal calculados: ${gaps}`);
+    if (freeGaps(rows, services, staff, day, 12 * 60 + 10)[0]?.from !== "12:30") throw new Error("Los huecos no empiezan desde ahora");
+    if (estimatedIncome(rows, services, day) !== 12000) throw new Error("El ingreso estimado cuenta cancelados");
+
+    await go(page, "/dashboard/glowesthetic");
+    const summary = page.getByTestId("today-summary");
+    await page.getByRole("button", { name: /^Resumen/ }).click();
+    await summary.getByRole("button", { name: "Por confirmar: 1" }).waitFor();
+    await summary.getByRole("button", { name: "Ingreso estimado: $30.000" }).waitFor();
+    await summary.getByRole("button", { name: "Por confirmar: 1" }).click();
+    await until(() => page.getByTestId("appointment-card").count(), 1, "'Por confirmar' no filtra la lista");
+    await summary.getByRole("button", { name: /Ingreso estimado/ }).click();
+    await until(() => page.getByTestId("appointment-card").count(), 3, "El ingreso no muestra la agenda de hoy");
+    await summary.getByRole("button", { name: /Huecos libres/ }).click();
+    await page.getByTestId("today-gaps").waitFor();
+    await summary.getByRole("button", { name: /Próximos/ }).click();
+    const next = page.getByTestId("today-next").getByRole("button").first();
+    await next.click();
+    await page.locator('[data-testid="appointment-card"][data-highlighted]').waitFor();
+    await assertFits(page);
+  }, { data: [{ date: isoDay(1), time: "09:00", customer: "Prueba Resumen", status: "confirmed" }] });
+
+  for (const width of [390, 1280]) {
+    await check(browser, `Estadísticas nuevas en ${width}px: comparación con los 7 días anteriores, cancelación y gráfico con texto`, async (page) => {
+      await go(page, "/dashboard/glowesthetic");
+      await openTab(page, "Semana");
+      // 2 activos hoy + 1 mañana; antes, 1 turno. 1 cancelado de 4.
+      const rows = page.getByTestId("stat-compare-count").getByTestId("stat-row");
+      await until(async () => (await rows.allInnerTexts()).map((text) => text.replace(/\s+/g, " ").trim()).join(" | "), "Próximos 7 días 3 | 7 días anteriores 1", "La comparación no coincide");
+      await until(async () => (await page.getByTestId("stat-cancel-rate").innerText()).includes("25%"), true, "Tasa de cancelación");
+      await page.getByRole("img", { name: /^Turnos por día: / }).waitFor();
+      await assertFits(page);
+    }, { viewport: { width, height: 844 }, data: [{ date: isoDay(-2), time: "09:00", customer: "Turno Anterior" }] });
+  }
+
+  await check(browser, "Atajos de teclado: ayuda, buscar, cambiar de día y turno nuevo, sin interferir al escribir; los filtros se recuerdan", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    const cards = page.getByTestId("appointment-card");
+    await cards.first().waitFor();
+    await page.keyboard.press("?");
+    await page.getByTestId("shortcuts-help").waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByTestId("shortcuts-help").waitFor({ state: "detached" });
+    await page.keyboard.press("ArrowRight");
+    await until(() => cards.count(), 1, "La flecha no pasa al día siguiente");
+    await page.keyboard.press("ArrowLeft");
+    await until(() => cards.count(), 3, "La flecha no vuelve a hoy");
+    await page.keyboard.press("/");
+    await page.keyboard.type("n/?");
+    const search = page.getByLabel("Buscar turnos por nombre de la clienta");
+    if ((await search.inputValue()) !== "n/?") throw new Error("Los atajos interfieren al escribir");
+    if (!page.url().endsWith("/dashboard/glowesthetic")) throw new Error("La N navegó mientras se escribía");
+    await search.fill("");
+    await page.getByRole("button", { name: "Pendientes", exact: true }).click();
+    await page.getByLabel("Filtrar por profesional").selectOption({ label: "Camila" });
+    await until(() => cards.count(), 1, "Los filtros no se aplican");
+    await page.reload();
+    await until(() => cards.count(), 1, "Los filtros no se recuerdan");
+    if ((await page.getByLabel("Filtrar por profesional").inputValue()) !== "2") throw new Error("No recuerda el profesional");
+    await page.getByRole("heading", { name: "Turnos registrados" }).click();
+    await page.keyboard.press("n");
+    await page.waitForURL(/new-appointment/);
+  }, { viewport: { width: 1280, height: 900 } });
+
+  await check(browser, "Aviso de turno nuevo: aparece con contador en el título y no se consulta con la pestaña oculta", async (page) => {
+    await page.clock.install();
+    let asked = 0;
+    page.on("request", (request) => {
+      if (request.method() === "GET" && request.url().includes("/rest/v1/appointments")) asked++;
+    });
+    const setHidden = (hidden) => page.evaluate((value) => {
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => value });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByTestId("appointment-card").first().waitFor();
+    await setHidden(true);
+    const before = asked;
+    await addAppointments([{ date: isoDay(0), time: "17:00", customer: "Nueva Reserva", status: "pending" }]);
+    await page.clock.fastForward(200000);
+    await page.waitForTimeout(500);
+    if (asked !== before) throw new Error("Consulta con la pestaña oculta");
+    await setHidden(false);
+    await page.getByTestId("new-appointments").getByText("Entró 1 turno nuevo").waitFor();
+    await until(async () => (await page.title()).startsWith("(1) "), true, "El título no lleva el contador");
+    await page.getByTestId("new-appointments").getByRole("button", { name: "Ver" }).click();
+    await page.locator('[data-testid="appointment-card"][data-highlighted]').getByText("Nueva Reserva").waitFor();
+    await until(async () => (await page.title()).startsWith("("), false, "El contador queda en el título");
+    if (await page.getByLabel("Sonido al entrar un turno").isChecked()) throw new Error("El sonido arranca encendido");
+  });
+
+  await check(browser, "Plantillas de WhatsApp: la confirmación y el cambio de horario usan el texto propio, con vista previa y restaurar", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await openTab(page, "Mi negocio");
+    const box = page.getByTestId("message-templates");
+    await box.getByLabel("Mensaje de confirmación").fill("Confirmado {nombre}: {servicio} a las {hora} en {negocio}");
+    await box.getByLabel("Mensaje de cambio de horario").fill("Cambio {nombre} {hora}");
+    await box.getByText(/^Confirmado Ana: .+ a las 10:00 en Glow/).waitFor();
+    await page.reload();
+    await openTab(page, "Hoy");
+    const card = page.getByTestId("appointment-card").filter({ hasText: "María López" });
+    await patchMock("appointments", 1, { customer_phone: "11 5555-0000" });
+    await page.reload();
+    const text = async (name) => new URL(await card.getByRole("link", { name }).getAttribute("href")).searchParams.get("text");
+    const confirmation = await text("Avisar por WhatsApp");
+    if (!/^Confirmado María López: Uñas semipermanentes a las 10:00 en Glow/.test(confirmation)) throw new Error(`Confirmación: ${confirmation}`);
+    await card.getByRole("button", { name: "Más" }).click();
+    const change = await text("Avisar cambio de horario");
+    if (change !== "Cambio María López 10:00") throw new Error(`Cambio: ${change}`);
+    await openTab(page, "Mi negocio");
+    await box.getByRole("button", { name: "Restaurar original" }).first().click();
+    await box.getByText(/^Hola Ana, te escribimos de/).first().waitFor();
+    await assertFits(page);
+  });
+
   section("Panel: turnos, semana, avisos y recordatorios");
   await check(browser, "Panel en 390px: 'Hoy' con 3 turnos entra en unas dos pantallas y cada pestaña muestra lo suyo", async (page) => {
     await go(page, "/dashboard/glowesthetic");
@@ -5124,6 +5252,8 @@ async function scenarioD(browser) {
   console.log("\nEscenario D: Supabase responde con error de permisos");
   await check(browser, "Panel con error de Supabase: avisa MODO EJEMPLO y el motivo", async (page) => {
     await go(page, "/dashboard/glowesthetic");
+    await page.getByText(/MODO EJEMPLO/).waitFor();
+    await page.getByRole("button", { name: "Reintentar" }).click();
     await page.getByText(/MODO EJEMPLO/).waitFor();
     await page.getByText(/permission denied/).waitFor();
     if ((await page.getByText("Datos reales de Supabase").count()) > 0) throw new Error("Dice 'Datos reales' aunque Supabase falló");

@@ -65,7 +65,15 @@ export function computeStats(appointments: StatsAppointment[]) {
     .map(([name, revenue]) => ({ name, revenue }))
     .sort((a, b) => b.revenue - a.revenue || a.name.localeCompare(b.name, "es"));
 
+  // Los 7 días de antes de hoy, para comparar.
+  const previousDays = Array.from({ length: 7 }, (_, offset) => isoDay(offset - 7));
+  const previous = appointments.filter((a) => previousDays.includes(a.date) && a.status !== "cancelled");
+
   return {
+    previousCount: previous.length,
+    previousRevenue: previous.reduce((total, a) => total + a.price, 0),
+    // Sobre todos los turnos de la semana, cuántos se cancelaron.
+    cancelledRate: inWeek.length ? Math.round((cancelled.length / inWeek.length) * 100) : 0,
     peakHours,
     staffCounts: byStaff,
     serviceRevenue,
@@ -126,7 +134,11 @@ export default function StatsPanel({
           </Link>
         </div>
       ) : (
-        <div className="mt-3 flex h-36 items-end gap-1 sm:gap-3">
+        <div
+          role="img"
+          aria-label={`Turnos por día: ${stats.perDay.map((day) => `${dayShort(day.date)} ${day.count}`).join(", ")}`}
+          className="mt-3 flex h-36 items-end gap-1 sm:gap-3"
+        >
           {stats.perDay.map((day) => (
             <div key={day.date} className="flex flex-1 flex-col items-center justify-end gap-1">
               <span className="text-xs font-semibold">{day.count}</span>
@@ -137,6 +149,32 @@ export default function StatsPanel({
               <span className="text-xs text-[var(--ui-muted)]">{dayShort(day.date)}</span>
             </div>
           ))}
+        </div>
+      )}
+
+      {(stats.weekCount > 0 || stats.previousCount > 0) && (
+        <div data-testid="stat-compare" className="mt-8 grid gap-8 sm:grid-cols-2">
+          <StatBars
+            testId="stat-compare-count"
+            title="Turnos: esta semana y los 7 días anteriores"
+            empty=""
+            rows={[
+              { label: "Próximos 7 días", value: stats.weekCount, text: String(stats.weekCount) },
+              { label: "7 días anteriores", value: stats.previousCount, text: String(stats.previousCount) },
+            ]}
+          />
+          <StatBars
+            testId="stat-compare-revenue"
+            title="Ingresos estimados: comparación"
+            empty=""
+            rows={[
+              { label: "Próximos 7 días", value: stats.revenue, text: formatPrice(stats.revenue) },
+              { label: "7 días anteriores", value: stats.previousRevenue, text: formatPrice(stats.previousRevenue) },
+            ]}
+          />
+          <p data-testid="stat-cancel-rate" className="text-sm text-[var(--ui-muted)] sm:col-span-2">
+            Tasa de cancelación de la semana: <strong className="text-[var(--ui-text)]">{stats.cancelledRate}%</strong>
+          </p>
         </div>
       )}
 
