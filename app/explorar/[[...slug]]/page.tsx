@@ -20,14 +20,22 @@ async function startBusiness(params: ExplorePageProps["params"]) {
 }
 
 export async function generateMetadata({ params }: ExplorePageProps): Promise<Metadata> {
-  const business = await startBusiness(params);
+  const found = await startBusiness(params);
+  const business = found && ((await getSiteBusiness(found.slug)) ?? found);
   if (!business) return { title, description, openGraph: { title, description, type: "website", locale: "es_AR" } };
 
   const own = `${business.name} | Explorar en Velune Nodo`;
   return {
     title: own,
     description: business.description,
-    openGraph: { title: business.name, description: business.description, type: "website", locale: "es_AR" },
+    // La vista previa del link: su foto o, si es un dibujo (las redes no los muestran), la tarjeta con su nombre.
+    openGraph: {
+      title: business.name,
+      description: business.description,
+      type: "website",
+      locale: "es_AR",
+      images: [{ url: /\.(jpe?g|png|webp)$/i.test(business.heroImage) ? business.heroImage : `/site/${business.slug}/opengraph-image`, alt: business.name }],
+    },
     // Google no tiene que mostrar los negocios de ejemplo como si fueran reales.
     ...(business.example ? { robots: { index: false, follow: true } } : {}),
   };

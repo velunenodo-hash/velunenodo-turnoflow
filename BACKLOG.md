@@ -89,12 +89,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** componentes del Explorar, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** un negocio con varias reseñas muestra una por vez rotando, uno sin reseñas no muestra nada, y qa lo prueba.
 
-### [ ] 192. Explorar: compartir un negocio con un toque
-- **Contexto:** Pedido de Matias (3/12): "yo chusmeo locales y después le paso uno a un amigo".
-- **Qué hacer:** Botón compartir en la barra del Explorar que usa el menú de compartir del celular (Web Share API) con el nombre del negocio y su link directo; si el navegador no lo soporta, abrir WhatsApp con el mensaje armado y, como última opción, copiar el link con un aviso "Link copiado". El link abre el Explorar justo en ese negocio (usa la dirección `/explorar/<slug>` de la tarea 183; si todavía no existe, usar la página del negocio). Que la vista previa del link (Open Graph) muestre la foto y el nombre del negocio.
-- **Archivos permitidos:** componentes del Explorar, `app/explorar/**`, `app/site/[slug]/**` (solo metadatos), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** compartir abre el menú del celular o WhatsApp o copia el link, el link abre en ese negocio, y qa lo prueba.
-
 ### [ ] 193. Explorar: vibración suave, transiciones y precarga para que se sienta app
 - **Contexto:** Pedido de Matias (3/12).
 - **Qué hacer:** Vibración muy corta (10 a 15 ms, solo donde el navegador lo permite) al pasar de negocio, al guardar con el corazón y al confirmar una reserva; que no falle ni muestre errores si no se soporta, y respetar una opción "Vibración" apagable en el Explorar. Transiciones suaves entre negocios y entre fotos. Precarga de la foto y la música del negocio siguiente para que nunca espere (solo del siguiente, sin gastar datos de más). Todo sin animaciones con `prefers-reduced-motion`.
@@ -318,6 +312,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 192. Explorar: compartir un negocio con un toque (carril explorar)
+- Botón Compartir en el Explorar: menú del celular, si no WhatsApp y, si tampoco, copia el link (que abre en ese negocio). La vista previa del link muestra el nombre y la foto; en los de ejemplo cuyas fotos son dibujos, una tarjeta con su nombre y color.
 
 ### [x] 191. Explorar: orden "Cerca tuyo" con ubicación opcional (carril explorar)
 - Orden "Cerca tuyo" en la portada y el Explorar: pide la ubicación solo al elegirlo, muestra la distancia y, si se rechaza, avisa y deja el orden anterior. Los negocios de ejemplo tienen ubicación aproximada de su barrio; privacidad lo aclara.

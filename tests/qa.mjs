@@ -1498,6 +1498,39 @@ async function scenarioA(browser) {
     await assertFits(page);
   }, { viewport: VIEWPORTS[0], session: null });
 
+  await check(browser, "Explorar: compartir usa el menú del celular, WhatsApp o copia el link, y el link abre ahí", async (page) => {
+    await go(page, "/explorar/manos-de-seda");
+    await page.waitForLoadState("networkidle");
+    const url = `${BASE}/explorar/manos-de-seda`;
+    const share = page.getByTestId("explore-share");
+    await page.evaluate(() => {
+      navigator.share = async (data) => { window.shared = data; };
+    });
+    await share.click();
+    await until(() => page.evaluate(() => window.shared?.url), url, "No usó el menú de compartir");
+    await page.evaluate(() => {
+      navigator.share = undefined;
+      window.open = (address) => { window.opened = address; return {}; };
+    });
+    await share.click();
+    await until(() => page.evaluate(() => decodeURIComponent(window.opened ?? "").includes("/explorar/manos-de-seda")), true, "No abrió WhatsApp");
+    await page.evaluate(() => {
+      window.open = () => null;
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => { window.copied = text; } }, configurable: true });
+    });
+    await share.click();
+    await page.getByTestId("explore-share-notice").getByText("Link copiado").waitFor();
+    await until(() => page.evaluate(() => window.copied), url, "No copió el link");
+    await assertFits(page);
+    const image = await page.locator('meta[property="og:image"]').getAttribute("content");
+    const response = await page.request.get(BASE + new URL(image, BASE).pathname);
+    if (!response.ok() || !response.headers()["content-type"].startsWith("image/")) throw new Error(`La imagen de vista previa no carga: ${image}`);
+    if ((await page.locator('meta[property="og:title"]').getAttribute("content")) !== "Manos de Seda") throw new Error("La vista previa no tiene el nombre");
+    await go(page, "/explorar/manos-de-seda");
+    await until(() => page.getByTestId("explore-position").innerText().then((text) => text !== ""), true, "No abrió el link");
+    await page.getByTestId("explore-share").and(page.getByRole("button", { name: "Compartir Manos de Seda" })).waitFor();
+  }, { viewport: VIEWPORTS[0], session: null });
+
   await check(browser, "Explorar y portada: 'Cerca tuyo' ordena por distancia cuando se acepta la ubicación", async (page) => {
     await goHome(page);
     await page.getByLabel("Orden").selectOption("cerca");

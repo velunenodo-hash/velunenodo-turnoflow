@@ -13,6 +13,7 @@ import DirectionsLink from "./DirectionsLink";
 import ExploreBooking from "./ExploreBooking";
 import ExploreMusic from "./ExploreMusic";
 import ExplorePhotos, { stepPhotos } from "./ExplorePhotos";
+import ExploreShare from "./ExploreShare";
 import FirstSlotButton from "./FirstSlotButton";
 import Heart from "./Heart";
 import { ExampleTag } from "./ExampleNotice";
@@ -337,6 +338,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
             >
               <Heart filled={favorites.includes(current.slug)} />
             </button>
+            <ExploreShare slug={current.slug} businessName={current.name} className={round} />
             <ExploreMusic businessTrack={current.music} />
           </div>
         )}
