@@ -5878,6 +5878,16 @@ async function scenarioPlans(browser) {
     await assertFits(page);
   });
 
+  await check(browser, "Plan gratis: reserva con el tope alcanzado avisa y ofrece WhatsApp sin perder lo escrito", async (page) => {
+    await injectFault(page, "appointments", ["POST"], { status: 400, body: JSON.stringify({ code: "P0001", message: "limite_mensual_alcanzado" }) });
+    await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(2), time: "10:00", name: "Ana Prueba", phone: "11 2345 6789" });
+    await page.getByTestId("booking-error").filter({ hasText: "ya completó sus reservas online" }).waitFor();
+    const link = await page.getByTestId("limit-whatsapp").getAttribute("href");
+    if (!link?.startsWith("https://wa.me/")) throw new Error(`Link de WhatsApp: ${link}`);
+    if ((await page.locator('input[name="customer"]').inputValue()) !== "Ana Prueba") throw new Error("Se perdió el nombre");
+    await assertFits(page);
+  }, { session: null });
+
   for (const [count, text] of [[40, "pocas reservas"], [50, "Llegaste al tope"]]) {
     await check(browser, `Plan gratis: aviso con ${count} turnos en el mes`, async (page) => {
       await patchMock("businesses", 1, { plan: "gratis" });

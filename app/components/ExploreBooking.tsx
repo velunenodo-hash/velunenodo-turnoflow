@@ -10,6 +10,7 @@ import { argentinaNow, bookableDays, openSlots, shortestService, staffFor, type 
 import { addDays } from "../../lib/suggestions";
 import { checkBookingForm, readBookingMemory, sendBooking } from "../../lib/submitBooking";
 import { MAX_PERSON_NAME, MAX_PHONE } from "../../lib/validation";
+import { buildWhatsAppLink } from "../../lib/whatsapp";
 import { Spinner } from "./Loading";
 
 type ExploreBookingProps = {
@@ -48,6 +49,8 @@ export default function ExploreBooking({ business, preset, onClose, onBooked }: 
   const [phone, setPhone] = useState("");
   const [remember, setRemember] = useState(false);
   const [error, setError] = useState("");
+  // El negocio no toma más reservas online ese mes: se ofrece escribirle.
+  const [atLimit, setAtLimit] = useState(false);
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState<{ staff: string; time: string; code: string } | null>(null);
   const openedAt = useRef(0);
@@ -102,7 +105,16 @@ export default function ExploreBooking({ business, preset, onClose, onBooked }: 
     };
   }, [business, key, staffChoice, date]);
 
+  const limitLink =
+    atLimit && !business.example && service && selected
+      ? buildWhatsAppLink(
+          business.whatsapp ?? "",
+          `Hola ${business.name}, soy ${customer.trim()}. Quiero un turno de ${service.name} con ${selected.staff.name} el ${formatDateLong(date).toLowerCase()} a las ${selected.time}.`
+        )
+      : null;
+
   const change = (apply: () => void) => {
+    setAtLimit(false);
     apply();
     setPicked("");
     setError("");
@@ -112,6 +124,7 @@ export default function ExploreBooking({ business, preset, onClose, onBooked }: 
     event.preventDefault();
     if (!service || !selected) return;
     setError("");
+    setAtLimit(false);
     const formError = checkBookingForm(customer, phone, String(new FormData(event.currentTarget).get(HONEYPOT_FIELD) ?? ""));
     if (formError) {
       setError(formError);
@@ -142,6 +155,7 @@ export default function ExploreBooking({ business, preset, onClose, onBooked }: 
       onBooked?.();
     } else {
       setError(result.message);
+      setAtLimit(result.reason === "limit");
       if (result.reason === "taken") {
         setPicked("");
         setReload((value) => value + 1);
@@ -338,6 +352,11 @@ export default function ExploreBooking({ business, preset, onClose, onBooked }: 
                 <p role="alert" className="rounded-xl bg-red-50 p-2 text-sm font-semibold text-red-700">
                   {error}
                 </p>
+              )}
+              {limitLink && (
+                <a data-testid="limit-whatsapp" href={limitLink} target="_blank" rel="noopener noreferrer" className="ui-btn ui-btn-outline w-full">
+                  Escribile por WhatsApp
+                </a>
               )}
               <button type="submit" disabled={!selected || saving} className="ui-btn ui-btn-primary w-full disabled:opacity-60">
                 {saving && <Spinner />}
