@@ -10,14 +10,23 @@ import ExploreBooking from "./ExploreBooking";
 import { ExampleTag } from "./ExampleNotice";
 import FirstSlotButton from "./FirstSlotButton";
 import Heart from "./Heart";
+import StoryRing from "./StoryRing";
+import StoryViewer from "./StoryViewer";
+import { useSeenStories } from "../../lib/seenStories";
+import type { Stories } from "../../lib/stories";
 
 // Los negocios guardados con el corazón. Hoy viven en el navegador (lib/favorites.ts); para pasarlos
 // a la cuenta del cliente alcanza con cambiar de dónde salen esos slugs.
-export default function SavedList({ businesses }: { businesses: Business[] }) {
+export default function SavedList({ businesses, stories = {} }: { businesses: Business[]; stories?: Stories }) {
   const saved = useFavorites().flatMap((slug) => businesses.filter((item) => item.slug === slug));
   const [booking, setBooking] = useState<{ business: Business; preset?: FirstSlot } | null>(null);
   const [version, setVersion] = useState(0);
   const opener = useRef<HTMLElement | null>(null);
+  const [watching, setWatching] = useState<Business | null>(null);
+  const seen = useSeenStories();
+  const unseen = (business: Business) => stories[business.slug].some((story) => !seen.includes(story.id));
+  // Primero los que tienen algo sin ver.
+  const withStories = saved.filter((item) => stories[item.slug]).sort((a, b) => Number(unseen(b)) - Number(unseen(a)));
 
   const open = (business: Business, preset?: FirstSlot) => {
     opener.current = document.activeElement as HTMLElement | null;
@@ -30,12 +39,30 @@ export default function SavedList({ businesses }: { businesses: Business[] }) {
 
   return (
     <>
-      <div inert={Boolean(booking)}>
+      <div inert={Boolean(booking || watching)}>
         <section aria-labelledby="historias" data-testid="saved-stories" className="mt-6">
           <h2 id="historias" className="text-xl font-bold">
             Historias de tus guardados
           </h2>
-          <p className="ui-card mt-3 p-4 text-sm text-[var(--ui-muted)]">Acá vas a ver lo nuevo de los negocios que guardaste</p>
+          {withStories.length === 0 ? (
+            <p className="ui-card mt-3 p-4 text-sm text-[var(--ui-muted)]">Acá vas a ver lo nuevo de los negocios que guardaste</p>
+          ) : (
+            <ul className="mt-3 flex gap-3 overflow-x-auto pb-2">
+              {withStories.map((business) => (
+                <li key={business.slug} className="shrink-0">
+                  <button
+                    type="button"
+                    aria-label={`Ver historias de ${business.name}${unseen(business) ? " (sin ver)" : ""}`}
+                    onClick={() => setWatching(business)}
+                    className="flex w-20 flex-col items-center gap-1 rounded-xl p-1"
+                  >
+                    <StoryRing business={business} unseen={unseen(business)} />
+                    <span className="w-full text-center text-xs leading-tight [overflow-wrap:anywhere]">{business.name}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <section aria-labelledby="lista-guardados" className="mt-8">
@@ -86,6 +113,8 @@ export default function SavedList({ businesses }: { businesses: Business[] }) {
           )}
         </section>
       </div>
+
+      {watching && <StoryViewer businessName={watching.name} stories={stories[watching.slug]} onClose={() => setWatching(null)} />}
 
       {booking && (
         <ExploreBooking business={booking.business} preset={booking.preset} onClose={close} onBooked={() => setVersion((value) => value + 1)} />

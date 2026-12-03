@@ -6141,6 +6141,92 @@ async function scenarioDarkMode(browser) {
   }, { session: null });
 }
 
+async function scenarioStories(browser) {
+  const story = (id, businessId, caption, hours = 24) => ({
+    id, business_id: businessId, caption,
+    media_url: `http://localhost:${MOCK_PORT}/storage/v1/object/public/media/${businessId}/stories/${id}.jpg`,
+    expires_at: new Date(Date.now() + hours * 3_600_000).toISOString(),
+  });
+  const addStories = async (rows) => {
+    for (const row of rows) await fetch(`http://localhost:${MOCK_PORT}/rest/v1/stories`, { method: "POST", body: JSON.stringify(row) });
+  };
+
+  await check(browser, "Historias: anillo en el Explorar, visor a pantalla completa, pausa y cierre", async (page) => {
+    await addStories([story(1, 1, "Primera historia"), story(2, 1, "Segunda historia"), story(3, 2, "Ya vencida", -1)]);
+    await go(page, "/explorar/glowesthetic");
+    const open = page.getByRole("button", { name: "Ver historias de Glow Esthetic" });
+    await until(() => open.getByTestId("story-ring").getAttribute("data-unseen"), "true", "El anillo no marca historias sin ver");
+    if (await page.getByRole("button", { name: "Ver historias de Manos de Seda" }).count()) throw new Error("Se muestra una historia vencida");
+    await open.click();
+    const viewer = page.getByTestId("story-viewer");
+    const caption = viewer.getByTestId("story-caption");
+    await until(() => caption.textContent(), "Primera historia", "No abrió en la primera");
+    if ((await viewer.getByTestId("story-bar").count()) !== 2) throw new Error("Faltan las barras de avance");
+    await assertFits(page);
+    await page.mouse.click(330, 420);
+    await until(() => caption.textContent(), "Segunda historia", "El toque a la derecha no avanzó");
+    await page.mouse.click(40, 420);
+    await until(() => caption.textContent(), "Primera historia", "El toque a la izquierda no volvió");
+    await page.mouse.move(200, 420);
+    await page.mouse.down();
+    await until(() => viewer.getAttribute("data-paused"), "true", "Mantener apretado no pausa");
+    await page.mouse.move(200, 600);
+    await page.mouse.up();
+    await viewer.waitFor({ state: "detached" });
+    await open.click();
+    await page.keyboard.press("Escape");
+    await viewer.waitFor({ state: "detached" });
+    await page.getByTestId("explore").waitFor();
+    // Sin tocar nada, avanza sola y al terminar se cierra.
+    await open.click();
+    await viewer.waitFor({ state: "detached", timeout: 20000 });
+    await until(() => open.getByTestId("story-ring").getAttribute("data-unseen"), "false", "No recordó las vistas");
+  }, { session: null });
+
+  await check(browser, "Historias en Guardados: primero las no vistas", async (page) => {
+    await addStories([story(11, 1, "De Glow"), story(12, 2, "De Manos")]);
+    await page.addInitScript(() => {
+      localStorage.setItem("tf-favoritos", JSON.stringify(["glowesthetic", "manos-de-seda"]));
+      localStorage.setItem("tf-historias-vistas", JSON.stringify(["11"]));
+    });
+    await go(page, "/guardados");
+    const rings = page.getByTestId("saved-stories").getByRole("button");
+    await until(() => rings.count(), 2, "Faltan los anillos de los guardados");
+    await until(() => rings.first().getAttribute("aria-label"), "Ver historias de Manos de Seda (sin ver)", "No van primero las no vistas");
+    await assertFits(page);
+    await rings.first().click();
+    await page.getByTestId("story-viewer").getByText("De Manos").waitFor();
+    await page.getByTestId("story-viewer").getByRole("button", { name: "Cerrar" }).click();
+    await page.getByTestId("story-viewer").waitFor({ state: "detached" });
+  }, { session: null });
+
+  await check(browser, "Panel, Mis historias: subir, ver el tiempo que queda, tope y borrar", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await openTab(page, "Mi negocio");
+    const card = page.getByTestId("stories-card");
+    await until(() => card.getByTestId("stories-count").textContent(), "0 de 3 activas", "El contador no arranca en cero");
+    const publish = async (text) => {
+      await card.getByTestId("story-file").setInputFiles("public/demo/hero.jpg");
+      await card.getByTestId("story-preview").waitFor();
+      await card.getByTestId("story-text").fill(text);
+      await card.getByRole("button", { name: "Publicar historia" }).click();
+    };
+    for (const [index, text] of ["Una", "Dos", "Tres"].entries()) {
+      await publish(text);
+      await until(() => card.getByTestId("own-story").count(), index + 1, "No se publicó la historia");
+    }
+    await card.getByText(/quedan 2[34] h/).first().waitFor();
+    await publish("Cuatro");
+    await card.getByText("Llegaste al máximo de tu plan").waitFor();
+    await assertFits(page);
+    await card.getByTestId("own-story").first().getByRole("button", { name: "Borrar" }).click();
+    await card.getByRole("button", { name: "Sí, borrar" }).click();
+    await until(() => card.getByTestId("own-story").count(), 2, "No se borró la historia");
+    const rows = await dbRows("stories");
+    if (rows.length !== 2 || !/\/media\/1\/stories\/.+\.jpg$/.test(rows[0].media_url)) throw new Error(`La base quedó mal: ${JSON.stringify(rows)}`);
+  });
+}
+
 async function scenarioPwa(browser) {
   await check(browser, "App instalable: íconos y atajos del manifest responden", async (page) => {
     const manifest = await (await fetch(`${BASE}/manifest.webmanifest`)).json();
@@ -6190,6 +6276,7 @@ async function main() {
     await scenarioA(browser);
     await scenarioPlans(browser);
     await scenarioDarkMode(browser);
+    await scenarioStories(browser);
     await scenarioPwa(browser);
   } finally { await stop(); }
 

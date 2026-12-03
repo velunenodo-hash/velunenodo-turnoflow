@@ -66,13 +66,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 188. Historias de 24 horas en el Explorar y en Guardados
-- **SQL aplicado (3/12 12:25, Claude con okey de Matias):** ya existen en Supabase las tablas `stories` y `before_after`, el bucket público `media` (2 MB, JPG/PNG/WebP) y sus políticas y topes (3 historias y 6 antes/después en plan gratis). Se aplicó tal cual `docs/fotos-historias-antes-despues.md` más un endurecimiento de dos funciones. Usá esas tablas; el agente NO toca Supabase.
-- **Contexto:** Pedido de Matias (3/12). Okey de Matias ya dado (3/12) para el SQL del documento 187: Claude lo revisa y lo aplica; el agente nunca toca Supabase.
-- **Qué hacer:** Cuando Claude avise que el SQL del documento está aplicado: (1) panel del dueño, sección "Mis historias": subir foto con texto corto, ver las vigentes con el tiempo que les queda y borrarlas; (2) en el Explorar, un anillo de color alrededor del nombre/avatar del negocio si tiene historias vigentes, y al tocarlo se abre el visor de historias a pantalla completa (barras de progreso arriba, toque a derecha/izquierda para avanzar o volver, deslizar hacia abajo para cerrar, pausa al mantener apretado); (3) en "Guardados" (tarea 186), arriba, una fila de anillos con las historias de los negocios guardados, las no vistas primero (lo visto se recuerda en el navegador). Las historias vencidas dejan de mostrarse. Los negocios de ejemplo pueden tener historias de ejemplo con ilustraciones.
-- **Archivos permitidos:** panel, componentes del Explorar y de Guardados, `lib/*`, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el dueño sube una historia, aparece con su anillo en el Explorar y en Guardados, se ve en pantalla completa y desaparece a las 24 horas; qa lo prueba.
-
 ### [ ] 189. Antes y después: lo suben los negocios y se ve deslizando una línea
 - **SQL aplicado (3/12 12:25):** ver la tarea 188; la tabla `before_after` ya existe.
 - **Contexto:** Pedido de Matias (3/12). Aclaración: lo suben los emprendimientos, no los clientes. Requiere okey de Matias.
@@ -231,6 +224,14 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ### [x] 192. Explorar: compartir un negocio con un toque (carril explorar)
 - Botón Compartir en el Explorar: menú del celular, si no WhatsApp y, si tampoco, copia el link (que abre en ese negocio). La vista previa del link muestra el nombre y la foto; en los de ejemplo cuyas fotos son dibujos, una tarjeta con su nombre y color.
+
+### [x] 188. Historias de 24 horas en el Explorar y en Guardados (carril explorar)
+- **SQL aplicado (3/12 12:25, Claude con okey de Matias):** ya existen en Supabase las tablas `stories` y `before_after`, el bucket público `media` (2 MB, JPG/PNG/WebP) y sus políticas y topes (3 historias y 6 antes/después en plan gratis). Se aplicó tal cual `docs/fotos-historias-antes-despues.md` más un endurecimiento de dos funciones. Usá esas tablas; el agente NO toca Supabase.
+- **Contexto:** Pedido de Matias (3/12). Okey de Matias ya dado (3/12) para el SQL del documento 187: Claude lo revisa y lo aplica; el agente nunca toca Supabase.
+- **Qué hacer:** Cuando Claude avise que el SQL del documento está aplicado: (1) panel del dueño, sección "Mis historias": subir foto con texto corto, ver las vigentes con el tiempo que les queda y borrarlas; (2) en el Explorar, un anillo de color alrededor del nombre/avatar del negocio si tiene historias vigentes, y al tocarlo se abre el visor de historias a pantalla completa (barras de progreso arriba, toque a derecha/izquierda para avanzar o volver, deslizar hacia abajo para cerrar, pausa al mantener apretado); (3) en "Guardados" (tarea 186), arriba, una fila de anillos con las historias de los negocios guardados, las no vistas primero (lo visto se recuerda en el navegador). Las historias vencidas dejan de mostrarse. Los negocios de ejemplo pueden tener historias de ejemplo con ilustraciones.
+- **Archivos permitidos:** panel, componentes del Explorar y de Guardados, `lib/*`, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el dueño sube una historia, aparece con su anillo en el Explorar y en Guardados, se ve en pantalla completa y desaparece a las 24 horas; qa lo prueba.
+- **Hecho (3/12):** panel "Mis historias", anillo y visor en el Explorar, fila en Guardados y ejemplos en Manos de Seda y Barbería Don Ciro. Pendiente: sumar `tf-historias-vistas` a `/privacidad` (fuera de los archivos permitidos) y probar la subida real contra Supabase.
 
 ### [x] 191. Explorar: orden "Cerca tuyo" con ubicación opcional (carril explorar)
 - Orden "Cerca tuyo" en la portada y el Explorar: pide la ubicación solo al elegirlo, muestra la distancia y, si se rechaza, avisa y deja el orden anterior. Los negocios de ejemplo tienen ubicación aproximada de su barrio; privacidad lo aclara.
