@@ -289,11 +289,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** panel, `lib/qr.ts`, estilos de impresión, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el cartel se imprime bien en A4 y A5 y el QR se decodifica en la prueba.
 
-### [ ] 170. Visibilidad: página /para-clientes con el pitch al cliente final
-- **Qué hacer:** Página `/para-clientes` (o sección en la portada si ya existe) que explica por qué reservar por Velune Nodo: ver horarios reales, reseñas verificadas, "Mis turnos", sin crear cuenta para reservar. Texto breve, sin promesas no cumplidas, con un solo botón "Buscar negocios".
-- **Archivos permitidos:** `app/para-clientes/*` (nuevo), portada, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la página explica lo que existe hoy y no promete reseñas hasta que estén activas.
-
 ### [ ] 172. Panel: cerrar turnos ("Realizado" / "No asistió") y estadísticas con lo cerrado en sólido
 - **Qué hacer:** DECISIÓN DE MATIAS (2/12): para que el dueño QUIERA cerrar sus turnos, las estadísticas de facturación solo cuentan turnos "Realizados". Estados visibles: pendiente de confirmar (gris, no cuenta), confirmado futuro (azul claro, "previsto"), pasó la hora sin cerrar (gris, "falta cerrar", no cuenta), realizado (azul sólido, cuenta), no asistió o cancelado (no cuenta ni se muestra). En cada turno cuya hora pasó: botones "Realizado" (guarda `appointments.completed_at`) y "No asistió" (guarda `appointments.no_show_at`, de la tarea 147), con deshacer. Botón "Cerrar el día": marca como realizados todos los turnos confirmados y pasados de ese día en un toque (con confirmación y listando los que se marcarán), para que después el dueño solo toque "No asistió" en los que no vinieron. Los gráficos y números de facturación y clientes usan solo los realizados y muestran en gris, con leyenda clara, lo previsto y lo sin cerrar. Las reseñas NO dependen de "Realizado" (se habilitan solas, ver `docs/resenas.md`). Contrastes accesibles (no depender solo del color: usar también trama o etiqueta). Si la columna `completed_at` no existe (vista previa sin base), mantener el comportamiento actual.
 - **Archivos permitidos:** panel, estadísticas, `lib/bookings.ts`, `lib/stats*`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -312,6 +307,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 170. Visibilidad: página /para-clientes con el pitch al cliente final (carril docs)
+- **Qué hacer:** Página `/para-clientes` (o sección en la portada si ya existe) que explica por qué reservar por Velune Nodo: ver horarios reales, reseñas verificadas, "Mis turnos", sin crear cuenta para reservar. Texto breve, sin promesas no cumplidas, con un solo botón "Buscar negocios".
+- **Archivos permitidos:** `app/para-clientes/*` (nuevo), portada, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la página explica lo que existe hoy y no promete reseñas hasta que estén activas.
+- **Hecho (carril docs):** página `/para-clientes`, enlazada en el pie de la portada.
 
 ### [x] 161. Planes: página pública /planes (carril docs)
 - **Qué hacer:** Página `/planes` con la comparación Gratis vs Pago (turnos por mes, profesionales, estadísticas, CSV, vista semana, marca en el sitio, recordatorios automáticos "próximamente"), en español simple, sin precios ("consultá") y con aclaración de que es un borrador. Enlazar desde `/para-negocios` y desde el pie. Los límites salen de un solo archivo `lib/plans.ts` (50 turnos por mes gratis; la tabla es propuesta de `docs/planes-y-precios.md`).

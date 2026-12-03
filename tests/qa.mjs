@@ -88,7 +88,7 @@ async function startApp(env) {
     "/dashboard/glowesthetic/settings", "/dashboard/glowesthetic/settings/services", "/dashboard/glowesthetic/settings/staff",
     "/dashboard/glowesthetic/new-appointment", "/dashboard/glowesthetic/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes", "/api/keepalive",
     "/dashboard/glowesthetic/settings/account", "/dashboard/manos-de-seda/new-appointment", "/dashboard/manos-de-seda/edit-appointment/1",
-    "/mis-turnos", "/para-negocios", "/planes", "/estado", "/sitemap.xml", "/no-existe", "/site/no-existe",
+    "/mis-turnos", "/para-negocios", "/planes", "/para-clientes", "/estado", "/sitemap.xml", "/no-existe", "/site/no-existe",
     ...businesses.map((business) => `/site/${business.slug}`)]) {
     // Con la base colgada una página puede tardar: no se espera para siempre.
     // `next dev` a veces responde 404 mientras compila una pantalla que existe: se vuelve a pedir.
@@ -2441,11 +2441,25 @@ async function scenarioA(browser) {
     }, { viewport, session: null });
   }
 
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `/para-clientes en ${viewport.width}px: razones reales, sin prometer reseñas y un solo botón 'Buscar negocios'`, async (page) => {
+      await go(page, "/");
+      await page.locator('footer a[href="/para-clientes"]').click();
+      await page.waitForURL("**/para-clientes");
+      await page.getByTestId("client-reasons").waitFor();
+      if (/reseña|opini/i.test(await page.locator("main").innerText())) throw new Error("Promete reseñas");
+      if ((await page.locator("main a").count()) !== 1) throw new Error("Tiene que haber un solo botón");
+      await assertFits(page);
+      await page.getByRole("link", { name: "Buscar negocios" }).click();
+      await page.waitForURL((url) => url.pathname === "/");
+    }, { viewport, session: null });
+  }
+
   await check(browser, "SEO: sitemap.xml lista los negocios y robots.txt oculta el panel y el ingreso", async (page) => {
     const sitemap = await (await page.request.get(`${BASE}/sitemap.xml`)).text();
     if (/\/estado/.test(sitemap)) throw new Error("/estado aparece en el sitemap");
     const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => new URL(m[1]).pathname).sort();
-    const wanted = ["/", "/negocios", "/para-negocios", "/planes", ...businesses.map((b) => `/site/${b.slug}`)].sort();
+    const wanted = ["/", "/negocios", "/para-negocios", "/planes", "/para-clientes", ...businesses.map((b) => `/site/${b.slug}`)].sort();
     if (businesses.length !== 9 || paths.join() !== wanted.join()) throw new Error(`sitemap: ${paths.join(", ")}`);
     const robots = await (await page.request.get(`${BASE}/robots.txt`)).text();
     for (const line of [/^Allow: \/$/m, /^Disallow: \/dashboard$/m, /^Disallow: \/ingresar$/m, /^Sitemap: https:\/\/.+\/sitemap\.xml$/m]) {
