@@ -65,6 +65,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
+### [ ] 183. Explorar con dirección propia (/explorar) para poder compartirlo
+- **Pedido de Matias (3/12):** hoy el Explorar es un modo que se abre con un botón en la portada, y entrar a `/explorar` da 404. Debe tener su propia dirección.
+- **Qué hacer:** que `/explorar` abra directamente el modo Explorar (con los mismos filtros por parámetros que la portada, por ejemplo `/explorar?rubro=estetica`), que "Cerrar" vuelva a la portada y que el botón "Explorar" de la portada lleve a esa dirección. Que `/explorar/<slug>` empiece en ese negocio (para compartir un negocio puntual). Agregar `/explorar` al sitemap y a las pruebas de qa (incluido el 404 de un slug que no existe).
+- **Archivos permitidos:** `app/explorar/**`, componentes del Explorar y de la portada, `app/sitemap.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** `/explorar` y `/explorar/<slug>` abren el Explorar, "Cerrar" vuelve a la portada y qa lo comprueba.
+
 ### [ ] 180. QA: estabilizar las pruebas intermitentes (tiempo) para que una corrida completa pase siempre
 - **Problema (visto el 2/12 en el PR #74):** las corridas completas de `npm run qa` fallan a veces en "Supabase colgado", "Panel con la base fallando" y alguna 404 transitoria del servidor de desarrollo, y esas pruebas pasan al correrlas solas. Eso dejó un PR esperando horas y frenó las corridas siguientes.
 - **Qué hacer:** investigar la causa (esperas fijas, tiempos de compilación de `next dev` en la primera visita, puertos o estado compartido entre pruebas) y arreglarla: precalentar las rutas antes de medir, reemplazar esperas fijas por esperas a condiciones, aislar el estado, subir tiempos solo donde corresponda, y reintentar una vez automáticamente una prueba que falla por tiempo mostrando un aviso en el resumen. Correr la suite completa 3 veces seguidas y dejar el resultado en el PR.
