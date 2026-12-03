@@ -7,6 +7,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getAllServices } from "../../../data/businesses";
 import { getSiteBusiness } from "../../../lib/siteBusiness";
+import { isFreePlan } from "../../../lib/plans";
 import { formatPrice } from "../../../lib/format";
 import { buildLocalBusinessJsonLd, serializeJsonLd } from "../../../lib/jsonld";
 import { buildWhatsAppLink } from "../../../lib/whatsapp";
@@ -49,6 +50,9 @@ export default async function PublicBusinessPage({
   if (!business) {
     notFound();
   }
+
+  // Marca "Hecho con Velune Nodo" en el pie: solo plan gratis.
+  const freePlan = await isFreePlan(slug);
 
   const allServices = getAllServices(business);
 
@@ -267,6 +271,13 @@ export default async function PublicBusinessPage({
         >
           Soy el dueño: ingresar al panel
         </Link>
+        {freePlan && (
+          <p data-testid="made-with">
+            <Link href="/para-negocios" className="inline-flex min-h-11 items-center text-xs text-[var(--ui-muted)]">
+              Hecho con Velune Nodo
+            </Link>
+          </p>
+        )}
       </footer>
 
       {/* En el celular, el botón de reservar aparece cuando el de arriba sale de la vista */}

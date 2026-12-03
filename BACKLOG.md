@@ -112,25 +112,10 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `package.json`, `tests/qa.mjs`, componentes, `BACKLOG.md`.
 - **Listo cuando:** qa pasa con cero problemas graves o críticos.
 
-### [ ] 140. Textos legales al día con las funciones actuales
-- **Qué hacer:** Revisar `/privacidad` y `/terminos` contra lo que la página guarda hoy (favoritos, mis turnos, datos recordados, cookies/almacenamiento, WhatsApp, Supabase) y actualizarlos en español simple. Dejar una nota visible de que son borradores a revisar con un profesional antes de lanzar.
-- **Archivos permitidos:** `app/privacidad/*`, `app/terminos/*`, `docs/textos.md`, `BACKLOG.md`.
-- **Listo cuando:** los textos mencionan cada dato que se guarda y para qué.
-
 ### [ ] 141. Errores amigables y registro ordenado
 - **Qué hacer:** Páginas de error por ruta con mensaje humano y botón "Reintentar", y una función `lib/log.ts` que centralice los `console.error` con contexto (ruta, acción) sin datos personales. Reemplazar los `console.*` sueltos.
 - **Archivos permitidos:** `app/**/error.tsx`, `lib/log.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** un error simulado muestra la pantalla amable y el log no contiene teléfonos ni nombres.
-
-### [ ] 142. Documentación al día
-- **Qué hacer:** Actualizar `README.md` y `docs/arquitectura.md` con la estructura real, cómo correr qa, variables de entorno y cómo se organiza el trabajo del agente. No tocar `AGENTS.md`.
-- **Archivos permitidos:** `README.md`, `docs/arquitectura.md`, `BACKLOG.md`.
-- **Listo cuando:** un desarrollador nuevo puede levantar el proyecto solo con el README.
-
-### [ ] 143. Landing /para-negocios: calculadora de turnos perdidos
-- **Qué hacer:** Calculadora interactiva (turnos por semana, ausencias en %, precio promedio) que muestra cuánto se pierde por mes y cuánto se recupera con recordatorios. Todo el cálculo en el navegador, con textos prudentes que digan que es una estimación.
-- **Archivos permitidos:** `app/para-negocios/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** los números cambian al mover los controles y no hay promesas absolutas.
 
 ### [ ] 144. Promociones por negocio
 - **Qué hacer:** Campo opcional `promo` (texto corto y vencimiento) en `data/businesses.ts`; mostrarlo como cinta en la tarjeta y en el sitio del negocio, y ocultarlo al vencer. Agregar una promo vigente y una vencida de ejemplo.
@@ -152,33 +137,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** panel, `lib/reviews.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el dueño puede responder y reportar, y no hay ninguna opción de borrar ni editar.
 
-### [ ] 153. Reseñas: textos de privacidad, términos y guía del negocio
-- **Qué hacer:** Actualizar `/privacidad`, `/terminos` y `docs/guia-del-negocio.md` explicando qué se guarda de la clienta (email, nombre con inicial), que el negocio no puede borrar ni editar reseñas, el vencimiento del link a 30 días y cómo reportar. Marcar como borrador a revisar con un profesional antes de lanzar.
-- **Archivos permitidos:** `app/privacidad/*`, `app/terminos/*`, `docs/guia-del-negocio.md`, `BACKLOG.md`.
-- **Listo cuando:** los textos cubren cada dato y regla de reseñas en español simple.
-
-### [ ] 162. panel con uso del plan y funciones por plan
-- **Desbloqueada (3/12 14:05):** el SQL de `docs/planes-sql.md` ya está aplicado en Supabase (columna `businesses.plan`, tabla `plan_limits`, tope de 50 turnos por mes, `booking_usage`). Todos los negocios existentes quedaron en `gratis`.
-- **Qué hacer:** Leer `plan` del negocio (si la columna no existe o falla, tratar como plan pago, sin límites, para no romper nada). En el panel: barra "12 de 50 turnos este mes" para el plan gratis con aviso al 80% y al 100%; las pantallas de Estadísticas, CSV y vista semana muestran una tarjeta "Disponible en el plan pago" con botón de WhatsApp para consultar, sin perder los datos. Pruebas con la base simulada en ambos planes.
-- **Archivos permitidos:** panel, `lib/plans.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** con la base simulada el plan gratis muestra el uso y bloquea lo que corresponde, y el plan pago no cambia nada.
-
-### [ ] 163. reserva pública cuando el negocio llegó al límite
-- **Desbloqueada (3/12 14:05):** el SQL de `docs/planes-sql.md` ya está aplicado en Supabase (columna `businesses.plan`, tabla `plan_limits`, tope de 50 turnos por mes, `booking_usage`). Todos los negocios existentes quedaron en `gratis`.
-- **Qué hacer:** Si la base rechaza la reserva por tope mensual, mostrar al cliente un mensaje claro y amable ("Este negocio ya completó sus reservas online de este mes. Escribile por WhatsApp") con el botón de WhatsApp, sin perder lo que escribió. Que el flujo normal no cambie. Prueba en qa con el error simulado.
-- **Archivos permitidos:** flujo de reserva, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el cliente ve el mensaje y el botón de WhatsApp, y no queda en pantalla de error.
-
-### [ ] 164. marca "Hecho con Velune Nodo" en el sitio del plan gratis
-- **Desbloqueada (3/12 14:05):** el SQL de `docs/planes-sql.md` ya está aplicado en Supabase (columna `businesses.plan`, tabla `plan_limits`, tope de 50 turnos por mes, `booking_usage`). Todos los negocios existentes quedaron en `gratis`.
-- **Qué hacer:** En el pie del sitio de cada negocio con plan gratis, una línea discreta "Hecho con Velune Nodo" que lleva a `/para-negocios`. No aparece en plan pago. Con la columna ausente, no mostrar.
-- **Archivos permitidos:** sitio del negocio, `lib/plans.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** aparece solo en plan gratis y no tapa nada a 390px.
-
-### [ ] 168. Visibilidad: cartel imprimible con QR para el mostrador
-- **Qué hacer:** Mejorar el cartel imprimible (tarea del QR): A5 y A4, con "Reservá tu turno escaneando", nombre, logo o inicial, color de acento y el QR. Probar la impresión en blanco y negro.
-- **Archivos permitidos:** panel, `lib/qr.ts`, estilos de impresión, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el cartel se imprime bien en A4 y A5 y el QR se decodifica en la prueba.
 
 ### [ ] 172. Panel: cerrar turnos ("Realizado" / "No asistió") y estadísticas con lo cerrado en sólido
 - **Qué hacer:** DECISIÓN DE MATIAS (2/12): para que el dueño QUIERA cerrar sus turnos, las estadísticas de facturación solo cuentan turnos "Realizados". Estados visibles: pendiente de confirmar (gris, no cuenta), confirmado futuro (azul claro, "previsto"), pasó la hora sin cerrar (gris, "falta cerrar", no cuenta), realizado (azul sólido, cuenta), no asistió o cancelado (no cuenta ni se muestra). En cada turno cuya hora pasó: botones "Realizado" (guarda `appointments.completed_at`) y "No asistió" (guarda `appointments.no_show_at`, de la tarea 147), con deshacer. Botón "Cerrar el día": marca como realizados todos los turnos confirmados y pasados de ese día en un toque (con confirmación y listando los que se marcarán), para que después el dueño solo toque "No asistió" en los que no vinieron. Los gráficos y números de facturación y clientes usan solo los realizados y muestran en gris, con leyenda clara, lo previsto y lo sin cerrar. Las reseñas NO dependen de "Realizado" (se habilitan solas, ver `docs/resenas.md`). Contrastes accesibles (no depender solo del color: usar también trama o etiqueta). Si la columna `completed_at` no existe (vista previa sin base), mantener el comportamiento actual.
@@ -193,6 +151,51 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 164. marca "Hecho con Velune Nodo" en el sitio del plan gratis (carril docs)
+- **Qué hacer:** En el pie del sitio de cada negocio con plan gratis, una línea discreta "Hecho con Velune Nodo" que lleva a `/para-negocios`. No aparece en plan pago. Con la columna ausente, no mostrar.
+- **Archivos permitidos:** sitio del negocio, `lib/plans.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** aparece solo en plan gratis y no tapa nada a 390px.
+
+### [x] 163. reserva pública cuando el negocio llegó al límite (carril docs)
+- **Qué hacer:** Si la base rechaza la reserva por tope mensual, mostrar al cliente un mensaje claro y amable ("Este negocio ya completó sus reservas online de este mes. Escribile por WhatsApp") con el botón de WhatsApp, sin perder lo que escribió. Que el flujo normal no cambie. Prueba en qa con el error simulado.
+- **Archivos permitidos:** flujo de reserva, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el cliente ve el mensaje y el botón de WhatsApp, y no queda en pantalla de error.
+
+### [x] 162. panel con uso del plan y funciones por plan (carril docs)
+- **Qué hacer:** Leer `plan` del negocio (si la columna no existe o falla, tratar como plan pago, sin límites, para no romper nada). En el panel: barra "12 de 50 turnos este mes" para el plan gratis con aviso al 80% y al 100%; las pantallas de Estadísticas, CSV y vista semana muestran una tarjeta "Disponible en el plan pago" con botón de WhatsApp para consultar, sin perder los datos. Pruebas con la base simulada en ambos planes.
+- **Archivos permitidos:** panel, `lib/plans.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** con la base simulada el plan gratis muestra el uso y bloquea lo que corresponde, y el plan pago no cambia nada.
+
+### [x] 143. Landing /para-negocios: calculadora de turnos perdidos (carril docs)
+- **Qué hacer:** Calculadora interactiva (turnos por semana, ausencias en %, precio promedio) que muestra cuánto se pierde por mes y cuánto se recupera con recordatorios. Todo el cálculo en el navegador, con textos prudentes que digan que es una estimación.
+- **Archivos permitidos:** `app/para-negocios/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los números cambian al mover los controles y no hay promesas absolutas.
+- **Hecho:** /para-negocios tiene una calculadora de turnos perdidos; todo se calcula en el navegador y se aclara que es una estimación.
+
+### [x] 142. Documentación al día (carril docs)
+- **Qué hacer:** Actualizar `README.md` y `docs/arquitectura.md` con la estructura real, cómo correr qa, variables de entorno y cómo se organiza el trabajo del agente. No tocar `AGENTS.md`.
+- **Archivos permitidos:** `README.md`, `docs/arquitectura.md`, `BACKLOG.md`.
+- **Listo cuando:** un desarrollador nuevo puede levantar el proyecto solo con el README.
+- **Hecho:** README y docs/arquitectura.md describen la estructura actual, cómo correr la página y las pruebas, las variables y la organización por carriles.
+
+### [x] 153. Reseñas: textos de privacidad, términos y guía del negocio (carril docs)
+- **Qué hacer:** Actualizar `/privacidad`, `/terminos` y `docs/guia-del-negocio.md` explicando qué se guarda de la clienta (email, nombre con inicial), que el negocio no puede borrar ni editar reseñas, el vencimiento del link a 30 días y cómo reportar. Marcar como borrador a revisar con un profesional antes de lanzar.
+- **Archivos permitidos:** `app/privacidad/*`, `app/terminos/*`, `docs/guia-del-negocio.md`, `BACKLOG.md`.
+- **Listo cuando:** los textos cubren cada dato y regla de reseñas en español simple.
+- **Hecho:** privacidad, términos y la guía del negocio explican las reseñas (qué se guarda, que el negocio no puede borrar ni editar, vencimiento a 30 días y cómo reportar), como borrador y «cuando estén activas».
+
+### [x] 140. Textos legales al día con las funciones actuales (carril docs)
+- **Qué hacer:** Revisar `/privacidad` y `/terminos` contra lo que la página guarda hoy (favoritos, mis turnos, datos recordados, cookies/almacenamiento, WhatsApp, Supabase) y actualizarlos en español simple. Dejar una nota visible de que son borradores a revisar con un profesional antes de lanzar.
+- **Archivos permitidos:** `app/privacidad/*`, `app/terminos/*`, `docs/textos.md`, `BACKLOG.md`.
+- **Listo cuando:** los textos mencionan cada dato que se guarda y para qué.
+- **Hecho:** privacidad y términos dicen qué se guarda en el sistema y qué solo en el dispositivo, y para qué; siguen marcados como borrador a revisar con un profesional. El detalle está en docs/textos.md.
+
+### [x] 168. Visibilidad: cartel imprimible con QR para el mostrador (carril docs)
+- **Qué hacer:** Mejorar el cartel imprimible (tarea del QR): A5 y A4, con "Reservá tu turno escaneando", nombre, logo o inicial, color de acento y el QR. Probar la impresión en blanco y negro.
+- **Archivos permitidos:** panel, `lib/qr.ts`, estilos de impresión, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el cartel se imprime bien en A4 y A5 y el QR se decodifica en la prueba.
+- **Hecho:** el cartel del QR se imprime en A5 o A4, con la inicial y el color del negocio; qa comprueba que sale en una sola hoja y que el QR se lee.
 
 ### [x] 149. Reseñas en el sitio del negocio (carril explorar)
 - Promedio desde 3, lista con respuesta del negocio y "Ver más"; si la base falla, la sección no aparece.

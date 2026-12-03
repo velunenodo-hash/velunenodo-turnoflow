@@ -32,6 +32,23 @@ const sections = [
     ],
   },
   {
+    title: "Datos guardados en tu dispositivo",
+    paragraphs: [
+      "Funciones como negocios guardados, «Mis turnos» o «Recordar mis datos» viven solo en el navegador que usás: si borrás sus datos o cambiás de dispositivo, no las vas a ver. «Mis turnos» es una ayuda para vos y puede no reflejar un cambio que haya hecho el negocio: ante la duda, consultale.",
+      "El detalle de lo que se guarda está en la política de privacidad.",
+    ],
+  },
+  {
+    title: "Reseñas (cuando estén activas)",
+    paragraphs: [
+      "Solo se puede reseñar un turno confirmado cuyo horario ya pasó, y una sola vez. Si el negocio lo marcó como «No asistió», o el turno se canceló, no se puede.",
+      "Cada turno tiene su propio link para reseñar, que vence 30 días después del turno.",
+      "El negocio puede responder y reportar una reseña, pero no puede borrarla ni editarla.",
+      "Contá tu experiencia con respeto y sin datos personales, publicidad ni insultos. La plataforma puede ocultar las reseñas que no cumplan esto; una opinión negativa no se oculta por ser negativa.",
+      "Para reportar una reseña, usá «Reportar» junto a ella e indicá el motivo. Si no ves ese botón, escribinos al contacto de la plataforma.",
+    ],
+  },
+  {
     title: "Uso correcto",
     paragraphs: [
       "No reserves turnos falsos ni uses la página para molestar o para afectar su funcionamiento. El negocio puede cancelar esos turnos.",
