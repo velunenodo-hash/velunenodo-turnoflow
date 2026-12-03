@@ -72,11 +72,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Avance (PR #86, falta confirmar el "Listo cuando"):** reintento de las fallas de tiempo con aviso en el resumen, precalentado de más rutas y `next dev` compilando de cero en cada escenario (causa probable del 404 transitorio). Antes de este último arreglo hubo una corrida 300/300 y otra 299/300. Falta correr 3 veces seguidas y ver que todas den verde. (3/12: arreglada además la prueba de la barra de reserva a 390px, que medía antes de que llegaran los horarios y fallaba en `main`.)
 - **Listo cuando:** 3 corridas completas seguidas de `npm run qa` terminan 100% verdes.
 
-### [ ] 128. Panel: estadísticas nuevas con gráficos propios
-- **Qué hacer:** Servicios más pedidos, horas pico, tasa de ausencias y comparación con la semana anterior, con barras hechas en CSS/SVG (sin librerías). Accesibles: cada gráfico con tabla o texto equivalente.
-- **Archivos permitidos:** panel de estadísticas, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** los gráficos se ven bien a 390px y 1280px y tienen alternativa en texto.
-
 ### [ ] 129. Panel: atajos de teclado y filtros que se recuerdan
 - **Qué hacer:** Atajos (N nuevo turno, flechas de día, / buscar) con una ayuda "?" y que se desactiven al escribir en un campo. Los filtros de estado y profesional se recuerdan en el navegador.
 - **Archivos permitidos:** panel, `lib/panelPrefs.ts`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -300,6 +295,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 128. Panel: estadísticas nuevas con gráficos propios (PR #PRNUM)
+- **Qué hacer:** Servicios más pedidos, horas pico, tasa de ausencias y comparación con la semana anterior, con barras hechas en CSS/SVG (sin librerías). Accesibles: cada gráfico con tabla o texto equivalente.
+- **Archivos permitidos:** panel de estadísticas, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los gráficos se ven bien a 390px y 1280px y tienen alternativa en texto.
+- **Hecho:** comparación con los 7 días anteriores, tasa de cancelación y texto alternativo del gráfico por día (horarios pico y servicios más pedidos ya existían). La tasa de ausencias real queda para cuando se marque 'No asistió' (tarea 147).
 
 ### [x] 127. Panel: resumen "Hoy" (PR #PRNUM)
 - **Qué hacer:** Tablero al entrar: próximos 3 turnos, huecos libres de hoy, cantidad pendiente de confirmar e ingreso estimado del día. Cada dato lleva a su pantalla.

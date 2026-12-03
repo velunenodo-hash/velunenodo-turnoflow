@@ -3238,6 +3238,19 @@ async function scenarioA(browser) {
     await assertFits(page);
   }, { data: [{ date: isoDay(1), time: "09:00", customer: "Prueba Resumen", status: "confirmed" }] });
 
+  for (const width of [390, 1280]) {
+    await check(browser, `Estadísticas nuevas en ${width}px: comparación con los 7 días anteriores, cancelación y gráfico con texto`, async (page) => {
+      await go(page, "/dashboard/glowesthetic");
+      await openTab(page, "Semana");
+      // 2 activos hoy + 1 mañana; antes, 1 turno. 1 cancelado de 4.
+      const rows = page.getByTestId("stat-compare-count").getByTestId("stat-row");
+      await until(async () => (await rows.allInnerTexts()).map((text) => text.replace(/\s+/g, " ").trim()).join(" | "), "Próximos 7 días 3 | 7 días anteriores 1", "La comparación no coincide");
+      await until(async () => (await page.getByTestId("stat-cancel-rate").innerText()).includes("25%"), true, "Tasa de cancelación");
+      await page.getByRole("img", { name: /^Turnos por día: / }).waitFor();
+      await assertFits(page);
+    }, { viewport: { width, height: 844 }, data: [{ date: isoDay(-2), time: "09:00", customer: "Turno Anterior" }] });
+  }
+
   section("Panel: turnos, semana, avisos y recordatorios");
   await check(browser, "Panel en 390px: 'Hoy' con 3 turnos entra en unas dos pantallas y cada pestaña muestra lo suyo", async (page) => {
     await go(page, "/dashboard/glowesthetic");
