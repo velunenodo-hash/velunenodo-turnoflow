@@ -137,11 +137,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/**/error.tsx`, `lib/log.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** un error simulado muestra la pantalla amable y el log no contiene teléfonos ni nombres.
 
-### [ ] 142. Documentación al día
-- **Qué hacer:** Actualizar `README.md` y `docs/arquitectura.md` con la estructura real, cómo correr qa, variables de entorno y cómo se organiza el trabajo del agente. No tocar `AGENTS.md`.
-- **Archivos permitidos:** `README.md`, `docs/arquitectura.md`, `BACKLOG.md`.
-- **Listo cuando:** un desarrollador nuevo puede levantar el proyecto solo con el README.
-
 ### [ ] 143. Landing /para-negocios: calculadora de turnos perdidos
 - **Qué hacer:** Calculadora interactiva (turnos por semana, ausencias en %, precio promedio) que muestra cuánto se pierde por mes y cuánto se recupera con recordatorios. Todo el cálculo en el navegador, con textos prudentes que digan que es una estimación.
 - **Archivos permitidos:** `app/para-negocios/*`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -235,6 +230,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 142. Documentación al día (carril docs)
+- **Qué hacer:** Actualizar `README.md` y `docs/arquitectura.md` con la estructura real, cómo correr qa, variables de entorno y cómo se organiza el trabajo del agente. No tocar `AGENTS.md`.
+- **Archivos permitidos:** `README.md`, `docs/arquitectura.md`, `BACKLOG.md`.
+- **Listo cuando:** un desarrollador nuevo puede levantar el proyecto solo con el README.
+- **Hecho:** README y docs/arquitectura.md describen la estructura actual, cómo correr la página y las pruebas, las variables y la organización por carriles.
 
 ### [x] 153. Reseñas: textos de privacidad, términos y guía del negocio (carril docs)
 - **Qué hacer:** Actualizar `/privacidad`, `/terminos` y `docs/guia-del-negocio.md` explicando qué se guarda de la clienta (email, nombre con inicial), que el negocio no puede borrar ni editar reseñas, el vencimiento del link a 30 días y cómo reportar. Marcar como borrador a revisar con un profesional antes de lanzar.
