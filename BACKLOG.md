@@ -102,6 +102,26 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/limites-gratis.md`, `BACKLOG.md`.
 - **Listo cuando:** Matias sabe de un vistazo qué mirar cada semana y qué hacer si algo pasa del 80%.
 
+### [ ] 201. Sitio del negocio: datos para Google (JSON-LD) y vista previa al compartir
+- **Qué hacer:** En la página pública de cada negocio, agregar datos estructurados `LocalBusiness` en JSON-LD (nombre, descripción, dirección, teléfono/WhatsApp si hay, rubro, imagen, y `aggregateRating` solo si el negocio tiene reseñas reales), y revisar que el título, la descripción y la imagen de vista previa (Open Graph) sean propios de cada negocio. Nunca inventar datos: si falta uno, se omite. Leer antes la guía de metadatos de Next 16 en `node_modules/next/dist/docs/`.
+- **Archivos permitidos:** `app/site/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el HTML de un negocio incluye JSON-LD válido (qa lo parsea), un negocio sin reseñas no tiene `aggregateRating`, y la vista previa muestra el nombre del negocio.
+
+### [ ] 202. Reserva y Mis turnos: botón "Agregar a mi calendario" (.ics)
+- **Qué hacer:** En la pantalla de reserva confirmada y en Mis turnos, un botón que descargue un archivo `.ics` del turno (nombre del negocio y del servicio, fecha y hora en horario de Argentina, duración del servicio, dirección si existe, recordatorio 1 hora antes). Se genera en el navegador, sin guardar nada nuevo ni agregar dependencias. Solo para turnos futuros y no cancelados. Probar el contenido del archivo en qa.
+- **Archivos permitidos:** flujo de reserva, `app/mis-turnos/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el botón descarga un `.ics` correcto (zona horaria Buenos Aires, duración y recordatorio) y no aparece en turnos cancelados o pasados.
+
+### [ ] 203. Panel: buscador y filtros de turnos
+- **Qué hacer:** En la lista de turnos del panel, un buscador por nombre o teléfono del cliente y filtros por estado (pendiente, confirmado, realizado, cancelado, no asistió), por profesional y por rango de fechas, con chips visibles de los filtros activos y botón "Limpiar". Que funcione bien a 390px y se pueda usar con teclado. Sin cambios en la base: se filtra sobre los datos que ya carga el panel.
+- **Archivos permitidos:** `app/dashboard/**`, `lib/*`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** buscar y filtrar reduce la lista como corresponde, "Limpiar" restaura todo y qa lo prueba.
+
+### [ ] 204. Panel: lista "Completá tu página" para negocios nuevos
+- **Qué hacer:** En el inicio del panel, una tarjeta con una lista de pasos con barra de progreso: descripción cargada, WhatsApp, dirección, al menos un servicio, al menos un profesional, horarios definidos, primera foto o historia, cartel QR descargado. Cada paso lleva al lugar del panel donde se completa y se tilda solo según los datos reales. Cuando está todo completo, la tarjeta se reemplaza por un "¡Listo!" que se puede ocultar. Solo lee datos que el panel ya tiene.
+- **Archivos permitidos:** `app/dashboard/**`, `lib/*`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** un negocio con datos incompletos ve los pasos pendientes con su enlace, uno completo ve "¡Listo!", y qa prueba ambos casos.
+
 ### [ ] 136. BLOQUEADA (decisión del planificador). Rendimiento: peso por ruta y carga diferida
 - **Qué hacer:** Medir el tamaño de cada ruta (salida de build o análisis local), cargar de forma diferida lo pesado (visor, gráficos, calendario), y dejar en `docs/rendimiento.md` los números antes y después. Si el build falla por Google Fonts, medir con `next dev` y decirlo.
 - **Archivos permitidos:** componentes, `docs/rendimiento.md`, `BACKLOG.md`, `BACKLOG.md`.
