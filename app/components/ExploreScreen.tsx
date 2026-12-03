@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import type { Business } from "../../data/businesses";
-import { filterDirectory } from "./directory";
+import { useLocation } from "../../lib/location";
+import { distancesFrom, filterDirectory } from "./directory";
 import ExploreFeed from "./ExploreFeed";
 import { askExploreFocus } from "./exploreReturn";
 
@@ -20,12 +21,17 @@ export default function ExploreScreen({ businesses, featured, startSlug }: Explo
   const router = useRouter();
   const query = useSearchParams().toString();
 
+  const { coords } = useLocation();
+  const distances = useMemo(() => distancesFrom(businesses, coords), [businesses, coords]);
+
   const list = useMemo(() => {
-    const { matches } = filterDirectory(businesses, featured, query);
+    const { matches } = filterDirectory(businesses, featured, query, coords);
+    // Con "Cerca tuyo" manda la distancia.
+    if (coords) return matches;
     // Si el negocio del link quedó fuera de los filtros, igual se muestra primero.
     const start = businesses.find((item) => item.slug === startSlug);
     return start && !matches.some((item) => item.slug === start.slug) ? [start, ...matches] : matches;
-  }, [businesses, featured, query, startSlug]);
+  }, [businesses, featured, query, startSlug, coords]);
 
   const home = query ? `/?${query}` : "/";
   const close = () => {
@@ -47,7 +53,14 @@ export default function ExploreScreen({ businesses, featured, startSlug }: Explo
   return (
     <main className="theme-dark min-h-screen">
       <h1 className="sr-only">Explorar negocios</h1>
-      <ExploreFeed businesses={list} initialIndex={Math.max(0, list.findIndex((item) => item.slug === startSlug))} onClose={close} />
+      <ExploreFeed
+        // Al cambiar el orden se vuelve a empezar desde arriba.
+        key={coords ? "cerca" : "normal"}
+        businesses={list}
+        distances={distances}
+        initialIndex={coords ? 0 : Math.max(0, list.findIndex((item) => item.slug === startSlug))}
+        onClose={close}
+      />
     </main>
   );
 }

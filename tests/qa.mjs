@@ -1498,6 +1498,39 @@ async function scenarioA(browser) {
     await assertFits(page);
   }, { viewport: VIEWPORTS[0], session: null });
 
+  await check(browser, "Explorar y portada: 'Cerca tuyo' ordena por distancia cuando se acepta la ubicación", async (page) => {
+    await goHome(page);
+    await page.getByLabel("Orden").selectOption("cerca");
+    const cards = page.getByTestId("business-list").getByTestId("business-card");
+    await until(() => cards.first().locator("h2").innerText(), "Brisa Spa", "El más cercano no quedó primero");
+    await cards.first().getByTestId("distance").getByText(/^a \d+ m$/).waitFor();
+    await page.getByTestId("location-note").getByText("no se guarda en ningún servidor").waitFor();
+    await assertFits(page);
+    await page.getByTestId("explore-open").click();
+    const first = page.getByTestId("explore-slide").first();
+    await until(() => first.getAttribute("aria-label"), "Brisa Spa", "Explorar no ordenó por distancia");
+    await first.getByTestId("distance").waitFor();
+    const button = page.getByRole("button", { name: "Cerca tuyo" });
+    await button.click();
+    await until(() => page.getByTestId("distance").count(), 0, "No se apagó 'Cerca tuyo'");
+    await button.click();
+    await until(() => first.getAttribute("aria-label"), "Brisa Spa", "No volvió a ordenar");
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[0], session: null, geolocation: { latitude: -34.544, longitude: -58.463 }, permissions: ["geolocation"] });
+
+  await check(browser, "Portada: sin permiso de ubicación 'Cerca tuyo' avisa y deja el orden de antes", async (page) => {
+    await go(page, "/?orden=nombre");
+    await page.waitForLoadState("networkidle");
+    const select = page.getByLabel("Orden");
+    await until(() => select.inputValue(), "nombre", "No tomó el orden");
+    const before = await page.getByTestId("business-card").first().locator("h2").innerText();
+    await select.selectOption("cerca");
+    await page.getByTestId("location-note").getByText("No pudimos usar tu ubicación").waitFor();
+    if ((await select.inputValue()) !== "nombre") throw new Error("No volvió al orden anterior");
+    if ((await page.getByTestId("business-card").first().locator("h2").innerText()) !== before) throw new Error("Cambió la lista");
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[0], session: null, permissions: [] });
+
   await check(browser, "Explorar respeta los filtros de la portada y la lista queda como estaba", async (page) => {
     await go(page, "/?rubro=masajes");
     await page.waitForLoadState("networkidle");

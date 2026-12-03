@@ -50,6 +50,8 @@ export type Business = {
   city: string;
   /** Barrio o localidad, para filtrar en la portada. Sin dato se usa `city`. */
   zona?: string;
+  /** Ubicación aproximada, para ordenar por "Cerca tuyo". En los de ejemplo, la de su barrio. */
+  location?: { lat: number; lng: number };
   /**
    * Calle y número. Solo la dirección real del negocio: sin dato, el sitio no muestra esa línea ni
    * el botón del mapa (hoy ninguno de ejemplo la tiene).
@@ -448,6 +450,7 @@ export const businesses: Business[] = [
     description:
       "Reservá tratamientos de belleza y bienestar de forma simple, sin esperar respuesta por WhatsApp.",
     whatsapp: "+5491100000001",
+    location: { lat: -34.677, lng: -58.472 },
     accent: { main: "#9d174d", to: "#7e22ce", soft: "#fce7f3" },
     heroImage: "/demo/hero.jpg",
     badge: { title: "Uñas y estética", text: "Belleza y bienestar en Villa Lugano" },
@@ -485,6 +488,7 @@ export const businesses: Business[] = [
     description:
       "Un lugar tranquilo para cuidar tus manos y tus pies. Elegí tu turno online en un minuto.",
     whatsapp: "+5491100000002",
+    location: { lat: -34.588, lng: -58.424 },
     accent: { main: "#be123c", to: "#a21caf", soft: "#ffe4e6" },
     heroImage: "/demo/manos-de-seda/hero.svg",
     badge: { title: "Turnos todos los días", text: "Manicura y pedicura en Palermo" },
@@ -522,6 +526,7 @@ export const businesses: Business[] = [
     description:
       "Masajes para soltar la tensión del día. Reservá el horario que mejor te quede.",
     whatsapp: "+5491100000003",
+    location: { lat: -34.619, lng: -58.440 },
     accent: { main: "#115e59", to: "#0f766e", soft: "#ccfbf1" },
     heroImage: "/demo/calma-masajes/hero.svg",
     badge: { title: "Sala privada", text: "Masajes en Caballito" },
@@ -559,6 +564,7 @@ export const businesses: Business[] = [
     description:
       "Depilación y cuidado de la piel con turnos online. Sin esperas ni mensajes de ida y vuelta.",
     whatsapp: "+5491100000004",
+    location: { lat: -34.562, lng: -58.458 },
     accent: { main: "#9a3412", to: "#b45309", soft: "#ffedd5" },
     heroImage: "/demo/piel-suave/hero.svg",
     badge: { title: "Equipo profesional", text: "Depilación en Belgrano" },
@@ -596,6 +602,7 @@ export const businesses: Business[] = [
     description:
       "Tratamientos faciales y rituales de relax para desconectar. Reservá tu momento online.",
     whatsapp: "+5491100000005",
+    location: { lat: -34.544, lng: -58.463 },
     accent: { main: "#1d4ed8", to: "#0e7490", soft: "#dbeafe" },
     heroImage: "/demo/brisa-spa/hero.svg",
     badge: { title: "Rituales de relax", text: "Spa en Núñez" },
@@ -633,6 +640,7 @@ export const businesses: Business[] = [
     description:
       "Cortes clásicos y de moda, barba perfilada y buena charla. Reservá tu silla online.",
     whatsapp: "+5491100000006",
+    location: { lat: -34.580, lng: -58.430 },
     accent: { main: "#1e293b", to: "#334155", soft: "#e2e8f0" },
     heroImage: "/demo/barberia-don-ciro/hero.svg",
     badge: { title: "Corte con turno", text: "Barbería en Palermo" },
@@ -670,6 +678,7 @@ export const businesses: Business[] = [
     description:
       "Corte, color y peinados para todos los días y para las ocasiones especiales. Pedí tu turno online.",
     whatsapp: "+5491100000007",
+    location: { lat: -34.614, lng: -58.446 },
     accent: { main: "#5b21b6", to: "#4338ca", soft: "#ede9fe" },
     heroImage: "/demo/tijera-viva/hero.svg",
     badge: { title: "Color y corte", text: "Peluquería en Caballito" },
@@ -707,6 +716,7 @@ export const businesses: Business[] = [
     description:
       "Estudio de uñas con diseños a medida, esmaltado duradero y pedicura. Reservá tu turno online.",
     whatsapp: "+5491100000008",
+    location: { lat: -34.628, lng: -58.464 },
     accent: { main: "#15803d", to: "#4d7c0f", soft: "#dcfce7" },
     heroImage: "/demo/estudio-lima/hero.svg",
     badge: { title: "Diseños a medida", text: "Uñas en Flores" },
@@ -744,6 +754,7 @@ export const businesses: Business[] = [
     description:
       "Masajes para soltar tensiones y aliviar la espalda, en un ambiente tranquilo. Reservá online.",
     whatsapp: "+5491100000009",
+    location: { lat: -34.637, lng: -58.401 },
     accent: { main: "#854d0e", to: "#a16207", soft: "#fef3c7" },
     heroImage: "/demo/centro-raiz/hero.svg",
     badge: { title: "Masajes a medida", text: "Centro en Parque Patricios" },

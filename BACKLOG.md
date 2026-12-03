@@ -89,13 +89,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** componentes del Explorar, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** un negocio con varias reseñas muestra una por vez rotando, uno sin reseñas no muestra nada, y qa lo prueba.
 
-### [ ] 191. Explorar: orden "Cerca tuyo" con ubicación opcional
-- **Desbloqueada (Matias dio el okey el 3/12 08:21):** la cabecera `Permissions-Policy` de `next.config.ts` ya se cambió a `geolocation=(self)` (y su prueba en `tests/qa.mjs`) en esta rama. Falta aplicar el resto: el código ya programado está en el proyecto de Claude "Velunenodo", documento `claude/tarea-191-pendiente.patch.txt` (leelo con la herramienta Projects, guardalo en un archivo y aplicalo con `git apply`; si no podés leerlo, reprogramalo desde cero según "Qué hacer"). Verificá con qa que "Cerca tuyo" funciona con ubicación aceptada y rechazada.
-- **Contexto:** Pedido de Matias (3/12).
-- **Qué hacer:** Agregar al orden de la portada y del Explorar la opción "Cerca tuyo". Al elegirla se pide la ubicación del navegador (solo en ese momento, con un texto claro de para qué se usa y que no se guarda en ningún servidor). Si la persona acepta, se ordenan los negocios por distancia y se muestra "a 1,2 km" en cada uno; si rechaza o falla, volver al orden anterior con un aviso amable. Si los negocios no tienen latitud y longitud en `data/businesses.ts`, agregarlas (aproximadas para los de ejemplo, de la zona que ya tienen). Mencionarlo en privacidad.
-- **Archivos permitidos:** componentes de portada y Explorar, `data/businesses.ts`, `lib/*`, `app/privacidad/**`, `next.config.ts` (solo la cabecera de ubicación, ya cambiada), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** con ubicación aceptada los negocios se ordenan por distancia, con ubicación rechazada no se rompe nada, y qa lo prueba simulando ambas.
-
 ### [ ] 192. Explorar: compartir un negocio con un toque
 - **Contexto:** Pedido de Matias (3/12): "yo chusmeo locales y después le paso uno a un amigo".
 - **Qué hacer:** Botón compartir en la barra del Explorar que usa el menú de compartir del celular (Web Share API) con el nombre del negocio y su link directo; si el navegador no lo soporta, abrir WhatsApp con el mensaje armado y, como última opción, copiar el link con un aviso "Link copiado". El link abre el Explorar justo en ese negocio (usa la dirección `/explorar/<slug>` de la tarea 183; si todavía no existe, usar la página del negocio). Que la vista previa del link (Open Graph) muestre la foto y el nombre del negocio.
@@ -325,6 +318,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 191. Explorar: orden "Cerca tuyo" con ubicación opcional (carril explorar)
+- Orden "Cerca tuyo" en la portada y el Explorar: pide la ubicación solo al elegirlo, muestra la distancia y, si se rechaza, avisa y deja el orden anterior. Los negocios de ejemplo tienen ubicación aproximada de su barrio; privacidad lo aclara.
 
 ### [x] 186. Explorar: corazón para guardar negocios y pestaña "Guardados" (carril explorar)
 - Corazón en la barra del Explorar y doble toque sobre la foto; pantalla /guardados (desde la portada y el Explorar) con foto, primer horario libre y reservar; usa los mismos favoritos que ya existían (quedan en el dispositivo, aclarado en privacidad).

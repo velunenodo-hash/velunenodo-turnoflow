@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { getAllServices, type Business } from "../../data/businesses";
 import { toggleFavorite, useFavorites } from "../../lib/favorites";
+import { LOCATION_ASKING, LOCATION_FAILED, clearLocation, formatDistance, requestLocation, useLocation } from "../../lib/location";
 import { formatPrice } from "../../lib/format";
 import { buildWhatsAppLink } from "../../lib/whatsapp";
 import { rubroIcon } from "./BusinessCard";
@@ -22,6 +23,8 @@ type ExploreFeedProps = {
   businesses: Business[];
   /** En cuál empieza (/explorar/<slug>) */
   initialIndex?: number;
+  /** Kilómetros a cada negocio, con "Cerca tuyo" */
+  distances: Map<string, number>;
   onClose: () => void;
 };
 
@@ -32,7 +35,7 @@ const FOCUSABLE = "a[href], button:not([disabled]), input:not([tabindex='-1']), 
   solo CSS) y, dentro de cada una, sus fotos se deslizan de costado. Se cierra con el botón o con
   Escape. Con "reducir movimiento", las flechas pasan de foto sin animación.
 */
-export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: ExploreFeedProps) {
+export default function ExploreFeed({ businesses, initialIndex = 0, distances, onClose }: ExploreFeedProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const feedRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -55,6 +58,9 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
     // Primero se destraba lo de atrás (inert) y recién ahí vuelve el foco.
     requestAnimationFrame(() => bookRef.current?.focus());
   };
+
+  const location = useLocation();
+  const near = Boolean(location.coords);
 
   // Guardar con el corazón: botón de la barra o doble toque sobre la foto.
   const favorites = useFavorites();
@@ -165,11 +171,17 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
           >
             {active + 1} de {businesses.length}
           </p>
-          <Link
-            href="/guardados"
-            className="pointer-events-auto ml-auto flex min-h-11 items-center rounded-full bg-black/50 px-4 text-sm font-semibold"
+          <button
+            type="button"
+            aria-pressed={near}
+            onClick={() => (near ? clearLocation() : requestLocation())}
+            className="pointer-events-auto ml-auto flex min-h-11 items-center gap-1.5 rounded-full bg-black/50 px-3 text-sm font-semibold aria-pressed:bg-white aria-pressed:text-black"
           >
-            Guardados
+            <Icon name="pin" className="h-4 w-4" />
+            Cerca tuyo
+          </button>
+          <Link href="/guardados" aria-label="Guardados" className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/50">
+            <Heart filled className="h-5 w-5" />
           </Link>
           <button
             ref={closeRef}
@@ -181,6 +193,12 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
             Cerrar
           </button>
         </div>
+
+        {location.status !== "idle" && (
+          <p role="status" data-testid="location-note" className="absolute inset-x-3 top-[calc(4rem+env(safe-area-inset-top))] z-20 rounded-2xl bg-black/80 px-4 py-3 text-sm">
+            {location.status === "failed" ? LOCATION_FAILED : LOCATION_ASKING}
+          </p>
+        )}
 
         {burst && (
           <div key={burst.id} data-testid="heart-burst" aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center motion-reduce:hidden">
@@ -243,6 +261,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
                       <Icon name="pin" className="h-4 w-4" />
                       {business.zona ?? business.city}
                     </span>
+                    {distances.has(business.slug) && <span data-testid="distance">{formatDistance(distances.get(business.slug)!)}</span>}
                     {business.example && <ExampleTag />}
                   </p>
 
