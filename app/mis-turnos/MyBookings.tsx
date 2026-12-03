@@ -2,15 +2,19 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { getBusinessBySlug } from "../../data/businesses";
 import { buildIcs, downloadIcs } from "../../lib/calendar";
 import { formatDateLong } from "../../lib/format";
 import { readMyBookings, removeMyBooking, splitBookings, type SavedBooking } from "../../lib/myBookings";
 import { buildWhatsAppLink } from "../../lib/whatsapp";
 import ButtonLink from "../components/ButtonLink";
+import { EXAMPLE_NO_WHATSAPP, ExampleTag } from "../components/ExampleNotice";
 import Icon from "../components/Icon";
 
 function BookingItem({ booking, past, onRemove }: { booking: SavedBooking; past: boolean; onRemove: () => void }) {
-  const whatsapp = buildWhatsAppLink(
+  // También para turnos guardados antes: un negocio de ejemplo no ofrece WhatsApp.
+  const example = getBusinessBySlug(booking.slug)?.example ?? false;
+  const whatsapp = example ? null : buildWhatsAppLink(
     booking.whatsapp ?? "",
     `Hola ${booking.business}, te escribo por mi turno ${booking.code}: ${booking.service} el ${formatDateLong(booking.date).toLowerCase()} a las ${booking.time}.`,
   );
@@ -31,7 +35,10 @@ function BookingItem({ booking, past, onRemove }: { booking: SavedBooking; past:
 
   return (
     <li data-testid="my-booking" className="ui-card p-5">
-      <p className="ui-eyebrow text-xs">{booking.business}</p>
+      <p className="ui-eyebrow flex items-center gap-2 text-xs">
+        {booking.business}
+        {example && <ExampleTag />}
+      </p>
       <h3 className="mt-1 text-xl font-bold">{booking.service}</h3>
       <p className="mt-1 text-[var(--ui-muted)]">
         {formatDateLong(booking.date)} · {booking.time} · con {booking.staff}
@@ -39,6 +46,10 @@ function BookingItem({ booking, past, onRemove }: { booking: SavedBooking; past:
       <p className="mt-1 text-sm text-[var(--ui-muted)]">
         Código: <span className="font-semibold text-[var(--ui-text)]">{booking.code}</span>
       </p>
+
+      {example && !past && (
+        <p className="mt-2 text-sm text-[var(--ui-muted)]">Turno de prueba. WhatsApp: {EXAMPLE_NO_WHATSAPP.toLowerCase()}.</p>
+      )}
 
       <div className="mt-4 flex flex-wrap gap-2">
         {!past && (

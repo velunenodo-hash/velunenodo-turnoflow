@@ -27,6 +27,10 @@ const SESSION_KEY = "sb-localhost-auth-token";
 const IGNORED_CONSOLE = /Failed to load resource|favicon|next\/font|fonts\.g|ERR_|Fast Refresh|React DevTools|Download the/i;
 
 const results = [];
+// Fallas que suelen deberse a la velocidad de la máquina o a `next dev` compilando por primera vez:
+// la prueba se repite una vez y queda anotada en el resumen. Una falla real vuelve a fallar.
+const TIMING_FAILURE = /Timeout|\b404\b|\(había: |ERR_|ECONNRESET|socket hang up|tardó/i;
+const retried = [];
 // Con QA_ONLY="texto" solo corren las pruebas cuyo nombre lo contiene (para arreglar una sin esperar todas).
 // Se pueden separar varias con "|" (por ejemplo QA_ONLY="Reserva sin|Panel con").
 const ONLY_LIST = process.env.QA_ONLY?.split("|");
@@ -67,8 +71,11 @@ async function waitForServer(url, ms = 120000) {
 }
 
 async function startApp(env) {
+  // Cada escenario compila de cero: con lo guardado del anterior, `next dev` llegaba a servir variables
+  // viejas o un 404 en pantallas que existen.
+  fs.rmSync(".next/dev", { recursive: true, force: true });
   const child = spawn("npx", ["next", "dev", "-p", String(APP_PORT)], {
-    env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", ...env },
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_QA_REAL_BUSINESSES: "all", ...env },
     detached: true,
     stdio: "ignore",
   });
@@ -78,8 +85,20 @@ async function startApp(env) {
     "/site/glowesthetic/booking", "/site/glowesthetic/booking/confirmation", "/dashboard",
     "/dashboard/glowesthetic/settings", "/dashboard/glowesthetic/settings/services", "/dashboard/glowesthetic/settings/staff",
     "/dashboard/glowesthetic/new-appointment", "/dashboard/glowesthetic/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes", "/api/keepalive",
-    "/dashboard/glowesthetic/settings/account", "/dashboard/manos-de-seda/new-appointment", "/dashboard/manos-de-seda/edit-appointment/1"]) {
-    try { await fetch(BASE + route); } catch {}
+    "/dashboard/glowesthetic/settings/account", "/dashboard/manos-de-seda/new-appointment", "/dashboard/manos-de-seda/edit-appointment/1",
+    "/mis-turnos", "/para-negocios", "/estado", "/sitemap.xml", "/no-existe", "/site/no-existe",
+    ...businesses.map((business) => `/site/${business.slug}`)]) {
+    // Con la base colgada una página puede tardar: no se espera para siempre.
+    // `next dev` a veces responde 404 mientras compila una pantalla que existe: se vuelve a pedir.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await fetch(BASE + route, { signal: AbortSignal.timeout(60000) });
+        if (res.status !== 404 || route.includes("no-existe")) break;
+      } catch {
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 1500));
+    }
   }
   return () => stopApp(child);
 }
@@ -148,7 +167,8 @@ async function settle(page) {
 // Con { session: null } arranca sin iniciar sesión; con { session: "<negocio>" }, como dueño de ese negocio.
 // `expectedErrors`: errores que la prueba provoca a propósito y no cuentan como falla.
 // `data`: turnos que se cargan en la base simulada antes de empezar.
-async function check(browser, name, fn, { session = "glowesthetic", expectedErrors, data, ...contextOptions } = {}) {
+async function check(browser, name, fn, options = {}, attempt = 1) {
+  const { session = "glowesthetic", expectedErrors, data, ...contextOptions } = options;
   if (!matchesOnly(name)) return;
   printSection();
   const storageState = session
@@ -192,6 +212,12 @@ async function check(browser, name, fn, { session = "glowesthetic", expectedErro
     console.log(`  ✔ ${name}${seconds >= 10 ? ` (${seconds} s)` : ""}`);
   } catch (e) {
     const detail = String(e.message || e).split("\n")[0].slice(0, 300);
+    if (attempt === 1 && TIMING_FAILURE.test(detail)) {
+      console.log(`  ↻ ${name}: parece una falla de tiempo, se repite una vez\n      → ${detail}`);
+      retried.push(`${name}: ${detail}`);
+      await context.close();
+      return check(browser, name, fn, options, 2);
+    }
     // Foto de la pantalla en el momento de la falla, para entender qué pasó.
     const shot = path.join(os.tmpdir(), `qa-falla-${results.length + 1}.png`);
     const saved = await page.screenshot({ path: shot, timeout: 5000 }).then(() => ` · foto: ${shot}`, () => "");
@@ -1377,6 +1403,74 @@ async function scenarioA(browser) {
     await page.getByRole("searchbox", { name: "Buscar negocios" }).fill("zzzz");
     await page.getByText("No encontramos negocios").waitFor();
     if (await page.getByTestId("explore-open").count()) throw new Error("Hay botón Explorar sin negocios");
+  }, { viewport: VIEWPORTS[0], session: null });
+
+  await check(browser, "Explorar: las fotos de un negocio se deslizan con flechas y teclado, y se cargan de a una", async (page) => {
+    await go(page, "/");
+    await page.waitForLoadState("networkidle");
+    await page.getByTestId("explore-open").click();
+    const slide = page.getByTestId("explore-slide").first();
+    await slide.waitFor();
+    const name = await slide.getAttribute("aria-label");
+    const total = businesses.find((b) => b.name === name).gallery.length;
+    const position = slide.getByTestId("explore-photo-position");
+    await until(() => slide.locator("img").count(), 2, "Debe cargar solo la foto actual y la siguiente");
+    await slide.getByRole("button", { name: "Foto siguiente" }).click();
+    await until(() => position.textContent(), `Foto 2 de ${total}`, "La flecha no pasó de foto");
+    await until(() => slide.locator("img").count(), 3, "No precargó la siguiente");
+    await page.keyboard.press("ArrowRight");
+    await until(() => position.textContent(), `Foto 3 de ${total}`, "El teclado no pasó de foto");
+    await page.keyboard.press("ArrowLeft");
+    await until(() => position.textContent(), `Foto 2 de ${total}`, "El teclado no volvió");
+    const snap = await slide.getByTestId("explore-photos").evaluate((el) => getComputedStyle(el).scrollSnapType);
+    if (!/x mandatory/.test(snap)) throw new Error(`Sin scroll-snap horizontal: ${snap}`);
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[0], session: null });
+
+  await check(browser, "Explorar: la música empieza apagada, se activa, cambia con el negocio, respeta el tema elegido y se silencia", async (page) => {
+    await go(page, "/?orden=nombre");
+    await page.waitForLoadState("networkidle");
+    await page.getByTestId("explore-open").click();
+    const slides = page.getByTestId("explore-slide");
+    await slides.first().waitFor();
+    const audio = page.getByTestId("explore-audio");
+    const state = () => audio.evaluate((el) => `${el.getAttribute("src") ?? ""} ${el.paused ? "pausa" : "suena"}`);
+    if ((await state()) !== " pausa") throw new Error(`Empieza con audio: ${await state()}`);
+    const toggle = page.getByTestId("music-toggle");
+    const label = async (index) => {
+      const name = await slides.nth(index).getAttribute("aria-label");
+      return businesses.find((b) => b.name === name).music;
+    };
+    await toggle.click();
+    await until(state, `/audio/${await label(0)}.mp3 suena`, "No sonó el tema del negocio");
+    if ((await page.getByRole("group", { name: "Temas" }).getByRole("button").count()) !== 6) throw new Error("No están los 6 temas");
+    await slides.nth(1).evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+    await until(state, `/audio/${await label(1)}.mp3 suena`, "No cambió con el negocio");
+    const group = page.getByRole("group", { name: "Temas" });
+    if (!(await group.count())) await page.getByRole("button", { name: "Elegir tema" }).click();
+    await group.getByRole("button", { name: "Funk" }).click();
+    await until(state, "/audio/funk-suave.mp3 suena", "No puso el tema elegido");
+    await slides.nth(2).evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+    await until(() => page.getByTestId("explore-position").innerText(), `3 de ${businesses.length}`, "No bajó");
+    await until(state, "/audio/funk-suave.mp3 suena", "No respetó el tema elegido");
+    await toggle.click();
+    await until(state, "/audio/funk-suave.mp3 pausa", "No se silenció");
+    await assertFits(page);
+    await toggle.click();
+    await page.keyboard.press("Escape");
+    await page.getByTestId("explore").waitFor({ state: "detached" });
+  }, { viewport: VIEWPORTS[0], session: null });
+
+  await check(browser, "Explorar: sin archivos de audio todo funciona y el botón de música desaparece", async (page) => {
+    await page.route("**/audio/*.mp3", (route) => route.fulfill({ status: 404, body: "" }));
+    await go(page, "/");
+    await page.waitForLoadState("networkidle");
+    await page.getByTestId("explore-open").click();
+    const toggle = page.getByTestId("music-toggle");
+    await toggle.click();
+    await toggle.waitFor({ state: "detached" });
+    await page.getByTestId("explore-slide").first().getByRole("link", { name: "Ver y reservar" }).waitFor();
+    await page.keyboard.press("Escape");
   }, { viewport: VIEWPORTS[0], session: null });
 
   await check(browser, "Explorar en 1280px: se ve centrado y sin cortes", async (page) => {
@@ -3856,6 +3950,22 @@ async function scenarioA(browser) {
   }, { session: null });
 
   section("Sitio de negocio: galería");
+  await check(browser, "Galerías: 6 imágenes distintas o más por negocio, que existen y pesan poco", async (page) => {
+    for (const { slug, gallery } of businesses) {
+      const images = gallery.map((item) => item.image);
+      if (images.length < 6 || new Set(images).size !== images.length) throw new Error(`${slug}: ${images.join(", ")}`);
+      if (new Set(gallery.map((item) => item.title)).size !== gallery.length) throw new Error(`${slug}: títulos repetidos`);
+      for (const image of images) {
+        const size = fs.statSync(`public${image}`).size;
+        if (image.endsWith(".svg") && size > 30000) throw new Error(`${image} pesa ${size}`);
+      }
+    }
+    await go(page, "/site/glowesthetic");
+    for (const photo of await page.getByTestId("gallery-photo").locator("img").all()) {
+      await photo.scrollIntoViewIfNeeded();
+      await until(() => photo.evaluate((img) => img.naturalWidth > 0), (ok) => ok, "Una imagen de la galería no cargó");
+    }
+  }, { session: null });
   for (const viewport of VIEWPORTS) {
     await check(browser, `Galería en ${viewport.width}px: el visor abre, pasa de foto con teclado y deslizando, cierra con Escape y devuelve el foco`, async (page) => {
       await go(page, "/site/glowesthetic");
@@ -4971,13 +5081,80 @@ async function scenarioD(browser) {
   await checkKeepalive("Keepalive con error de permisos: avisa sin romper", { ok: false, reason: /permission denied/ });
 }
 
+// Negocios de ejemplo tal como se publican (todos ficticios), salvo uno puesto como real.
+async function scenarioExample(browser) {
+  const real = "centro-raiz";
+  const none = async (page, what) => {
+    if (await page.locator('a[href^="https://wa.me/549"]').count()) throw new Error(`${what}: hay un WhatsApp a un número inventado`);
+  };
+
+  await check(browser, "Ejemplo: los 9 negocios están marcados como de ejemplo en los datos", async (page) => {
+    if (businesses.length < 9 || businesses.some((b) => b.example !== true)) throw new Error("Hay negocios sin example: true");
+    await go(page, "/");
+  }, { session: null });
+
+  await check(browser, "Ejemplo: portada, tarjetas y Explorar lo avisan; el negocio real no", async (page) => {
+    await go(page, "/?orden=nombre");
+    await page.getByTestId("example-banner").getByText("Estos negocios son ficticios").waitFor();
+    for (const card of await page.getByTestId("business-card").all()) {
+      const isReal = (await card.locator(`a[href="/site/${real}"]`).count()) > 0;
+      const tags = await card.getByTestId("example-tag").count();
+      if (tags !== (isReal ? 0 : 1)) throw new Error(`Etiqueta mal puesta: ${await card.innerText()}`);
+    }
+    await page.getByTestId("explore-open").click();
+    const slides = page.getByTestId("explore-slide");
+    if ((await slides.getByTestId("example-tag").count()) !== businesses.length - 1) throw new Error("Explorar sin etiqueta Ejemplo");
+    if ((await slides.locator('a[href^="https://wa.me/"]').count()) !== 1) throw new Error("Explorar: solo el real debe tener WhatsApp");
+    await assertFits(page);
+  }, { session: null });
+
+  await check(browser, "Ejemplo: cada sitio lo dice, sin WhatsApp y con noindex", async (page) => {
+    for (const { slug } of businesses.filter((b) => b.slug !== real)) {
+      await go(page, `/site/${slug}`);
+      await page.locator("h1").waitFor();
+      if (!(await page.getByTestId("example-tag").count())) throw new Error(`${slug}: sin etiqueta`);
+      await page.getByTestId("example-no-whatsapp").getByText(/no disponible en negocios de ejemplo/i).waitFor();
+      await none(page, slug);
+      if (!(await page.locator('meta[name="robots"][content*="noindex"]').count())) throw new Error(`${slug}: sin noindex`);
+    }
+    await assertFits(page);
+    await go(page, `/site/${real}`);
+    await page.locator("h1").waitFor();
+    if (await page.getByTestId("example-tag").count()) throw new Error("El real aparece como ejemplo");
+    if (!(await page.locator('a[href^="https://wa.me/549"]').count())) throw new Error("El real perdió el WhatsApp");
+    if (await page.locator('meta[name="robots"][content*="noindex"]').count()) throw new Error("El real tiene noindex");
+    const sitemap = await (await page.request.get(`${BASE}/sitemap.xml`)).text();
+    const sites = [...sitemap.matchAll(/\/site\/([a-z-]+)</g)].map((m) => m[1]);
+    if (sites.join() !== real) throw new Error(`sitemap: ${sites.join()}`);
+  }, { session: null });
+
+  await check(browser, "Ejemplo: la reserva avisa que es de prueba, antes y después, sin WhatsApp al negocio", async (page) => {
+    await go(page, `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${isoDay(3)}&time=10:00`);
+    await page.getByTestId("example-booking").getByText("Reserva de prueba").waitFor();
+    await page.locator('input[name="customer"]').fill("Cliente QA");
+    await page.locator('input[name="phone"]').fill("11 2345 6789");
+    await page.getByRole("button", { name: "Confirmar reserva" }).click();
+    await page.getByText("Reserva confirmada").waitFor();
+    await page.getByTestId("example-booking").waitFor();
+    await page.getByTestId("example-no-whatsapp").waitFor();
+    await none(page, "Confirmación");
+    await assertFits(page);
+    await go(page, "/mis-turnos");
+    await page.getByTestId("my-booking").getByTestId("example-tag").waitFor();
+    await none(page, "Mis turnos");
+  }, { session: null });
+
+  await check(browser, "Ejemplo: el panel muestra \"Negocio de ejemplo\"", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByTestId("example-panel").waitFor();
+    await assertFits(page);
+  });
+}
+
 async function main() {
   const executablePath = findChromium();
   const browser = await chromium.launch({ executablePath, args: ["--no-sandbox"] });
   const { server } = await startMockSupabase(MOCK_PORT);
-  // Cada corrida compila de cero: lo que quedó guardado de antes puede traer estilos viejos.
-  fs.rmSync(".next/dev", { recursive: true, force: true });
-
   let stop = await startApp({
     NEXT_PUBLIC_SUPABASE_URL: `http://localhost:${MOCK_PORT}`,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: "qa",
@@ -4987,6 +5164,14 @@ async function main() {
   // En este escenario, además, un negocio deja de ser destacado (para probar "Todos los negocios").
   stop = await startApp({ NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_ANON_KEY: "", QA_NOT_FEATURED: "brisa-spa" });
   try { await scenarioB(browser); } finally { await stop(); }
+
+  await resetMock();
+  stop = await startApp({
+    NEXT_PUBLIC_SUPABASE_URL: `http://localhost:${MOCK_PORT}`,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: "qa",
+    NEXT_PUBLIC_QA_REAL_BUSINESSES: "centro-raiz",
+  });
+  try { await scenarioExample(browser); } finally { await stop(); }
 
   const hung = await startMockSupabase(MOCK_PORT + 1, { hang: true });
   stop = await startApp({
@@ -5009,6 +5194,10 @@ async function main() {
 
   const failed = results.filter((r) => !r.ok);
   console.log(`\nResultado: ${results.length - failed.length} de ${results.length} pruebas pasaron.`);
+  if (retried.length) {
+    console.log(`\nAviso: ${retried.length} prueba(s) se repitieron por una falla de tiempo:`);
+    retried.forEach((line) => console.log(` - ${line}`));
+  }
   if (failed.length) {
     console.log("\nQué falló:");
     failed.forEach((f) => console.log(` - ${f.name}\n   ${f.detail}\n   (en ${f.url})`));

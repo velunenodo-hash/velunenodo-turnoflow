@@ -55,6 +55,15 @@ export default async function Home() {
             </p>
           </section>
 
+          {list.some((business) => business.example) && (
+            <div className="ui-container relative pb-4">
+              <p data-testid="example-banner" className="ui-card px-4 py-3 text-sm leading-6 md:max-w-3xl">
+                Estos negocios son ficticios y están de ejemplo para mostrar cómo funciona Velune Nodo. Los turnos que
+                pidas acá no se atienden de verdad.
+              </p>
+            </div>
+          )}
+
           <BusinessDirectory businesses={list} featured={getFeaturedBusinesses(new Date(), list)} />
         </div>
 

@@ -13,6 +13,7 @@ import { bookingCode, saveMyBooking } from "../../../../../lib/myBookings";
 import { bookingMemoryKey, readPref, writePref } from "../../../../../lib/panelPrefs";
 import { MAX_PERSON_NAME, MAX_PHONE } from "../../../../../lib/validation";
 import { buildWhatsAppLink } from "../../../../../lib/whatsapp";
+import { EXAMPLE_NO_WHATSAPP } from "../../../../components/ExampleNotice";
 import Icon from "../../../../components/Icon";
 import { Spinner } from "../../../../components/Loading";
 import { BookingSummaryRow } from "../BookingBar";
@@ -24,6 +25,8 @@ type ConfirmBookingProps = {
   city: string;
   mapsQuery: string;
   whatsapp?: string;
+  /** Negocio ficticio: la reserva es de prueba */
+  example: boolean;
   serviceId: number;
   staffId: number;
   serviceName: string;
@@ -271,6 +274,12 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
         )}
       </div>
 
+      {props.example && (
+        <p data-testid="example-booking" className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm leading-6 text-amber-900">
+          <strong>Reserva de prueba:</strong> este negocio es de ejemplo y no existe. Nadie va a atender este turno.
+        </p>
+      )}
+
       {!saved && (
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {/* Campo trampa (honeypot): fuera de pantalla, sin foco y sin avisar a lectores de pantalla. */}
@@ -425,6 +434,12 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
         >
           Escribinos por WhatsApp
         </a>
+      )}
+
+      {saved && props.example && (
+        <p data-testid="example-no-whatsapp" className="mt-3 text-center text-sm text-[var(--ui-muted)]">
+          Escribirle al negocio: {EXAMPLE_NO_WHATSAPP.toLowerCase()}.
+        </p>
       )}
 
       {saved && (

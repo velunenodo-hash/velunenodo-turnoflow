@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import type { CSSProperties, ReactNode } from "react";
 import { getSiteBusiness } from "../../../lib/siteBusiness";
 
@@ -8,6 +9,12 @@ type BusinessLayoutProps = {
   children: ReactNode;
   params: Promise<{ slug: string }>;
 };
+
+// Google no tiene que mostrar los negocios de ejemplo como si fueran reales.
+export async function generateMetadata({ params }: BusinessLayoutProps): Promise<Metadata> {
+  const business = await getSiteBusiness((await params).slug);
+  return business?.example ? { robots: { index: false, follow: true } } : {};
+}
 
 // Todo el sitio de un negocio (inicio, servicios y reserva) usa su color propio.
 export default async function BusinessLayout({ children, params }: BusinessLayoutProps) {

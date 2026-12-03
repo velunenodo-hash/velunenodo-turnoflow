@@ -65,7 +65,8 @@ export default async function ConfirmationPage({
             businessName={business.name}
             city={business.city}
             mapsQuery={`${business.address || business.name}, ${business.zona ?? business.city}`}
-            whatsapp={business.whatsapp}
+            example={business.example}
+            whatsapp={business.example ? undefined : business.whatsapp}
             serviceId={selectedService.id}
             staffId={selectedStaff.id}
             serviceName={selectedService.name}

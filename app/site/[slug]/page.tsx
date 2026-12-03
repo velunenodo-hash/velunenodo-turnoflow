@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { EXAMPLE_NO_WHATSAPP, ExampleTag } from "../../components/ExampleNotice";
 import DirectoryLink from "../../components/DirectoryLink";
 import FavoriteButton from "../../components/FavoriteButton";
 import Image from "next/image";
@@ -59,8 +60,10 @@ export default async function PublicBusinessPage({
     return service && category ? [{ ...service, detail: category.name }] : [];
   });
 
+  // El número de un negocio de ejemplo es inventado: no se publica ni como botón ni para Google.
+  const whatsapp = business.example ? undefined : business.whatsapp;
   const whatsappLink = buildWhatsAppLink(
-    business.whatsapp ?? "",
+    whatsapp ?? "",
     `Hola ${business.name}, vi su página y quiero hacer una consulta.`,
   );
 
@@ -70,7 +73,7 @@ export default async function PublicBusinessPage({
     : null;
 
   // Datos para buscadores: solo lo que el negocio tiene cargado (ver lib/jsonld.ts).
-  const structuredData = buildLocalBusinessJsonLd({ ...business, slug }, SITE_URL, instagramLink);
+  const structuredData = buildLocalBusinessJsonLd({ ...business, whatsapp, slug }, SITE_URL, instagramLink);
 
   return (
     <main className="min-h-screen pb-28 md:pb-0">
@@ -103,6 +106,7 @@ export default async function PublicBusinessPage({
             <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
               <span className="rounded-full bg-black/30 px-3 py-1">{business.rubro}</span>
               <span className="rounded-full border border-white/60 px-3 py-1">{business.city}</span>
+              {business.example && <ExampleTag />}
             </p>
 
             <h1 className="ui-serif-title mt-4 text-5xl md:text-7xl">{business.name}</h1>
@@ -122,6 +126,12 @@ export default async function PublicBusinessPage({
                 </a>
               )}
             </div>
+
+            {business.example && (
+              <p data-testid="example-no-whatsapp" className="mt-3 text-sm">
+                Negocio ficticio. WhatsApp: {EXAMPLE_NO_WHATSAPP.toLowerCase()}.
+              </p>
+            )}
           </div>
 
           <div className="relative order-1 md:order-2">

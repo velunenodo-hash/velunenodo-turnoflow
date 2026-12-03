@@ -36,6 +36,11 @@ export type Business = {
   slug: string;
   name: string;
   /**
+   * Negocio ficticio, de muestra: lo dice en todas las pantallas, no ofrece WhatsApp (el número es
+   * inventado y podría ser de otra persona) y no se muestra a Google. En un negocio real: `false`.
+   */
+  example: boolean;
+  /**
    * Aparece en el carrusel de destacados de la portada. Hoy es un dato fijo; más adelante va a
    * depender del plan de cada negocio.
    */
@@ -74,6 +79,8 @@ export type Business = {
   /** Ids de los servicios que se muestran destacados en el inicio */
   featuredServiceIds: number[];
   gallery: GalleryItem[];
+  /** Tema de public/audio (sin ".mp3") que suena en Explorar. Sin dato: "lofi-suave". */
+  music?: string;
   staff: StaffMember[];
   categories: ServiceCategory[];
   /** Preguntas frecuentes propias del negocio (3 a 5). Sin ninguna, el sitio no muestra la sección. */
@@ -430,7 +437,9 @@ const raizCategories: ServiceCategory[] = [
 export const businesses: Business[] = [
   {
     slug: "glowesthetic",
+    music: "pop-acustico",
     name: "Glow Esthetic",
+    example: true,
     featured: true,
     rubro: "Estética",
     city: "Villa Lugano",
@@ -447,7 +456,9 @@ export const businesses: Business[] = [
       { title: "Uñas Soft Gel", image: "/demo/nails1.jpg" },
       { title: "Lifting Pestañas", image: "/demo/lashes1.jpg" },
       { title: "Facial Premium", image: "/demo/facial1.jpg" },
-      { title: "Nail Art", image: "/demo/nails1.jpg" },
+      { title: "Rincón de manicura", image: "/demo/glowesthetic/gallery-5.svg" },
+      { title: "Nuestra entrada", image: "/demo/glowesthetic/gallery-6.svg" },
+      { title: "Herramientas de trabajo", image: "/demo/glowesthetic/gallery-7.svg" },
     ],
     staff: [
       { id: 1, name: "Sofía", role: "Uñas y belleza de pies", image: "/demo/team1.jpg", workingHours: { start: "09:00", end: "18:00" } },
@@ -463,7 +474,9 @@ export const businesses: Business[] = [
   },
   {
     slug: "manos-de-seda",
+    music: "ambiental",
     name: "Manos de Seda",
+    example: true,
     featured: true,
     rubro: "Manicura y pedicura",
     city: "Palermo",
@@ -481,6 +494,8 @@ export const businesses: Business[] = [
       { title: "Nail art", image: "/demo/manos-de-seda/gallery-2.svg" },
       { title: "Spa de manos", image: "/demo/manos-de-seda/gallery-3.svg" },
       { title: "Pedicura spa", image: "/demo/manos-de-seda/gallery-4.svg" },
+      { title: "Sala de atención", image: "/demo/manos-de-seda/gallery-5.svg" },
+      { title: "Nuestra entrada", image: "/demo/manos-de-seda/gallery-6.svg" },
     ],
     staff: [
       { id: 1, name: "Lucía", role: "Manicura y nail art", image: "/demo/manos-de-seda/staff-1.svg", workingHours: { start: "09:00", end: "18:00" } },
@@ -496,7 +511,9 @@ export const businesses: Business[] = [
   },
   {
     slug: "calma-masajes",
+    music: "deep-house",
     name: "Calma Masajes",
+    example: true,
     featured: true,
     rubro: "Masajes",
     city: "Caballito",
@@ -514,6 +531,8 @@ export const businesses: Business[] = [
       { title: "Relajante", image: "/demo/calma-masajes/gallery-2.svg" },
       { title: "Piedras calientes", image: "/demo/calma-masajes/gallery-3.svg" },
       { title: "Reflexología", image: "/demo/calma-masajes/gallery-4.svg" },
+      { title: "Sala de atención", image: "/demo/calma-masajes/gallery-5.svg" },
+      { title: "Nuestra entrada", image: "/demo/calma-masajes/gallery-6.svg" },
     ],
     staff: [
       { id: 1, name: "Diego", role: "Masaje descontracturante", image: "/demo/calma-masajes/staff-1.svg", workingHours: { start: "10:00", end: "19:00" } },
@@ -529,7 +548,9 @@ export const businesses: Business[] = [
   },
   {
     slug: "piel-suave",
+    music: "funk-suave",
     name: "Piel Suave",
+    example: true,
     featured: true,
     rubro: "Depilación",
     city: "Belgrano",
@@ -547,6 +568,8 @@ export const businesses: Business[] = [
       { title: "Cera", image: "/demo/piel-suave/gallery-2.svg" },
       { title: "Cuidado de la piel", image: "/demo/piel-suave/gallery-3.svg" },
       { title: "Nuestro espacio", image: "/demo/piel-suave/gallery-4.svg" },
+      { title: "Sala de atención", image: "/demo/piel-suave/gallery-5.svg" },
+      { title: "Nuestra entrada", image: "/demo/piel-suave/gallery-6.svg" },
     ],
     staff: [
       { id: 1, name: "Julieta", role: "Depilación láser", image: "/demo/piel-suave/staff-1.svg", workingHours: { start: "09:00", end: "17:00" } },
@@ -562,7 +585,9 @@ export const businesses: Business[] = [
   },
   {
     slug: "brisa-spa",
+    music: "bossa-nova",
     name: "Brisa Spa",
+    example: true,
     featured: true,
     rubro: "Spa",
     city: "Núñez",
@@ -580,6 +605,8 @@ export const businesses: Business[] = [
       { title: "Mascarilla", image: "/demo/brisa-spa/gallery-2.svg" },
       { title: "Ritual relax", image: "/demo/brisa-spa/gallery-3.svg" },
       { title: "Exfoliación", image: "/demo/brisa-spa/gallery-4.svg" },
+      { title: "Sala de atención", image: "/demo/brisa-spa/gallery-5.svg" },
+      { title: "Nuestra entrada", image: "/demo/brisa-spa/gallery-6.svg" },
     ],
     staff: [
       { id: 1, name: "Valeria", role: "Faciales", image: "/demo/brisa-spa/staff-1.svg", workingHours: { start: "10:00", end: "19:00" } },
@@ -595,7 +622,9 @@ export const businesses: Business[] = [
   },
   {
     slug: "barberia-don-ciro",
+    music: "bossa-nova",
     name: "Barbería Don Ciro",
+    example: true,
     featured: false,
     rubro: "Barbería",
     city: "Palermo",
@@ -613,6 +642,8 @@ export const businesses: Business[] = [
       { title: "Degradé", image: "/demo/barberia-don-ciro/gallery-2.svg" },
       { title: "Perfilado de barba", image: "/demo/barberia-don-ciro/gallery-3.svg" },
       { title: "Corte infantil", image: "/demo/barberia-don-ciro/gallery-4.svg" },
+      { title: "Sala de atención", image: "/demo/barberia-don-ciro/gallery-5.svg" },
+      { title: "Nuestra entrada", image: "/demo/barberia-don-ciro/gallery-6.svg" },
     ],
     staff: [
       { id: 1, name: "Mateo", role: "Cortes y degradé", image: "/demo/barberia-don-ciro/staff-1.svg", workingHours: { start: "10:00", end: "19:00" } },
@@ -628,7 +659,9 @@ export const businesses: Business[] = [
   },
   {
     slug: "tijera-viva",
+    music: "pop-acustico",
     name: "Peluquería Tijera Viva",
+    example: true,
     featured: false,
     rubro: "Peluquería",
     city: "Caballito",
@@ -646,6 +679,8 @@ export const businesses: Business[] = [
       { title: "Color", image: "/demo/tijera-viva/gallery-2.svg" },
       { title: "Brushing", image: "/demo/tijera-viva/gallery-3.svg" },
       { title: "Peinado de fiesta", image: "/demo/tijera-viva/gallery-4.svg" },
+      { title: "Sala de atención", image: "/demo/tijera-viva/gallery-5.svg" },
+      { title: "Nuestra entrada", image: "/demo/tijera-viva/gallery-6.svg" },
     ],
     staff: [
       { id: 1, name: "Julieta", role: "Colorista y cortes", image: "/demo/tijera-viva/staff-1.svg", workingHours: { start: "09:30", end: "18:30" } },
@@ -661,7 +696,9 @@ export const businesses: Business[] = [
   },
   {
     slug: "estudio-lima",
+    music: "deep-house",
     name: "Estudio Lima Uñas",
+    example: true,
     featured: false,
     rubro: "Manicura y pedicura",
     city: "Flores",
@@ -679,6 +716,8 @@ export const businesses: Business[] = [
       { title: "Esculpidas", image: "/demo/estudio-lima/gallery-2.svg" },
       { title: "Nail art", image: "/demo/estudio-lima/gallery-3.svg" },
       { title: "Pedicura", image: "/demo/estudio-lima/gallery-4.svg" },
+      { title: "Sala de atención", image: "/demo/estudio-lima/gallery-5.svg" },
+      { title: "Nuestra entrada", image: "/demo/estudio-lima/gallery-6.svg" },
     ],
     staff: [
       { id: 1, name: "Lara", role: "Esculpidas y nail art", image: "/demo/estudio-lima/staff-1.svg", workingHours: { start: "10:00", end: "18:00" } },
@@ -694,7 +733,9 @@ export const businesses: Business[] = [
   },
   {
     slug: "centro-raiz",
+    music: "lofi-suave",
     name: "Centro de masajes Raíz",
+    example: true,
     featured: false,
     rubro: "Masajes",
     city: "Parque Patricios",
@@ -712,6 +753,8 @@ export const businesses: Business[] = [
       { title: "Descontracturante", image: "/demo/centro-raiz/gallery-2.svg" },
       { title: "Piedras calientes", image: "/demo/centro-raiz/gallery-3.svg" },
       { title: "Espalda y cuello", image: "/demo/centro-raiz/gallery-4.svg" },
+      { title: "Sala de atención", image: "/demo/centro-raiz/gallery-5.svg" },
+      { title: "Nuestra entrada", image: "/demo/centro-raiz/gallery-6.svg" },
     ],
     staff: [
       { id: 1, name: "Natalia", role: "Masajes descontracturantes", image: "/demo/centro-raiz/staff-1.svg", workingHours: { start: "08:30", end: "17:30" } },
@@ -726,6 +769,15 @@ export const businesses: Business[] = [
     categories: raizCategories,
   },
 ];
+
+// Solo para la prueba automática: ver cómo queda un negocio real ("all" o una lista de slugs).
+// En la página publicada la variable no existe y todos siguen siendo de ejemplo.
+const qaReal = process.env.NEXT_PUBLIC_QA_REAL_BUSINESSES;
+if (qaReal) {
+  for (const business of businesses) {
+    if (qaReal === "all" || qaReal.split(",").includes(business.slug)) business.example = false;
+  }
+}
 
 const MAX_FEATURED = 6;
 
