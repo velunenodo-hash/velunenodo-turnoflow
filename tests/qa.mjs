@@ -302,7 +302,7 @@ async function assertFits(page) {
       if (box.width <= 1 || el.closest("nextjs-portal, script, style, select")) continue;
       // En el carrusel de la portada las tarjetas vecinas asoman a propósito (se desliza hacia el costado).
       // Lo mismo la fila de zonas y la de estados del panel, que en el celular se deslizan.
-      const scroller = el.closest('[data-testid="carousel-track"], [data-testid="zone-chips"], [data-testid="rubro-chips"], [data-testid="status-chips"]');
+      const scroller = el.closest('[data-testid="week-grid-scroll"], [data-testid="carousel-track"], [data-testid="zone-chips"], [data-testid="rubro-chips"], [data-testid="status-chips"]');
       if (scroller && scroller.scrollWidth > scroller.clientWidth) continue;
       const style = getComputedStyle(el);
       const clipped =
@@ -1729,6 +1729,11 @@ async function scenarioA(browser) {
       for (const expected of [service.name, formatPrice(service.price), detail]) {
         if (!text.includes(expected)) throw new Error(`Paso ${number}: el resumen no dice "${expected}": ${text}`);
       }
+      // El calendario y los horarios llegan después: se mide con la pantalla completa
+      if (new URL(page.url()).searchParams.has("staffId") && !page.url().includes("confirmation")) {
+        await page.getByTestId("booking-calendar").waitFor();
+        if (new URL(page.url()).searchParams.has("date")) await page.locator('a[href*="time="]').first().waitFor();
+      }
       const height = page.viewportSize().height;
       for (const y of [0, 100000]) {
         await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
@@ -1917,6 +1922,44 @@ async function scenarioA(browser) {
     await page.getByText("Reserva confirmada").waitFor({ timeout: 15000 });
     if (!/10:30/.test(await page.getByTestId("booking-summary").innerText())) throw new Error("El resumen no muestra 10:30");
   });
+
+  await check(browser, "Reserva: calendario mensual con el día completo sin enlace, marca de pocos lugares, flechas y cambio de mes", async (page) => {
+    // Día 13 completo y día 14 con pocos lugares (turnos de Sofía)
+    await addAppointments([
+      ...["09:00", "10:30", "12:00", "13:30", "15:00", "16:30"].map((time) => ({ customer: "Día lleno", date: isoDay(13), time })),
+      ...["09:00", "10:30", "12:00", "13:30", "15:00"].map((time) => ({ customer: "Casi lleno", date: isoDay(14), time })),
+    ]);
+    await go(page, `/site/glowesthetic/booking?serviceId=101&staffId=1&mes=${isoDay(13).slice(0, 7)}`);
+    const calendar = page.getByTestId("booking-calendar");
+    const full = calendar.locator(`[data-date="${isoDay(13)}"]`);
+    await full.waitFor();
+    if ((await full.getAttribute("data-state")) !== "full" || (await full.evaluate((el) => el.tagName)) !== "SPAN") throw new Error("El día completo se puede elegir");
+    if (!(await full.textContent()).includes("completo")) throw new Error("No se entiende por qué no se puede elegir");
+    await calendar.getByText("Tachado: el día está completo").waitFor();
+    await assertFits(page);
+    await go(page, `/site/glowesthetic/booking?serviceId=101&staffId=1&mes=${isoDay(14).slice(0, 7)}`);
+    await until(() => calendar.locator(`[data-date="${isoDay(14)}"]`).getAttribute("data-state"), "few", "El día 14 no se marca con pocos lugares");
+    await go(page, `/site/glowesthetic/booking?serviceId=101&staffId=1&mes=${isoDay(0).slice(0, 7)}`);
+    const days = calendar.locator("a[data-day]");
+    await days.first().focus();
+    await page.waitForLoadState("networkidle");
+    if ((await days.count()) > 1) {
+      // Las flechas responden recién cuando la pantalla terminó de activarse: se repite hasta que avance
+      const second = await days.nth(1).getAttribute("data-date");
+      await until(async () => {
+        await days.first().focus();
+        await page.keyboard.press("ArrowRight");
+        return page.evaluate(() => document.activeElement?.getAttribute("data-date"));
+      }, second, "La flecha no avanza un día");
+    }
+    await calendar.getByRole("link", { name: "Mes siguiente" }).click();
+    await page.waitForURL("**mes=*");
+    await calendar.getByRole("link", { name: "Mes anterior" }).waitFor();
+    await calendar.locator("a[data-day]").first().click();
+    await page.waitForURL("**date=*");
+    await page.locator('a[href*="time="]').first().waitFor();
+    await assertFits(page);
+  }, { session: null });
 
   await check(browser, "Reserva: si el horario elegido se ocupó mientras tanto, la pantalla de horarios avisa 'Ese horario ya no está' con los 3 más cercanos", async (page) => {
     await go(page, `/site/glowesthetic/booking?serviceId=101&staffId=1&date=${isoDay(8)}&time=09:00`);
@@ -4341,6 +4384,27 @@ async function scenarioA(browser) {
     }
   });
 
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en ${viewport.width}px: grilla semanal con cada turno en su franja y cambio de semana`, async (page) => {
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      await openTab(page, "Semana");
+      const grid = page.getByTestId("week-grid");
+      await grid.locator(`[data-slot="${isoDay(0)} 07"]`).getByText("Franja Temprana").waitFor();
+      const range = await grid.getByTestId("week-range").innerText();
+      await assertFits(page);
+      await grid.getByRole("button", { name: "Siguiente ›" }).click();
+      await until(() => grid.getByTestId("week-range").innerText(), (value) => value !== range, "No cambió de semana");
+      await grid.locator(`[data-slot="${isoDay(7)} 07"]`).getByText("Semana Que Viene").waitFor();
+      await grid.getByRole("button", { name: "‹ Anterior" }).click();
+      await until(() => grid.getByTestId("week-range").innerText(), range, "No volvió a la semana actual");
+      await assertFits(page);
+    }, { viewport, data: [
+      { customer: "Franja Temprana", date: isoDay(0), time: "07:30" },
+      { customer: "Semana Que Viene", date: isoDay(7), time: "07:00" },
+    ] });
+  }
+
   section("Panel: pestaña Clientes");
   for (const viewport of VIEWPORTS) {
     await check(browser, `Clientes en ${viewport.width}px: lista única por nombre y teléfono, visitas, último turno, servicio favorito, buscador y WhatsApp`, async (page) => {
@@ -4365,6 +4429,11 @@ async function scenarioA(browser) {
       const bruno = rows.filter({ hasText: "Bruno Sosa" });
       if (!(await bruno.innerText()).includes("Sin teléfono") || (await bruno.getByRole("link").count())) throw new Error("Bruno no tiene teléfono: no debería tener botón");
       if (!(await bruno.getByTestId("customer-visits").innerText()).startsWith("0")) throw new Error("Bruno solo tiene un turno cancelado: 0 visitas");
+      // Ficha: historial completo, del más nuevo al más viejo
+      await ana.getByText("Ver historial (4 turnos)").click();
+      const history = await ana.getByTestId("customer-history").locator("li").allInnerTexts();
+      if (history.length !== 4 || !history[0].includes(formatDateShort(isoDay(2))) || !history[1].includes("Cancelado")) throw new Error(`Historial de Ana: ${history.join(" / ")}`);
+      await assertFits(page);
       // Buscador: sin tildes ni mayúsculas, y por teléfono
       const search = page.getByRole("searchbox", { name: "Buscar clientes" });
       await search.fill("DIAZ");
@@ -5096,11 +5165,12 @@ async function scenarioExample(browser) {
   await check(browser, "Ejemplo: portada, tarjetas y Explorar lo avisan; el negocio real no", async (page) => {
     await go(page, "/?orden=nombre");
     await page.getByTestId("example-banner").getByText("Estos negocios son ficticios").waitFor();
-    for (const card of await page.getByTestId("business-card").all()) {
-      const isReal = (await card.locator(`a[href="/site/${real}"]`).count()) > 0;
-      const tags = await card.getByTestId("example-tag").count();
-      if (tags !== (isReal ? 0 : 1)) throw new Error(`Etiqueta mal puesta: ${await card.innerText()}`);
-    }
+    // Se lee todo de una vez: la lista se reordena al activarse la pantalla y mirar tarjeta por tarjeta las mezclaba
+    await page.getByTestId("business-card").first().waitFor();
+    const wrong = await page.getByTestId("business-card").evaluateAll((cards, href) => cards
+      .filter((card) => card.querySelectorAll('[data-testid="example-tag"]').length !== (card.querySelector(`a[href="${href}"]`) ? 0 : 1))
+      .map((card) => card.textContent), `/site/${real}`);
+    if (wrong.length) throw new Error(`Etiqueta mal puesta: ${wrong.join(" / ")}`);
     await page.getByTestId("explore-open").click();
     const slides = page.getByTestId("explore-slide");
     if ((await slides.getByTestId("example-tag").count()) !== businesses.length - 1) throw new Error("Explorar sin etiqueta Ejemplo");

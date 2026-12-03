@@ -8,6 +8,8 @@ import { SlotsSkeleton } from "../../../components/Loading";
 import BookingSteps from "./BookingSteps";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../../../../lib/format";
 import BookingBar from "./BookingBar";
+import BookingCalendar from "./BookingCalendar";
+import { durationToMinutes } from "../../../../lib/slots";
 import { todayInArgentina } from "./dates";
 import TimeSlots from "./TimeSlots";
 
@@ -19,6 +21,7 @@ type BookingPageProps = {
   any?: string;
   date?: string;
   time?: string;
+  mes?: string;
 }>;
 };
 
@@ -27,7 +30,7 @@ export default async function BookingPage({
   searchParams,
 }: BookingPageProps) {
   const { slug } = await params;
-  const { serviceId, staffId, any, date, time } = await searchParams;
+  const { serviceId, staffId, any, date, time, mes } = await searchParams;
 
   const business = await getSiteBusiness(slug);
 
@@ -195,7 +198,22 @@ export default async function BookingPage({
                     {anyStaff ? (selectedStaff ? `Cualquier profesional: te atiende ${selectedStaff.name}` : "Cualquier profesional") : `Profesional seleccionada: ${selectedStaff?.name}`}
                     </p>
 
-                    <form id="booking-date" method="get" className="mt-5">
+                    <Suspense key={`cal-${anyStaff ? "any" : selectedStaff?.id}-${mes ?? ""}`} fallback={<p role="status" className="mt-4 text-sm text-[var(--ui-muted)]">Cargando el calendario…</p>}>
+                      <BookingCalendar
+                        slug={slug}
+                        serviceId={selectedService.id}
+                        serviceMinutes={durationToMinutes(selectedService.duration)}
+                        staffList={anyStaff ? availableStaff : selectedStaff ? [selectedStaff] : []}
+                        staffParam={anyStaff ? "any" : selectedStaff!.id}
+                        today={today}
+                        date={date}
+                        month={mes}
+                      />
+                    </Suspense>
+
+                    <p className="mt-4 text-sm text-[var(--ui-muted)]">O escribí la fecha:</p>
+
+                    <form id="booking-date" method="get" className="mt-2">
                     <input
                         type="hidden"
                         name="serviceId"
