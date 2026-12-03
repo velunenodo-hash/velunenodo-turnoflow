@@ -3856,6 +3856,22 @@ async function scenarioA(browser) {
   }, { session: null });
 
   section("Sitio de negocio: galería");
+  await check(browser, "Galerías: 6 imágenes distintas o más por negocio, que existen y pesan poco", async (page) => {
+    for (const { slug, gallery } of businesses) {
+      const images = gallery.map((item) => item.image);
+      if (images.length < 6 || new Set(images).size !== images.length) throw new Error(`${slug}: ${images.join(", ")}`);
+      if (new Set(gallery.map((item) => item.title)).size !== gallery.length) throw new Error(`${slug}: títulos repetidos`);
+      for (const image of images) {
+        const size = fs.statSync(`public${image}`).size;
+        if (image.endsWith(".svg") && size > 30000) throw new Error(`${image} pesa ${size}`);
+      }
+    }
+    await go(page, "/site/glowesthetic");
+    for (const photo of await page.getByTestId("gallery-photo").locator("img").all()) {
+      await photo.scrollIntoViewIfNeeded();
+      await until(() => photo.evaluate((img) => img.naturalWidth > 0), (ok) => ok, "Una imagen de la galería no cargó");
+    }
+  }, { session: null });
   for (const viewport of VIEWPORTS) {
     await check(browser, `Galería en ${viewport.width}px: el visor abre, pasa de foto con teclado y deslizando, cierra con Escape y devuelve el foco`, async (page) => {
       await go(page, "/site/glowesthetic");
