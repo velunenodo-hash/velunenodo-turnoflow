@@ -14,6 +14,7 @@ import DirectionsLink from "./DirectionsLink";
 import ExploreBooking from "./ExploreBooking";
 import ExploreMusic from "./ExploreMusic";
 import ExplorePhotos, { stepPhotos } from "./ExplorePhotos";
+import ExploreReview from "./ExploreReview";
 import ExploreShare from "./ExploreShare";
 import FirstSlotButton from "./FirstSlotButton";
 import Heart from "./Heart";
@@ -23,6 +24,7 @@ import StoryRing from "./StoryRing";
 import StoryViewer from "./StoryViewer";
 import { useSeenStories } from "../../lib/seenStories";
 import type { Stories } from "../../lib/stories";
+import type { ExploreReviews } from "../../lib/exploreReviews";
 
 type ExploreFeedProps = {
   /** Los negocios que se ven en la portada con los filtros activos, en ese orden */
@@ -33,6 +35,7 @@ type ExploreFeedProps = {
   distances: Map<string, number>;
   onClose: () => void;
   stories?: Stories;
+  reviews?: ExploreReviews;
 };
 
 const FOCUSABLE = "a[href], button:not([disabled]), input:not([tabindex='-1']), select";
@@ -42,7 +45,7 @@ const FOCUSABLE = "a[href], button:not([disabled]), input:not([tabindex='-1']), 
   solo CSS) y, dentro de cada una, sus fotos se deslizan de costado. Se cierra con el botón o con
   Escape. Con "reducir movimiento", las flechas pasan de foto sin animación.
 */
-export default function ExploreFeed({ businesses, initialIndex = 0, distances, onClose, stories = {} }: ExploreFeedProps) {
+export default function ExploreFeed({ businesses, initialIndex = 0, distances, onClose, stories = {}, reviews = {} }: ExploreFeedProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const feedRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -286,6 +289,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
                   className="explore-shade pointer-events-none absolute inset-x-0 bottom-0 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-20 [text-shadow:0_1px_2px_rgb(0_0_0/0.8)]"
                 >
                   <div className={`motion-safe:transition-transform motion-safe:duration-300 ${index === active ? "" : "motion-safe:translate-y-4"}`}>
+                  {reviews[business.slug] && <ExploreReview reviews={reviews[business.slug]} active={index === active && !booking && !watching} />}
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold">
                     <span className="flex items-center gap-1.5">
                       <Icon name={rubroIcon(business.rubro)} className="h-4 w-4" />

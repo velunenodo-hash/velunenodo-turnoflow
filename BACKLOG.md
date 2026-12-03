@@ -73,13 +73,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** panel, componentes del Explorar y del sitio del negocio, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el dueño carga un par, se ve en el Explorar con la línea deslizable y qa lo prueba.
 
-### [ ] 190. Reseñas flotando sobre la foto en el Explorar
-- **Desbloqueada (3/12):** las reseñas (147 a 151) ya están publicadas.
-- **Contexto:** Pedido de Matias (3/12): que las reseñas aparezcan flotando y cuando son muchas vayan cambiando y desapareciendo para dar paso a otra.
-- **Qué hacer:** En cada negocio del Explorar, una reseña real a la vez sobre la foto (estrellas, texto corto de hasta 120 caracteres con puntos suspensivos y primer nombre), que aparece con un fundido suave, queda unos 5 segundos y es reemplazada por otra, rotando entre las mejores y más recientes aprobadas (nunca las ocultas ni reportadas). Si hay una sola, queda fija; si no hay ninguna, no se muestra nada. No tapar la barra inferior ni los botones. Sin animaciones con `prefers-reduced-motion`.
-- **Archivos permitidos:** componentes del Explorar, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** un negocio con varias reseñas muestra una por vez rotando, uno sin reseñas no muestra nada, y qa lo prueba.
-
 ### [ ] 197. Documento: cómo cobrar el plan pago y las señas con Mercado Pago (diseño, sin implementar)
 - **Contexto:** Matias decidió modelo mixto (plan gratis permanente, plan pago sin tope, sin comisión por turno). Falta decidir cómo se cobra. Hoy no se implementa nada.
 - **Qué hacer:** Escribir `docs/pagos-mercadopago.md` en lenguaje simple: (1) opciones para cobrar la suscripción del plan pago (suscripciones de Mercado Pago, link de pago manual mensual, transferencia con aviso); ventajas, costos y esfuerzo de cada una; (2) opciones para que un negocio cobre una seña al reservar (con su propia cuenta de Mercado Pago, sin pasar plata por la plataforma); (3) qué tablas y columnas harían falta (propuesta de SQL, SIN ejecutar), qué avisos recibir (webhooks) y cómo evitar fraudes; (4) qué haría falta de Matias (cuenta, monotributo, facturación) y una recomendación con orden de pasos. Usar solo información pública y marcar lo que haya que verificar. Sin claves ni datos reales.
@@ -128,6 +121,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 190. Reseñas flotando sobre la foto en el Explorar (carril explorar)
+- En el Explorar flota una reseña real a la vez (estrellas, primer nombre y hasta 120 caracteres) y se turnan cada 5 s. Salen las de 4 y 5 estrellas con comentario, nunca las ocultas. Las reportadas siguen saliendo mientras estén publicadas: los reportes no se pueden leer desde la página (para sacar una, ocultarla en Supabase). En pantallas muy bajas no se muestra.
 
 ### [x] 172. Panel: cerrar turnos y facturación con lo realizado (carril panel)
 - Cada turno pasado se marca «Realizado» o «No asistió» (con deshacer) y «Cerrar el día» marca todos juntos. Facturación, estadísticas y visitas cuentan solo lo realizado; lo previsto y lo sin cerrar va en gris con trama y leyenda. Sin la columna `completed_at`, el panel sigue como antes.

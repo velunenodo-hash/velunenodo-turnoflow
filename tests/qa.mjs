@@ -6367,6 +6367,33 @@ async function scenarioStories(browser) {
     for (const row of rows) await fetch(`http://localhost:${MOCK_PORT}/rest/v1/stories`, { method: "POST", body: JSON.stringify(row) });
   };
 
+  await check(browser, "Explorar: una reseña real a la vez sobre la foto, rotando, sin tapar los botones", async (page) => {
+    const review = (id, business_id, display_name, rating, comment, status = "published") => ({
+      id, business_id, display_name, rating, comment, status, reply: null, service_name: null, created_at: new Date(Date.now() - id * 60000).toISOString(),
+    });
+    for (const row of [
+      review(1, 1, "Camila P.", 5, "Me atendieron bárbaro"),
+      review(2, 1, "Lucía G.", 4, "muy bien ".repeat(30)),
+      review(3, 1, "Oculta O.", 5, "No debería verse", "hidden"),
+      review(4, 2, "Sofía R.", 5, "Única reseña"),
+    ]) await fetch(`http://localhost:${MOCK_PORT}/rest/v1/reviews`, { method: "POST", body: JSON.stringify(row) });
+    await go(page, "/explorar/glowesthetic");
+    const slide = (name) => page.locator(`[data-testid=explore-slide][aria-label="${name}"]`);
+    const card = slide("Glow Esthetic").getByTestId("explore-review");
+    await until(async () => (await card.textContent()).includes("Me atendieron bárbaro"), true, "No muestra la mejor reseña primero");
+    if (!(await card.textContent()).includes("Camila") || (await card.textContent()).includes("Camila P")) throw new Error("Debe mostrar solo el primer nombre");
+    const box = await card.boundingBox();
+    const bar = await page.getByTestId("explore-toolbar").boundingBox();
+    if (box.y + box.height > bar.y || box.y < 60) throw new Error("La reseña tapa los botones");
+    await until(async () => (await card.textContent()).includes("Lucía"), true, "No rotó a la siguiente");
+    const text = await card.locator("blockquote").textContent();
+    if (text.length > 120 || !text.endsWith("…")) throw new Error(`El texto largo no se recortó (${text.length})`);
+    if ((await page.getByText("No debería verse").count()) !== 0) throw new Error("Se ve una reseña oculta");
+    if (!(await slide("Manos de Seda").getByTestId("explore-review").textContent()).includes("Única reseña")) throw new Error("Falta la reseña única");
+    if ((await page.getByTestId("explore-review").count()) !== 2) throw new Error("Un negocio sin reseñas muestra algo");
+    await assertFits(page);
+  }, { session: null });
+
   await check(browser, "Historias: anillo en el Explorar, visor a pantalla completa, pausa y cierre", async (page) => {
     await addStories([story(1, 1, "Primera historia"), story(2, 1, "Segunda historia"), story(3, 2, "Ya vencida", -1)]);
     await go(page, "/explorar/glowesthetic");
