@@ -3405,6 +3405,40 @@ async function scenarioA(browser) {
     }, { data: LONG_ROWS, viewport });
   }
 
+  // Barrido de TODAS las pantallas a 390px: las públicas (incluidas las de rubro y zona del sitemap) y las
+  // del panel. Ninguna se desliza hacia el costado y ningún botón mide menos de 40px de alto.
+  const shortButtons = (page) => page.evaluate(() => [...document.querySelectorAll('button, [role="button"], [role="tab"], select, input[type="submit"], input[type="button"], .ui-btn')]
+    .filter((el) => el.offsetHeight > 1 && el.offsetHeight < 40 && getComputedStyle(el).visibility !== "hidden"
+      && !el.closest("nextjs-portal, [aria-hidden='true'], [inert]")
+      // Un dibujo de botón dentro de un link (las tarjetas): lo que se toca es el link entero.
+      && !(el.parentElement.closest("a[href]")?.offsetHeight >= 40))
+    .map((el) => `botón de ${el.offsetHeight}px de alto: "${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 30)}"`));
+  const sweep = async (page, routes) => {
+    const found = [];
+    for (const route of routes) {
+      await go(page, route);
+      await page.waitForLoadState("networkidle");
+      await page.waitForFunction(() => !document.querySelector('[data-testid$="skeleton"]'));
+      await noOverflow(page, found, route);
+      found.push(...[...new Set(await shortButtons(page))].map((problem) => `${route}: ${problem}`));
+    }
+    reportOverflow(found);
+  };
+  await check(browser, "Barrido en 390px: todas las pantallas públicas sin scroll horizontal y con botones de 40px o más", async (page) => {
+    const sitemap = await (await fetch(`${BASE}/sitemap.xml`)).text();
+    const listed = [...sitemap.matchAll(/<loc>https?:\/\/[^/<]+([^<]*)<\/loc>/g)].map((m) => m[1] || "/");
+    const { slug, categories } = businesses[0];
+    const service = categories[0].services[0];
+    const query = `serviceId=${service.id}&staffId=${service.staffIds[0]}`;
+    await sweep(page, [...new Set([...listed, "/privacidad", "/terminos", "/estado", "/guardados", "/mis-turnos", "/ingresar", "/no-existe",
+      ...businesses.map((b) => `/site/${b.slug}`), `/site/${slug}/services`, `/site/${slug}/booking?${query}`,
+      `/site/${slug}/booking/confirmation?${query}&date=${isoDay(3)}&time=10:00`])]);
+  }, { session: null });
+  await check(browser, "Barrido en 390px: todas las pantallas del panel sin scroll horizontal y con botones de 40px o más", async (page) => {
+    await sweep(page, ["", "/new-appointment", "/edit-appointment/1", "/settings", "/settings/services", "/settings/staff", "/settings/account"]
+      .map((route) => `/dashboard/glowesthetic${route}`));
+  });
+
   // Como puede venir de la base: hora con segundos
   for (const viewport of VIEWPORTS) {
     await check(browser, `Panel en ${viewport.width}px: 'Mi código QR' se lee, cambia con servicio y profesional e imprime el cartel`, async (page) => {

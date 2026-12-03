@@ -92,11 +92,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Listo cuando:** hay un informe con números y las rutas principales pesan menos que antes.
 - **Avance (3/12, carril panel):** medido en `docs/rendimiento.md`. Las pantallas públicas ya están cerca del piso de React y Next; cargar el panel por partes ganaba solo 8 KB y empeoraba el uso, así que no se aplicó. Decidir si se cierra así.
 
-### [ ] 138. QA: sin scroll horizontal a 390px en cada pantalla
-- **Qué hacer:** En `tests/qa.mjs` recorrer todas las rutas públicas y del panel a 390px y fallar si el documento es más ancho que la pantalla o si algún botón mide menos de 40px de alto táctil. Corregir lo que aparezca.
-- **Archivos permitidos:** `tests/qa.mjs`, componentes, `BACKLOG.md`.
-- **Listo cuando:** qa pasa y los arreglos están listados en el PR.
-
 ### [ ] 139. QA: revisión automática de accesibilidad con axe-core
 - **Qué hacer:** Esta tarea SÍ autoriza instalar `@axe-core/playwright` como dependencia de desarrollo. Correrlo sobre cada pantalla en qa; arreglar lo grave y crítico y listar en el PR lo moderado que quede.
 - **Archivos permitidos:** `package.json`, `tests/qa.mjs`, componentes, `BACKLOG.md`.
@@ -220,6 +215,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 138. QA: sin scroll horizontal a 390px en cada pantalla (carril panel)
+- qa recorre todas las pantallas públicas y del panel a 390px (sin scroll horizontal, botones de 40px o más). Arreglo: botones "Editar" de Servicios y Personal, de 36 a 44px.
 
 ### [x] 137. Accesibilidad: contraste automático de todos los colores (carril panel)
 - `tests/contrast.mjs` mide 289 combinaciones (14 colores en claro y oscuro, y los estados del panel y la semana) y `npm run qa` falla si alguna baja de 4,5:1. Hoy pasan todas: no hizo falta cambiar colores.
