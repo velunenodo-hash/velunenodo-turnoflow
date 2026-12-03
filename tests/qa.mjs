@@ -1952,6 +1952,8 @@ async function scenarioA(browser) {
     await trap.evaluate((el) => { el.value = ""; });
     await page.goto(BASE + `/site/${slot.slug}/booking/confirmation?serviceId=101&staffId=1&date=${slot.date}&time=${slot.time}`, { waitUntil: "load" });
     const opened = Date.now();
+    // Con la máquina cargada, `load` llega antes de que el formulario responda: un toque ahí se perdía.
+    await page.waitForLoadState("networkidle");
     await page.locator('input[name="customer"]').fill(slot.name);
     await page.locator('input[name="phone"]').fill(slot.phone);
     await page.getByRole("button", { name: "Confirmar reserva" }).click();
