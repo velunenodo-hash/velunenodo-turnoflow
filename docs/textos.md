@@ -20,3 +20,21 @@ Los avisos que le hablan al dueño o al cliente mencionaban "la base de datos", 
 
 ## Para decidir (Matias)
 - Los términos y la privacidad conviene que los revise un profesional (ya está en `docs/lanzamiento.md`).
+
+## Textos legales (3 de diciembre de 2026, tarea 140)
+`/privacidad` y `/terminos` se revisaron contra lo que la página guarda hoy. Son **borradores** (la nota se ve arriba de cada página): los tiene que revisar un profesional antes de lanzar.
+
+| Dato | Dónde | Para qué |
+|---|---|---|
+| Nombre, teléfono y datos del turno | Sistema (Supabase) | Que el negocio gestione el turno |
+| Favoritos (`tf-favoritos`) | Navegador | Lista de guardados |
+| Mis turnos (`tf-mis-turnos`) | Navegador, sin nombre ni teléfono | Volver a ver las reservas |
+| Datos recordados (`tf-reserva-datos`) | Navegador, solo si se tilda | Completar la próxima reserva |
+| Contador de reservas (`tf-reservas-<día>-<teléfono>`) | Navegador | Frenar envíos repetidos |
+| Modo claro u oscuro (`tf-theme`), búsqueda (`vn-directory-query`) | Navegador | Preferencias |
+| Sesión y preferencias del panel | Navegador | Que el dueño no vuelva a ingresar ni a configurar |
+| Archivos fijos (`public/sw.js`) | Navegador | Carga rápida y pantalla sin conexión |
+
+La página no usa cookies de publicidad ni analítica. Si se suma algo que guarde datos (ubicación, medición de visitas, fotos de clientas), actualizar estos textos en el mismo cambio.
+
+Para decidir (Matias): el contador de reservas anota el teléfono en el navegador y los días viejos no se borran solos; conviene una tarea chica que los limpie.

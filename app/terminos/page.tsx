@@ -32,6 +32,13 @@ const sections = [
     ],
   },
   {
+    title: "Datos guardados en tu dispositivo",
+    paragraphs: [
+      "Funciones como negocios guardados, «Mis turnos» o «Recordar mis datos» viven solo en el navegador que usás: si borrás sus datos o cambiás de dispositivo, no las vas a ver. «Mis turnos» es una ayuda para vos y puede no reflejar un cambio que haya hecho el negocio: ante la duda, consultale.",
+      "El detalle de lo que se guarda está en la política de privacidad.",
+    ],
+  },
+  {
     title: "Uso correcto",
     paragraphs: [
       "No reserves turnos falsos ni uses la página para molestar o para afectar su funcionamiento. El negocio puede cancelar esos turnos.",

@@ -132,11 +132,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `package.json`, `tests/qa.mjs`, componentes, `BACKLOG.md`.
 - **Listo cuando:** qa pasa con cero problemas graves o críticos.
 
-### [ ] 140. Textos legales al día con las funciones actuales
-- **Qué hacer:** Revisar `/privacidad` y `/terminos` contra lo que la página guarda hoy (favoritos, mis turnos, datos recordados, cookies/almacenamiento, WhatsApp, Supabase) y actualizarlos en español simple. Dejar una nota visible de que son borradores a revisar con un profesional antes de lanzar.
-- **Archivos permitidos:** `app/privacidad/*`, `app/terminos/*`, `docs/textos.md`, `BACKLOG.md`.
-- **Listo cuando:** los textos mencionan cada dato que se guarda y para qué.
-
 ### [ ] 141. Errores amigables y registro ordenado
 - **Qué hacer:** Páginas de error por ruta con mensaje humano y botón "Reintentar", y una función `lib/log.ts` que centralice los `console.error` con contexto (ruta, acción) sin datos personales. Reemplazar los `console.*` sueltos.
 - **Archivos permitidos:** `app/**/error.tsx`, `lib/log.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
@@ -245,6 +240,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 140. Textos legales al día con las funciones actuales (carril docs)
+- **Qué hacer:** Revisar `/privacidad` y `/terminos` contra lo que la página guarda hoy (favoritos, mis turnos, datos recordados, cookies/almacenamiento, WhatsApp, Supabase) y actualizarlos en español simple. Dejar una nota visible de que son borradores a revisar con un profesional antes de lanzar.
+- **Archivos permitidos:** `app/privacidad/*`, `app/terminos/*`, `docs/textos.md`, `BACKLOG.md`.
+- **Listo cuando:** los textos mencionan cada dato que se guarda y para qué.
+- **Hecho:** privacidad y términos dicen qué se guarda en el sistema y qué solo en el dispositivo, y para qué; siguen marcados como borrador a revisar con un profesional. El detalle está en docs/textos.md.
 
 ### [x] 168. Visibilidad: cartel imprimible con QR para el mostrador (carril docs)
 - **Qué hacer:** Mejorar el cartel imprimible (tarea del QR): A5 y A4, con "Reservá tu turno escaneando", nombre, logo o inicial, color de acento y el QR. Probar la impresión en blanco y negro.
