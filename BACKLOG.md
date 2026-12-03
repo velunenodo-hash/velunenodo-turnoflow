@@ -72,11 +72,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Avance (PR #86, falta confirmar el "Listo cuando"):** reintento de las fallas de tiempo con aviso en el resumen, precalentado de más rutas y `next dev` compilando de cero en cada escenario (causa probable del 404 transitorio). Antes de este último arreglo hubo una corrida 300/300 y otra 299/300. Falta correr 3 veces seguidas y ver que todas den verde. (3/12: arreglada además la prueba de la barra de reserva a 390px, que medía antes de que llegaran los horarios y fallaba en `main`.)
 - **Listo cuando:** 3 corridas completas seguidas de `npm run qa` terminan 100% verdes.
 
-### [ ] 131. Panel: estados vacíos y esqueletos de carga
-- **Qué hacer:** Revisar cada pantalla del panel y la portada: esqueleto mientras carga, mensaje amable y acción útil cuando no hay datos, y mensaje con reintento cuando falla.
-- **Archivos permitidos:** panel, portada, componentes, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** ninguna pantalla queda en blanco ni con un spinner infinito.
-
 ### [ ] 132. Panel: plantillas de WhatsApp editables
 - **Qué hacer:** Permitir editar los mensajes (confirmación, recordatorio, reprogramación) con variables como {nombre}, {servicio}, {fecha}, {hora}. Vista previa en vivo y botón "Restaurar original". Se guardan en el navegador por ahora (anotar en el PR qué haría falta en la base).
 - **Archivos permitidos:** panel, `lib/whatsapp.ts`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -285,6 +280,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 131. Panel: estados vacíos y esqueletos de carga (PR #PRNUM)
+- **Qué hacer:** Revisar cada pantalla del panel y la portada: esqueleto mientras carga, mensaje amable y acción útil cuando no hay datos, y mensaje con reintento cuando falla.
+- **Archivos permitidos:** panel, portada, componentes, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** ninguna pantalla queda en blanco ni con un spinner infinito.
+- **Hecho:** esqueletos y estados vacíos ya estaban (tarea 52); faltaba el botón 'Reintentar' cuando el panel no puede cargar.
 
 ### [x] 130. Panel: aviso de turno nuevo mientras está abierto (PR #PRNUM)
 - **Qué hacer:** Consultar cada cierto tiempo (con pausa si la pestaña está oculta) y avisar con un cartel y el contador en el título de la pestaña cuando entra un turno nuevo. Sonido opcional, apagado por defecto.

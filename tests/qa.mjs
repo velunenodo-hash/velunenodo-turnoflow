@@ -5229,6 +5229,8 @@ async function scenarioD(browser) {
   await check(browser, "Panel con error de Supabase: avisa MODO EJEMPLO y el motivo", async (page) => {
     await go(page, "/dashboard/glowesthetic");
     await page.getByText(/MODO EJEMPLO/).waitFor();
+    await page.getByRole("button", { name: "Reintentar" }).click();
+    await page.getByText(/MODO EJEMPLO/).waitFor();
     await page.getByText(/permission denied/).waitFor();
     if ((await page.getByText("Datos reales de Supabase").count()) > 0) throw new Error("Dice 'Datos reales' aunque Supabase falló");
   });

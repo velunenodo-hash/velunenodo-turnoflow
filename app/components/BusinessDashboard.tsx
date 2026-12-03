@@ -842,6 +842,9 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
             <p className="mt-1 text-xs">
               Motivo: {loadFailed}
             </p>
+            <button type="button" onClick={() => window.location.reload()} className="ui-btn ui-btn-sm ui-btn-outline mt-2">
+              Reintentar
+            </button>
           </div>
         ) : (
           <p className="max-sm:sr-only mb-3 inline-block rounded-full border border-emerald-300/30 bg-emerald-300/10 px-3 py-1 text-xs font-semibold text-emerald-200">
