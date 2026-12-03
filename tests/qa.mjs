@@ -9,9 +9,9 @@ import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright-core";
 import { AxeBuilder } from "@axe-core/playwright";
-import { startMockSupabase, QA_USERS, QA_PASSWORD, qaSession } from "./mock-supabase.mjs";
+import { startMockSupabase, QA_USERS, QA_PASSWORD, qaSession, QA_CODE, QA_REVIEW_TOKENS } from "./mock-supabase.mjs";
 import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
-import { businesses, getFeaturedBusinesses } from "../data/businesses.ts";
+import { businesses, getFeaturedBusinesses, meetsFeaturedBar } from "../data/businesses.ts";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../lib/format.ts";
 import { buildIcs } from "../lib/calendar.ts";
 import { openStatus } from "../lib/openNow.ts";
@@ -629,6 +629,16 @@ async function setServerFault(params) {
 // Lo que hay de verdad en la base simulada (para comprobar que una falla no guardó nada).
 async function dbRows(table, query = "") {
   return (await fetch(`http://localhost:${MOCK_PORT}/rest/v1/${table}${query}`)).json();
+}
+
+// Reseñas de prueba: `ratings` es la lista de estrellas de un negocio (id de la base).
+async function addReviews(businessId, ratings, extra = {}) {
+  const res = await fetch(`http://localhost:${MOCK_PORT}/rest/v1/reviews`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(ratings.map((rating, index) => ({ id: businessId * 100 + index, business_id: businessId, display_name: `Clienta ${index + 1}.`, rating, comment: `Comentario ${index + 1}`, status: "published", reply: null, created_at: new Date(Date.now() - index * 86400000).toISOString(), ...extra }))),
+  });
+  if (!res.ok) throw new Error(`No se pudieron cargar reseñas (${res.status})`);
 }
 
 async function resetMock() {
@@ -4626,6 +4636,192 @@ async function scenarioA(browser) {
     await goHome(page);
     await page.waitForTimeout(300);
     if (await page.getByTestId("favorites-section").count()) throw new Error("Usó datos rotos");
+  }, { session: null });
+
+  section("Reseñas: dejar una reseña");
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Reseña en ${viewport.width}px: email, código de 8 números, estrellas y gracias; al volver dice que ya la enviaste`, async (page) => {
+      await go(page, `/resena/${QA_REVIEW_TOKENS.ok}`);
+      await page.locator('input[name="email"]').fill("clienta@qa.test");
+      await page.getByRole("button", { name: "Enviarme el código" }).click();
+      const code = page.locator('input[name="code"]');
+      await code.waitFor();
+      if ((await code.getAttribute("inputmode")) !== "numeric" || (await code.getAttribute("autocomplete")) !== "one-time-code") throw new Error("El campo del código no está preparado para el celular");
+      await code.fill("1234");
+      await page.getByRole("button", { name: "Entrar" }).click();
+      await page.getByText("El código tiene 8 números.").waitFor();
+      await code.fill("1234 5678");
+      if ((await code.inputValue()) !== QA_CODE) throw new Error("Pegar el código con espacios no anda");
+      await page.getByRole("button", { name: "Entrar" }).click();
+      await page.getByTestId("review-form").waitFor();
+      await page.getByRole("button", { name: "Publicar reseña" }).click();
+      await page.getByText("Elegí de 1 a 5 estrellas.").waitFor();
+      await page.getByRole("radio", { name: "3 estrellas" }).focus();
+      await page.keyboard.press("Space");
+      await page.keyboard.press("ArrowRight");
+      if (!(await page.getByRole("radio", { name: "4 estrellas" }).isChecked())) throw new Error("Las estrellas no se manejan con el teclado");
+      await page.locator('textarea[name="comment"]').fill("Muy buena atención");
+      await assertFits(page);
+      await page.getByRole("button", { name: "Publicar reseña" }).click();
+      await page.getByRole("heading", { name: "¡Gracias por tu reseña!" }).waitFor();
+      const rows = await dbRows("reviews");
+      if (rows.length !== 1 || rows[0].rating !== 4 || rows[0].comment !== "Muy buena atención") throw new Error(`Se guardó mal: ${JSON.stringify(rows)}`);
+      await page.reload({ waitUntil: "load" });
+      await page.getByRole("heading", { name: "Ya enviaste tu reseña" }).waitFor();
+    }, { viewport, session: null });
+  }
+
+  await check(browser, "Reseña: código equivocado, link vencido, turno que no se puede y link mal copiado se explican", async (page) => {
+    await go(page, `/resena/${QA_REVIEW_TOKENS.expired}`);
+    await page.locator('input[name="email"]').fill("clienta@qa.test");
+    await page.getByRole("button", { name: "Enviarme el código" }).click();
+    await page.locator('input[name="code"]').fill("00000000");
+    await page.getByRole("button", { name: "Entrar" }).click();
+    await page.getByText("El código no es correcto o venció").waitFor();
+    await page.locator('input[name="code"]').fill(QA_CODE);
+    await page.getByRole("button", { name: "Entrar" }).click();
+    for (const [token, title] of [[QA_REVIEW_TOKENS.expired, "El link venció"], [QA_REVIEW_TOKENS.notAllowed, "Este turno no se puede reseñar"], ["cualquier-cosa", "Este turno no se puede reseñar"]]) {
+      if (!page.url().endsWith(token)) await go(page, `/resena/${token}`);
+      await page.getByRole("radio", { name: "5 estrellas" }).check();
+      await page.getByRole("button", { name: "Publicar reseña" }).click();
+      await page.getByRole("heading", { name: title }).waitFor();
+    }
+  }, { session: null, expectedErrors: /status of 40[03]/ });
+
+  section("Reseñas: portada");
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Calificaciones en ${viewport.width}px: sin reseñas no hay línea y 'Mejor calificados' está deshabilitado`, async (page) => {
+      await goHome(page);
+      if (await page.getByTestId("rating-line").count()) throw new Error("No tiene que haber estrellas");
+      const option = page.locator('option[value="calificados"]');
+      if (!(await option.isDisabled()) || !(await option.textContent()).includes("Disponible cuando haya reseñas")) throw new Error("La opción tiene que estar deshabilitada");
+      await go(page, "/?orden=calificados");
+      await page.locator('[data-testid="carousel-track"][data-ready]').waitFor({ state: "attached" });
+    }, { viewport, session: null });
+
+    await check(browser, `Calificaciones en ${viewport.width}px: la línea sale desde 3 reseñas y ordena por promedio y cantidad`, async (page) => {
+      await addReviews(7, [5, 5, 4]);
+      await addReviews(8, [5, 5, 4, 5, 5, 4]);
+      await addReviews(9, [5, 5, 5]);
+      await addReviews(2, [5, 5]);
+      await goHome(page);
+      await page.getByRole("combobox").selectOption("calificados");
+      await page.waitForURL("**orden=calificados");
+      const names = () => page.getByTestId("business-list").getByRole("heading").allInnerTexts();
+      await until(async () => (await names()).length, 9, "No se ve la lista completa");
+      const expected = ["centro-raiz", "estudio-lima", "tijera-viva"].map((slug) => business0(businesses, slug).name);
+      const rest = businesses.map((b) => b.name).filter((n) => !expected.includes(n)).sort((a, b) => a.localeCompare(b, "es"));
+      const got = await names();
+      if (got.join("|") !== [...expected, ...rest].join("|")) throw new Error(`Orden: ${got.join(", ")}`);
+      const lines = page.getByTestId("business-list").getByTestId("rating-line");
+      if ((await lines.count()) !== 3) throw new Error("Solo 3 negocios llegan a 3 reseñas");
+      if (!(await lines.first().textContent()).includes("5,0 de 5")) throw new Error("Falta el texto accesible");
+      await assertFits(page);
+      await page.reload({ waitUntil: "load" });
+      await until(() => page.getByRole("combobox").inputValue(), "calificados", "El orden no quedó en la dirección");
+    }, { viewport, session: null });
+  }
+
+  await check(browser, "Destacados: calificación mínima, gracia de 60 días y sin reseñas todo igual", async (page) => {
+    await goHome(page);
+    const today = new Date(2026, 11, 3);
+    const [a, b] = businesses.filter((x) => x.featured);
+    const bar = (business, ratings) => meetsFeaturedBar(business, ratings, today);
+    const good = { average: 4, total: 5 };
+    const bad = { average: 3.9, total: 8 };
+    if (!bar(a, {})) throw new Error("Sin reseñas no se filtra");
+    if (!bar(a, { [a.slug]: good })) throw new Error("4,0 con 5 reseñas pasa");
+    if (bar(a, { [a.slug]: bad })) throw new Error("3,9 no pasa");
+    if (!bar({ ...a, createdAt: "2026-11-01" }, { [a.slug]: bad })) throw new Error("Nuevo: hay gracia");
+    if (bar({ ...a, createdAt: "2026-09-01" }, { [b.slug]: good })) throw new Error("Viejo y sin reseñas no pasa");
+    if (!bar(a, { [b.slug]: good })) throw new Error("Sin fecha de alta ni datos se mantiene");
+    if (getFeaturedBusinesses(today, businesses, { [a.slug]: bad }).some((x) => x.slug === a.slug)) throw new Error("El carrusel no lo sacó");
+  }, { session: null });
+
+  section("Reseñas: sitio del negocio");
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Reseñas del sitio en ${viewport.width}px: sin reseñas, primeras opiniones, promedio, respuesta y 'Ver más'`, async (page) => {
+      await go(page, "/site/glowesthetic");
+      await page.getByTestId("reviews").getByText("Todavía sin reseñas").waitFor();
+      await addReviews(1, [5, 4]);
+      await page.reload({ waitUntil: "load" });
+      await page.getByTestId("reviews").getByText("Primeras opiniones").waitFor();
+      if (await page.getByTestId("reviews-average").count()) throw new Error("Con 2 reseñas no va el promedio");
+      await resetMock();
+      await addReviews(1, [5, 5, 4, 5, 4, 4], { reply: "¡Gracias por venir!", service_name: "Limpieza facial" });
+      await page.reload({ waitUntil: "load" });
+      await page.getByTestId("reviews-average").waitFor();
+      const average = await page.getByTestId("reviews-average").textContent();
+      if (!average.includes("4,5 de 5") || !average.includes("6 reseñas")) throw new Error(`Promedio: ${average}`);
+      await until(() => page.getByTestId("review").count(), 5, "Se muestran 5 al principio");
+      await page.getByTestId("review-reply").first().getByText("¡Gracias por venir!").waitFor();
+      await assertFits(page);
+      await page.getByRole("button", { name: "Ver más" }).click();
+      await until(() => page.getByTestId("review").count(), 6, "'Ver más' no mostró el resto");
+    }, { viewport, session: null });
+
+    await check(browser, `Reportar una reseña en ${viewport.width}px: sin sesión pide ingresar, pide motivo y confirma`, async (page) => {
+      await addReviews(1, [5]);
+      await go(page, "/site/glowesthetic");
+      await page.getByRole("button", { name: /Reportar la reseña/ }).click();
+      await page.getByText("Para reportar hay que ingresar.").waitFor();
+      await page.locator('input[name="email"]').fill("clienta@qa.test");
+      await page.getByRole("button", { name: "Enviarme el código" }).click();
+      await page.locator('input[name="code"]').fill(QA_CODE);
+      await page.getByRole("button", { name: "Entrar" }).click();
+      await page.getByRole("button", { name: "Enviar reporte" }).click();
+      await page.getByText("Contanos el motivo").waitFor();
+      await page.getByTestId("review-report").locator("textarea").fill("Tiene datos personales");
+      await assertFits(page);
+      await page.getByRole("button", { name: "Enviar reporte" }).click();
+      await page.getByText("Gracias, recibimos tu reporte").waitFor();
+      const rows = await dbRows("review_reports");
+      if (rows.length !== 1 || rows[0].reason !== "Tiene datos personales") throw new Error(JSON.stringify(rows));
+    }, { viewport, session: null });
+
+    await check(browser, `Equipo en ${viewport.width}px: 'Reservar con' abre la reserva con esa persona`, async (page) => {
+      const business = business0(businesses, "glowesthetic");
+      const member = business.staff[1];
+      await go(page, "/site/glowesthetic");
+      await page.getByRole("link", { name: `Reservar con ${member.name}` }).click();
+      await page.waitForURL(`**/booking?staffId=${member.id}`);
+      await page.getByRole("heading", { name: `¿Qué te hacés con ${member.name}?` }).waitFor();
+      await page.getByTestId("staff-link").getByRole("link").first().click();
+      await page.waitForURL((url) => url.searchParams.get("staffId") === String(member.id) && url.searchParams.has("serviceId"));
+      await page.getByText(`Profesional seleccionada: ${member.name}`).waitFor();
+    }, { viewport, session: null });
+
+    await check(browser, `Corazones de la galería en ${viewport.width}px: se marcan, se recuerdan y se quitan`, async (page) => {
+      await go(page, "/site/glowesthetic");
+      await page.waitForLoadState("networkidle");
+      const like = page.getByTestId("gallery-like").first();
+      await like.click();
+      await until(() => like.getAttribute("aria-pressed"), "true", "No quedó marcado");
+      await page.reload({ waitUntil: "load" });
+      await until(() => like.getAttribute("aria-pressed"), "true", "No se recordó");
+      await like.click();
+      await until(() => like.getAttribute("aria-pressed"), "false", "No se quitó");
+      if (await page.getByTestId("gallery-viewer").isVisible()) throw new Error("El corazón no tiene que abrir el visor");
+    }, { viewport, session: null });
+  }
+
+  await check(browser, "Reseñas del sitio: si la base falla la sección se oculta y la página sigue", async (page) => {
+    await setServerFault({ match: "/rest/v1/reviews", status: 500, body: "{}" });
+    await go(page, "/site/glowesthetic");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("heading", { level: 1 }).waitFor();
+    if (await page.getByTestId("reviews").count()) throw new Error("La sección tenía que ocultarse");
+  }, { session: null, expectedErrors: /status of 500/ });
+
+  await check(browser, "Corazones de la galería con el almacenamiento bloqueado", async (page) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "localStorage", { get() { throw new DOMException("bloqueado", "SecurityError"); }, configurable: true });
+    });
+    await go(page, "/site/glowesthetic");
+    await page.waitForLoadState("networkidle");
+    const like = page.getByTestId("gallery-like").first();
+    await like.click();
+    await until(() => like.getAttribute("aria-pressed"), "true", "No quedó marcado");
   }, { session: null });
 
   section("Mis turnos");

@@ -47,6 +47,8 @@ export type Business = {
    * depender del plan de cada negocio.
    */
   featured: boolean;
+  /** Fecha de alta ("2026-12-01"): da 60 días de gracia para estar entre los destacados sin reseñas. */
+  createdAt?: string;
   /** Rubro corto, sirve para filtrar en el directorio */
   rubro: string;
   city: string;
@@ -816,8 +818,30 @@ function dayOfYear(date: Date): number {
  * Hasta 6 negocios destacados. El orden rota cada día para que ninguno quede siempre primero
  * (y, si hubiera más de 6, para que todos tengan sus días en el carrusel).
  */
-export function getFeaturedBusinesses(today: Date = new Date(), list: Business[] = businesses): Business[] {
-  const featured = list.filter((business) => business.featured);
+export const FEATURED_MIN_AVERAGE = 4;
+export const FEATURED_MIN_REVIEWS = 5;
+export const FEATURED_GRACE_DAYS = 60;
+
+type RatingByBusiness = Record<string, { average: number; total: number } | undefined>;
+
+/**
+ * Calidad mínima para estar entre los destacados (docs/resenas.md, sección 9). Si todavía nadie tiene
+ * calificación no se filtra nada. Sin fecha de alta ni datos del negocio, tampoco se lo saca.
+ */
+export function meetsFeaturedBar(business: Business, ratings: RatingByBusiness, today: Date): boolean {
+  if (Object.keys(ratings).length === 0) return true;
+  const rating = ratings[business.slug];
+  if (rating && rating.total >= FEATURED_MIN_REVIEWS && rating.average >= FEATURED_MIN_AVERAGE) return true;
+  if (!business.createdAt) return !rating || rating.total < FEATURED_MIN_REVIEWS;
+  return today.getTime() - new Date(`${business.createdAt}T00:00:00`).getTime() <= FEATURED_GRACE_DAYS * 86_400_000;
+}
+
+export function getFeaturedBusinesses(
+  today: Date = new Date(),
+  list: Business[] = businesses,
+  ratings: RatingByBusiness = {},
+): Business[] {
+  const featured = list.filter((business) => business.featured && meetsFeaturedBar(business, ratings, today));
   if (featured.length === 0) return [];
 
   const start = dayOfYear(today) % featured.length;

@@ -10,6 +10,7 @@ import Heart from "./Heart";
 import Icon from "./Icon";
 import { rememberDirectoryQuery } from "./DirectoryLink";
 import { useFavorites } from "../../lib/favorites";
+import type { Ratings } from "../../lib/ratings";
 import { LOCATION_ASKING, LOCATION_FAILED, clearLocation, formatDistance, requestLocation, useLocation } from "../../lib/location";
 import { ALL, ALL_ZONES, SORTS, distancesFrom, filterDirectory, toParam } from "./directory";
 import { takeExploreFocus } from "./exploreReturn";
@@ -18,6 +19,7 @@ type BusinessDirectoryProps = {
   businesses: Business[];
   /** Los destacados de hoy, en el orden en que se muestran */
   featured: Business[];
+  ratings?: Ratings;
 };
 
 /*
@@ -53,6 +55,7 @@ function writeFilters(changes: Record<string, string | null>) {
 export default function BusinessDirectory({
   businesses,
   featured,
+  ratings = {},
 }: BusinessDirectoryProps) {
   const [query, setQuery] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
@@ -102,8 +105,8 @@ export default function BusinessDirectory({
     rubro: selectedRubro,
     zone: selectedZone,
   } = useMemo(
-    () => filterDirectory(businesses, featured, directoryQuery, location.coords),
-    [businesses, featured, directoryQuery, location.coords],
+    () => filterDirectory(businesses, featured, directoryQuery, location.coords, ratings),
+    [businesses, featured, directoryQuery, location.coords, ratings],
   );
   const isFiltering =
     selectedRubro !== ALL || selectedZone !== ALL_ZONES || searchTerm.trim().length > 0;
@@ -142,6 +145,7 @@ export default function BusinessDirectory({
           featured={featuredSlugs.has(item.slug)}
           variant="compact"
           headingLevel={headingLevel}
+          rating={ratings[item.slug]}
           distance={distances.has(item.slug) ? formatDistance(distances.get(item.slug)!) : undefined}
         />
       ))}
@@ -235,11 +239,14 @@ export default function BusinessDirectory({
               }}
               className="ui-field min-h-11 w-auto py-2 text-sm"
             >
-              {SORTS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
+              {SORTS.map((option) => {
+                const off = option.value === "calificados" && Object.keys(ratings).length === 0;
+                return (
+                  <option key={option.value} value={option.value} disabled={off}>
+                    {off ? `${option.label} · Disponible cuando haya reseñas` : option.label}
+                  </option>
+                );
+              })}
               <option value="cerca">Cerca tuyo</option>
             </select>
           </label>
@@ -291,6 +298,7 @@ export default function BusinessDirectory({
               <BusinessCard
                 key={item.slug}
                 business={item}
+                rating={ratings[item.slug]}
                 featured={featuredSlugs.has(item.slug)}
                 variant="compact"
                 headingLevel="h3"
@@ -326,7 +334,7 @@ export default function BusinessDirectory({
         <>
           {featured.length > 0 && (
             <div className="mt-2">
-              <BusinessCarousel businesses={featured} />
+              <BusinessCarousel businesses={featured} ratings={ratings} />
             </div>
           )}
 
