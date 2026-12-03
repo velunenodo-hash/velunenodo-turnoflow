@@ -290,6 +290,21 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
       });
       return;
     }
+    // Responder: solo el dueño del negocio reseñado (false si no es suyo)
+    if (url.pathname === "/rest/v1/rpc/reply_to_review") {
+      let raw = "";
+      req.on("data", (chunk) => (raw += chunk));
+      req.on("end", () => {
+        const { p_review_id, p_reply } = JSON.parse(raw || "{}");
+        const review = db.reviews.find((r) => r.id === p_review_id);
+        const business = review && db.businesses.find((b) => b.id === review.business_id);
+        const owner = business && req.headers.authorization === `Bearer ${qaSession(business.slug).access_token}`;
+        if (owner) Object.assign(review, { reply: p_reply || null, replied_at: new Date().toISOString() });
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(String(Boolean(owner)));
+      });
+      return;
+    }
     // Vista de la base: promedio por negocio, solo desde 3 reseñas
     if (url.pathname === "/rest/v1/business_ratings") {
       const groups = new Map();

@@ -17,6 +17,7 @@ import { PaidFeatureCard, PlanUsageBar } from "./PlanCards";
 import { loadFreePlanUsage, type FreePlanUsage } from "../../lib/plans";
 import TodaySummary from "./TodaySummary";
 import CustomersPanel from "./CustomersPanel";
+import OwnerReviews from "./OwnerReviews";
 import WeekView from "./WeekView";
 import WeekGrid from "./WeekGrid";
 import PrintAgenda from "./PrintAgenda";
@@ -1840,6 +1841,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
               <SocialImages slug={slug} />
 
               <EditPageCard slug={slug} businessId={businessId} />
+
+              {!loadFailed && <OwnerReviews businessId={businessId} />}
 
               <MessageTemplates
                 prefs={messages}

@@ -104,12 +104,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Listo cuando:** el documento tiene capturas descritas, observaciones priorizadas y tareas nuevas creadas.
 
 
-### [ ] 151. Reseñas: sección en el panel para leer y responder
-- **Qué hacer:** Sección "Reseñas" en el panel: lista con filtro (sin responder / todas), responder con `reply_to_review` (hasta 600 caracteres, vista previa), y botón "Reportar" con motivo vía `report_review`. El negocio NO puede borrar, editar ni pedir reseñas fuera del flujo. Explicar esto en una línea visible.
-- **Archivos permitidos:** panel, `lib/reviews.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el dueño puede responder y reportar, y no hay ninguna opción de borrar ni editar.
-
-
 ### [ ] 172. Panel: cerrar turnos ("Realizado" / "No asistió") y estadísticas con lo cerrado en sólido
 - **Qué hacer:** DECISIÓN DE MATIAS (2/12): para que el dueño QUIERA cerrar sus turnos, las estadísticas de facturación solo cuentan turnos "Realizados". Estados visibles: pendiente de confirmar (gris, no cuenta), confirmado futuro (azul claro, "previsto"), pasó la hora sin cerrar (gris, "falta cerrar", no cuenta), realizado (azul sólido, cuenta), no asistió o cancelado (no cuenta ni se muestra). En cada turno cuya hora pasó: botones "Realizado" (guarda `appointments.completed_at`) y "No asistió" (guarda `appointments.no_show_at`, de la tarea 147), con deshacer. Botón "Cerrar el día": marca como realizados todos los turnos confirmados y pasados de ese día en un toque (con confirmación y listando los que se marcarán), para que después el dueño solo toque "No asistió" en los que no vinieron. Los gráficos y números de facturación y clientes usan solo los realizados y muestran en gris, con leyenda clara, lo previsto y lo sin cerrar. Las reseñas NO dependen de "Realizado" (se habilitan solas, ver `docs/resenas.md`). Contrastes accesibles (no depender solo del color: usar también trama o etiqueta). Si la columna `completed_at` no existe (vista previa sin base), mantener el comportamiento actual.
 - **Archivos permitidos:** panel, estadísticas, `lib/bookings.ts`, `lib/stats*`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -123,6 +117,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 151. Reseñas: sección en el panel para leer y responder (carril panel)
+- En la pestaña «Mi negocio» el dueño ve sus reseñas, filtra las sin responder, responde con vista previa y reporta. No hay forma de borrarlas ni editarlas.
 
 ### [x] 147. Reseñas: marcar "No asistió" y pedir reseña por WhatsApp (carril panel)
 - En los turnos confirmados que ya pasaron (hasta 30 días) el panel ofrece "Pedir reseña por WhatsApp" con el link `/resena/<código>` y "No asistió" (con deshacer). La página `/resena` la hizo el carril explorar (tarea 148).

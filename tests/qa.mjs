@@ -2492,6 +2492,33 @@ async function scenarioA(browser) {
     { customer: "Pasada Cancelada", customer_phone: "+54 9 11 5555 0001", date: isoDay(-2), time: "11:00", status: "cancelled" },
   ] });
 
+  await check(browser, "Reseñas en el panel: filtrar, responder con vista previa y reportar; no hay borrar ni editar", async (page) => {
+    await addReviews(1, [5, 2]);
+    await patchMock("reviews", 100, { reply: "¡Gracias!" });
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByRole("tab", { name: "Mi negocio" }).click();
+    const section = page.getByTestId("owner-reviews");
+    await section.getByText("No se pueden borrar ni editar").waitFor();
+    const items = section.getByTestId("owner-review");
+    await until(() => items.count(), 2, "No se ven las dos reseñas");
+    await section.getByRole("button", { name: "Sin responder (1)" }).click();
+    await until(() => items.count(), 1, "El filtro no deja solo la pendiente");
+    const item = items.first();
+    if (await item.getByRole("button", { name: /Borrar|Eliminar|Editar|Ocultar/ }).count()) throw new Error("Ofrece borrar o editar");
+    await item.getByRole("button", { name: "Reportar" }).click();
+    await item.getByLabel("Motivo del reporte").fill("Habla de otro local");
+    await assertFits(page);
+    await item.getByRole("button", { name: "Enviar reporte" }).click();
+    await item.getByText("Reporte enviado").waitFor();
+    await until(async () => (await dbRows("review_reports"))[0]?.reason, "Habla de otro local", "No se guardó el reporte");
+    await item.getByRole("button", { name: "Responder" }).click();
+    await item.getByLabel("Tu respuesta (la ve cualquiera)").fill("Gracias por contarnos.");
+    await item.getByTestId("reply-preview").getByText("Gracias por contarnos.").waitFor();
+    await item.getByRole("button", { name: "Publicar respuesta" }).click();
+    await section.getByText("Respondiste todas las reseñas.").waitFor();
+    await until(async () => (await dbRows("reviews", "?id=eq.101"))[0].reply, "Gracias por contarnos.", "No se guardó la respuesta");
+  });
+
   await check(browser, "Errores: si una pantalla se rompe, aviso simple, 'Reintentar' la recupera y hay link al inicio", async (page) => {
     const logged = [];
     page.on("console", (m) => { if (m.type() === "error") logged.push(m.text()); });
