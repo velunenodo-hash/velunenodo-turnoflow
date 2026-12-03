@@ -3,6 +3,7 @@ import { businessDbId, serviceDbId, staffDbId } from "./dbIds";
 import { isSupabaseConfigured, supabase } from "./supabase";
 import { withTimeout } from "./storage";
 import { validatePersonName, validatePhoneNumber } from "./validation";
+import { logWarning } from "./log";
 
 export type BookingInput = {
   slug: string;
@@ -63,13 +64,13 @@ export async function createPublicBooking(input: BookingInput): Promise<BookingR
         const month = input.date.slice(0, 7) === today.slice(0, 7) ? "este" : "ese";
         return { ok: false, message: `Este negocio ya completó sus reservas online de ${month} mes.`, reason: "limit" };
       }
-      console.warn("No se pudo guardar la reserva:", error);
+      logWarning("No se pudo guardar la reserva", error);
       return { ok: false, message: "No pudimos guardar tu reserva. Probá de nuevo en unos minutos." };
     }
 
     return { ok: true };
   } catch (error) {
-    console.warn("No se pudo guardar la reserva:", error);
+    logWarning("No se pudo guardar la reserva", error);
     return { ok: false, message: "No pudimos guardar tu reserva. Probá de nuevo en unos minutos." };
   }
 }

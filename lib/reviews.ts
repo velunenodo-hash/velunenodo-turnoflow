@@ -105,6 +105,20 @@ export type Review = {
 
 export type BusinessReviews = { reviews: Review[]; rating: { average: number; total: number } | null };
 
+type ReviewRow = Record<"id" | "display_name" | "service_name" | "rating" | "comment" | "reply" | "created_at", unknown>;
+
+function toReview(row: ReviewRow): Review {
+  return {
+    id: Number(row.id),
+    displayName: String(row.display_name ?? ""),
+    serviceName: (row.service_name as string | null) ?? null,
+    rating: Math.min(5, Math.max(1, Math.round(Number(row.rating) || 1))),
+    comment: (row.comment as string | null) ?? null,
+    reply: (row.reply as string | null) ?? null,
+    createdAt: String(row.created_at),
+  };
+}
+
 // Reseñas publicadas de un negocio. null si la base falla o no está: la sección no se muestra.
 export async function getBusinessReviews(businessId: number): Promise<BusinessReviews | null> {
   if (!isSupabaseConfigured) return null;
@@ -127,15 +141,7 @@ export async function getBusinessReviews(businessId: number): Promise<BusinessRe
     if (list.error || !Array.isArray(list.data)) return null;
     const summary = ratings.error ? undefined : ratings.data?.[0];
     return {
-      reviews: list.data.map((row) => ({
-        id: Number(row.id),
-        displayName: String(row.display_name ?? ""),
-        serviceName: row.service_name ?? null,
-        rating: Math.min(5, Math.max(1, Math.round(Number(row.rating) || 1))),
-        comment: row.comment ?? null,
-        reply: row.reply ?? null,
-        createdAt: String(row.created_at),
-      })),
+      reviews: list.data.map(toReview),
       rating: summary ? { total: Number(summary.total), average: Number(summary.average) } : null,
     };
   } catch {
@@ -172,3 +178,46 @@ export function relativeDate(iso: string, now = Date.now()): string {
   if (days < 365) return format.format(-Math.floor(days / 30), "month");
   return format.format(-Math.floor(days / 365), "year");
 }
+
+// ---- Panel del dueño: leer y responder (con la sesión del negocio, no la de quien reseña) ----
+
+export const MAX_REPLY = 600;
+
+// Las reseñas publicadas de su negocio. null si no se pudieron leer.
+export async function getOwnerReviews(businessId: number): Promise<Review[] | null> {
+  if (!isSupabaseConfigured) return null;
+  try {
+    const { data, error } = await withTimeout(
+      Promise.resolve(
+        supabase
+          .from("reviews")
+          .select("id, display_name, service_name, rating, comment, reply, created_at")
+          .eq("business_id", businessId)
+          .eq("status", "published")
+          .order("created_at", { ascending: false })
+          .limit(200)
+      ),
+      8000
+    );
+    return error || !Array.isArray(data) ? null : data.map(toReview);
+  } catch {
+    return null;
+  }
+}
+
+async function ownerCall(name: string, args: Record<string, unknown>, failed: string): Promise<Result> {
+  if (!isSupabaseConfigured) return { ok: false, message: failed };
+  try {
+    const { data, error } = await withTimeout(Promise.resolve(supabase.rpc(name, args)), 10000);
+    // La función devuelve false si la reseña no es de un negocio propio.
+    return error || data === false ? { ok: false, message: failed } : { ok: true };
+  } catch {
+    return { ok: false, message: failed };
+  }
+}
+
+export const replyToReview = (reviewId: number, reply: string) =>
+  ownerCall("reply_to_review", { p_review_id: reviewId, p_reply: reply.trim() }, "No pudimos guardar tu respuesta. Probá de nuevo en un momento.");
+
+export const reportReviewAsOwner = (reviewId: number, reason: string) =>
+  ownerCall("report_review", { p_review_id: reviewId, p_reason: reason.trim() }, "No pudimos enviar el reporte. Probá de nuevo en un momento.");

@@ -19,6 +19,7 @@ import {
   withTimeout,
   updateAppointmentInSupabase,
 } from "../../../../../lib/storage";
+import { logWarning } from "../../../../../lib/log";
 
 function timeToMinutes(time: string) {
   const [hours, minutes] = time.split(":").map(Number);
@@ -86,7 +87,7 @@ export default function EditAppointment() {
       setServices(loadedServices);
       setStaff(loadedStaff);
     } catch (error) {
-      console.warn("No se pudieron cargar los datos del turno:", error);
+      logWarning("No se pudieron cargar los datos del turno", error);
       setLoadFailed(true);
     } finally {
       setIsLoaded(true);

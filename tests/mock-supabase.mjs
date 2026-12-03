@@ -129,7 +129,14 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
       { id: 902, name: "Emilio", start_hour: "12:00", end_hour: "21:00", business_id: 9 },
     ],
   });
-  let db = makeDb();
+  // Columnas que la base real completa sola en cada turno.
+  const withReviewColumns = (row) => ({ review_token: `00000000-0000-4000-8000-${String(row.id).padStart(12, "0")}`, no_show_at: null, ...row });
+  const freshDb = () => {
+    const data = makeDb();
+    data.appointments = data.appointments.map(withReviewColumns);
+    return data;
+  };
+  let db = freshDb();
   // Falla pedida por la prueba (/__fault): afecta a los pedidos cuya dirección contiene `match`.
   // Sirve para lo que pide el servidor de Next, que el navegador de la prueba no puede interceptar.
   let fault = null;
@@ -184,7 +191,7 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
     // Reinicia los datos de prueba (solo para tests/qa.mjs)
     if (url.pathname === "/__reset") {
       fault = null;
-      db = makeDb();
+      db = freshDb();
       passwords = new Map();
       res.writeHead(200);
       return res.end("ok");
@@ -282,6 +289,21 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
         db.review_reports.push({ id: db.review_reports.length + 1, review_id: p_review_id, reason: p_reason });
         res.writeHead(200, { "content-type": "application/json" });
         res.end("true");
+      });
+      return;
+    }
+    // Responder: solo el dueño del negocio reseñado (false si no es suyo)
+    if (url.pathname === "/rest/v1/rpc/reply_to_review") {
+      let raw = "";
+      req.on("data", (chunk) => (raw += chunk));
+      req.on("end", () => {
+        const { p_review_id, p_reply } = JSON.parse(raw || "{}");
+        const review = db.reviews.find((r) => r.id === p_review_id);
+        const business = review && db.businesses.find((b) => b.id === review.business_id);
+        const owner = business && req.headers.authorization === `Bearer ${qaSession(business.slug).access_token}`;
+        if (owner) Object.assign(review, { reply: p_reply || null, replied_at: new Date().toISOString() });
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(String(Boolean(owner)));
       });
       return;
     }
@@ -397,7 +419,8 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
             res.writeHead(409, { "content-type": "application/json" });
             return res.end(JSON.stringify({ code: "23505", message: "duplicate key value violates unique constraint" }));
           }
-          table.push({ id: row.id ?? Math.max(0, ...table.map((r) => r.id)) + 1, ...row });
+          const saved = { id: row.id ?? Math.max(0, ...table.map((r) => r.id)) + 1, ...row };
+          table.push(match[1] === "appointments" ? withReviewColumns(saved) : saved);
         }
         res.writeHead(201);
         return res.end();

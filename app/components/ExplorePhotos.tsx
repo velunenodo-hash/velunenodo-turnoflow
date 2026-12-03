@@ -61,7 +61,9 @@ export default function ExplorePhotos({ items, businessName, near }: ExplorePhot
         data-testid="explore-photos"
         role="group"
         aria-label={`Fotos de ${businessName}: deslizá de costado`}
-        className="ui-carousel absolute inset-0 flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+        // Con teclado también se llega a la fila para deslizarla.
+        tabIndex={items.length > 1 ? 0 : undefined}
+        className="ui-carousel absolute inset-0 flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain focus-visible:-outline-offset-4!"
       >
         {items.map((item, index) => (
           <div key={item.image} data-testid="explore-photo" className="relative h-full w-full shrink-0 snap-center snap-always">

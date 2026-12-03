@@ -90,51 +90,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Listo cuando:** hay un informe con números y las rutas principales pesan menos que antes.
 - **Avance (3/12, carril panel):** medido en `docs/rendimiento.md`. Las pantallas públicas ya están cerca del piso de React y Next; cargar el panel por partes ganaba solo 8 KB y empeoraba el uso, así que no se aplicó. Decidir si se cierra así.
 
-### [ ] 137. Accesibilidad: contraste automático de todos los colores
-- **Qué hacer:** Script que calcula el contraste de cada combinación texto/fondo de los 5 acentos y los estados (pendiente, confirmado, cancelado) en claro y oscuro, y que `npm run qa` falle si alguna baja de 4.5:1 (3:1 en texto grande). Corregir las que fallen.
-- **Archivos permitidos:** `lib/accents.ts`, `app/globals.css`, `tests/contrast.mjs` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** qa incluye el chequeo y todo pasa.
-
-### [ ] 138. QA: sin scroll horizontal a 390px en cada pantalla
-- **Qué hacer:** En `tests/qa.mjs` recorrer todas las rutas públicas y del panel a 390px y fallar si el documento es más ancho que la pantalla o si algún botón mide menos de 40px de alto táctil. Corregir lo que aparezca.
-- **Archivos permitidos:** `tests/qa.mjs`, componentes, `BACKLOG.md`.
-- **Listo cuando:** qa pasa y los arreglos están listados en el PR.
-
-### [ ] 139. QA: revisión automática de accesibilidad con axe-core
-- **Qué hacer:** Esta tarea SÍ autoriza instalar `@axe-core/playwright` como dependencia de desarrollo. Correrlo sobre cada pantalla en qa; arreglar lo grave y crítico y listar en el PR lo moderado que quede.
-- **Archivos permitidos:** `package.json`, `tests/qa.mjs`, componentes, `BACKLOG.md`.
-- **Listo cuando:** qa pasa con cero problemas graves o críticos.
-
-### [ ] 141. Errores amigables y registro ordenado
-- **Qué hacer:** Páginas de error por ruta con mensaje humano y botón "Reintentar", y una función `lib/log.ts` que centralice los `console.error` con contexto (ruta, acción) sin datos personales. Reemplazar los `console.*` sueltos.
-- **Archivos permitidos:** `app/**/error.tsx`, `lib/log.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** un error simulado muestra la pantalla amable y el log no contiene teléfonos ni nombres.
-
-### [ ] 144. Promociones por negocio
-- **Qué hacer:** Campo opcional `promo` (texto corto y vencimiento) en `data/businesses.ts`; mostrarlo como cinta en la tarjeta y en el sitio del negocio, y ocultarlo al vencer. Agregar una promo vigente y una vencida de ejemplo.
-- **Archivos permitidos:** `data/businesses.ts`, tarjeta, sitio, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la vigente se ve, la vencida no, y es legible a 390px.
 
 ### [ ] 146. Revisión estética con capturas (planificador)
 - **Qué hacer:** Sacar capturas de todas las pantallas nuevas a 390px y 1280px, anotar observaciones de estética y usabilidad en `docs/obs-estetica.md` y convertir las más importantes en tareas chicas al final de la cola. No tocar código de pantallas en esta tarea.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`, `BACKLOG.md`.
 - **Listo cuando:** el documento tiene capturas descritas, observaciones priorizadas y tareas nuevas creadas.
 
-### [ ] 147. Reseñas: marcar "No asistió" y pedir reseña por WhatsApp
-- **Qué hacer:** DECISIÓN DE MATIAS (2/12): un turno se puede reseñar **automáticamente** cuando está confirmado y ya pasó su hora (más duración del servicio), salvo que el dueño lo marque como "No asistió". Los cancelados nunca. La base ya tiene `appointments.review_token` y `appointments.no_show_at` (aplicado el 2/12; ver `docs/resenas.md`, sección 6, y la función `create_review`, que valida todo eso). En el panel: botón "No asistió" en turnos confirmados cuya hora pasó, que guarda `no_show_at` (se puede deshacer; el dueño tiene hasta 30 días después del turno) y botón "Pedir reseña por WhatsApp" que arma el mensaje con el link `/resena/<review_token>` usando `lib/whatsapp.ts`. Leer `review_token` y `no_show_at` junto con el resto del turno. No existe más el paso "Realizado" para reseñar. Agregar datos y pruebas en `tests/mock-supabase.mjs` y `tests/qa.mjs`. El link vence a los 30 días del turno.
-- **Archivos permitidos:** panel, `lib/bookings.ts`, `lib/whatsapp.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se puede marcar "No asistió" y ver el botón de WhatsApp con el link correcto en turnos confirmados pasados, no aparece en turnos futuros ni cancelados, y qa lo prueba.
-
-### [ ] 151. Reseñas: sección en el panel para leer y responder
-- **Qué hacer:** Sección "Reseñas" en el panel: lista con filtro (sin responder / todas), responder con `reply_to_review` (hasta 600 caracteres, vista previa), y botón "Reportar" con motivo vía `report_review`. El negocio NO puede borrar, editar ni pedir reseñas fuera del flujo. Explicar esto en una línea visible.
-- **Archivos permitidos:** panel, `lib/reviews.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el dueño puede responder y reportar, y no hay ninguna opción de borrar ni editar.
-
-
-### [ ] 172. Panel: cerrar turnos ("Realizado" / "No asistió") y estadísticas con lo cerrado en sólido
-- **Qué hacer:** DECISIÓN DE MATIAS (2/12): para que el dueño QUIERA cerrar sus turnos, las estadísticas de facturación solo cuentan turnos "Realizados". Estados visibles: pendiente de confirmar (gris, no cuenta), confirmado futuro (azul claro, "previsto"), pasó la hora sin cerrar (gris, "falta cerrar", no cuenta), realizado (azul sólido, cuenta), no asistió o cancelado (no cuenta ni se muestra). En cada turno cuya hora pasó: botones "Realizado" (guarda `appointments.completed_at`) y "No asistió" (guarda `appointments.no_show_at`, de la tarea 147), con deshacer. Botón "Cerrar el día": marca como realizados todos los turnos confirmados y pasados de ese día en un toque (con confirmación y listando los que se marcarán), para que después el dueño solo toque "No asistió" en los que no vinieron. Los gráficos y números de facturación y clientes usan solo los realizados y muestran en gris, con leyenda clara, lo previsto y lo sin cerrar. Las reseñas NO dependen de "Realizado" (se habilitan solas, ver `docs/resenas.md`). Contrastes accesibles (no depender solo del color: usar también trama o etiqueta). Si la columna `completed_at` no existe (vista previa sin base), mantener el comportamiento actual.
-- **Archivos permitidos:** panel, estadísticas, `lib/bookings.ts`, `lib/stats*`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** con la base simulada, los números de facturación cambian al cerrar turnos, lo no cerrado se ve gris con leyenda, y "Cerrar el día" funciona y se puede deshacer.
 
 ### [ ] 173. Panel: aviso "Tenés N turnos por cerrar" y resumen semanal
 - **Qué hacer:** Arriba del panel, una franja amable "Tenés 4 turnos por cerrar. Cerralos para que tus estadísticas sean reales" con botón que lleva a esos turnos (y al "Cerrar el día"). Una vez por semana (al abrir el panel por primera vez en la semana) mostrar un resumen "La semana pasada: 18 turnos realizados, $240.000 facturados, 3 sin cerrar". Sin notificaciones externas todavía.
@@ -144,6 +105,30 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 172. Panel: cerrar turnos y facturación con lo realizado (carril panel)
+- Cada turno pasado se marca «Realizado» o «No asistió» (con deshacer) y «Cerrar el día» marca todos juntos. Facturación, estadísticas y visitas cuentan solo lo realizado; lo previsto y lo sin cerrar va en gris con trama y leyenda. Sin la columna `completed_at`, el panel sigue como antes.
+
+### [x] 151. Reseñas: sección en el panel para leer y responder (carril panel)
+- En la pestaña «Mi negocio» el dueño ve sus reseñas, filtra las sin responder, responde con vista previa y reporta. No hay forma de borrarlas ni editarlas.
+
+### [x] 147. Reseñas: marcar "No asistió" y pedir reseña por WhatsApp (carril panel)
+- En los turnos confirmados que ya pasaron (hasta 30 días) el panel ofrece "Pedir reseña por WhatsApp" con el link `/resena/<código>` y "No asistió" (con deshacer). La página `/resena` la hizo el carril explorar (tarea 148).
+
+### [x] 144. Promociones por negocio (carril panel)
+- Campo opcional `promo` (texto y último día): cinta en la tarjeta y en el sitio, desaparece sola al vencer. De ejemplo: Glow (vigente) y Manos de Seda (vencida), ambos marcados como negocios de ejemplo.
+
+### [x] 141. Errores amigables y registro ordenado (carril panel)
+- Pantalla de error propia para el panel, el sitio del negocio y Mis turnos, con "Reintentar". `lib/log.ts` centraliza el registro con pantalla y acción, sin teléfonos, emails ni detalles de la base.
+
+### [x] 139. QA: revisión automática de accesibilidad con axe-core (carril panel)
+- axe-core corre en el barrido de pantallas y qa falla ante problemas graves o críticos. Arreglo: la fila de fotos del Explorar se alcanza con el teclado. Queda como aviso menor `image-redundant-alt` (texto de imagen repetido).
+
+### [x] 138. QA: sin scroll horizontal a 390px en cada pantalla (carril panel)
+- qa recorre todas las pantallas públicas y del panel a 390px (sin scroll horizontal, botones de 40px o más). Arreglo: botones "Editar" de Servicios y Personal, de 36 a 44px.
+
+### [x] 137. Accesibilidad: contraste automático de todos los colores (carril panel)
+- `tests/contrast.mjs` mide 289 combinaciones (14 colores en claro y oscuro, y los estados del panel y la semana) y `npm run qa` falla si alguna baja de 4,5:1. Hoy pasan todas: no hizo falta cambiar colores.
 
 ### [x] 164. marca "Hecho con Velune Nodo" en el sitio del plan gratis (carril docs)
 - **Qué hacer:** En el pie del sitio de cada negocio con plan gratis, una línea discreta "Hecho con Velune Nodo" que lleva a `/para-negocios`. No aparece en plan pago. Con la columna ausente, no mostrar.
