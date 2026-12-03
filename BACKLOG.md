@@ -260,11 +260,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** sitio del negocio, `lib/favorites.ts`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** tocar el corazón se recuerda al recargar y no rompe con el almacenamiento bloqueado.
 
-### [ ] 160. Planes: documento con el SQL de plan gratis y límites (solo documento)
-- **Qué hacer:** Escribir `docs/planes-sql.md` con el SQL propuesto (sin ejecutarlo; lo revisa y aplica Claude): (1) columna `businesses.plan` (`'gratis'` o `'pago'`, por defecto `'gratis'`) que los dueños NO puedan editar (no incluirla en los permisos de actualización); (2) tabla `plan_limits` (plan, turnos_por_mes) con 50 turnos por mes para gratis y sin límite para pago, editable solo por Matias; (3) función `monthly_booking_count(business_id)` que cuente los turnos no cancelados del mes en hora de Argentina; (4) un chequeo al crear turnos que rechace con mensaje claro cuando un negocio gratis llegó al tope, sin romper las reservas de negocios pagos ni los turnos cargados por el dueño; (5) vista o función para que el panel lea "usados / límite". Explicar en lenguaje simple qué hace cada parte y cómo se prueba. Decisiones de Matias (2/12): modelo mixto, plan gratis permanente, destacado como premio por reseñas, sin comisión por turno.
-- **Archivos permitidos:** `docs/planes-sql.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento existe, es entendible sin saber programar y el SQL no deja que un dueño se cambie el plan.
-
 ### [ ] 161. Planes: página pública /planes
 - **Qué hacer:** Página `/planes` con la comparación Gratis vs Pago (turnos por mes, profesionales, estadísticas, CSV, vista semana, marca en el sitio, recordatorios automáticos "próximamente"), en español simple, sin precios ("consultá") y con aclaración de que es un borrador. Enlazar desde `/para-negocios` y desde el pie. Los límites salen de un solo archivo `lib/plans.ts` (50 turnos por mes gratis; la tabla es propuesta de `docs/planes-y-precios.md`).
 - **Archivos permitidos:** `app/planes/*` (nuevo), `lib/plans.ts` (nuevo), `app/para-negocios/*`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -348,6 +343,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 160. Planes: documento con el SQL de plan gratis y límites (solo documento) (carril docs)
+- **Qué hacer:** Escribir `docs/planes-sql.md` con el SQL propuesto (sin ejecutarlo; lo revisa y aplica Claude): (1) columna `businesses.plan` (`'gratis'` o `'pago'`, por defecto `'gratis'`) que los dueños NO puedan editar (no incluirla en los permisos de actualización); (2) tabla `plan_limits` (plan, turnos_por_mes) con 50 turnos por mes para gratis y sin límite para pago, editable solo por Matias; (3) función `monthly_booking_count(business_id)` que cuente los turnos no cancelados del mes en hora de Argentina; (4) un chequeo al crear turnos que rechace con mensaje claro cuando un negocio gratis llegó al tope, sin romper las reservas de negocios pagos ni los turnos cargados por el dueño; (5) vista o función para que el panel lea "usados / límite". Explicar en lenguaje simple qué hace cada parte y cómo se prueba. Decisiones de Matias (2/12): modelo mixto, plan gratis permanente, destacado como premio por reseñas, sin comisión por turno.
+- **Archivos permitidos:** `docs/planes-sql.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe, es entendible sin saber programar y el SQL no deja que un dueño se cambie el plan.
+- **Hecho (carril docs):** `docs/planes-sql.md` con el SQL propuesto; falta que Claude lo revise y aplique.
 
 ### [x] 132. Panel: plantillas de WhatsApp editables (PR #91)
 - **Qué hacer:** Permitir editar los mensajes (confirmación, recordatorio, reprogramación) con variables como {nombre}, {servicio}, {fecha}, {hora}. Vista previa en vivo y botón "Restaurar original". Se guardan en el navegador por ahora (anotar en el PR qué haría falta en la base).
