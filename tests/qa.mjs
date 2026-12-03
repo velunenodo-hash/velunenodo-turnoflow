@@ -4467,6 +4467,30 @@ async function scenarioA(browser) {
     await page.getByTestId("share-notice").getByText(/No se pudo copiar.*\/site\/manos-de-seda/).waitFor();
   }, { session: null });
 
+  await check(browser, "Compartir al reservar: compartir, copiar link y WhatsApp llevan solo el negocio con ?ref=compartido", async (page) => {
+    await page.addInitScript(() => {
+      window.__shared = [];
+      window.__copied = [];
+      navigator.share = async (data) => { window.__shared.push(data); };
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => { window.__copied.push(text); } }, configurable: true });
+    });
+    await go(page, `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${isoDay(9)}&time=11:00`);
+    await page.locator('input[name="customer"]').fill("Clienta Comparte");
+    await page.locator('input[name="phone"]').fill("11 2345 6789");
+    await page.getByRole("button", { name: "Confirmar reserva" }).click();
+    const box = page.getByTestId("share-business");
+    await box.getByRole("button", { name: "Compartir" }).click();
+    const [data] = await until(() => page.evaluate(() => window.__shared), (list) => list.length === 1, "No llamó a navigator.share");
+    await box.getByRole("button", { name: "Copiar link" }).click();
+    await box.getByText("Link copiado").waitFor();
+    const [copied] = await page.evaluate(() => window.__copied);
+    const url = new URL(copied);
+    if (url.pathname !== "/site/glowesthetic" || url.search !== "?ref=compartido" || data.url !== copied) throw new Error(`Links: ${copied} / ${data.url}`);
+    const { text } = readWhatsApp(await box.getByRole("link", { name: "Mandar el link por WhatsApp" }).getAttribute("href"));
+    if (!text.includes(copied) || /Clienta|2345/.test(text + JSON.stringify(data))) throw new Error(`Texto compartido: ${text}`);
+    await assertFits(page);
+  }, { session: null });
+
   section("App instalable (manifest)");
   await check(browser, "Manifest: /manifest.webmanifest es JSON válido con nombre, colores e ícono que existe; el layout declara theme-color", async (page) => {
     const res = await page.request.get(`${BASE}/manifest.webmanifest`);

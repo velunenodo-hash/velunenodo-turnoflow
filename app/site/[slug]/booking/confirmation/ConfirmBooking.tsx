@@ -18,6 +18,7 @@ import Icon from "../../../../components/Icon";
 import { Spinner } from "../../../../components/Loading";
 import { BookingSummaryRow } from "../BookingBar";
 import BookingSteps from "../BookingSteps";
+import ShareBusiness from "./ShareBusiness";
 
 type ConfirmBookingProps = {
   slug: string;
@@ -419,6 +420,8 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
           Escribirle al negocio: {EXAMPLE_NO_WHATSAPP.toLowerCase()}.
         </p>
       )}
+
+      {saved && <ShareBusiness slug={slug} businessName={props.businessName} />}
 
       {saved && (
         <Link href="/mis-turnos" className="ui-btn ui-btn-outline mt-3 w-full bg-white">
