@@ -66,13 +66,15 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 188. BLOQUEADA hasta aplicar `docs/fotos-historias-antes-despues.md`. Historias de 24 horas en el Explorar y en Guardados
+### [ ] 188. Historias de 24 horas en el Explorar y en Guardados
+- **SQL aplicado (3/12 12:25, Claude con okey de Matias):** ya existen en Supabase las tablas `stories` y `before_after`, el bucket público `media` (2 MB, JPG/PNG/WebP) y sus políticas y topes (3 historias y 6 antes/después en plan gratis). Se aplicó tal cual `docs/fotos-historias-antes-despues.md` más un endurecimiento de dos funciones. Usá esas tablas; el agente NO toca Supabase.
 - **Contexto:** Pedido de Matias (3/12). Okey de Matias ya dado (3/12) para el SQL del documento 187: Claude lo revisa y lo aplica; el agente nunca toca Supabase.
 - **Qué hacer:** Cuando Claude avise que el SQL del documento está aplicado: (1) panel del dueño, sección "Mis historias": subir foto con texto corto, ver las vigentes con el tiempo que les queda y borrarlas; (2) en el Explorar, un anillo de color alrededor del nombre/avatar del negocio si tiene historias vigentes, y al tocarlo se abre el visor de historias a pantalla completa (barras de progreso arriba, toque a derecha/izquierda para avanzar o volver, deslizar hacia abajo para cerrar, pausa al mantener apretado); (3) en "Guardados" (tarea 186), arriba, una fila de anillos con las historias de los negocios guardados, las no vistas primero (lo visto se recuerda en el navegador). Las historias vencidas dejan de mostrarse. Los negocios de ejemplo pueden tener historias de ejemplo con ilustraciones.
 - **Archivos permitidos:** panel, componentes del Explorar y de Guardados, `lib/*`, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el dueño sube una historia, aparece con su anillo en el Explorar y en Guardados, se ve en pantalla completa y desaparece a las 24 horas; qa lo prueba.
 
-### [ ] 189. BLOQUEADA hasta aplicar el documento 187. Antes y después: lo suben los negocios y se ve deslizando una línea
+### [ ] 189. Antes y después: lo suben los negocios y se ve deslizando una línea
+- **SQL aplicado (3/12 12:25):** ver la tarea 188; la tabla `before_after` ya existe.
 - **Contexto:** Pedido de Matias (3/12). Aclaración: lo suben los emprendimientos, no los clientes. Requiere okey de Matias.
 - **Qué hacer:** Panel del dueño, sección "Mis trabajos": cargar un par de fotos (antes y después) con título y servicio opcional. En el Explorar y en el sitio del negocio, el par se muestra como una pieza con una línea vertical que se desliza con el dedo para comparar (accesible con teclado y con texto alternativo). Los negocios de ejemplo tienen al menos un par de ejemplo con ilustraciones.
 - **Archivos permitidos:** panel, componentes del Explorar y del sitio del negocio, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
