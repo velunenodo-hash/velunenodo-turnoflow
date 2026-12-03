@@ -2477,6 +2477,8 @@ async function scenarioA(browser) {
     await page.goto(BASE + `/site/${slug}/booking/confirmation?serviceId=101&staffId=1&date=${isoDay(3)}&time=10:00`, { waitUntil: "load" });
     for (const expected of [/\/booking\?serviceId=/, /\/site\/[^/]+\/services$/]) {
       await page.goBack();
+      // La dirección a veces cambia un instante después de que "atrás" ya respondió.
+      await page.waitForURL(expected, { timeout: 15000 }).catch(() => {});
       if (!expected.test(page.url())) throw new Error(`Atrás llevó a ${page.url()}`);
       await page.locator("main").waitFor();
       if (/404|no encontrado/i.test(await page.title())) throw new Error(`Pantalla muerta en ${page.url()}`);
