@@ -1,0 +1,27 @@
+# Carriles de trabajo (acordado con Matias el 3/12/2026)
+
+Hay 3 agentes desarrolladores, cada uno en su **carril**, y 1 **integrador** que es el único que mergea a `main`. Esta lista es la fuente de verdad: el planificador (Claude) la actualiza cuando mueve tareas de carril.
+
+## Cómo funciona
+- Cada desarrollador trabaja en su rama fija `carril/<nombre>`, que arranca de `main`. **Nunca mergea ni hace push a `main`.** Sigue avanzando con las tareas de su carril aunque su PR todavía no se haya mergeado.
+- Cada desarrollador mantiene **un solo PR abierto** de su rama hacia `main` (lo crea si no existe y le actualiza la descripción). Al empezar cada corrida trae lo último de `main` a su rama (`git merge origin/main`) y arregla los choques; en `BACKLOG.md` y `tests/qa.mjs` casi siempre se resuelve conservando los dos lados.
+- Cada tarea hecha se marca `[x]` en `BACKLOG.md` dentro de la rama del carril (regla de coordinación de siempre).
+- El **integrador** corre cada hora: trae `main` a la rama del carril, corre tipos, lint y qa completo, revisa el cambio, exige Vercel en verde y mergea (merge normal, no squash). Si algo falla, deja un comentario en el PR con el error y el desarrollador lo arregla primero en su próxima corrida.
+- Una corrida de un carril no frena a las de otros carriles. Solo se frena si hay otra corrida del MISMO carril en curso (un commit del desarrollador de hace menos de 90 minutos en su rama).
+- Zonas de archivos: cada carril toca principalmente lo suyo. Los archivos compartidos (`BACKLOG.md`, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `app/globals.css`, `data/businesses.ts`) se editan con cambios chicos y se resuelven al traer `main`.
+- Los tres desarrolladores y el integrador **no tocan Supabase ni ejecutan SQL** (eso lo hace Claude, el planificador).
+
+## Carril `explorar` (Explorar y portada)
+Zona: `app/components/Explore*`, `BusinessDirectory`, `app/explorar/**`, `app/guardados/**`, portada.
+Tareas, en este orden: 183, 184, 185, 186, 191, 192, 193, 194; después, cuando dejen de estar BLOQUEADAS: 188, 189, 190.
+
+## Carril `panel` (panel del negocio, sitio del negocio, reseñas, calidad general)
+Zona: `app/dashboard/**`, `app/site/**`, `app/mis-turnos/**`, `app/negocios/**`, `lib/*`, estilos generales y pruebas.
+Tareas, en este orden: 180, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 147, 148, 149, 150, 151, 152, 153, 154, 155, 172, 173, 175.
+
+## Carril `docs` (documentos de diseño, SQL y páginas nuevas)
+Zona: `docs/**` y páginas nuevas (`app/planes/**`, `app/para-clientes/**`, rutas por rubro y barrio).
+Tareas, en este orden: 160, 187, 169, 171, 174, 177, 161, 165, 166, 167, 168, 170; después, cuando dejen de estar BLOQUEADAS: 162, 163, 164.
+
+## Tareas del planificador (ningún agente las toma)
+146 (revisión estética con capturas) y cualquier tarea que diga "planificador".
