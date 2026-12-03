@@ -1944,8 +1944,13 @@ async function scenarioA(browser) {
     await days.first().focus();
     await page.waitForLoadState("networkidle");
     if ((await days.count()) > 1) {
-      await page.keyboard.press("ArrowRight");
-      await until(() => page.evaluate(() => document.activeElement?.getAttribute("data-date")), await days.nth(1).getAttribute("data-date"), "La flecha no avanza un día");
+      // Las flechas responden recién cuando la pantalla terminó de activarse: se repite hasta que avance
+      const second = await days.nth(1).getAttribute("data-date");
+      await until(async () => {
+        await days.first().focus();
+        await page.keyboard.press("ArrowRight");
+        return page.evaluate(() => document.activeElement?.getAttribute("data-date"));
+      }, second, "La flecha no avanza un día");
     }
     await calendar.getByRole("link", { name: "Mes siguiente" }).click();
     await page.waitForURL("**mes=*");
@@ -5160,11 +5165,12 @@ async function scenarioExample(browser) {
   await check(browser, "Ejemplo: portada, tarjetas y Explorar lo avisan; el negocio real no", async (page) => {
     await go(page, "/?orden=nombre");
     await page.getByTestId("example-banner").getByText("Estos negocios son ficticios").waitFor();
-    for (const card of await page.getByTestId("business-card").all()) {
-      const isReal = (await card.locator(`a[href="/site/${real}"]`).count()) > 0;
-      const tags = await card.getByTestId("example-tag").count();
-      if (tags !== (isReal ? 0 : 1)) throw new Error(`Etiqueta mal puesta: ${await card.innerText()}`);
-    }
+    // Se lee todo de una vez: la lista se reordena al activarse la pantalla y mirar tarjeta por tarjeta las mezclaba
+    await page.getByTestId("business-card").first().waitFor();
+    const wrong = await page.getByTestId("business-card").evaluateAll((cards, href) => cards
+      .filter((card) => card.querySelectorAll('[data-testid="example-tag"]').length !== (card.querySelector(`a[href="${href}"]`) ? 0 : 1))
+      .map((card) => card.textContent), `/site/${real}`);
+    if (wrong.length) throw new Error(`Etiqueta mal puesta: ${wrong.join(" / ")}`);
     await page.getByTestId("explore-open").click();
     const slides = page.getByTestId("explore-slide");
     if ((await slides.getByTestId("example-tag").count()) !== businesses.length - 1) throw new Error("Explorar sin etiqueta Ejemplo");
