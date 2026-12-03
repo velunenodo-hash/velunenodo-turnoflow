@@ -89,7 +89,7 @@ async function startApp(env) {
     "/dashboard/glowesthetic/settings", "/dashboard/glowesthetic/settings/services", "/dashboard/glowesthetic/settings/staff",
     "/dashboard/glowesthetic/new-appointment", "/dashboard/glowesthetic/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes", "/api/keepalive",
     "/dashboard/glowesthetic/settings/account", "/dashboard/manos-de-seda/new-appointment", "/dashboard/manos-de-seda/edit-appointment/1",
-    "/mis-turnos", "/para-negocios", "/planes", "/para-clientes", "/estado", "/sitemap.xml", "/no-existe", "/site/no-existe",
+    "/mis-turnos", "/para-negocios", "/planes", "/para-clientes", "/estado", "/explorar", "/explorar/glowesthetic", "/guardados", "/sitemap.xml", "/no-existe", "/site/no-existe",
     ...businesses.map((business) => `/site/${business.slug}`)]) {
     // Con la base colgada una página puede tardar: no se espera para siempre.
     // `next dev` a veces responde 404 mientras compila una pantalla que existe: se vuelve a pedir.
@@ -305,7 +305,7 @@ async function assertFits(page) {
       if (box.width <= 1 || el.closest("nextjs-portal, script, style, select")) continue;
       // En el carrusel de la portada las tarjetas vecinas asoman a propósito (se desliza hacia el costado).
       // Lo mismo la fila de zonas y la de estados del panel, que en el celular se deslizan.
-      const scroller = el.closest('[data-testid="week-grid-scroll"], [data-testid="carousel-track"], [data-testid="zone-chips"], [data-testid="rubro-chips"], [data-testid="status-chips"]');
+      const scroller = el.closest('[data-testid="week-grid-scroll"], [data-testid="carousel-track"], [data-testid="zone-chips"], [data-testid="rubro-chips"], [data-testid="status-chips"], [data-testid="sheet-days"], [data-testid="sheet-staff"]');
       if (scroller && scroller.scrollWidth > scroller.clientWidth) continue;
       const style = getComputedStyle(el);
       const clipped =
@@ -1364,8 +1364,9 @@ async function scenarioA(browser) {
       const secondName = await second.getAttribute("aria-label");
       const business = businesses.find((b) => b.name === secondName);
       const toolbar = page.getByTestId("explore-toolbar");
-      const book = toolbar.getByRole("link", { name: "Ver y reservar" });
-      if ((await book.getAttribute("href")) !== `/site/${business.slug}`) throw new Error("'Ver y reservar' no lleva al sitio del negocio");
+      await toolbar.getByRole("button", { name: "Reservar" }).waitFor();
+      const book = second.getByRole("link", { name: "Ver su página" });
+      if ((await book.getAttribute("href")) !== `/site/${business.slug}`) throw new Error("'Ver su página' no lleva al sitio del negocio");
       await expectDirections(toolbar.getByRole("link", { name: /Cómo llegar/ }), [business], "Explorar");
       // La foto ocupa toda la pantalla, sin marcos, y la barra queda fija abajo
       const size = page.viewportSize();
@@ -1383,7 +1384,7 @@ async function scenarioA(browser) {
       // Escape cierra, y el foco vuelve al botón "Explorar"
       await page.keyboard.press("Escape");
       await dialog.waitFor({ state: "detached" });
-      if (!(await opener.evaluate((el) => el === document.activeElement))) throw new Error("El foco no volvió al botón Explorar");
+      await until(() => opener.evaluate((el) => el === document.activeElement), true, "El foco no volvió al botón Explorar");
       if (await page.evaluate(() => document.body.style.overflow) === "hidden") throw new Error("La portada quedó bloqueada");
       // También se cierra con el botón
       await opener.click();
@@ -1392,6 +1393,111 @@ async function scenarioA(browser) {
       await dialog.waitFor({ state: "detached" });
     }, { viewport: VIEWPORTS[0], session: null, reducedMotion });
   }
+
+  await check(browser, "Explorar tiene dirección propia: /explorar, /explorar/<negocio>, filtros, Cerrar y 404", async (page) => {
+    await go(page, "/explorar?rubro=masajes");
+    const slides = page.getByTestId("explore-slide");
+    await slides.first().waitFor();
+    const expected = businesses.filter((b) => b.rubro === "Masajes");
+    if ((await slides.count()) !== expected.length) throw new Error("/explorar no filtra por rubro");
+    await page.getByRole("button", { name: "Cerrar" }).click();
+    await page.getByTestId("explore").waitFor({ state: "detached" });
+    await until(() => new URL(page.url()).pathname + new URL(page.url()).search, "/?rubro=masajes", "Cerrar no volvió a la portada con el filtro");
+    const target = businesses[3];
+    await go(page, `/explorar/${target.slug}`);
+    await page.waitForLoadState("networkidle");
+    await until(() => page.getByTestId("explore-feed").evaluate((el) => {
+      const slide = [...el.children].find((c) => Math.abs(c.getBoundingClientRect().top) < 2);
+      return slide?.getAttribute("aria-label");
+    }), target.name, "No empieza en el negocio del link");
+    const res = await page.request.get(`${BASE}/explorar/no-existe`);
+    if (res.status() !== 404) throw new Error(`/explorar/no-existe respondió ${res.status()}`);
+  }, { viewport: VIEWPORTS[0], session: null });
+
+  await check(browser, "Explorar: se reserva sin salir, con horarios libres de verdad (390px)", async (page) => {
+    await go(page, "/explorar/glowesthetic");
+    await page.waitForLoadState("networkidle");
+    const reserve = page.getByTestId("explore-toolbar").getByRole("button", { name: "Reservar" });
+    await reserve.click();
+    const sheet = page.getByRole("dialog", { name: "Reservar en Glow Esthetic" });
+    await sheet.waitFor();
+    await sheet.getByLabel("Servicio").selectOption("101");
+    await sheet.getByTestId("sheet-day").nth(3).click();
+    const times = sheet.getByTestId("sheet-time");
+    await times.filter({ hasText: "09:00" }).waitFor();
+    // Sofía está ocupada a las 10:00 (turno de 90 minutos en la base): no se ofrece
+    if (await times.filter({ hasText: "10:00" }).count()) throw new Error("Ofrece un horario ocupado");
+    await times.filter({ hasText: "13:00" }).click();
+    const confirm = sheet.getByRole("button", { name: "Confirmar reserva" });
+    await confirm.click();
+    await sheet.getByRole("alert").getByText("Escribí tu nombre.").waitFor();
+    await sheet.getByLabel("Tu nombre").fill("Cliente Explorar");
+    await sheet.getByLabel("Tu teléfono").fill("11 2345 6789");
+    const box = await confirm.boundingBox();
+    if (box.y + box.height > page.viewportSize().height) throw new Error("El botón de confirmar queda fuera de la pantalla");
+    await assertFits(page);
+    await confirm.click();
+    await sheet.getByText("¡Tu turno está listo!").waitFor();
+    const rows = await dbRows("appointments");
+    if (!rows.some((row) => row.customer === "Cliente Explorar" && row.time === "13:00" && row.date === isoDay(3))) throw new Error("No se guardó el turno");
+    await sheet.getByRole("button", { name: "Seguir explorando" }).click();
+    await sheet.waitFor({ state: "detached" });
+    if (new URL(page.url()).pathname !== "/explorar/glowesthetic") throw new Error("Salió del Explorar");
+    // El horario recién tomado ya no aparece
+    await reserve.click();
+    await sheet.getByLabel("Servicio").selectOption("101");
+    await sheet.getByTestId("sheet-day").nth(3).click();
+    await times.filter({ hasText: "09:00" }).waitFor();
+    if (await times.filter({ hasText: "13:00" }).count()) throw new Error("Sigue ofreciendo el horario reservado");
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "detached" });
+    if (!(await page.getByTestId("explore").count())) throw new Error("Escape cerró todo el Explorar");
+    await go(page, "/mis-turnos");
+    await page.getByTestId("my-booking").waitFor();
+  }, { viewport: VIEWPORTS[0], session: null, data: [{ customer: "Ocupa Sofía", service_id: 1, staff_id: 1, date: isoDay(3), time: "10:00" }] });
+
+  await check(browser, "Explorar: muestra el primer horario libre (sin los ocupados) y al tocarlo abre la reserva", async (page) => {
+    // Reloj a la madrugada de Argentina: hoy todos los horarios están por venir.
+    await page.clock.setFixedTime(new Date(`${isoDay(0)}T08:00:00Z`));
+    await go(page, "/explorar/glowesthetic");
+    const badge = page.getByTestId("explore-slide").filter({ has: page.getByRole("heading", { name: "Glow Esthetic" }) }).getByTestId("first-slot");
+    // El servicio más corto es de 45 minutos y lo hace Camila (desde las 10:00): ocupada hasta las 11:00
+    await until(() => badge.innerText(), "Hoy 11:00 libre", "El primer horario libre no es el correcto");
+    await badge.click();
+    const sheet = page.getByRole("dialog", { name: "Reservar en Glow Esthetic" });
+    await sheet.getByTestId("sheet-summary").getByText("Hoy 11:00 con Camila").waitFor();
+  }, { viewport: VIEWPORTS[0], session: null, data: [{ customer: "Ocupa Camila", service_id: 103, staff_id: 2, date: isoDay(0), time: "09:00" }] });
+
+  await check(browser, "Explorar: guardar con el botón y con doble toque, y Guardados lo recuerda", async (page) => {
+    await go(page, "/explorar/manos-de-seda");
+    await page.waitForLoadState("networkidle");
+    const heart = page.getByTestId("explore-save");
+    await heart.click();
+    await until(() => heart.getAttribute("aria-pressed"), "true", "El botón no guardó");
+    const slide = page.getByTestId("explore-slide").filter({ has: page.getByRole("heading", { name: "Manos de Seda" }) });
+    await slide.dblclick({ position: { x: 180, y: 250 } });
+    await until(() => heart.getAttribute("aria-pressed"), "false", "El doble toque no quitó");
+    await slide.dblclick({ position: { x: 180, y: 250 } });
+    await until(() => heart.getAttribute("aria-pressed"), "true", "El doble toque no guardó");
+    await assertFits(page);
+    await page.getByTestId("explore").getByRole("link", { name: "Guardados" }).click();
+    const saved = page.getByTestId("saved-business");
+    await saved.getByRole("heading", { name: "Manos de Seda" }).waitFor();
+    await page.getByText("Acá vas a ver lo nuevo de los negocios que guardaste").waitFor();
+    await page.reload();
+    await saved.getByRole("heading", { name: "Manos de Seda" }).waitFor();
+    await assertFits(page);
+    await saved.getByRole("button", { name: "Reservar" }).click();
+    const sheet = page.getByRole("dialog", { name: "Reservar en Manos de Seda" });
+    await sheet.waitFor();
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "detached" });
+    await saved.getByRole("button", { name: "Quitar de guardados: Manos de Seda" }).click();
+    await page.getByText("Todavía no guardaste ningún negocio").waitFor();
+    await go(page, "/");
+    await page.getByRole("link", { name: "Guardados" }).waitFor();
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[0], session: null });
 
   await check(browser, "Explorar respeta los filtros de la portada y la lista queda como estaba", async (page) => {
     await go(page, "/?rubro=masajes");
@@ -1495,7 +1601,7 @@ async function scenarioA(browser) {
     const toggle = page.getByTestId("music-toggle");
     await toggle.click();
     await toggle.waitFor({ state: "detached" });
-    await page.getByTestId("explore-toolbar").getByRole("link", { name: "Ver y reservar" }).waitFor();
+    await page.getByTestId("explore-toolbar").getByRole("button", { name: "Reservar" }).waitFor();
     await page.keyboard.press("Escape");
   }, { viewport: VIEWPORTS[0], session: null });
 
@@ -2146,7 +2252,7 @@ async function scenarioA(browser) {
       for (const [key, value] of Object.entries(expected)) {
         if (headers[key] !== value) throw new Error(`${route}: falta ${key}: ${value} (dice "${headers[key]}")`);
       }
-      if (!/camera=\(\)/.test(headers["permissions-policy"] ?? "") || !/geolocation=\(\)/.test(headers["permissions-policy"] ?? "")) {
+      if (!/camera=\(\)/.test(headers["permissions-policy"] ?? "") || !/geolocation=\(self\)/.test(headers["permissions-policy"] ?? "")) {
         throw new Error(`${route}: falta Permissions-Policy`);
       }
     }
@@ -2372,6 +2478,8 @@ async function scenarioA(browser) {
     await page.goto(BASE + `/site/${slug}/booking/confirmation?serviceId=101&staffId=1&date=${isoDay(3)}&time=10:00`, { waitUntil: "load" });
     for (const expected of [/\/booking\?serviceId=/, /\/site\/[^/]+\/services$/]) {
       await page.goBack();
+      // La dirección a veces cambia un instante después de que "atrás" ya respondió.
+      await page.waitForURL(expected, { timeout: 15000 }).catch(() => {});
       if (!expected.test(page.url())) throw new Error(`Atrás llevó a ${page.url()}`);
       await page.locator("main").waitFor();
       if (/404|no encontrado/i.test(await page.title())) throw new Error(`Pantalla muerta en ${page.url()}`);
@@ -2486,7 +2594,7 @@ async function scenarioA(browser) {
     const sitemap = await (await page.request.get(`${BASE}/sitemap.xml`)).text();
     if (/\/estado/.test(sitemap)) throw new Error("/estado aparece en el sitemap");
     const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => new URL(m[1]).pathname).sort();
-    const wanted = ["/", "/negocios", "/para-negocios", "/planes", "/para-clientes", ...businesses.map((b) => `/site/${b.slug}`),
+    const wanted = ["/", "/explorar", "/negocios", "/para-negocios", "/planes", "/para-clientes", ...businesses.map((b) => `/site/${b.slug}`),
       ...new Set(businesses.flatMap((b) => [`/rubro/${pathPart(b.rubro)}`, `/zona/${pathPart(b.zona ?? b.city)}`, `/${pathPart(b.rubro)}/${pathPart(b.zona ?? b.city)}`]))].sort();
     if (businesses.length !== 9 || paths.join() !== wanted.join()) throw new Error(`sitemap: ${paths.join(", ")}`);
     const robots = await (await page.request.get(`${BASE}/robots.txt`)).text();
@@ -5385,6 +5493,7 @@ async function scenarioExample(browser) {
     if (wrong.length) throw new Error(`Etiqueta mal puesta: ${wrong.join(" / ")}`);
     await page.getByTestId("explore-open").click();
     const slides = page.getByTestId("explore-slide");
+    await slides.first().waitFor();
     if ((await slides.getByTestId("example-tag").count()) !== businesses.length - 1) throw new Error("Explorar sin etiqueta Ejemplo");
     if ((await slides.locator('a[href^="https://wa.me/"]').count()) !== 1) throw new Error("Explorar: solo el real debe tener WhatsApp");
     await assertFits(page);
