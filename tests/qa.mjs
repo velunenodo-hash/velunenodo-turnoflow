@@ -2612,6 +2612,35 @@ async function scenarioA(browser) {
     await card.getByText("Marina").first().waitFor();
   }, { session: "manos-de-seda", data: [{ business_id: 2, customer: "Alta Manos QA", date: isoDay(0), time: "09:00", service_id: 2101, staff_id: 201 }] });
 
+  // Tarea 159: en los 9 negocios, cualquier servicio real ofrece al menos un profesional
+  for (const slug of ["glowesthetic", "manos-de-seda", "calma-masajes", "piel-suave", "brisa-spa", "barberia-don-ciro", "tijera-viva", "estudio-lima", "centro-raiz"]) {
+    await check(browser, `Panel, nuevo turno en ${slug}: cada servicio ofrece al menos un profesional`, async (page) => {
+      // Calma queda vacío en la base simulada (lo usa "Primeros pasos"): se le cargan sus datos acá
+      if (slug === "calma-masajes") {
+        const post = (table, rows) => fetch(`http://localhost:${MOCK_PORT}/rest/v1/${table}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(rows) });
+        await post("services", [101, 102, 103, 201].map((n) => ({ id: 3000 + n, name: `Servicio ${n}`, duration: 60, price: 10000, business_id: 3 })));
+        await post("staff", [{ id: 301, name: "Diego", start_hour: "10:00", end_hour: "19:00", business_id: 3 }, { id: 302, name: "Ana", start_hour: "12:00", end_hour: "21:00", business_id: 3 }]);
+      }
+      await go(page, `/dashboard/${slug}/new-appointment`);
+      const values = async () => page.locator("select").nth(0).locator("option").evaluateAll((os) => os.map((o) => o.value).filter((v) => v !== ""));
+      await page.waitForFunction(() => document.querySelectorAll("select")[0]?.querySelectorAll("option").length > 1);
+      // La lista de servicios se vuelve a armar cuando llegan los datos de la base: esperar a que se quede quieta
+      let ids = await values();
+      for (let quiet = 0; quiet < 3; ) {
+        await page.waitForTimeout(700);
+        const now = await values();
+        quiet = now.join() === ids.join() ? quiet + 1 : 0;
+        ids = now;
+      }
+      if (ids.length === 0) throw new Error("No hay servicios para elegir");
+      for (const id of ids) {
+        await page.locator("select").nth(0).selectOption(id);
+        await page.waitForFunction(() => [...(document.querySelectorAll("select")[1]?.options ?? [])].some((o) => o.value !== ""), null, { timeout: 15000 })
+          .catch(() => { throw new Error(`El servicio ${id} no ofrece ningún profesional`); });
+      }
+    }, { session: slug });
+  }
+
   section("Panel: mi cuenta");
   async function cambiarClave(page, password, { repeat = password, current = QA_PASSWORD } = {}) {
     await page.locator('input[name="current-password"]').fill(current);
