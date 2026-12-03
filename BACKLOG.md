@@ -65,12 +65,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 185. Explorar: primer horario libre visible en cada negocio
-- **Contexto:** Pedido de Matias (3/12).
-- **Qué hacer:** En la información de cada negocio del Explorar, una etiqueta bien visible con el primer horario libre real, por ejemplo "Hoy 17:30 libre" o "Mañana 10:00 libre" (o "Sin lugar esta semana" si no hay). Se calcula con la misma lógica de disponibilidad que la reserva, para el servicio más corto del negocio. Tocarla abre el panel de la tarea 184 con ese horario ya elegido (si 184 todavía no está hecha, llevar a la reserva normal). Mostrarla también en las tarjetas de la portada y /negocios si entra sin sobrecargar.
-- **Archivos permitidos:** componentes del Explorar y de la portada, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** cada negocio del Explorar muestra su primer horario libre correcto y qa lo comprueba con un horario ocupado.
-
 ### [ ] 186. Explorar: corazón para guardar negocios y pestaña "Guardados"
 - **Contexto:** Pedido de Matias (3/12): que el cliente guarde los negocios que le gustan y después vea su día a día (las historias, tarea 188, van a aparecer ahí).
 - **Qué hacer:** Doble toque sobre la foto y botón de corazón en la barra: guarda o quita el negocio (animación breve de corazón en el centro, sin animación si hay `prefers-reduced-motion`). Por ahora se guarda en el navegador de la persona (sin cuenta). Pestaña/pantalla "Guardados" accesible desde la portada y desde el Explorar con la lista de negocios guardados (foto, nombre, primer horario libre cuando exista la 185, y botón de reservar), con un lugar reservado arriba para "Historias de tus guardados" (vacío por ahora, con texto "Acá vas a ver lo nuevo de los negocios que guardaste"). Dejar la estructura lista para pasar los guardados a la cuenta del cliente más adelante. Aclarar en privacidad que los guardados quedan en el dispositivo.
@@ -336,6 +330,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 185. Explorar: primer horario libre visible en cada negocio (carril explorar)
+- Cada negocio del Explorar muestra su primer horario libre real y al tocarlo abre la reserva con ese horario. No se sumó a las tarjetas de portada ni /negocios (pedía muchas consultas a la base); sí aparece en Guardados (tarea 186).
 
 ### [x] 184. Explorar: reservar sin salir (panel de horarios libres) (carril explorar)
 - Botón "Reservar" en el Explorar abre una hoja inferior con servicio, profesional, día y horarios libres; usa la misma disponibilidad y los mismos pasos de confirmación que la reserva normal (lib/submitBooking.ts). De hoy no ofrece horas pasadas. Aviso: la reserva normal del sitio todavía sí muestra horas ya pasadas de hoy (no se tocó).

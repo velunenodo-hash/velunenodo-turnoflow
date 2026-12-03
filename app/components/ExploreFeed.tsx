@@ -11,6 +11,7 @@ import DirectionsLink from "./DirectionsLink";
 import ExploreBooking from "./ExploreBooking";
 import ExploreMusic from "./ExploreMusic";
 import ExplorePhotos, { stepPhotos } from "./ExplorePhotos";
+import FirstSlotButton from "./FirstSlotButton";
 import { ExampleTag } from "./ExampleNotice";
 import Icon from "./Icon";
 
@@ -45,6 +46,8 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
   // La hoja de reserva: de qué negocio y, si vino de un horario, cuál.
   const [booking, setBooking] = useState<{ business: Business; preset?: FirstSlot } | null>(null);
   const bookRef = useRef<HTMLButtonElement>(null);
+  // Después de reservar se vuelven a consultar los primeros horarios libres.
+  const [version, setVersion] = useState(0);
   const closeBooking = () => {
     setBooking(null);
     // Primero se destraba lo de atrás (inert) y recién ahí vuelve el foco.
@@ -207,6 +210,15 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
                   <h2 className="mt-1 text-3xl font-bold leading-tight">{business.name}</h2>
                   <p className="text-sm">{business.category}</p>
 
+                  <div className="pointer-events-auto mt-2 w-fit">
+                    <FirstSlotButton
+                      business={business}
+                      active={Math.abs(index - active) <= 1}
+                      version={version}
+                      onPick={(preset) => setBooking({ business, preset })}
+                    />
+                  </div>
+
                   {services.length > 0 && (
                     <ul data-testid="explore-services" className="mt-2 text-sm [@media(max-height:600px)]:hidden">
                       {services.map((service) => (
@@ -262,7 +274,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
         )}
       </div>
 
-      {booking && <ExploreBooking business={booking.business} preset={booking.preset} onClose={closeBooking} />}
+      {booking && <ExploreBooking business={booking.business} preset={booking.preset} onClose={closeBooking} onBooked={() => setVersion((value) => value + 1)} />}
     </div>
   );
 }

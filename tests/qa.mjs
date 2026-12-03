@@ -1455,6 +1455,18 @@ async function scenarioA(browser) {
     await page.getByTestId("my-booking").waitFor();
   }, { viewport: VIEWPORTS[0], session: null, data: [{ customer: "Ocupa Sofía", service_id: 1, staff_id: 1, date: isoDay(3), time: "10:00" }] });
 
+  await check(browser, "Explorar: muestra el primer horario libre (sin los ocupados) y al tocarlo abre la reserva", async (page) => {
+    // Reloj a la madrugada de Argentina: hoy todos los horarios están por venir.
+    await page.clock.setFixedTime(new Date(`${isoDay(0)}T08:00:00Z`));
+    await go(page, "/explorar/glowesthetic");
+    const badge = page.getByTestId("explore-slide").filter({ has: page.getByRole("heading", { name: "Glow Esthetic" }) }).getByTestId("first-slot");
+    // El servicio más corto es de 45 minutos y lo hace Camila (desde las 10:00): ocupada hasta las 11:00
+    await until(() => badge.innerText(), "Hoy 11:00 libre", "El primer horario libre no es el correcto");
+    await badge.click();
+    const sheet = page.getByRole("dialog", { name: "Reservar en Glow Esthetic" });
+    await sheet.getByTestId("sheet-summary").getByText("Hoy 11:00 con Camila").waitFor();
+  }, { viewport: VIEWPORTS[0], session: null, data: [{ customer: "Ocupa Camila", service_id: 103, staff_id: 2, date: isoDay(0), time: "09:00" }] });
+
   await check(browser, "Explorar respeta los filtros de la portada y la lista queda como estaba", async (page) => {
     await go(page, "/?rubro=masajes");
     await page.waitForLoadState("networkidle");
