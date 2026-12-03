@@ -16,7 +16,7 @@ type Piece = { kind: "photo" | "video"; src: string; alt: string };
 
 function ExplorePiece({ kind, src, alt }: Piece) {
   if (kind === "video") return null; // todavía no hay videos
-  return <Image src={src} alt={alt} fill loading="eager" sizes="(max-width: 767px) 100vw, 480px" className="object-cover" />;
+  return <Image src={src} alt={alt} fill loading="eager" sizes="(max-width: 767px) 100vw, 480px" className="object-cover motion-safe:animate-[ui-fade_0.35s_ease-out]" />;
 }
 
 type ExplorePhotosProps = {
@@ -80,7 +80,7 @@ export default function ExplorePhotos({ items, businessName, near }: ExplorePhot
       </p>
       <div aria-hidden="true" data-testid="explore-photo-dots" className="pointer-events-none absolute inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 flex justify-center gap-1">
         {items.map((item, index) => (
-          <span key={item.image} className={`block h-1.5 rounded-full bg-white shadow ${index === current ? "w-4" : "w-1.5 opacity-60"}`} />
+          <span key={item.image} className={`explore-dot block h-1.5 rounded-full shadow ${index === current ? "w-4" : "w-1.5 opacity-60"}`} />
         ))}
       </div>
     </div>

@@ -10,7 +10,8 @@ import Heart from "./Heart";
 import Icon from "./Icon";
 import { rememberDirectoryQuery } from "./DirectoryLink";
 import { useFavorites } from "../../lib/favorites";
-import { ALL, ALL_ZONES, SORTS, filterDirectory, toParam } from "./directory";
+import { LOCATION_ASKING, LOCATION_FAILED, clearLocation, formatDistance, requestLocation, useLocation } from "../../lib/location";
+import { ALL, ALL_ZONES, SORTS, distancesFrom, filterDirectory, toParam } from "./directory";
 import { takeExploreFocus } from "./exploreReturn";
 
 type BusinessDirectoryProps = {
@@ -77,6 +78,9 @@ export default function BusinessDirectory({
     if (takeExploreFocus()) exploreRef.current?.focus();
   }, []);
 
+  const location = useLocation();
+  const near = Boolean(location.coords);
+  const distances = useMemo(() => distancesFrom(businesses, location.coords), [businesses, location.coords]);
   const favoriteSlugs = useFavorites();
   const featuredSlugs = useMemo(() => new Set(featured.map((item) => item.slug)), [featured]);
   const others = useMemo(
@@ -97,11 +101,14 @@ export default function BusinessDirectory({
     zones,
     rubro: selectedRubro,
     zone: selectedZone,
-  } = useMemo(() => filterDirectory(businesses, featured, directoryQuery), [businesses, featured, directoryQuery]);
+  } = useMemo(
+    () => filterDirectory(businesses, featured, directoryQuery, location.coords),
+    [businesses, featured, directoryQuery, location.coords],
+  );
   const isFiltering =
     selectedRubro !== ALL || selectedZone !== ALL_ZONES || searchTerm.trim().length > 0;
   // Ordenando por nombre o por antigüedad se ve la lista: el carrusel tiene el orden de los destacados.
-  const showAsList = isFiltering || sort !== "destacados";
+  const showAsList = isFiltering || sort !== "destacados" || near;
 
   const selectRubro = (rubro: string) => writeFilters({ rubro: rubro === ALL ? null : toParam(rubro) });
   const selectZone = (zone: string) => writeFilters({ zona: zone === ALL_ZONES ? null : toParam(zone) });
@@ -135,6 +142,7 @@ export default function BusinessDirectory({
           featured={featuredSlugs.has(item.slug)}
           variant="compact"
           headingLevel={headingLevel}
+          distance={distances.has(item.slug) ? formatDistance(distances.get(item.slug)!) : undefined}
         />
       ))}
     </div>
@@ -217,8 +225,14 @@ export default function BusinessDirectory({
           <label className="flex items-center gap-2 text-sm text-[var(--ui-muted)]">
             <span>Orden</span>
             <select
-              value={sort}
-              onChange={(event) => writeFilters({ orden: event.target.value === "destacados" ? null : event.target.value })}
+              value={near ? "cerca" : sort}
+              onChange={(event) => {
+                const value = event.target.value;
+                // La ubicación se pide recién acá; si falla, queda el orden de antes.
+                if (value === "cerca") return requestLocation();
+                clearLocation();
+                writeFilters({ orden: value === "destacados" ? null : value });
+              }}
               className="ui-field min-h-11 w-auto py-2 text-sm"
             >
               {SORTS.map((option) => (
@@ -226,6 +240,7 @@ export default function BusinessDirectory({
                   {option.label}
                 </option>
               ))}
+              <option value="cerca">Cerca tuyo</option>
             </select>
           </label>
         </div>
@@ -259,6 +274,12 @@ export default function BusinessDirectory({
           )}
         </div>
       </div>
+
+      {(near || location.status !== "idle") && (
+        <p role="status" data-testid="location-note" className="ui-card mt-3 px-4 py-3 text-sm">
+          {location.status === "failed" ? LOCATION_FAILED : LOCATION_ASKING}
+        </p>
+      )}
 
       {!isFiltering && favoriteBusinesses.length > 0 && (
         <section aria-labelledby="tus-favoritos" data-testid="favorites-section" className="mt-6">

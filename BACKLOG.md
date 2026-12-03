@@ -86,31 +86,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** componentes del Explorar, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** un negocio con varias reseñas muestra una por vez rotando, uno sin reseñas no muestra nada, y qa lo prueba.
 
-### [ ] 191. Explorar: orden "Cerca tuyo" con ubicación opcional
-- **Desbloqueada (Matias dio el okey el 3/12 08:21):** la cabecera `Permissions-Policy` de `next.config.ts` ya se cambió a `geolocation=(self)` (y su prueba en `tests/qa.mjs`) en esta rama. Falta aplicar el resto: el código ya programado está en el proyecto de Claude "Velunenodo", documento `claude/tarea-191-pendiente.patch.txt` (leelo con la herramienta Projects, guardalo en un archivo y aplicalo con `git apply`; si no podés leerlo, reprogramalo desde cero según "Qué hacer"). Verificá con qa que "Cerca tuyo" funciona con ubicación aceptada y rechazada.
-- **Contexto:** Pedido de Matias (3/12).
-- **Qué hacer:** Agregar al orden de la portada y del Explorar la opción "Cerca tuyo". Al elegirla se pide la ubicación del navegador (solo en ese momento, con un texto claro de para qué se usa y que no se guarda en ningún servidor). Si la persona acepta, se ordenan los negocios por distancia y se muestra "a 1,2 km" en cada uno; si rechaza o falla, volver al orden anterior con un aviso amable. Si los negocios no tienen latitud y longitud en `data/businesses.ts`, agregarlas (aproximadas para los de ejemplo, de la zona que ya tienen). Mencionarlo en privacidad.
-- **Archivos permitidos:** componentes de portada y Explorar, `data/businesses.ts`, `lib/*`, `app/privacidad/**`, `next.config.ts` (solo la cabecera de ubicación, ya cambiada), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** con ubicación aceptada los negocios se ordenan por distancia, con ubicación rechazada no se rompe nada, y qa lo prueba simulando ambas.
-
-### [ ] 192. Explorar: compartir un negocio con un toque
-- **Contexto:** Pedido de Matias (3/12): "yo chusmeo locales y después le paso uno a un amigo".
-- **Qué hacer:** Botón compartir en la barra del Explorar que usa el menú de compartir del celular (Web Share API) con el nombre del negocio y su link directo; si el navegador no lo soporta, abrir WhatsApp con el mensaje armado y, como última opción, copiar el link con un aviso "Link copiado". El link abre el Explorar justo en ese negocio (usa la dirección `/explorar/<slug>` de la tarea 183; si todavía no existe, usar la página del negocio). Que la vista previa del link (Open Graph) muestre la foto y el nombre del negocio.
-- **Archivos permitidos:** componentes del Explorar, `app/explorar/**`, `app/site/[slug]/**` (solo metadatos), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** compartir abre el menú del celular o WhatsApp o copia el link, el link abre en ese negocio, y qa lo prueba.
-
-### [ ] 193. Explorar: vibración suave, transiciones y precarga para que se sienta app
-- **Contexto:** Pedido de Matias (3/12).
-- **Qué hacer:** Vibración muy corta (10 a 15 ms, solo donde el navegador lo permite) al pasar de negocio, al guardar con el corazón y al confirmar una reserva; que no falle ni muestre errores si no se soporta, y respetar una opción "Vibración" apagable en el Explorar. Transiciones suaves entre negocios y entre fotos. Precarga de la foto y la música del negocio siguiente para que nunca espere (solo del siguiente, sin gastar datos de más). Todo sin animaciones con `prefers-reduced-motion`.
-- **Archivos permitidos:** componentes del Explorar, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** al deslizar no hay esperas visibles ni errores en consola, la vibración no rompe donde no existe, y qa lo comprueba.
-
-### [ ] 194. Explorar: el color de cada negocio tiñe la pantalla
-- **Contexto:** Pedido de Matias (3/12).
-- **Qué hacer:** Usar el color de acento de cada negocio (ya definido en sus datos) para teñir la pantalla del Explorar: el degradé de abajo, los botones, el anillo de historias, los puntitos y la barra fija toman ese color, con transición suave de color al pasar de un negocio a otro. Verificar el contraste del texto sobre cualquier color (si no alcanza, oscurecer el degradé automáticamente).
-- **Archivos permitidos:** componentes del Explorar, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** cada negocio se ve con su color, el cambio entre negocios es suave y el texto siempre se lee.
-
 ### [ ] 136. BLOQUEADA (decisión del planificador). Rendimiento: peso por ruta y carga diferida
 - **Qué hacer:** Medir el tamaño de cada ruta (salida de build o análisis local), cargar de forma diferida lo pesado (visor, gráficos, calendario), y dejar en `docs/rendimiento.md` los números antes y después. Si el build falla por Google Fonts, medir con `next dev` y decirlo.
 - **Archivos permitidos:** componentes, `docs/rendimiento.md`, `BACKLOG.md`, `BACKLOG.md`.
@@ -250,6 +225,18 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 194. Explorar: el color de cada negocio tiñe la pantalla (carril explorar)
+- El Explorar toma el color de cada negocio (degradé, barra de abajo, botones y puntitos) con cambio suave; las mezclas aseguran que el texto se lea con cualquier color. El "anillo de historias" queda para la tarea 188, que todavía no existe.
+
+### [x] 193. Explorar: vibración suave, transiciones y precarga para que se sienta app (carril explorar)
+- El Explorar vibra muy corto al pasar de negocio, guardar y reservar (con botón para apagarlo, solo donde se puede), las fotos y el texto entran suave y, con el sonido puesto, se trae antes el tema del negocio siguiente. Con "reducir movimiento" no se anima.
+
+### [x] 192. Explorar: compartir un negocio con un toque (carril explorar)
+- Botón Compartir en el Explorar: menú del celular, si no WhatsApp y, si tampoco, copia el link (que abre en ese negocio). La vista previa del link muestra el nombre y la foto; en los de ejemplo cuyas fotos son dibujos, una tarjeta con su nombre y color.
+
+### [x] 191. Explorar: orden "Cerca tuyo" con ubicación opcional (carril explorar)
+- Orden "Cerca tuyo" en la portada y el Explorar: pide la ubicación solo al elegirlo, muestra la distancia y, si se rechaza, avisa y deja el orden anterior. Los negocios de ejemplo tienen ubicación aproximada de su barrio; privacidad lo aclara.
 
 ### [x] 135. Instalable como app (PWA) y página sin conexión (carril panel)
 - **Qué hacer:** Completar el manifest (nombre, colores, íconos, atajos), un service worker mínimo que solo cachee lo estático, y una página "Sin conexión" clara. Leer antes la guía de Next 16 en `node_modules/next/dist/docs/`. No cachear nunca respuestas de turnos.

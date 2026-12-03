@@ -1222,3 +1222,35 @@ body {
   70% { opacity: 1; scale: 1; }
   100% { opacity: 0; scale: 1; }
 }
+
+/* Explorar: la pantalla toma el color del negocio que se ve y lo cambia de a poco. */
+@property --explore-accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000000;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .explore-tint {
+    transition: --explore-accent 0.5s ease;
+  }
+}
+
+/* Las mezclas con mucho negro (o blanco) aseguran que se lea con cualquier color. */
+/* Los puntos de las fotos usan el color de su propio negocio. */
+[data-testid="explore-slide"] {
+  --dot-accent: var(--slide-accent);
+}
+
+.explore-shade {
+  --shade: color-mix(in srgb, var(--slide-accent) 25%, black);
+  background-image: linear-gradient(to top, color-mix(in srgb, var(--shade) 96%, transparent), color-mix(in srgb, var(--shade) 78%, transparent) 55%, transparent);
+}
+
+.explore-bar {
+  background-color: color-mix(in srgb, var(--explore-accent) 35%, black);
+}
+
+.explore-dot {
+  background-color: color-mix(in srgb, var(--dot-accent, var(--explore-accent)) 35%, white);
+}

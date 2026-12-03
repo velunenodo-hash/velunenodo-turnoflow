@@ -23,6 +23,8 @@ type BusinessCardProps = {
   variant?: "full" | "compact";
   headingLevel?: "h2" | "h3";
   className?: string;
+  /** "a 1,2 km", con el orden "Cerca tuyo" */
+  distance?: string;
 };
 
 export default function BusinessCard({
@@ -31,6 +33,7 @@ export default function BusinessCard({
   variant = "full",
   headingLevel: Heading = "h2",
   className = "",
+  distance,
 }: BusinessCardProps) {
   const compact = variant === "compact";
 
@@ -65,6 +68,7 @@ export default function BusinessCard({
         <div className={`flex min-w-0 flex-1 flex-col ${compact ? "p-4 md:p-5" : "p-5"}`}>
           <div className={`flex flex-wrap items-center justify-between gap-2 ${compact ? "max-md:pr-12" : ""}`}>
             <p className="ui-eyebrow text-xs">{business.city}</p>
+            {distance && <span data-testid="distance" className="text-xs font-semibold">{distance}</span>}
             {business.example && <ExampleTag className="text-[var(--ui-muted)]" />}
             {featured && <span className="ui-featured">Destacado</span>}
           </div>

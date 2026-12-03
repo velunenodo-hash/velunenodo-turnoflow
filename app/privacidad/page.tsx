@@ -25,6 +25,12 @@ const sections = [
     ],
   },
   {
+    title: "Tu ubicación",
+    paragraphs: [
+      "Solo si elegís el orden «Cerca tuyo», tu navegador te pide permiso para usar tu ubicación. Se usa en tu dispositivo para calcular distancias: no se guarda ni se envía a ningún servidor.",
+    ],
+  },
+  {
     title: "Para qué se usan",
     paragraphs: [
       "Para anotar tu turno y para que el negocio pueda confirmarlo, cambiarlo, recordártelo o avisarte por WhatsApp.",
