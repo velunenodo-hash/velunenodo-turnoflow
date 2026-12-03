@@ -137,11 +137,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/**/error.tsx`, `lib/log.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** un error simulado muestra la pantalla amable y el log no contiene teléfonos ni nombres.
 
-### [ ] 143. Landing /para-negocios: calculadora de turnos perdidos
-- **Qué hacer:** Calculadora interactiva (turnos por semana, ausencias en %, precio promedio) que muestra cuánto se pierde por mes y cuánto se recupera con recordatorios. Todo el cálculo en el navegador, con textos prudentes que digan que es una estimación.
-- **Archivos permitidos:** `app/para-negocios/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** los números cambian al mover los controles y no hay promesas absolutas.
-
 ### [ ] 144. Promociones por negocio
 - **Qué hacer:** Campo opcional `promo` (texto corto y vencimiento) en `data/businesses.ts`; mostrarlo como cinta en la tarjeta y en el sitio del negocio, y ocultarlo al vencer. Agregar una promo vigente y una vencida de ejemplo.
 - **Archivos permitidos:** `data/businesses.ts`, tarjeta, sitio, `tests/qa.mjs`, `BACKLOG.md`.
@@ -230,6 +225,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 143. Landing /para-negocios: calculadora de turnos perdidos (carril docs)
+- **Qué hacer:** Calculadora interactiva (turnos por semana, ausencias en %, precio promedio) que muestra cuánto se pierde por mes y cuánto se recupera con recordatorios. Todo el cálculo en el navegador, con textos prudentes que digan que es una estimación.
+- **Archivos permitidos:** `app/para-negocios/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los números cambian al mover los controles y no hay promesas absolutas.
+- **Hecho:** /para-negocios tiene una calculadora de turnos perdidos; todo se calcula en el navegador y se aclara que es una estimación.
 
 ### [x] 142. Documentación al día (carril docs)
 - **Qué hacer:** Actualizar `README.md` y `docs/arquitectura.md` con la estructura real, cómo correr qa, variables de entorno y cómo se organiza el trabajo del agente. No tocar `AGENTS.md`.

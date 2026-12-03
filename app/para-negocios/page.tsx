@@ -5,6 +5,7 @@ import Icon, { type IconName } from "../components/Icon";
 import PanelMockup from "../components/PanelMockup";
 import SiteFooter from "../components/SiteFooter";
 import SiteHeader from "../components/SiteHeader";
+import LostTurnsCalculator from "./LostTurnsCalculator";
 
 // WhatsApp de contacto (el mismo de la portada)
 const WHATSAPP_URL = "https://wa.me/5491157501801?text=Hola%2C%20quiero%20sumar%20mi%20negocio%20a%20Velune%20Nodo";
@@ -123,6 +124,15 @@ export default function ParaNegociosPage() {
               <PanelMockup detailed />
             </div>
           </div>
+        </section>
+
+        <section aria-labelledby="calculadora-titulo" className="ui-container ui-section">
+          <p className="ui-eyebrow">Hacé la cuenta</p>
+          <h2 id="calculadora-titulo" className="ui-section-title mt-3">
+            ¿Cuánto se pierde en turnos a los que nadie llega?
+          </h2>
+          <p className="ui-lead mt-4 max-w-xl">Mové los controles con los números de tu negocio.</p>
+          <LostTurnsCalculator />
         </section>
 
         <section aria-labelledby="alta-titulo" className="ui-container ui-section">

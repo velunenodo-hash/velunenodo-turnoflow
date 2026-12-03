@@ -2510,13 +2510,38 @@ async function scenarioA(browser) {
       if ((await page.getByTestId("para-negocios-benefits").locator("li").count()) !== 4) throw new Error("Faltan beneficios");
       if ((await page.getByTestId("alta-steps").locator("li").count()) !== 4) throw new Error("Faltan los 4 pasos del alta");
       if ((await page.locator("details").count()) < 5) throw new Error("Faltan preguntas frecuentes");
-      const text = await page.locator("main").evaluate((el) => el.textContent);
+      // La calculadora muestra números que pone el dueño: se deja fuera del control de precios inventados.
+      const text = await page.locator("main").evaluate((el) => {
+        const copy = el.cloneNode(true);
+        copy.querySelector('[data-testid="calculator"]').remove();
+        return copy.textContent;
+      });
       if (/\$ ?\d|\d ?%|USD/i.test(text)) throw new Error("Muestra precios o porcentajes");
       if (!/consultanos/i.test(text)) throw new Error("Falta el 'consultá' en precios");
       for (const link of await page.getByRole("link", { name: "Hablar por WhatsApp" }).all()) {
         const { number, text: message } = readWhatsApp(await link.getAttribute("href"));
         if (number !== "5491157501801" || message !== "Hola, quiero sumar mi negocio a Velune Nodo") throw new Error(`WhatsApp: ${number} "${message}"`);
       }
+      await assertFits(page);
+    }, { viewport, session: null });
+  }
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `/para-negocios en ${viewport.width}px: la calculadora de turnos perdidos cambia al mover los controles y aclara que es una estimación`, async (page) => {
+      await go(page, "/para-negocios");
+      const calc = page.getByTestId("calculator");
+      const read = async (id) => (await calc.getByTestId(`calc-${id}`).innerText()).trim();
+      // 40 turnos x 52/12 semanas x 10% = 17 turnos; x $15.000 = $260.000; 30% = $78.000.
+      await until(() => read("lost"), "$260.000", "Cuenta inicial");
+      await until(() => read("recovered"), "$78.000 por mes", "Recupero inicial");
+      // Se usa el teclado, que además prueba que los controles se manejan sin mouse.
+      await calc.getByTestId("calc-turns").press("End");
+      await until(() => read("lost"), "$1.300.000", "No cambió con los turnos por semana");
+      await until(() => read("missed"), "87", "Turnos perdidos");
+      await calc.getByTestId("calc-absence").press("Home");
+      await until(() => read("lost"), "$0", "Sin ausencias no se pierde nada");
+      const text = await calc.innerText();
+      if (!/estimación/i.test(text) || !/no una promesa/i.test(text)) throw new Error("Falta aclarar que es una estimación");
       await assertFits(page);
     }, { viewport, session: null });
   }
