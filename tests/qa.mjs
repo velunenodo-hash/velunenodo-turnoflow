@@ -71,6 +71,9 @@ async function waitForServer(url, ms = 120000) {
 }
 
 async function startApp(env) {
+  // Cada escenario compila de cero: con lo guardado del anterior, `next dev` llegaba a servir variables
+  // viejas o un 404 en pantallas que existen.
+  fs.rmSync(".next/dev", { recursive: true, force: true });
   const child = spawn("npx", ["next", "dev", "-p", String(APP_PORT)], {
     env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_QA_REAL_BUSINESSES: "all", ...env },
     detached: true,
@@ -86,7 +89,16 @@ async function startApp(env) {
     "/mis-turnos", "/para-negocios", "/estado", "/sitemap.xml", "/no-existe", "/site/no-existe",
     ...businesses.map((business) => `/site/${business.slug}`)]) {
     // Con la base colgada una página puede tardar: no se espera para siempre.
-    try { await fetch(BASE + route, { signal: AbortSignal.timeout(60000) }); } catch {}
+    // `next dev` a veces responde 404 mientras compila una pantalla que existe: se vuelve a pedir.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await fetch(BASE + route, { signal: AbortSignal.timeout(60000) });
+        if (res.status !== 404 || route.includes("no-existe")) break;
+      } catch {
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 1500));
+    }
   }
   return () => stopApp(child);
 }
@@ -5143,9 +5155,6 @@ async function main() {
   const executablePath = findChromium();
   const browser = await chromium.launch({ executablePath, args: ["--no-sandbox"] });
   const { server } = await startMockSupabase(MOCK_PORT);
-  // Cada corrida compila de cero: lo que quedó guardado de antes puede traer estilos viejos.
-  fs.rmSync(".next/dev", { recursive: true, force: true });
-
   let stop = await startApp({
     NEXT_PUBLIC_SUPABASE_URL: `http://localhost:${MOCK_PORT}`,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: "qa",
@@ -5157,8 +5166,6 @@ async function main() {
   try { await scenarioB(browser); } finally { await stop(); }
 
   await resetMock();
-  // Otros negocios "reales" que antes: sin borrar, el navegador recibiría lo compilado para el escenario anterior.
-  fs.rmSync(".next/dev", { recursive: true, force: true });
   stop = await startApp({
     NEXT_PUBLIC_SUPABASE_URL: `http://localhost:${MOCK_PORT}`,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: "qa",
