@@ -1123,3 +1123,11 @@ body {
 @keyframes ui-sheet {
   from { transform: translateY(100%); }
 }
+
+/* Explorar: corazón grande al guardar con doble toque */
+@keyframes ui-heart {
+  0% { opacity: 0; scale: 0.4; }
+  35% { opacity: 1; scale: 1.15; }
+  70% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 1; }
+}

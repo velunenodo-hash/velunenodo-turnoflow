@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { getAllServices, type Business } from "../../data/businesses";
+import { toggleFavorite, useFavorites } from "../../lib/favorites";
 import { formatPrice } from "../../lib/format";
 import { buildWhatsAppLink } from "../../lib/whatsapp";
 import { rubroIcon } from "./BusinessCard";
@@ -12,6 +13,7 @@ import ExploreBooking from "./ExploreBooking";
 import ExploreMusic from "./ExploreMusic";
 import ExplorePhotos, { stepPhotos } from "./ExplorePhotos";
 import FirstSlotButton from "./FirstSlotButton";
+import Heart from "./Heart";
 import { ExampleTag } from "./ExampleNotice";
 import Icon from "./Icon";
 
@@ -54,6 +56,26 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
     requestAnimationFrame(() => bookRef.current?.focus());
   };
 
+  // Guardar con el corazón: botón de la barra o doble toque sobre la foto.
+  const favorites = useFavorites();
+  const [burst, setBurst] = useState<{ id: number; saved: boolean } | null>(null);
+  const lastTap = useRef({ time: 0, slug: "" });
+  const toggleSaved = (slug: string) => {
+    toggleFavorite(slug);
+    setBurst((value) => ({ id: (value?.id ?? 0) + 1, saved: !favorites.includes(slug) }));
+  };
+  const onTap = (event: MouseEvent, slug: string) => {
+    if ((event.target as Element).closest("a, button")) return;
+    const double = lastTap.current.slug === slug && event.timeStamp - lastTap.current.time < 350;
+    lastTap.current = double ? { time: 0, slug: "" } : { time: event.timeStamp, slug };
+    if (double) toggleSaved(slug);
+  };
+  useEffect(() => {
+    if (!burst) return;
+    const timer = window.setTimeout(() => setBurst(null), 700);
+    return () => window.clearTimeout(timer);
+  }, [burst]);
+
   // Al abrir: el foco va al botón de cerrar, la página de atrás no se mueve, y al cerrar todo vuelve.
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -88,8 +110,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
   const handleKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Escape") {
       event.stopPropagation();
-      if (booking) closeBooking();
-      else onClose();
+      onClose();
       return;
     }
 
@@ -121,7 +142,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
   };
 
   const current = businesses[active] ?? businesses[0];
-  const tool = "flex min-h-11 items-center justify-center gap-2 rounded-full bg-white/15 px-4 text-sm font-semibold text-white";
+  const round = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-white";
 
   return (
     <div
@@ -144,6 +165,12 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
           >
             {active + 1} de {businesses.length}
           </p>
+          <Link
+            href="/guardados"
+            className="pointer-events-auto ml-auto flex min-h-11 items-center rounded-full bg-black/50 px-4 text-sm font-semibold"
+          >
+            Guardados
+          </Link>
           <button
             ref={closeRef}
             type="button"
@@ -154,6 +181,17 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
             Cerrar
           </button>
         </div>
+
+        {burst && (
+          <div key={burst.id} data-testid="heart-burst" aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center motion-reduce:hidden">
+            <span className="animate-[ui-heart_0.7s_ease-out_forwards] text-white drop-shadow-lg">
+              <Heart filled={burst.saved} className="h-28 w-28" />
+            </span>
+          </div>
+        )}
+        <p role="status" className="sr-only">
+          {burst ? (burst.saved ? "Guardado" : "Quitado de guardados") : ""}
+        </p>
 
         {/* Puntos de posición (decorativos: el número de arriba ya lo dice) */}
         <div aria-hidden="true" className="pointer-events-none absolute right-2 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-1.5">
@@ -185,7 +223,8 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
                 data-index={index}
                 data-testid="explore-slide"
                 aria-label={business.name}
-                className="relative h-full snap-start snap-always overflow-hidden"
+                onClick={(event) => onTap(event, business.slug)}
+                className="relative h-full touch-manipulation select-none snap-start snap-always overflow-hidden"
                 style={{ backgroundImage: `linear-gradient(160deg, ${business.accent.main}, ${business.accent.to})` }}
               >
                 <ExplorePhotos items={business.gallery} businessName={business.name} near={Math.abs(index - active) <= 1} />
@@ -268,7 +307,17 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
             >
               Reservar
             </button>
-            <DirectionsLink business={current} className={tool} />
+            <DirectionsLink business={current} className={round} compact />
+            <button
+              type="button"
+              data-testid="explore-save"
+              aria-pressed={favorites.includes(current.slug)}
+              aria-label={`Guardar ${current.name}`}
+              onClick={() => toggleSaved(current.slug)}
+              className={round}
+            >
+              <Heart filled={favorites.includes(current.slug)} />
+            </button>
             <ExploreMusic businessTrack={current.music} />
           </div>
         )}

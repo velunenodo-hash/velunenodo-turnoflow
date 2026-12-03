@@ -88,7 +88,7 @@ async function startApp(env) {
     "/dashboard/glowesthetic/settings", "/dashboard/glowesthetic/settings/services", "/dashboard/glowesthetic/settings/staff",
     "/dashboard/glowesthetic/new-appointment", "/dashboard/glowesthetic/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes", "/api/keepalive",
     "/dashboard/glowesthetic/settings/account", "/dashboard/manos-de-seda/new-appointment", "/dashboard/manos-de-seda/edit-appointment/1",
-    "/mis-turnos", "/para-negocios", "/estado", "/explorar", "/explorar/glowesthetic", "/sitemap.xml", "/no-existe", "/site/no-existe",
+    "/mis-turnos", "/para-negocios", "/estado", "/explorar", "/explorar/glowesthetic", "/guardados", "/sitemap.xml", "/no-existe", "/site/no-existe",
     ...businesses.map((business) => `/site/${business.slug}`)]) {
     // Con la base colgada una página puede tardar: no se espera para siempre.
     // `next dev` a veces responde 404 mientras compila una pantalla que existe: se vuelve a pedir.
@@ -1466,6 +1466,37 @@ async function scenarioA(browser) {
     const sheet = page.getByRole("dialog", { name: "Reservar en Glow Esthetic" });
     await sheet.getByTestId("sheet-summary").getByText("Hoy 11:00 con Camila").waitFor();
   }, { viewport: VIEWPORTS[0], session: null, data: [{ customer: "Ocupa Camila", service_id: 103, staff_id: 2, date: isoDay(0), time: "09:00" }] });
+
+  await check(browser, "Explorar: guardar con el botón y con doble toque, y Guardados lo recuerda", async (page) => {
+    await go(page, "/explorar/manos-de-seda");
+    await page.waitForLoadState("networkidle");
+    const heart = page.getByTestId("explore-save");
+    await heart.click();
+    await until(() => heart.getAttribute("aria-pressed"), "true", "El botón no guardó");
+    const slide = page.getByTestId("explore-slide").filter({ has: page.getByRole("heading", { name: "Manos de Seda" }) });
+    await slide.dblclick({ position: { x: 180, y: 250 } });
+    await until(() => heart.getAttribute("aria-pressed"), "false", "El doble toque no quitó");
+    await slide.dblclick({ position: { x: 180, y: 250 } });
+    await until(() => heart.getAttribute("aria-pressed"), "true", "El doble toque no guardó");
+    await assertFits(page);
+    await page.getByTestId("explore").getByRole("link", { name: "Guardados" }).click();
+    const saved = page.getByTestId("saved-business");
+    await saved.getByRole("heading", { name: "Manos de Seda" }).waitFor();
+    await page.getByText("Acá vas a ver lo nuevo de los negocios que guardaste").waitFor();
+    await page.reload();
+    await saved.getByRole("heading", { name: "Manos de Seda" }).waitFor();
+    await assertFits(page);
+    await saved.getByRole("button", { name: "Reservar" }).click();
+    const sheet = page.getByRole("dialog", { name: "Reservar en Manos de Seda" });
+    await sheet.waitFor();
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "detached" });
+    await saved.getByRole("button", { name: "Quitar de guardados: Manos de Seda" }).click();
+    await page.getByText("Todavía no guardaste ningún negocio").waitFor();
+    await go(page, "/");
+    await page.getByRole("link", { name: "Guardados" }).waitFor();
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[0], session: null });
 
   await check(browser, "Explorar respeta los filtros de la portada y la lista queda como estaba", async (page) => {
     await go(page, "/?rubro=masajes");

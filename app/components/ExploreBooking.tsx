@@ -168,7 +168,15 @@ export default function ExploreBooking({ business, preset, onClose, onBooked }: 
   } as CSSProperties;
 
   return (
-    <div data-testid="explore-sheet" className="theme-light fixed inset-0 z-40 bg-transparent" style={colors}>
+    <div
+      data-testid="explore-sheet"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape") return;
+        // Escape cierra solo la hoja, no la pantalla de atrás.
+        event.stopPropagation();
+        onClose();
+      }}
+      className="theme-light fixed inset-0 z-40 bg-transparent" style={colors}>
       <div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-black/60" />
       <div
         ref={sheetRef}

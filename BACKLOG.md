@@ -65,12 +65,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 186. Explorar: corazón para guardar negocios y pestaña "Guardados"
-- **Contexto:** Pedido de Matias (3/12): que el cliente guarde los negocios que le gustan y después vea su día a día (las historias, tarea 188, van a aparecer ahí).
-- **Qué hacer:** Doble toque sobre la foto y botón de corazón en la barra: guarda o quita el negocio (animación breve de corazón en el centro, sin animación si hay `prefers-reduced-motion`). Por ahora se guarda en el navegador de la persona (sin cuenta). Pestaña/pantalla "Guardados" accesible desde la portada y desde el Explorar con la lista de negocios guardados (foto, nombre, primer horario libre cuando exista la 185, y botón de reservar), con un lugar reservado arriba para "Historias de tus guardados" (vacío por ahora, con texto "Acá vas a ver lo nuevo de los negocios que guardaste"). Dejar la estructura lista para pasar los guardados a la cuenta del cliente más adelante. Aclarar en privacidad que los guardados quedan en el dispositivo.
-- **Archivos permitidos:** componentes del Explorar y de la portada, `app/guardados/**`, `app/privacidad/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se puede guardar y quitar un negocio con doble toque y con el botón, la lista de Guardados los muestra aunque se recargue la página, y qa lo prueba.
-
 ### [ ] 187. Fotos, historias y antes/después: documento de diseño y SQL (solo documento)
 - **Contexto:** Pedido de Matias (3/12). Para historias (duran 24 horas y las sube el negocio), antes/después (lo suben los negocios) y fotos propias hace falta que el dueño suba imágenes. NO tocar Supabase: escribir el documento y Claude revisa y aplica el SQL (Matias ya dio su okey el 3/12 para el SQL de este documento, solo agregados, sin borrar datos existentes).
 - **Qué hacer:** Escribir `docs/fotos-historias-antes-despues.md` con: (1) subida de fotos del dueño con Supabase Storage (bucket público de lectura, escritura solo del dueño de su negocio, límite de peso y tipos permitidos, redimensionado en el navegador antes de subir, carpeta por negocio); (2) historias: tabla `stories` (business_id, media_url, tipo foto o video más adelante, texto opcional corto, created_at, expires_at = 24 h), políticas (lectura pública de las vigentes, escritura del dueño), y cómo el dueño las sube y borra desde su panel en una sección "Mis historias"; (3) antes/después: el dueño sube dos fotos por trabajo (tabla `before_after` con business_id, service_id opcional, before_url, after_url, título) y en el Explorar se muestra como una pieza con una línea deslizable; (4) los límites del plan gratis para esto (por ejemplo 3 historias activas y 6 antes/después), (5) el SQL completo y ordenado de todo lo anterior, con RLS, índices y un script para limpiar historias vencidas, (6) qué se ve del lado del cliente y de qué forma aparecen en Guardados. Marcar al final qué tareas se desbloquean (188 y 189).
@@ -330,6 +324,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 186. Explorar: corazón para guardar negocios y pestaña "Guardados" (carril explorar)
+- Corazón en la barra del Explorar y doble toque sobre la foto; pantalla /guardados (desde la portada y el Explorar) con foto, primer horario libre y reservar; usa los mismos favoritos que ya existían (quedan en el dispositivo, aclarado en privacidad).
 
 ### [x] 185. Explorar: primer horario libre visible en cada negocio (carril explorar)
 - Cada negocio del Explorar muestra su primer horario libre real y al tocarlo abre la reserva con ese horario. No se sumó a las tarjetas de portada ni /negocios (pedía muchas consultas a la base); sí aparece en Guardados (tarea 186).

@@ -6,6 +6,7 @@ import { Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } fr
 import type { Business } from "../../data/businesses";
 import BusinessCard, { rubroIcon } from "./BusinessCard";
 import BusinessCarousel from "./BusinessCarousel";
+import Heart from "./Heart";
 import Icon from "./Icon";
 import { rememberDirectoryQuery } from "./DirectoryLink";
 import { useFavorites } from "../../lib/favorites";
@@ -241,6 +242,11 @@ export default function BusinessDirectory({
               Explorar
             </Link>
           )}
+
+          <Link href="/guardados" title="Guardados" className="ui-btn ui-btn-outline ui-btn-sm shrink-0">
+            <Heart filled={false} className="h-5 w-5" />
+            <span className="max-md:sr-only">Guardados</span>
+          </Link>
 
           {!showAsList && featured.length > 0 && (
             <button
