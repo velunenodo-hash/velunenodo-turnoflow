@@ -9,7 +9,7 @@ import { rubroIcon } from "./BusinessCard";
 import DirectionsLink from "./DirectionsLink";
 import ExploreMusic from "./ExploreMusic";
 import ExplorePhotos, { stepPhotos } from "./ExplorePhotos";
-import { EXAMPLE_NO_WHATSAPP, ExampleTag } from "./ExampleNotice";
+import { ExampleTag } from "./ExampleNotice";
 import Icon from "./Icon";
 
 type ExploreFeedProps = {
@@ -21,7 +21,7 @@ type ExploreFeedProps = {
 const FOCUSABLE = "a[href], button:not([disabled])";
 
 /*
-  Modo "Explorar": una tarjeta grande por pantalla, que se desliza hacia arriba o abajo (scroll-snap,
+  Modo "Explorar": un negocio por pantalla, con la foto de borde a borde, que se desliza hacia arriba o abajo (scroll-snap,
   solo CSS) y, dentro de cada una, sus fotos se deslizan de costado. Se cierra con el botón o con
   Escape. Con "reducir movimiento", las flechas pasan de foto sin animación.
 */
@@ -81,7 +81,7 @@ export default function ExploreFeed({ businesses, onClose }: ExploreFeedProps) {
 
     // Tab no se escapa a la portada que quedó atrás.
     if (event.key === "Tab") {
-      const items = [...(dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])];
+      const items = [...(dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter((el) => el.getClientRects().length > 0);
       const first = items[0];
       const last = items[items.length - 1];
       if (!first || !last) return;
@@ -96,6 +96,9 @@ export default function ExploreFeed({ businesses, onClose }: ExploreFeedProps) {
     }
   };
 
+  const current = businesses[active] ?? businesses[0];
+  const tool = "flex min-h-11 items-center justify-center gap-2 rounded-full bg-white/15 px-4 text-sm font-semibold text-white";
+
   return (
     <div
       ref={dialogRef}
@@ -104,130 +107,126 @@ export default function ExploreFeed({ businesses, onClose }: ExploreFeedProps) {
       aria-label="Explorar negocios"
       data-testid="explore"
       onKeyDown={handleKeyDown}
-      className="theme-dark fixed inset-0 z-50 bg-[var(--ui-bg)] text-[var(--ui-text)]"
+      className="theme-dark fixed inset-0 z-50 bg-black text-white"
     >
-      {/* Arriba, siempre a la vista: cuántos hay y cómo salir */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-3 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))]">
-        <p
-          role="status"
-          data-testid="explore-position"
-          className="pointer-events-auto rounded-full bg-black/60 px-4 py-2 text-sm font-semibold text-white"
-        >
-          {active + 1} de {businesses.length}
-        </p>
-
-        <div className="flex items-center gap-2">
-          <ExploreMusic businessTrack={businesses[active]?.music} />
+      {/* En compu, una columna angosta al centro y fondo oscuro a los costados */}
+      <div data-testid="explore-column" className="relative mx-auto h-[100dvh] w-full max-w-[480px] overflow-hidden">
+        {/* Arriba, discretos sobre la foto: cuántos hay y cómo salir */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 px-3 pt-[calc(0.5rem+env(safe-area-inset-top))]">
+          <p
+            role="status"
+            data-testid="explore-position"
+            className="rounded-full bg-black/50 px-3 py-1.5 text-sm font-semibold"
+          >
+            {active + 1} de {businesses.length}
+          </p>
           <button
             ref={closeRef}
-          type="button"
-          onClick={onClose}
-          className="pointer-events-auto flex min-h-11 items-center rounded-full bg-black/60 px-5 text-sm font-semibold text-white"
-        >
+            type="button"
+            data-explore-close
+            onClick={onClose}
+            className="pointer-events-auto flex min-h-11 items-center rounded-full bg-black/50 px-4 text-sm font-semibold"
+          >
             Cerrar
           </button>
         </div>
-      </div>
 
-      {/* Puntos de posición (decorativos: el número de arriba ya lo dice) */}
-      <div aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-2">
-        {businesses.map((business, index) => (
-          <span
-            key={business.slug}
-            className={`block w-2 rounded-full bg-white ${index === active ? "h-5 opacity-100" : "h-2 opacity-50"}`}
-          />
-        ))}
-      </div>
-
-      <div
-        ref={feedRef}
-        data-testid="explore-feed"
-        tabIndex={0}
-        aria-label="Negocios: deslizá hacia arriba o abajo"
-        className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain"
-      >
-        {businesses.map((business, index) => {
-          const services = getAllServices(business).slice(0, 3);
-          const whatsapp = business.example ? null : buildWhatsAppLink(
-            business.whatsapp ?? "",
-            `Hola ${business.name}, vi su página y quiero hacer una consulta.`,
-          );
-
-          return (
-            <article
+        {/* Puntos de posición (decorativos: el número de arriba ya lo dice) */}
+        <div aria-hidden="true" className="pointer-events-none absolute right-2 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-1.5">
+          {businesses.map((business, index) => (
+            <span
               key={business.slug}
-              data-index={index}
-              data-testid="explore-slide"
-              aria-label={business.name}
-              className="relative flex h-full snap-start snap-always flex-col gap-4 overflow-hidden px-6 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-20 text-white"
-              style={{ backgroundImage: `linear-gradient(160deg, ${business.accent.main}, ${business.accent.to})` }}
-            >
-              <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1">
+              className={`block w-1 rounded-full bg-white shadow ${index === active ? "h-4 opacity-100" : "h-1.5 opacity-50"}`}
+            />
+          ))}
+        </div>
+
+        <div
+          ref={feedRef}
+          data-testid="explore-feed"
+          tabIndex={0}
+          aria-label="Negocios: deslizá hacia arriba o abajo"
+          className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain"
+        >
+          {businesses.map((business, index) => {
+            const services = getAllServices(business).slice(0, 2);
+            const whatsapp = business.example ? null : buildWhatsAppLink(
+              business.whatsapp ?? "",
+              `Hola ${business.name}, vi su página y quiero hacer una consulta.`,
+            );
+
+            return (
+              <article
+                key={business.slug}
+                data-index={index}
+                data-testid="explore-slide"
+                aria-label={business.name}
+                className="relative h-full snap-start snap-always overflow-hidden"
+                style={{ backgroundImage: `linear-gradient(160deg, ${business.accent.main}, ${business.accent.to})` }}
+              >
                 <ExplorePhotos items={business.gallery} businessName={business.name} near={Math.abs(index - active) <= 1} />
-              </div>
 
-              <div className="relative mx-auto w-full max-w-xl">
-                <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold">
-                  <span className="flex items-center gap-2">
-                    <Icon name={rubroIcon(business.rubro)} className="h-5 w-5" />
-                    {business.rubro}
-                  </span>
-                  <span className="flex items-center gap-2">
-                    <Icon name="pin" className="h-5 w-5" />
-                    {business.zona ?? business.city}
-                  </span>
-                  {business.example && <ExampleTag />}
-                </p>
+                {/* Degradé oscuro desde abajo: el texto se lee sobre cualquier foto. Deja pasar el dedo. */}
+                <div
+                  data-testid="explore-info"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-20 [text-shadow:0_1px_2px_rgb(0_0_0/0.8)]"
+                >
+                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold">
+                    <span className="flex items-center gap-1.5">
+                      <Icon name={rubroIcon(business.rubro)} className="h-4 w-4" />
+                      {business.rubro}
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <Icon name="pin" className="h-4 w-4" />
+                      {business.zona ?? business.city}
+                    </span>
+                    {business.example && <ExampleTag />}
+                  </p>
 
-                <h2 className="mt-2 text-3xl font-bold leading-tight">{business.name}</h2>
-                <p className="mt-2 text-base leading-7">{business.category}</p>
+                  <h2 className="mt-1 text-3xl font-bold leading-tight">{business.name}</h2>
+                  <p className="text-sm">{business.category}</p>
 
-                {services.length > 0 && (
-                  <ul data-testid="explore-services" className="mt-3 flex flex-col gap-1.5 text-sm [@media(max-height:700px)]:hidden">
-                    {services.map((service) => (
-                      <li key={service.id} className="flex items-center justify-between gap-3 rounded-2xl bg-black/30 px-4 py-2">
-                        <span className="min-w-0 font-semibold">{service.name}</span>
-                        <span className="shrink-0">{formatPrice(service.price)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                  {services.length > 0 && (
+                    <ul data-testid="explore-services" className="mt-2 text-sm [@media(max-height:600px)]:hidden">
+                      {services.map((service) => (
+                        <li key={service.id}>
+                          {service.name} · <span className="font-semibold">{formatPrice(service.price)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
 
-                <div className="mt-3 flex flex-col gap-2">
-                  <Link
-                    href={`/site/${business.slug}`}
-                    className="ui-btn bg-white text-[#1f1f1f] hover:bg-white/90"
-                  >
-                    Ver y reservar
-                  </Link>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <DirectionsLink business={business} className="ui-btn ui-btn-on-accent ui-btn-sm" />
-
-                    {whatsapp ? (
-                      <a
-                        href={whatsapp}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`WhatsApp de ${business.name}`}
-                        className="ui-btn ui-btn-on-accent ui-btn-sm"
-                      >
-                        <Icon name="chat" className="h-4 w-4" />
-                        WhatsApp
-                      </a>
-                    ) : business.example ? (
-                      <span data-testid="example-no-whatsapp" className="self-center text-center text-xs">
-                        WhatsApp: {EXAMPLE_NO_WHATSAPP.toLowerCase()}
-                      </span>
-                    ) : (
-                      <span />
-                    )}
-                  </div>
+                  {whatsapp && (
+                    <a
+                      href={whatsapp}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`WhatsApp de ${business.name}`}
+                      className="pointer-events-auto mt-1 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline"
+                    >
+                      <Icon name="chat" className="h-4 w-4" />
+                      WhatsApp
+                    </a>
+                  )}
                 </div>
-              </div>
-            </article>
-          );
-        })}
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Barra fija de abajo, para el negocio que se está viendo */}
+        {current && (
+          <div
+            data-testid="explore-toolbar"
+            className="absolute inset-x-0 bottom-0 z-20 flex items-center gap-2 bg-black/80 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5"
+          >
+            <Link href={`/site/${current.slug}`} className="ui-btn ui-btn-sm min-w-0 flex-1 bg-white text-[#1f1f1f] hover:bg-white/90">
+              Ver y reservar
+            </Link>
+            <DirectionsLink business={current} className={tool} />
+            <ExploreMusic businessTrack={current.music} />
+          </div>
+        )}
       </div>
     </div>
   );

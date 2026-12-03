@@ -11,6 +11,14 @@ export function stepPhotos(track: HTMLElement, step: number) {
   track.scrollTo({ left: index * track.clientWidth, behavior: still ? "instant" : "smooth" });
 }
 
+/** Una pieza de Explorar. Hoy solo hay fotos; el video entra acá sin cambiar la pantalla. */
+type Piece = { kind: "photo" | "video"; src: string; alt: string };
+
+function ExplorePiece({ kind, src, alt }: Piece) {
+  if (kind === "video") return null; // todavía no hay videos
+  return <Image src={src} alt={alt} fill loading="eager" sizes="(max-width: 767px) 100vw, 480px" className="object-cover" />;
+}
+
 type ExplorePhotosProps = {
   items: GalleryItem[];
   businessName: string;
@@ -18,7 +26,7 @@ type ExplorePhotosProps = {
   near: boolean;
 };
 
-// Fotos de un negocio en Explorar: se deslizan de costado (scroll-snap). Solo se carga la actual
+// Fotos de un negocio en Explorar, a pantalla completa: se deslizan de costado (scroll-snap). Solo se carga la actual
 // y la siguiente.
 export default function ExplorePhotos({ items, businessName, near }: ExplorePhotosProps) {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -39,40 +47,40 @@ export default function ExplorePhotos({ items, businessName, near }: ExplorePhot
       aria-label={label}
       disabled={step < 0 ? current === 0 : current === items.length - 1}
       onClick={() => trackRef.current && stepPhotos(trackRef.current, step)}
-      className={`absolute top-1/2 ${side} flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-2xl text-white disabled:opacity-30`}
+      className={`absolute top-1/2 ${side} z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-xl text-white disabled:opacity-30 md:flex`}
     >
       <span aria-hidden="true">{symbol}</span>
     </button>
   );
 
   return (
-    <div className="relative min-h-36 w-full flex-1">
+    <div className="absolute inset-0">
       <div
         ref={trackRef}
         onScroll={onScroll}
         data-testid="explore-photos"
         role="group"
         aria-label={`Fotos de ${businessName}: deslizá de costado`}
-        className="ui-carousel absolute inset-0 flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-3xl bg-black/20"
+        className="ui-carousel absolute inset-0 flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
       >
         {items.map((item, index) => (
           <div key={item.image} data-testid="explore-photo" className="relative h-full w-full shrink-0 snap-center snap-always">
             {near && index <= seen + 1 && (
-              <Image src={item.image} alt={item.title} fill loading="eager" sizes="(max-width: 767px) 100vw, 576px" className="object-contain" />
+              <ExplorePiece kind="photo" src={item.image} alt={item.title} />
             )}
           </div>
         ))}
       </div>
 
       {arrow(-1, "Foto anterior", "‹", "left-2")}
-      {arrow(1, "Foto siguiente", "›", "right-2")}
+      {arrow(1, "Foto siguiente", "›", "right-6")}
 
       <p data-testid="explore-photo-position" className="sr-only" aria-live="polite">
         Foto {current + 1} de {items.length}
       </p>
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center gap-1.5">
+      <div aria-hidden="true" data-testid="explore-photo-dots" className="pointer-events-none absolute inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 flex justify-center gap-1">
         {items.map((item, index) => (
-          <span key={item.image} className={`block h-2 rounded-full bg-white shadow ${index === current ? "w-5" : "w-2 opacity-60"}`} />
+          <span key={item.image} className={`block h-1.5 rounded-full bg-white shadow ${index === current ? "w-4" : "w-1.5 opacity-60"}`} />
         ))}
       </div>
     </div>
