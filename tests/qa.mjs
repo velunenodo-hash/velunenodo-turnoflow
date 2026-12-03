@@ -1360,9 +1360,17 @@ async function scenarioA(browser) {
       // Botones del negocio que se ve
       const secondName = await second.getAttribute("aria-label");
       const business = businesses.find((b) => b.name === secondName);
-      const book = second.getByRole("link", { name: "Ver y reservar" });
+      const toolbar = page.getByTestId("explore-toolbar");
+      const book = toolbar.getByRole("link", { name: "Ver y reservar" });
       if ((await book.getAttribute("href")) !== `/site/${business.slug}`) throw new Error("'Ver y reservar' no lleva al sitio del negocio");
-      await expectDirections(second.getByRole("link", { name: /Cómo llegar/ }), [business], "Explorar");
+      await expectDirections(toolbar.getByRole("link", { name: /Cómo llegar/ }), [business], "Explorar");
+      // La foto ocupa toda la pantalla, sin marcos, y la barra queda fija abajo
+      const size = page.viewportSize();
+      const photo = await second.getByTestId("explore-photo").first().boundingBox();
+      if (Math.round(photo.width) !== size.width || Math.round(photo.height) !== size.height) throw new Error(`La foto mide ${photo.width}x${photo.height}`);
+      const bar = await toolbar.boundingBox();
+      if (Math.abs(bar.y + bar.height - size.height) > 1 || bar.height > 90) throw new Error(`Barra mal puesta: ${bar.y}+${bar.height}`);
+      if (await second.getByRole("button", { name: "Foto siguiente" }).count()) throw new Error("En el celular no van las flechas");
       const { number } = readWhatsApp(await second.getByRole("link", { name: `WhatsApp de ${business.name}` }).getAttribute("href"));
       if (number !== BUSINESS_WHATSAPP[business.slug]) throw new Error(`WhatsApp: número ${number}`);
       if (!(await second.getByTestId("explore-services").locator("li").count())) throw new Error("No muestra servicios");
@@ -1415,8 +1423,8 @@ async function scenarioA(browser) {
     const total = businesses.find((b) => b.name === name).gallery.length;
     const position = slide.getByTestId("explore-photo-position");
     await until(() => slide.locator("img").count(), 2, "Debe cargar solo la foto actual y la siguiente");
-    await slide.getByRole("button", { name: "Foto siguiente" }).click();
-    await until(() => position.textContent(), `Foto 2 de ${total}`, "La flecha no pasó de foto");
+    await slide.getByTestId("explore-photos").evaluate((el) => el.scrollTo({ left: el.clientWidth, behavior: "instant" }));
+    await until(() => position.textContent(), `Foto 2 de ${total}`, "Al deslizar no pasó de foto");
     await until(() => slide.locator("img").count(), 3, "No precargó la siguiente");
     await page.keyboard.press("ArrowRight");
     await until(() => position.textContent(), `Foto 3 de ${total}`, "El teclado no pasó de foto");
@@ -1427,7 +1435,7 @@ async function scenarioA(browser) {
     await assertFits(page);
   }, { viewport: VIEWPORTS[0], session: null });
 
-  await check(browser, "Explorar: la música empieza apagada, se activa, cambia con el negocio, respeta el tema elegido y se silencia", async (page) => {
+  await check(browser, "Explorar: aviso de sonido al entrar, suena el tema de cada negocio (sin selector) y se silencia", async (page) => {
     await go(page, "/?orden=nombre");
     await page.waitForLoadState("networkidle");
     await page.getByTestId("explore-open").click();
@@ -1436,30 +1444,45 @@ async function scenarioA(browser) {
     const audio = page.getByTestId("explore-audio");
     const state = () => audio.evaluate((el) => `${el.getAttribute("src") ?? ""} ${el.paused ? "pausa" : "suena"}`);
     if ((await state()) !== " pausa") throw new Error(`Empieza con audio: ${await state()}`);
-    const toggle = page.getByTestId("music-toggle");
+    const prompt = page.getByTestId("sound-prompt");
+    await prompt.getByText("Tocá para activar el sonido").waitFor();
+    await assertFits(page);
     const label = async (index) => {
       const name = await slides.nth(index).getAttribute("aria-label");
-      return businesses.find((b) => b.name === name).music;
+      return businesses.find((b) => b.name === name).music ?? "lofi-suave";
     };
-    await toggle.click();
+    await prompt.click();
+    await prompt.waitFor({ state: "detached" });
     await until(state, `/audio/${await label(0)}.mp3 suena`, "No sonó el tema del negocio");
-    if ((await page.getByRole("group", { name: "Temas" }).getByRole("button").count()) !== 6) throw new Error("No están los 6 temas");
+    if (await page.getByRole("button", { name: "Elegir tema" }).count()) throw new Error("Sigue el selector de temas");
     await slides.nth(1).evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
     await until(state, `/audio/${await label(1)}.mp3 suena`, "No cambió con el negocio");
-    const group = page.getByRole("group", { name: "Temas" });
-    if (!(await group.count())) await page.getByRole("button", { name: "Elegir tema" }).click();
-    await group.getByRole("button", { name: "Funk" }).click();
-    await until(state, "/audio/funk-suave.mp3 suena", "No puso el tema elegido");
-    await slides.nth(2).evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
-    await until(() => page.getByTestId("explore-position").innerText(), `3 de ${businesses.length}`, "No bajó");
-    await until(state, "/audio/funk-suave.mp3 suena", "No respetó el tema elegido");
+    if (await prompt.count()) throw new Error("El aviso volvió a aparecer");
+    const toggle = page.getByTestId("music-toggle");
+    const box = await toggle.boundingBox();
+    if (box.width < 44 || box.height < 44) throw new Error("El botón de sonido es chico");
     await toggle.click();
-    await until(state, "/audio/funk-suave.mp3 pausa", "No se silenció");
-    await assertFits(page);
+    await until(state, (value) => value.endsWith("pausa"), "No se silenció");
+    if ((await toggle.getAttribute("aria-label")) !== "Activar sonido") throw new Error("El botón no ofrece activar");
     await toggle.click();
+    await until(state, (value) => value.endsWith("suena"), "No volvió a sonar");
+    if ((await toggle.getAttribute("aria-label")) !== "Silenciar") throw new Error("El botón no ofrece silenciar");
+    // Al reabrir en la misma visita no vuelve el aviso
     await page.keyboard.press("Escape");
-    await page.getByTestId("explore").waitFor({ state: "detached" });
+    await page.getByTestId("explore-open").click();
+    await until(state, (value) => value.endsWith("suena"), "No respetó la elección");
+    if (await prompt.count()) throw new Error("El aviso volvió al reabrir");
   }, { viewport: VIEWPORTS[0], session: null });
+
+  await check(browser, "Explorar: sin tocar, el aviso de sonido se va solo y queda el botón 'Activar sonido'", async (page) => {
+    await go(page, "/");
+    await page.waitForLoadState("networkidle");
+    await page.getByTestId("explore-open").click();
+    await page.getByTestId("sound-prompt").waitFor();
+    await page.getByTestId("sound-prompt").waitFor({ state: "detached", timeout: 8000 });
+    await page.getByRole("button", { name: "Activar sonido" }).waitFor();
+    if (!(await page.getByTestId("explore-audio").evaluate((el) => el.paused))) throw new Error("Sonó sin que nadie tocara");
+  }, { viewport: VIEWPORTS[0], session: null, reducedMotion: "reduce" });
 
   await check(browser, "Explorar: sin archivos de audio todo funciona y el botón de música desaparece", async (page) => {
     await page.route("**/audio/*.mp3", (route) => route.fulfill({ status: 404, body: "" }));
@@ -1469,7 +1492,7 @@ async function scenarioA(browser) {
     const toggle = page.getByTestId("music-toggle");
     await toggle.click();
     await toggle.waitFor({ state: "detached" });
-    await page.getByTestId("explore-slide").first().getByRole("link", { name: "Ver y reservar" }).waitFor();
+    await page.getByTestId("explore-toolbar").getByRole("link", { name: "Ver y reservar" }).waitFor();
     await page.keyboard.press("Escape");
   }, { viewport: VIEWPORTS[0], session: null });
 
@@ -1480,6 +1503,9 @@ async function scenarioA(browser) {
     await page.getByTestId("explore-slide").first().waitFor();
     const box = await page.getByTestId("explore-slide").first().locator("h2").boundingBox();
     if (!box || box.x < 0 || box.x + box.width > 1280) throw new Error("El título se corta");
+    const column = await page.getByTestId("explore-column").boundingBox();
+    if (Math.round(column.width) !== 480 || Math.abs(column.x - 400) > 1) throw new Error(`En compu la columna mide ${column.width} en x=${column.x}`);
+    await page.getByTestId("explore-slide").first().getByRole("button", { name: "Foto siguiente" }).waitFor();
     await page.keyboard.press("Escape");
   }, { viewport: VIEWPORTS[1], session: null });
 

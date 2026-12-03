@@ -2,50 +2,41 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-// Música de fondo de Explorar (temas propios en public/audio, ver LEEME.md). Apagada hasta que la
-// persona la activa: los celulares no dejan sonar nada antes de un toque.
-const TRACKS = [
-  { id: "lofi-suave", label: "Suave" },
-  { id: "bossa-nova", label: "Bossa" },
-  { id: "deep-house", label: "Movido" },
-  { id: "ambiental", label: "Ambiental" },
-  { id: "pop-acustico", label: "Alegre" },
-  { id: "funk-suave", label: "Funk" },
-];
+// Música de fondo de Explorar (temas propios en public/audio, ver LEEME.md). La elige cada negocio;
+// quien mira solo la activa o la silencia. Empieza apagada: los celulares no dejan sonar nada antes
+// de un toque.
 const DEFAULT_TRACK = "lofi-suave";
-const STORAGE_KEY = "tf-musica";
 const VOLUME = 0.25;
 const FADE_STEPS = 5;
 const FADE_STEP_MS = 50;
+/** Cuánto se ve el aviso grande si nadie toca */
+const PROMPT_MS = 4000;
 
-// Dura lo que dura la visita (se pierde al recargar).
-let visitMusicOn = false;
+// Lo que la persona eligió en esta visita (se pierde al recargar). null: todavía no eligió.
+let visitChoice: boolean | null = null;
 
-function readChoice(): string | null {
-  try {
-    const value = window.localStorage.getItem(STORAGE_KEY);
-    return TRACKS.some((track) => track.id === value) ? value : null;
-  } catch {
-    return null;
-  }
+function Speaker({ muted, className }: { muted: boolean; className: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="M11 5 6 9H3v6h3l5 4z" />
+      <path d={muted ? "m16 9 6 6m0-6-6 6" : "M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"} />
+    </svg>
+  );
 }
 
-/** `businessTrack`: tema propio del negocio que se está viendo */
-export default function ExploreMusic({ businessTrack }: { businessTrack?: string }) {
+/** `businessTrack`: tema del negocio que se está viendo */
+export default function ExploreMusic({ businessTrack = DEFAULT_TRACK }: { businessTrack?: string }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [on, setOn] = useState(false);
-  const [open, setOpen] = useState(false);
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [prompt, setPrompt] = useState(false);
   const [failed, setFailed] = useState<string[]>([]);
 
-  const available = TRACKS.filter((track) => !failed.includes(track.id));
-  const usable = (id: string | null | undefined) => (id && available.some((track) => track.id === id) ? id : null);
-  const current = usable(chosen) ?? usable(businessTrack) ?? usable(DEFAULT_TRACK) ?? available[0]?.id ?? null;
+  const current = [businessTrack, DEFAULT_TRACK].find((id) => !failed.includes(id)) ?? null;
 
   useEffect(() => {
     queueMicrotask(() => {
-      setChosen(readChoice());
-      setOn(visitMusicOn);
+      setOn(visitChoice === true);
+      setPrompt(visitChoice === null);
     });
   }, []);
 
@@ -54,6 +45,29 @@ export default function ExploreMusic({ businessTrack }: { businessTrack?: string
     // Si el navegador no deja (sin toque previo) no es un error: queda en silencio.
     audio.play().catch(() => {});
   }, []);
+
+  const choose = useCallback((value: boolean) => {
+    visitChoice = value;
+    setOn(value);
+    setPrompt(false);
+  }, []);
+
+  // Mientras está el aviso grande: cualquier toque en la pantalla activa el sonido (menos "Cerrar" y
+  // el botón de sonido, que tienen lo suyo). Si nadie toca, el aviso se va solo.
+  useEffect(() => {
+    if (!prompt) return;
+    const onClick = (event: MouseEvent) => {
+      if ((event.target as Element).closest?.("[data-explore-close], [data-testid=music-toggle]")) return;
+      choose(true);
+    };
+    const dialog = document.querySelector<HTMLElement>("[data-testid=explore]");
+    dialog?.addEventListener("click", onClick);
+    const timer = window.setTimeout(() => setPrompt(false), PROMPT_MS);
+    return () => {
+      dialog?.removeEventListener("click", onClick);
+      window.clearTimeout(timer);
+    };
+  }, [prompt, choose]);
 
   // Pone el tema que corresponde, bajando y subiendo el volumen en medio segundo.
   useEffect(() => {
@@ -99,7 +113,7 @@ export default function ExploreMusic({ businessTrack }: { businessTrack?: string
     const onVisibility = () => {
       if (!audio) return;
       if (document.hidden) audio.pause();
-      else if (visitMusicOn) play(audio);
+      else if (visitChoice) play(audio);
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
@@ -108,23 +122,7 @@ export default function ExploreMusic({ businessTrack }: { businessTrack?: string
     };
   }, [play]);
 
-  const toggle = () => {
-    visitMusicOn = !on;
-    setOn(!on);
-    setOpen(!on);
-  };
-
-  const choose = (id: string) => {
-    setChosen(id);
-    setOpen(false);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, id);
-    } catch {
-      // Sin almacenamiento, la elección dura mientras Explorar esté abierto
-    }
-  };
-
-  // Un archivo que falta o no se puede leer: ese tema desaparece, sin avisos de error.
+  // Un archivo que falta o no se puede leer: se prueba el tema común y, si tampoco está, no hay botón.
   const onError = () => {
     const id = audioRef.current?.getAttribute("src")?.match(/\/audio\/(.+)\.mp3$/)?.[1];
     if (id) setFailed((list) => (list.includes(id) ? list : [...list, id]));
@@ -134,49 +132,28 @@ export default function ExploreMusic({ businessTrack }: { businessTrack?: string
     <>
       <audio ref={audioRef} data-testid="explore-audio" loop preload="none" onError={onError} />
 
-      {available.length > 0 && (
-        <div className="pointer-events-auto relative flex gap-2">
-          <button
-            type="button"
-            data-testid="music-toggle"
-            onClick={toggle}
-            className="flex min-h-11 items-center rounded-full bg-black/60 px-4 text-sm font-semibold text-white"
-          >
-            {on ? "Silenciar" : "Activar música"}
-          </button>
+      {current && prompt && (
+        <button
+          type="button"
+          data-testid="sound-prompt"
+          className="fixed left-1/2 top-[42%] z-30 flex w-64 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-3 rounded-3xl bg-black/70 px-6 py-8 text-base font-semibold text-white motion-safe:animate-[ui-fade_0.3s_ease-out]"
+        >
+          <Speaker muted className="h-16 w-16" />
+          Tocá para activar el sonido
+        </button>
+      )}
 
-          {on && (
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-label="Elegir tema"
-              onClick={() => setOpen((value) => !value)}
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-lg text-white"
-            >
-              <span aria-hidden="true">♪</span>
-            </button>
-          )}
-
-          {on && open && (
-            <div
-              role="group"
-              aria-label="Temas"
-              className="absolute right-0 top-13 grid w-56 grid-cols-2 gap-2 rounded-2xl bg-black/85 p-3"
-            >
-              {available.map((track) => (
-                <button
-                  key={track.id}
-                  type="button"
-                  aria-pressed={track.id === current}
-                  onClick={() => choose(track.id)}
-                  className="min-h-11 rounded-xl border border-white/40 text-sm font-semibold text-white aria-pressed:bg-white aria-pressed:text-[#1f1f1f]"
-                >
-                  {track.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+      {current && (
+        <button
+          type="button"
+          data-testid="music-toggle"
+          aria-label={on ? "Silenciar" : "Activar sonido"}
+          title={on ? "Silenciar" : "Activar sonido"}
+          onClick={() => choose(!on)}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/70 bg-white/15 text-white"
+        >
+          <Speaker muted={!on} className="h-6 w-6" />
+        </button>
       )}
     </>
   );
