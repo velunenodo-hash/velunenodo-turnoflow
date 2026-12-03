@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { businessShareText, businessShareUrl, businessWhatsAppShare } from "../../../lib/share";
 
 type ShareButtonProps = { slug: string; businessName: string };
 
@@ -18,8 +19,8 @@ export default function ShareButton({ slug, businessName }: ShareButtonProps) {
   }, [notice]);
 
   async function share() {
-    const url = `${window.location.origin}/site/${slug}`;
-    const text = `Mirá ${businessName} y reservá tu turno online:`;
+    const url = businessShareUrl(window.location.origin, slug);
+    const text = businessShareText(businessName);
 
     if (typeof navigator.share === "function") {
       try {
@@ -31,7 +32,7 @@ export default function ShareButton({ slug, businessName }: ShareButtonProps) {
       }
     }
 
-    const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`;
+    const whatsapp = businessWhatsAppShare(businessName, url);
 
     try {
       await navigator.clipboard.writeText(url);
