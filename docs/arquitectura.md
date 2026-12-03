@@ -1,6 +1,6 @@
 # Cómo está armado TurnoFlow / Velune Nodo (para quien continúe el proyecto)
 
-Escrito el 1/12/2026 a partir del código de ese día. "Velune Nodo" (nombre provisorio) es la plataforma que reúne a los negocios; "TurnoFlow" es el sistema de turnos que usa cada negocio.
+Escrito el 1/12/2026 y actualizado el 3/12/2026 a partir del código de ese día. "Velune Nodo" (nombre provisorio) es la plataforma que reúne a los negocios; "TurnoFlow" es el sistema de turnos que usa cada negocio.
 
 ## En una frase
 
@@ -19,7 +19,11 @@ Es una aplicación Next.js (React) con tres partes: un **directorio** público, 
 | `app/ingresar/` | Ingreso de dueños (email y clave) |
 | `app/negocios/` | Página que le explica TurnoFlow a un dueño |
 | `app/api/keepalive/` | Ruta que Vercel llama una vez por día para que Supabase gratis no se pause |
-| `data/` | Datos de ejemplo escritos a mano: `businesses.ts` (los 5 negocios), `business.ts` y `appointments.ts` (Glow), `demoAppointments.ts` |
+| `app/api/redes/[slug]/` | Arma las imágenes para Instagram que descarga el dueño |
+| `app/explorar/`, `app/guardados/`, `app/mis-turnos/` | Mirar negocios a pantalla completa, favoritos y reservas hechas desde el dispositivo |
+| `app/[rubro]/[barrio]/`, `app/rubro/`, `app/zona/` | Páginas por rubro y barrio, para buscadores (`lib/landing.ts`) |
+| `app/para-negocios/`, `app/para-clientes/`, `app/planes/`, `app/estado/` | Páginas informativas y estado interno del sistema |
+| `data/` | Datos de ejemplo escritos a mano: `businesses.ts` (los 9 negocios), `business.ts` y `appointments.ts` (Glow), `demoAppointments.ts` |
 | `lib/` | La lógica: conexión a Supabase, reservas, horarios libres, mensajes de WhatsApp, calendario, formatos |
 | `public/demo/` | Fotos (Glow) e ilustraciones (los demás negocios) |
 | `docs/` | Diseños, SQL y guías. El SQL de acá lo aplica Claude (planificador), nunca el agente |
@@ -34,6 +38,9 @@ Es una aplicación Next.js (React) con tres partes: un **directorio** público, 
 - **`/site/<negocio>/booking`:** reserva en pasos: servicio, profesional, día y hora. Después `/booking/confirmation` pide nombre y teléfono y confirma.
 - **`/ingresar`:** ingreso del dueño. Si la cuenta es de un negocio, va a su panel.
 - **`/dashboard/<negocio>`:** panel con pestañas Hoy, Semana, Clientes y Mi negocio (compartir, editar la página, recordatorios de WhatsApp). Configuración para servicios, personal y clave.
+- **`/explorar`:** negocios uno por pantalla, con fotos, música y reserva sin salir.
+- **`/guardados`, `/mis-turnos`:** favoritos y reservas recordadas en el navegador.
+- **`/para-negocios`, `/para-clientes`, `/planes`:** explican la plataforma; los planes son un borrador.
 - **`/terminos`, `/privacidad`:** textos legales (pendientes de revisión de un profesional).
 
 ## Cómo viaja una reserva, de punta a punta
@@ -55,7 +62,7 @@ Es una aplicación Next.js (React) con tres partes: un **directorio** público, 
 - Usuarios de Supabase Auth, uno por negocio.
 - La seguridad (quién ve y toca qué) está en `docs/supabase-schema.md` y `docs/editar-pagina.md`.
 
-**En el navegador de quien usa el panel:** el texto del recordatorio, a qué día avisa y si ya compartió el link (no se guardan en Supabase).
+**En el navegador (no se guardan en Supabase):** del lado del cliente, favoritos, «Mis turnos», datos recordados al reservar y el modo claro u oscuro; del lado del dueño, la sesión, los filtros, los textos de los mensajes y otras preferencias. El detalle está en `docs/textos.md`; si se agrega algo, actualizar `/privacidad`.
 
 **Regla de combinación:** si el dueño cargó un dato, manda la base; si no, se usa el archivo. Si la base no responde en 3 segundos, el sitio sale completo con el archivo. El panel, en cambio, avisa "MODO EJEMPLO" cuando no puede leer la base.
 
@@ -63,6 +70,10 @@ Es una aplicación Next.js (React) con tres partes: un **directorio** público, 
 
 `npm run qa` abre un navegador (Chromium), levanta una base de mentira (`tests/mock-supabase.mjs`, que imita lo mínimo de Supabase) y la aplicación, y recorre las pantallas como una persona: portada y filtros, reserva hasta "Reserva confirmada", ingreso, panel, formularios, accesibilidad, contraste, desbordes en celular y movimiento. Corre en cuatro escenarios: con base simulada, sin variables de Supabase, con Supabase colgado y con error de permisos. Tarda unos 12 minutos. `QA_ONLY="texto" npm run qa` corre solo las pruebas cuyo nombre contiene el texto. Además se usan `npx tsc --noEmit` y `npm run lint`. En el entorno de los agentes `npm run build` falla por Google Fonts bloqueado; la compilación real la confirma Vercel.
 
+## Variables de entorno
+
+`NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` (ver `.env.example`; la clave `anon` es pública y la seguridad la dan las políticas RLS). Vercel además informa solo `VERCEL_PROJECT_PRODUCTION_URL` (para armar links) y `VERCEL_GIT_COMMIT_SHA` (versión en `/estado`).
+
 ## Quién hace qué
 
-Matias decide y prueba lo publicado; Claude (planificador) ordena `BACKLOG.md` y aplica el SQL en Supabase; el agente programado hace tareas del backlog en su propia rama y abre un PR. Todo cambio actualiza `BACKLOG.md` en el mismo PR. Ver `AGENTS.md`.
+Matias decide y prueba lo publicado. Claude (planificador) ordena `BACKLOG.md`, reparte las tareas en carriles y aplica el SQL en Supabase. Tres agentes desarrolladores trabajan cada uno en su carril y su rama (`carril/explorar`, `carril/panel`, `carril/docs`) con un PR abierto; un agente integrador trae `main`, corre las pruebas, revisa y es el único que mergea. Todo cambio actualiza `BACKLOG.md` en el mismo PR. Ver `docs/carriles.md` y `AGENTS.md`.

@@ -326,6 +326,23 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
       return;
     }
 
+    // Función de la base: plan y uso del mes, solo para el dueño. Sin `plan` cargado, es pago.
+    if (url.pathname === "/rest/v1/rpc/booking_usage") {
+      let raw = "";
+      req.on("data", (chunk) => (raw += chunk));
+      req.on("end", () => {
+        const { p_business_id } = JSON.parse(raw || "{}");
+        const business = db.businesses.find((b) => b.id === p_business_id);
+        const owner = business && req.headers.authorization === `Bearer ${qaSession(business.slug).access_token}`;
+        const plan = business?.plan ?? "pago";
+        const month = isoDay(0).slice(0, 7);
+        const used = db.appointments.filter((a) => (a.business_id ?? 1) === p_business_id && a.status !== "cancelled" && a.date.startsWith(month)).length;
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify(owner ? [{ plan, used, monthly_limit: plan === "gratis" ? 50 : null }] : []));
+      });
+      return;
+    }
+
     const match = url.pathname.match(/^\/rest\/v1\/(\w+)$/);
     const table = match && db[match[1]];
 
