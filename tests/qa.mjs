@@ -27,6 +27,7 @@ const BASE = `http://localhost:${APP_PORT}`;
 const SESSION_KEY = "sb-localhost-auth-token";
 const IGNORED_CONSOLE = /Failed to load resource|favicon|next\/font|fonts\.g|ERR_|Fast Refresh|React DevTools|Download the/i;
 
+const pathPart = (text) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
 const results = [];
 // Fallas que suelen deberse a la velocidad de la máquina o a `next dev` compilando por primera vez:
 // la prueba se repite una vez y queda anotada en el resumen. Una falla real vuelve a fallar.
@@ -88,7 +89,7 @@ async function startApp(env) {
     "/dashboard/glowesthetic/settings", "/dashboard/glowesthetic/settings/services", "/dashboard/glowesthetic/settings/staff",
     "/dashboard/glowesthetic/new-appointment", "/dashboard/glowesthetic/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes", "/api/keepalive",
     "/dashboard/glowesthetic/settings/account", "/dashboard/manos-de-seda/new-appointment", "/dashboard/manos-de-seda/edit-appointment/1",
-    "/mis-turnos", "/para-negocios", "/estado", "/explorar", "/explorar/glowesthetic", "/guardados", "/sitemap.xml", "/no-existe", "/site/no-existe",
+    "/mis-turnos", "/para-negocios", "/planes", "/para-clientes", "/estado", "/explorar", "/explorar/glowesthetic", "/guardados", "/sitemap.xml", "/no-existe", "/site/no-existe",
     ...businesses.map((business) => `/site/${business.slug}`)]) {
     // Con la base colgada una página puede tardar: no se espera para siempre.
     // `next dev` a veces responde 404 mientras compila una pantalla que existe: se vuelve a pedir.
@@ -283,6 +284,8 @@ const business0 = (list, slug) => list.find((b) => b.slug === slug);
 
 async function reservar(page, { slug, serviceId, staffId, date, time, name = "", phone = "" }) {
   await go(page, `/site/${slug}/booking/confirmation?serviceId=${serviceId}&staffId=${staffId}&date=${date}&time=${time}`);
+  // Sin esto, en una máquina lenta se puede escribir antes de que la pantalla esté lista y el texto se borra.
+  await page.waitForLoadState("networkidle");
   if (name) await page.locator('input[name="customer"]').fill(name);
   if (phone) await page.locator('input[name="phone"]').fill(phone);
   await page.getByRole("button", { name: "Confirmar reserva" }).click();
@@ -1830,7 +1833,9 @@ async function scenarioA(browser) {
       if (!ics.split("\r\n").includes(line)) throw new Error(`Al .ics le falta "${line}":\n${ics}`);
     }
     if (!/^DTSTAMP:\d{8}T\d{6}Z\r$/m.test(ics)) throw new Error("Falta DTSTAMP");
-    if (ics.includes("Clienta Calendario") || ics.includes("2345")) throw new Error("El .ics lleva datos personales");
+    // DTSTAMP es la hora actual y puede contener "2345" de casualidad: no se mira.
+    const content = ics.replace(/^DTSTAMP:.*$/m, "");
+    if (content.includes("Clienta Calendario") || content.includes("2345")) throw new Error("El .ics lleva datos personales");
 
     const url = new URL(await share.getAttribute("href"));
     if (url.origin !== "https://wa.me" || url.pathname !== "/") throw new Error(`Link para compartir: ${url.href}`);
@@ -2535,11 +2540,66 @@ async function scenarioA(browser) {
     if ((await page.getByRole("link", { name: /Cualquier profesional/ }).count()) !== 0) throw new Error("Aparece con una sola profesional");
   }, { session: null, data: [{ customer: "Ocupa Sofía", service_id: 102, staff_id: 1, date: isoDay(3), time: "10:00" }] });
 
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `/planes en ${viewport.width}px: Gratis y Pago con el tope de lib/plans.ts, sin precios y sin desbordar`, async (page) => {
+      await go(page, "/planes");
+      const limit = fs.readFileSync("lib/plans.ts", "utf8").match(/FREE_MONTHLY_BOOKINGS = (\d+)/)[1];
+      const text = await page.getByTestId("plans").innerText();
+      if (!text.includes(`Hasta ${limit}`) || !text.includes("Sin límite") || !text.includes("Consultá")) throw new Error(`Planes: ${text}`);
+      if (!/borrador/i.test(await page.getByTestId("plans-draft").innerText())) throw new Error("No avisa que es un borrador");
+      await assertFits(page);
+      await go(page, "/para-negocios");
+      await page.locator('footer a[href="/planes"]').click();
+      await page.waitForURL("**/planes");
+    }, { viewport, session: null });
+  }
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `/para-clientes en ${viewport.width}px: razones reales, sin prometer reseñas y un solo botón 'Buscar negocios'`, async (page) => {
+      await go(page, "/");
+      await page.locator('footer a[href="/para-clientes"]').click();
+      await page.waitForURL("**/para-clientes");
+      await page.getByTestId("client-reasons").waitFor();
+      if (/reseña|opini/i.test(await page.locator("main").innerText())) throw new Error("Promete reseñas");
+      if ((await page.locator("main a").count()) !== 1) throw new Error("Tiene que haber un solo botón");
+      await assertFits(page);
+      await page.getByRole("link", { name: "Buscar negocios" }).click();
+      await page.waitForURL((url) => url.pathname === "/");
+    }, { viewport, session: null });
+  }
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Rubro y barrio en ${viewport.width}px: título y descripción propios, tarjetas, enlaces y 404 sin negocios`, async (page) => {
+      const seen = new Set();
+      for (const [route, heading, cards] of [
+        ["/rubro/barberia", "Barberías: turnos online", 1],
+        ["/zona/palermo", "Cuidado personal en Palermo", 2],
+        ["/barberia/palermo", "Barberías en Palermo", 1],
+      ]) {
+        await go(page, route);
+        await page.getByRole("heading", { level: 1, name: heading, exact: true }).waitFor();
+        const found = await page.getByTestId("landing-list").getByTestId("business-card").count();
+        if (found !== cards) throw new Error(`${route}: ${found} tarjetas`);
+        seen.add(await page.title());
+        seen.add(await page.locator('meta[name="description"]').getAttribute("content"));
+        await assertFits(page);
+      }
+      if (seen.size !== 6) throw new Error("Hay títulos o descripciones repetidos");
+      await page.getByRole("link", { name: "Todo en Palermo" }).click();
+      await page.waitForURL("**/zona/palermo");
+      for (const route of ["/rubro/no-existe", "/zona/no-existe", "/spa/palermo"]) {
+        const response = await page.request.get(BASE + route);
+        if (response.status() !== 404) throw new Error(`${route} respondió ${response.status()}`);
+      }
+    }, { viewport, session: null });
+  }
+
   await check(browser, "SEO: sitemap.xml lista los negocios y robots.txt oculta el panel y el ingreso", async (page) => {
     const sitemap = await (await page.request.get(`${BASE}/sitemap.xml`)).text();
     if (/\/estado/.test(sitemap)) throw new Error("/estado aparece en el sitemap");
     const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => new URL(m[1]).pathname).sort();
-    const wanted = ["/", "/explorar", "/negocios", "/para-negocios", ...businesses.map((b) => `/site/${b.slug}`)].sort();
+    const wanted = ["/", "/explorar", "/negocios", "/para-negocios", "/planes", "/para-clientes", ...businesses.map((b) => `/site/${b.slug}`),
+      ...new Set(businesses.flatMap((b) => [`/rubro/${pathPart(b.rubro)}`, `/zona/${pathPart(b.zona ?? b.city)}`, `/${pathPart(b.rubro)}/${pathPart(b.zona ?? b.city)}`]))].sort();
     if (businesses.length !== 9 || paths.join() !== wanted.join()) throw new Error(`sitemap: ${paths.join(", ")}`);
     const robots = await (await page.request.get(`${BASE}/robots.txt`)).text();
     for (const line of [/^Allow: \/$/m, /^Disallow: \/dashboard$/m, /^Disallow: \/ingresar$/m, /^Sitemap: https:\/\/.+\/sitemap\.xml$/m]) {
@@ -4410,6 +4470,51 @@ async function scenarioA(browser) {
     await page.getByRole("button", { name: "Compartir" }).click();
     await page.getByTestId("share-notice").getByText(/No se pudo copiar.*\/site\/manos-de-seda/).waitFor();
   }, { session: null });
+
+  await check(browser, "Compartir al reservar: compartir, copiar link y WhatsApp llevan solo el negocio con ?ref=compartido", async (page) => {
+    await page.addInitScript(() => {
+      window.__shared = [];
+      window.__copied = [];
+      navigator.share = async (data) => { window.__shared.push(data); };
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => { window.__copied.push(text); } }, configurable: true });
+    });
+    await go(page, `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${isoDay(9)}&time=11:00`);
+    await page.locator('input[name="customer"]').fill("Clienta Comparte");
+    await page.locator('input[name="phone"]').fill("11 2345 6789");
+    await page.getByRole("button", { name: "Confirmar reserva" }).click();
+    const box = page.getByTestId("share-business");
+    await box.getByRole("button", { name: "Compartir" }).click();
+    const [data] = await until(() => page.evaluate(() => window.__shared), (list) => list.length === 1, "No llamó a navigator.share");
+    await box.getByRole("button", { name: "Copiar link" }).click();
+    await box.getByText("Link copiado").waitFor();
+    const [copied] = await page.evaluate(() => window.__copied);
+    const url = new URL(copied);
+    if (url.pathname !== "/site/glowesthetic" || url.search !== "?ref=compartido" || data.url !== copied) throw new Error(`Links: ${copied} / ${data.url}`);
+    const { text } = readWhatsApp(await box.getByRole("link", { name: "Mandar el link por WhatsApp" }).getAttribute("href"));
+    if (!text.includes(copied) || /Clienta|2345/.test(text + JSON.stringify(data))) throw new Error(`Texto compartido: ${text}`);
+    await assertFits(page);
+  }, { session: null });
+
+  await check(browser, "Para tus redes: el panel descarga imágenes PNG de 1080x1350 y 1080x1920", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByRole("tab", { name: /Mi negocio/ }).click();
+    const box = page.getByTestId("social-images");
+    await box.getByLabel("Estilo").selectOption("servicio");
+    for (const [name, height] of [["Publicación (1080×1350)", 1350], ["Historia (1080×1920)", 1920]]) {
+      const href = await box.getByRole("link", { name }).getAttribute("href");
+      const res = await page.request.get(BASE + href, { timeout: 60000 });
+      if (res.status() !== 200 || res.headers()["content-type"] !== "image/png") throw new Error(`${href}: ${res.status()}`);
+      const png = await res.body();
+      if (png.readUInt32BE(16) !== 1080 || png.readUInt32BE(20) !== height) throw new Error(`Medidas: ${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`);
+      if (!/^attachment; filename=.+\.png"$/.test(res.headers()["content-disposition"] ?? "")) throw new Error("No se descarga como archivo");
+    }
+    const [download] = await Promise.all([page.waitForEvent("download"), box.getByRole("link", { name: "Historia (1080×1920)" }).click()]);
+    if (!download.suggestedFilename().endsWith(".png")) throw new Error(download.suggestedFilename());
+    for (const bad of ["/api/redes/no-existe", "/api/redes/glowesthetic?formato=otro"]) {
+      if ((await page.request.get(BASE + bad)).status() !== 404) throw new Error(`${bad} debería dar 404`);
+    }
+    await assertFits(page);
+  });
 
   section("App instalable (manifest)");
   await check(browser, "Manifest: /manifest.webmanifest es JSON válido con nombre, colores e ícono que existe; el layout declara theme-color", async (page) => {

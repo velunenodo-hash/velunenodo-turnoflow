@@ -65,11 +65,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 187. Fotos, historias y antes/después: documento de diseño y SQL (solo documento)
-- **Contexto:** Pedido de Matias (3/12). Para historias (duran 24 horas y las sube el negocio), antes/después (lo suben los negocios) y fotos propias hace falta que el dueño suba imágenes. NO tocar Supabase: escribir el documento y Claude revisa y aplica el SQL (Matias ya dio su okey el 3/12 para el SQL de este documento, solo agregados, sin borrar datos existentes).
-- **Qué hacer:** Escribir `docs/fotos-historias-antes-despues.md` con: (1) subida de fotos del dueño con Supabase Storage (bucket público de lectura, escritura solo del dueño de su negocio, límite de peso y tipos permitidos, redimensionado en el navegador antes de subir, carpeta por negocio); (2) historias: tabla `stories` (business_id, media_url, tipo foto o video más adelante, texto opcional corto, created_at, expires_at = 24 h), políticas (lectura pública de las vigentes, escritura del dueño), y cómo el dueño las sube y borra desde su panel en una sección "Mis historias"; (3) antes/después: el dueño sube dos fotos por trabajo (tabla `before_after` con business_id, service_id opcional, before_url, after_url, título) y en el Explorar se muestra como una pieza con una línea deslizable; (4) los límites del plan gratis para esto (por ejemplo 3 historias activas y 6 antes/después), (5) el SQL completo y ordenado de todo lo anterior, con RLS, índices y un script para limpiar historias vencidas, (6) qué se ve del lado del cliente y de qué forma aparecen en Guardados. Marcar al final qué tareas se desbloquean (188 y 189).
-- **Archivos permitidos:** `docs/fotos-historias-antes-despues.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento está completo, con SQL listo para revisar, y desbloquea las tareas 188 y 189.
 
 ### [ ] 188. BLOQUEADA hasta aplicar `docs/fotos-historias-antes-despues.md`. Historias de 24 horas en el Explorar y en Guardados
 - **Contexto:** Pedido de Matias (3/12). Okey de Matias ya dado (3/12) para el SQL del documento 187: Claude lo revisa y lo aplica; el agente nunca toca Supabase.
@@ -237,16 +232,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** sitio del negocio, `lib/favorites.ts`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** tocar el corazón se recuerda al recargar y no rompe con el almacenamiento bloqueado.
 
-### [ ] 160. Planes: documento con el SQL de plan gratis y límites (solo documento)
-- **Qué hacer:** Escribir `docs/planes-sql.md` con el SQL propuesto (sin ejecutarlo; lo revisa y aplica Claude): (1) columna `businesses.plan` (`'gratis'` o `'pago'`, por defecto `'gratis'`) que los dueños NO puedan editar (no incluirla en los permisos de actualización); (2) tabla `plan_limits` (plan, turnos_por_mes) con 50 turnos por mes para gratis y sin límite para pago, editable solo por Matias; (3) función `monthly_booking_count(business_id)` que cuente los turnos no cancelados del mes en hora de Argentina; (4) un chequeo al crear turnos que rechace con mensaje claro cuando un negocio gratis llegó al tope, sin romper las reservas de negocios pagos ni los turnos cargados por el dueño; (5) vista o función para que el panel lea "usados / límite". Explicar en lenguaje simple qué hace cada parte y cómo se prueba. Decisiones de Matias (2/12): modelo mixto, plan gratis permanente, destacado como premio por reseñas, sin comisión por turno.
-- **Archivos permitidos:** `docs/planes-sql.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento existe, es entendible sin saber programar y el SQL no deja que un dueño se cambie el plan.
-
-### [ ] 161. Planes: página pública /planes
-- **Qué hacer:** Página `/planes` con la comparación Gratis vs Pago (turnos por mes, profesionales, estadísticas, CSV, vista semana, marca en el sitio, recordatorios automáticos "próximamente"), en español simple, sin precios ("consultá") y con aclaración de que es un borrador. Enlazar desde `/para-negocios` y desde el pie. Los límites salen de un solo archivo `lib/plans.ts` (50 turnos por mes gratis; la tabla es propuesta de `docs/planes-y-precios.md`).
-- **Archivos permitidos:** `app/planes/*` (nuevo), `lib/plans.ts` (nuevo), `app/para-negocios/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la página se ve bien a 390px y 1280px y los números salen de `lib/plans.ts`.
-
 ### [ ] 162. BLOQUEADA hasta que Claude aplique `docs/planes-sql.md`: panel con uso del plan y funciones por plan
 - **Qué hacer:** Leer `plan` del negocio (si la columna no existe o falla, tratar como plan pago, sin límites, para no romper nada). En el panel: barra "12 de 50 turnos este mes" para el plan gratis con aviso al 80% y al 100%; las pantallas de Estadísticas, CSV y vista semana muestran una tarjeta "Disponible en el plan pago" con botón de WhatsApp para consultar, sin perder los datos. Pruebas con la base simulada en ambos planes.
 - **Archivos permitidos:** panel, `lib/plans.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -262,40 +247,10 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** sitio del negocio, `lib/plans.ts`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** aparece solo en plan gratis y no tapa nada a 390px.
 
-### [ ] 165. Visibilidad: páginas por rubro y barrio para Google
-- **Qué hacer:** Páginas públicas `/rubro/<rubro>` y `/zona/<barrio>` y la combinación `/<rubro>/<barrio>` (por ejemplo "Barberías en Palermo"), generadas desde los negocios publicados, con título, descripción, texto introductorio propio por página, lista de tarjetas, enlaces entre páginas relacionadas y entrada en el sitemap. Si una combinación no tiene negocios, no existe (404) para no llenar Google de páginas vacías.
-- **Archivos permitidos:** `app/rubro/*`, `app/zona/*` (nuevos), `app/sitemap.ts`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** las páginas existen solo con negocios, tienen título y descripción propios y están en el sitemap.
-
-### [ ] 166. Visibilidad: botones de compartir negocio y turno
-- **Qué hacer:** En el sitio de cada negocio y al confirmar una reserva: "Compartir" con la API nativa del celular (si existe) y alternativas "Copiar link" y "WhatsApp" con un texto listo. El link compartido incluye `?ref=compartido` (se ignora en la lógica, queda para medir). No guardar datos personales en el link.
-- **Archivos permitidos:** sitio del negocio, reserva confirmada, `lib/share.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** los tres botones funcionan y el texto compartido es correcto.
-
-### [ ] 167. Visibilidad: imágenes listas para Instagram desde el panel
-- **Qué hacer:** En el panel, sección "Para tus redes": generar con `ImageResponse` (sin librerías nuevas) imágenes 1080x1350 y 1080x1920 con el nombre del negocio, color de acento, un servicio destacado y el link/QR, descargables. Dos o tres plantillas. Leer antes la guía de Next 16 en `node_modules/next/dist/docs/` sobre `ImageResponse`.
-- **Archivos permitidos:** panel, `app/api/**` o rutas de imagen, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se descargan imágenes con las medidas correctas y el texto no se corta con nombres largos.
-
 ### [ ] 168. Visibilidad: cartel imprimible con QR para el mostrador
 - **Qué hacer:** Mejorar el cartel imprimible (tarea del QR): A5 y A4, con "Reservá tu turno escaneando", nombre, logo o inicial, color de acento y el QR. Probar la impresión en blanco y negro.
 - **Archivos permitidos:** panel, `lib/qr.ts`, estilos de impresión, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el cartel se imprime bien en A4 y A5 y el QR se decodifica en la prueba.
-
-### [ ] 169. Visibilidad: contador de visitas al sitio del negocio (documento)
-- **Qué hacer:** Escribir `docs/medicion.md`: qué medir sin romper la privacidad (visitas al sitio, clics en Reservar, reservas por origen `?ref=`), opciones (analytics sin cookies o tabla propia) con pros, contras y costo, y el SQL propuesto si se usa tabla propia (sin ejecutarlo). Es la base para saber de dónde llegan los clientes y para el futuro Destacado.
-- **Archivos permitidos:** `docs/medicion.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento propone una opción recomendada y su SQL, sin ejecutarlo.
-
-### [ ] 170. Visibilidad: página /para-clientes con el pitch al cliente final
-- **Qué hacer:** Página `/para-clientes` (o sección en la portada si ya existe) que explica por qué reservar por Velune Nodo: ver horarios reales, reseñas verificadas, "Mis turnos", sin crear cuenta para reservar. Texto breve, sin promesas no cumplidas, con un solo botón "Buscar negocios".
-- **Archivos permitidos:** `app/para-clientes/*` (nuevo), portada, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la página explica lo que existe hoy y no promete reseñas hasta que estén activas.
-
-### [ ] 171. Visibilidad: guía para el community manager (documento)
-- **Qué hacer:** Escribir `docs/redes.md`: calendario semanal de contenido para Instagram/TikTok de la plataforma, tipos de publicaciones (antes y después de un negocio, el negocio de la semana, el mejor calificado), textos de ejemplo en español rioplatense, hashtags por barrio y rubro, cómo pedirle fotos a los negocios y qué permisos hay que tener. Pensado para que lo pueda ejecutar Matias o alguien que contrate.
-- **Archivos permitidos:** `docs/redes.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento tiene un calendario de 4 semanas y 10 textos listos.
 
 ### [ ] 172. Panel: cerrar turnos ("Realizado" / "No asistió") y estadísticas con lo cerrado en sólido
 - **Qué hacer:** DECISIÓN DE MATIAS (2/12): para que el dueño QUIERA cerrar sus turnos, las estadísticas de facturación solo cuentan turnos "Realizados". Estados visibles: pendiente de confirmar (gris, no cuenta), confirmado futuro (azul claro, "previsto"), pasó la hora sin cerrar (gris, "falta cerrar", no cuenta), realizado (azul sólido, cuenta), no asistió o cancelado (no cuenta ni se muestra). En cada turno cuya hora pasó: botones "Realizado" (guarda `appointments.completed_at`) y "No asistió" (guarda `appointments.no_show_at`, de la tarea 147), con deshacer. Botón "Cerrar el día": marca como realizados todos los turnos confirmados y pasados de ese día en un toque (con confirmación y listando los que se marcarán), para que después el dueño solo toque "No asistió" en los que no vinieron. Los gráficos y números de facturación y clientes usan solo los realizados y muestran en gris, con leyenda clara, lo previsto y lo sin cerrar. Las reseñas NO dependen de "Realizado" (se habilitan solas, ver `docs/resenas.md`). Contrastes accesibles (no depender solo del color: usar también trama o etiqueta). Si la columna `completed_at` no existe (vista previa sin base), mantener el comportamiento actual.
@@ -307,24 +262,81 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** panel, `lib/panelPrefs.ts`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el aviso aparece solo si hay turnos sin cerrar, desaparece al cerrarlos y el resumen semanal sale una vez por semana.
 
-### [ ] 174. Notificaciones: documento de diseño (solo documento, sin código)
-- **Qué hacer:** Escribir `docs/notificaciones.md`, en español simple, para decidir cómo avisar a dueños y clientes sin pagar la API de WhatsApp: (1) qué es una app instalable (PWA) y notificaciones push, y qué se puede y no se puede hacer (iPhone solo desde la pantalla de inicio, permiso del usuario, sin alarmas locales confiables sin conexión: los avisos salen del servidor); (2) eventos para el DUEÑO (turno nuevo, turnos por cerrar, "tu próximo turno es en 30 minutos", cliente llega tarde) y para el CLIENTE (recordatorio un día antes y 30 minutos antes, cancelación o demora del negocio); (3) acciones desde la notificación ("Llego tarde", "Cancelar") y qué pasa si el cliente no tiene la app (botón de WhatsApp manual como respaldo, y un aviso por email gratis como opción); (4) arquitectura propuesta: suscripciones en una tabla, claves VAPID como variables de entorno (nunca en el repo; Matias las carga en Vercel), una función de Supabase (Edge Function o pg_cron) que corre cada pocos minutos, límites del plan gratis de cada servicio y costos; (5) SQL propuesto para la tabla de suscripciones y sus permisos (RLS), SIN ejecutar: lo revisa y aplica Claude; (6) cómo se conecta con los planes (¿los recordatorios automáticos son del plan pago?); (7) pasos de implementación en tareas chicas y en orden, con quién hace cada una; (8) riesgos y preguntas para Matias. Revisar antes la tarea 134 (app instalable) para no duplicar. AGREGAR (pedido de Matias, 2/12): una sección "Ruta hacia una app de tienda" que compare tres niveles: (1) PWA con push del servidor, (2) la misma web envuelta como app (Capacitor o TWA) publicada en Google Play y App Store, que sí puede programar alarmas locales sin conexión como hacen los juegos, (3) app nativa completa; con pros, contras, costos de publicación (verificar los montos vigentes en las páginas oficiales de Google y Apple) y en qué momento conviene pasar de un nivel al siguiente. Matias recuerda que Mercado Libre empezó como web y hoy se usa más la app.
-- **Archivos permitidos:** `docs/notificaciones.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento existe, se entiende sin saber programar, trae el SQL propuesto y termina con las preguntas para Matias.
-
 ### [ ] 175. Portada: orden "Mejor calificados"
 - **Qué hacer:** Pedido de Matias (2/12): sumar al selector de orden (tarea 112) la opción "Mejor calificados". Ordena por promedio de reseñas y, a igual promedio, por cantidad de reseñas, usando `business_ratings` (solo cuenta con 3 o más reseñas, ver tareas 149 y 150). Los negocios sin reseñas suficientes quedan al final, ordenados A–Z. Si ningún negocio tiene calificación todavía, la opción se muestra deshabilitada con la leyenda "Disponible cuando haya reseñas" y el orden por defecto no cambia. Que el orden elegido quede en la URL (`?orden=`) como los demás filtros. Pruebas con la base simulada con y sin reseñas.
 - **Archivos permitidos:** portada, `/negocios`, `lib/reviews.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** con reseñas simuladas el orden es correcto, sin reseñas la opción está deshabilitada y los demás órdenes siguen igual.
 
-### [ ] 177. Explorar con video: documento de diseño (solo documento)
-- **Qué hacer:** Escribir `docs/explorar-video.md` en español simple: cómo sería sumar video (mudo con subtítulos al inicio y botón de sonido, porque el celular no deja audio automático), deslizamiento horizontal entre videos, límites de peso y duración (por ejemplo 30 segundos y 30 MB), cuidado de los datos móviles (cargar solo el actual y el siguiente), opciones de dónde guardarlos (Supabase Storage vs un servicio de video) con costos y límites del plan gratis de cada uno verificados en sus páginas oficiales, moderación y cómo sacar un video, accesibilidad (pausa, subtítulos, reducir movimiento), permisos y SQL propuesto sin ejecutar (lo revisa y aplica Claude), y en qué momento conviene hacerlo (cuando haya negocios reales). Sin código.
-- **Archivos permitidos:** `docs/explorar-video.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento existe, trae una recomendación con costos y termina con preguntas para Matias.
-
 ---
 
 ## Tareas terminadas
+
+### [x] 167. Visibilidad: imágenes listas para Instagram desde el panel (carril docs)
+- **Qué hacer:** En el panel, sección "Para tus redes": generar con `ImageResponse` (sin librerías nuevas) imágenes 1080x1350 y 1080x1920 con el nombre del negocio, color de acento, un servicio destacado y el link/QR, descargables. Dos o tres plantillas. Leer antes la guía de Next 16 en `node_modules/next/dist/docs/` sobre `ImageResponse`.
+- **Archivos permitidos:** panel, `app/api/**` o rutas de imagen, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se descargan imágenes con las medidas correctas y el texto no se corta con nombres largos.
+- **Hecho (carril docs):** panel → Mi negocio → «Para tus redes»: 3 estilos, publicación 1080×1350 e historia 1080×1920, con servicio destacado y link (sin QR: el QR es de la tarea 133).
+
+### [x] 166. Visibilidad: botones de compartir negocio y turno (carril docs)
+- **Qué hacer:** En el sitio de cada negocio y al confirmar una reserva: "Compartir" con la API nativa del celular (si existe) y alternativas "Copiar link" y "WhatsApp" con un texto listo. El link compartido incluye `?ref=compartido` (se ignora en la lógica, queda para medir). No guardar datos personales en el link.
+- **Archivos permitidos:** sitio del negocio, reserva confirmada, `lib/share.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los tres botones funcionan y el texto compartido es correcto.
+- **Hecho (carril docs):** al confirmar la reserva aparecen «Compartir», «Copiar link» y «WhatsApp»; el «Compartir» del sitio del negocio usa el mismo link con `?ref=compartido`. Solo viaja el negocio, nunca datos del turno.
+
+### [x] 165. Visibilidad: páginas por rubro y barrio para Google (carril docs)
+- **Qué hacer:** Páginas públicas `/rubro/<rubro>` y `/zona/<barrio>` y la combinación `/<rubro>/<barrio>` (por ejemplo "Barberías en Palermo"), generadas desde los negocios publicados, con título, descripción, texto introductorio propio por página, lista de tarjetas, enlaces entre páginas relacionadas y entrada en el sitemap. Si una combinación no tiene negocios, no existe (404) para no llenar Google de páginas vacías.
+- **Archivos permitidos:** `app/rubro/*`, `app/zona/*` (nuevos), `app/sitemap.ts`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** las páginas existen solo con negocios, tienen título y descripción propios y están en el sitemap.
+- **Hecho (carril docs):** `/rubro/<rubro>`, `/zona/<barrio>` y `/<rubro>/<barrio>` (esta última en `app/[rubro]/[barrio]`). Las que solo tienen negocios de ejemplo no se ofrecen a Google ni van al sitemap.
+
+### [x] 170. Visibilidad: página /para-clientes con el pitch al cliente final (carril docs)
+- **Qué hacer:** Página `/para-clientes` (o sección en la portada si ya existe) que explica por qué reservar por Velune Nodo: ver horarios reales, reseñas verificadas, "Mis turnos", sin crear cuenta para reservar. Texto breve, sin promesas no cumplidas, con un solo botón "Buscar negocios".
+- **Archivos permitidos:** `app/para-clientes/*` (nuevo), portada, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la página explica lo que existe hoy y no promete reseñas hasta que estén activas.
+- **Hecho (carril docs):** página `/para-clientes`, enlazada en el pie de la portada.
+
+### [x] 161. Planes: página pública /planes (carril docs)
+- **Qué hacer:** Página `/planes` con la comparación Gratis vs Pago (turnos por mes, profesionales, estadísticas, CSV, vista semana, marca en el sitio, recordatorios automáticos "próximamente"), en español simple, sin precios ("consultá") y con aclaración de que es un borrador. Enlazar desde `/para-negocios` y desde el pie. Los límites salen de un solo archivo `lib/plans.ts` (50 turnos por mes gratis; la tabla es propuesta de `docs/planes-y-precios.md`).
+- **Archivos permitidos:** `app/planes/*` (nuevo), `lib/plans.ts` (nuevo), `app/para-negocios/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la página se ve bien a 390px y 1280px y los números salen de `lib/plans.ts`.
+- **Hecho (carril docs):** página `/planes` con `lib/plans.ts`. El límite de profesionales quedó «A definir» (no está decidido). Enlazada desde `/para-negocios` (pregunta de precios y pie).
+
+### [x] 177. Explorar con video: documento de diseño (solo documento) (carril docs)
+- **Qué hacer:** Escribir `docs/explorar-video.md` en español simple: cómo sería sumar video (mudo con subtítulos al inicio y botón de sonido, porque el celular no deja audio automático), deslizamiento horizontal entre videos, límites de peso y duración (por ejemplo 30 segundos y 30 MB), cuidado de los datos móviles (cargar solo el actual y el siguiente), opciones de dónde guardarlos (Supabase Storage vs un servicio de video) con costos y límites del plan gratis de cada uno verificados en sus páginas oficiales, moderación y cómo sacar un video, accesibilidad (pausa, subtítulos, reducir movimiento), permisos y SQL propuesto sin ejecutar (lo revisa y aplica Claude), y en qué momento conviene hacerlo (cuando haya negocios reales). Sin código.
+- **Archivos permitidos:** `docs/explorar-video.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe, trae una recomendación con costos y termina con preguntas para Matias.
+- **Hecho (carril docs):** `docs/explorar-video.md`; recomienda esperar a tener negocios reales.
+
+### [x] 174. Notificaciones: documento de diseño (solo documento, sin código) (carril docs)
+- **Qué hacer:** Escribir `docs/notificaciones.md`, en español simple, para decidir cómo avisar a dueños y clientes sin pagar la API de WhatsApp: (1) qué es una app instalable (PWA) y notificaciones push, y qué se puede y no se puede hacer (iPhone solo desde la pantalla de inicio, permiso del usuario, sin alarmas locales confiables sin conexión: los avisos salen del servidor); (2) eventos para el DUEÑO (turno nuevo, turnos por cerrar, "tu próximo turno es en 30 minutos", cliente llega tarde) y para el CLIENTE (recordatorio un día antes y 30 minutos antes, cancelación o demora del negocio); (3) acciones desde la notificación ("Llego tarde", "Cancelar") y qué pasa si el cliente no tiene la app (botón de WhatsApp manual como respaldo, y un aviso por email gratis como opción); (4) arquitectura propuesta: suscripciones en una tabla, claves VAPID como variables de entorno (nunca en el repo; Matias las carga en Vercel), una función de Supabase (Edge Function o pg_cron) que corre cada pocos minutos, límites del plan gratis de cada servicio y costos; (5) SQL propuesto para la tabla de suscripciones y sus permisos (RLS), SIN ejecutar: lo revisa y aplica Claude; (6) cómo se conecta con los planes (¿los recordatorios automáticos son del plan pago?); (7) pasos de implementación en tareas chicas y en orden, con quién hace cada una; (8) riesgos y preguntas para Matias. Revisar antes la tarea 134 (app instalable) para no duplicar. AGREGAR (pedido de Matias, 2/12): una sección "Ruta hacia una app de tienda" que compare tres niveles: (1) PWA con push del servidor, (2) la misma web envuelta como app (Capacitor o TWA) publicada en Google Play y App Store, que sí puede programar alarmas locales sin conexión como hacen los juegos, (3) app nativa completa; con pros, contras, costos de publicación (verificar los montos vigentes en las páginas oficiales de Google y Apple) y en qué momento conviene pasar de un nivel al siguiente. Matias recuerda que Mercado Libre empezó como web y hoy se usa más la app.
+- **Archivos permitidos:** `docs/notificaciones.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe, se entiende sin saber programar, trae el SQL propuesto y termina con las preguntas para Matias.
+- **Hecho (carril docs):** `docs/notificaciones.md` con ruta a app de tienda, SQL sin ejecutar y preguntas para Matias.
+
+### [x] 171. Visibilidad: guía para el community manager (documento) (carril docs)
+- **Qué hacer:** Escribir `docs/redes.md`: calendario semanal de contenido para Instagram/TikTok de la plataforma, tipos de publicaciones (antes y después de un negocio, el negocio de la semana, el mejor calificado), textos de ejemplo en español rioplatense, hashtags por barrio y rubro, cómo pedirle fotos a los negocios y qué permisos hay que tener. Pensado para que lo pueda ejecutar Matias o alguien que contrate.
+- **Archivos permitidos:** `docs/redes.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento tiene un calendario de 4 semanas y 10 textos listos.
+- **Hecho (carril docs):** `docs/redes.md` con calendario de 4 semanas, 10 textos, hashtags y permisos.
+
+### [x] 169. Visibilidad: contador de visitas al sitio del negocio (documento) (carril docs)
+- **Qué hacer:** Escribir `docs/medicion.md`: qué medir sin romper la privacidad (visitas al sitio, clics en Reservar, reservas por origen `?ref=`), opciones (analytics sin cookies o tabla propia) con pros, contras y costo, y el SQL propuesto si se usa tabla propia (sin ejecutarlo). Es la base para saber de dónde llegan los clientes y para el futuro Destacado.
+- **Archivos permitidos:** `docs/medicion.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento propone una opción recomendada y su SQL, sin ejecutarlo.
+- **Hecho (carril docs):** `docs/medicion.md`; recomienda una tabla propia con totales diarios (SQL sin ejecutar).
+
+### [x] 187. Fotos, historias y antes/después: documento de diseño y SQL (solo documento) (carril docs)
+- **Contexto:** Pedido de Matias (3/12). Para historias (duran 24 horas y las sube el negocio), antes/después (lo suben los negocios) y fotos propias hace falta que el dueño suba imágenes. NO tocar Supabase: escribir el documento y Claude revisa y aplica el SQL (Matias ya dio su okey el 3/12 para el SQL de este documento, solo agregados, sin borrar datos existentes).
+- **Qué hacer:** Escribir `docs/fotos-historias-antes-despues.md` con: (1) subida de fotos del dueño con Supabase Storage (bucket público de lectura, escritura solo del dueño de su negocio, límite de peso y tipos permitidos, redimensionado en el navegador antes de subir, carpeta por negocio); (2) historias: tabla `stories` (business_id, media_url, tipo foto o video más adelante, texto opcional corto, created_at, expires_at = 24 h), políticas (lectura pública de las vigentes, escritura del dueño), y cómo el dueño las sube y borra desde su panel en una sección "Mis historias"; (3) antes/después: el dueño sube dos fotos por trabajo (tabla `before_after` con business_id, service_id opcional, before_url, after_url, título) y en el Explorar se muestra como una pieza con una línea deslizable; (4) los límites del plan gratis para esto (por ejemplo 3 historias activas y 6 antes/después), (5) el SQL completo y ordenado de todo lo anterior, con RLS, índices y un script para limpiar historias vencidas, (6) qué se ve del lado del cliente y de qué forma aparecen en Guardados. Marcar al final qué tareas se desbloquean (188 y 189).
+- **Archivos permitidos:** `docs/fotos-historias-antes-despues.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento está completo, con SQL listo para revisar, y desbloquea las tareas 188 y 189.
+- **Hecho (carril docs):** `docs/fotos-historias-antes-despues.md`. Al aplicar su SQL se desbloquean 188 y 189.
+
+### [x] 160. Planes: documento con el SQL de plan gratis y límites (solo documento) (carril docs)
+- **Qué hacer:** Escribir `docs/planes-sql.md` con el SQL propuesto (sin ejecutarlo; lo revisa y aplica Claude): (1) columna `businesses.plan` (`'gratis'` o `'pago'`, por defecto `'gratis'`) que los dueños NO puedan editar (no incluirla en los permisos de actualización); (2) tabla `plan_limits` (plan, turnos_por_mes) con 50 turnos por mes para gratis y sin límite para pago, editable solo por Matias; (3) función `monthly_booking_count(business_id)` que cuente los turnos no cancelados del mes en hora de Argentina; (4) un chequeo al crear turnos que rechace con mensaje claro cuando un negocio gratis llegó al tope, sin romper las reservas de negocios pagos ni los turnos cargados por el dueño; (5) vista o función para que el panel lea "usados / límite". Explicar en lenguaje simple qué hace cada parte y cómo se prueba. Decisiones de Matias (2/12): modelo mixto, plan gratis permanente, destacado como premio por reseñas, sin comisión por turno.
+- **Archivos permitidos:** `docs/planes-sql.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe, es entendible sin saber programar y el SQL no deja que un dueño se cambie el plan.
+- **Hecho (carril docs):** `docs/planes-sql.md` con el SQL propuesto; falta que Claude lo revise y aplique.
 
 ### [x] 186. Explorar: corazón para guardar negocios y pestaña "Guardados" (carril explorar)
 - Corazón en la barra del Explorar y doble toque sobre la foto; pantalla /guardados (desde la portada y el Explorar) con foto, primer horario libre y reservar; usa los mismos favoritos que ya existían (quedan en el dispositivo, aclarado en privacidad).

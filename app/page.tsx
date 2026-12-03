@@ -76,6 +76,7 @@ export default async function Home() {
         links={[
           { href: "/mis-turnos", label: "Mis turnos" },
           { href: "/negocios", label: "Para negocios" },
+          { href: "/para-clientes", label: "Para clientes" },
           { href: "/ingresar", label: "Ingresar al panel" },
           { href: "/terminos", label: "Términos" },
           { href: "/privacidad", label: "Privacidad" },
