@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Business } from "../../data/businesses";
+import type { Ratings } from "../../lib/ratings";
 import BusinessCard from "./BusinessCard";
 
 // Negocios destacados. En el celular es un carrusel que se desliza (el del centro, grande; los
 // vecinos asoman, más chicos y apagados). Desde 768px es una grilla con las mismas tarjetas.
-export default function BusinessCarousel({ businesses }: { businesses: Business[] }) {
+export default function BusinessCarousel({ businesses, ratings = {} }: { businesses: Business[]; ratings?: Ratings }) {
   const trackRef = useRef<HTMLUListElement>(null);
   const [active, setActive] = useState(0);
   // Hasta que el navegador no sigue el desplazamiento, todas las tarjetas se ven enteras.
@@ -74,7 +75,7 @@ export default function BusinessCarousel({ businesses }: { businesses: Business[
             data-active={index === active || undefined}
             className="flex shrink-0 basis-full snap-center md:basis-auto"
           >
-            <BusinessCard business={business} featured className="ui-carousel-card w-full" />
+            <BusinessCard business={business} rating={ratings[business.slug]} featured className="ui-carousel-card w-full" />
           </li>
         ))}
       </ul>

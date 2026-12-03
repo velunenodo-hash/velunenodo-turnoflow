@@ -60,3 +60,42 @@ function subscribe(listener: () => void) {
 export function useFavorites(): readonly string[] {
   return useSyncExternalStore(subscribe, snapshot, () => NONE);
 }
+
+// Corazones de las fotos de la galería: por ahora quedan solo en este navegador.
+export const LIKES_KEY = "tf-me-gusta";
+let likes: readonly string[] | null = null;
+const likeListeners = new Set<() => void>();
+
+function likeSnapshot(): readonly string[] {
+  if (likes === null) {
+    try {
+      const parsed: unknown = JSON.parse(window.localStorage.getItem(LIKES_KEY) ?? "[]");
+      likes = Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string").slice(0, 500) : NONE;
+    } catch {
+      likes = NONE;
+    }
+  }
+  return likes;
+}
+
+export function toggleLike(id: string) {
+  const list = likeSnapshot();
+  likes = list.includes(id) ? list.filter((item) => item !== id) : [...list, id];
+  try {
+    window.localStorage.setItem(LIKES_KEY, JSON.stringify(likes));
+  } catch {
+    // Sin almacenamiento: se queda en memoria.
+  }
+  likeListeners.forEach((listener) => listener());
+}
+
+export function useLikes(): readonly string[] {
+  return useSyncExternalStore(
+    (listener) => {
+      likeListeners.add(listener);
+      return () => likeListeners.delete(listener);
+    },
+    likeSnapshot,
+    () => NONE,
+  );
+}

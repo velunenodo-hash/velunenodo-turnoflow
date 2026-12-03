@@ -112,55 +112,22 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/para-negocios/*`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** los números cambian al mover los controles y no hay promesas absolutas.
 
-### [ ] 145. Sitio del negocio: equipo con reserva directa
-- **Qué hacer:** Sección "Equipo" con foto, nombre, especialidad y botón "Reservar con ella/él" que abre la reserva con ese profesional elegido. Campos opcionales en los datos.
-- **Archivos permitidos:** `data/businesses.ts`, sitio, reserva, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el botón preselecciona al profesional correcto.
 
 ### [ ] 146. Revisión estética con capturas (planificador)
 - **Qué hacer:** Sacar capturas de todas las pantallas nuevas a 390px y 1280px, anotar observaciones de estética y usabilidad en `docs/obs-estetica.md` y convertir las más importantes en tareas chicas al final de la cola. No tocar código de pantallas en esta tarea.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`, `BACKLOG.md`.
 - **Listo cuando:** el documento tiene capturas descritas, observaciones priorizadas y tareas nuevas creadas.
 
-### [ ] 148. Reseñas: página /resena/<código>
-- **Qué hacer:** Pantalla para la clienta: ingreso con email y código de un solo uso (Supabase Auth, sin contraseña; el dueño de la plataforma lo activa aparte, así que si la base real lo rechaza mostrar un mensaje claro), el código del email tiene 8 dígitos (configurado así en Supabase, vence a los 3600 s): el campo debe aceptar exactamente 8 dígitos numéricos, con `inputMode="numeric"` y `autocomplete="one-time-code"`, y pegar el código completo; formulario de 1 a 5 estrellas accesible (teclado y lector) con comentario opcional de hasta 600 caracteres y llamada a `create_review` por RPC. Pantallas de "ya enviaste tu reseña", "el link venció", "este turno no se puede reseñar" y "gracias". Mostrar cómo se verá el nombre ("Camila P."). Sin respuestas de la base que expongan datos de otros. Probar con la base simulada.
-- **Archivos permitidos:** `app/resena/[token]/*` (nuevo), `lib/reviews.ts` (nuevo), `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se puede dejar una reseña de punta a punta en la base simulada y cada pantalla de error se entiende.
-
-### [ ] 149. Reseñas en el sitio del negocio
-- **Qué hacer:** Mostrar promedio y cantidad desde 3 reseñas (vista `business_ratings`), con "Todavía sin reseñas" si hay menos. Lista de los últimos comentarios con "Ver más", la respuesta del negocio debajo de cada una, nombre con inicial y fecha relativa. Estrellas accesibles (texto "4,5 de 5"). Si la base falla, la sección se oculta sin romper la página.
-- **Archivos permitidos:** sitio del negocio, `lib/reviews.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el sitio muestra promedio y comentarios con la base simulada y se oculta ante un error.
-
-### [ ] 150. Reseñas en las tarjetas de portada y /negocios
-- **Qué hacer:** Línea con estrellas, promedio y cantidad en cada tarjeta (solo si hay 3 o más). Una sola consulta para todos los negocios, no una por tarjeta.
-- **Archivos permitidos:** portada, `/negocios`, `lib/reviews.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** las tarjetas muestran la línea cuando corresponde y no hacen una consulta por negocio.
 
 ### [ ] 151. Reseñas: sección en el panel para leer y responder
 - **Qué hacer:** Sección "Reseñas" en el panel: lista con filtro (sin responder / todas), responder con `reply_to_review` (hasta 600 caracteres, vista previa), y botón "Reportar" con motivo vía `report_review`. El negocio NO puede borrar, editar ni pedir reseñas fuera del flujo. Explicar esto en una línea visible.
 - **Archivos permitidos:** panel, `lib/reviews.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el dueño puede responder y reportar, y no hay ninguna opción de borrar ni editar.
 
-### [ ] 152. Reseñas: botón "Reportar" para el público
-- **Qué hacer:** En cada reseña del sitio, enlace "Reportar" que pide ingresar (misma sesión por email) y un motivo de 3 a 300 caracteres; confirma con un mensaje. Un reporte por persona por reseña en la pantalla (la base permite varios).
-- **Archivos permitidos:** sitio del negocio, `lib/reviews.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** reportar funciona con sesión, sin sesión pide ingresar.
-
 ### [ ] 153. Reseñas: textos de privacidad, términos y guía del negocio
 - **Qué hacer:** Actualizar `/privacidad`, `/terminos` y `docs/guia-del-negocio.md` explicando qué se guarda de la clienta (email, nombre con inicial), que el negocio no puede borrar ni editar reseñas, el vencimiento del link a 30 días y cómo reportar. Marcar como borrador a revisar con un profesional antes de lanzar.
 - **Archivos permitidos:** `app/privacidad/*`, `app/terminos/*`, `docs/guia-del-negocio.md`, `BACKLOG.md`.
 - **Listo cuando:** los textos cubren cada dato y regla de reseñas en español simple.
-
-### [ ] 154. Reseñas: calificación mínima para "Destacado"
-- **Qué hacer:** Regla del documento: para estar en el carrusel hace falta ser `featured` y tener promedio de 4,0 o más con al menos 5 reseñas, o estar dentro de 60 días de gracia desde `created_at`. Implementarlo en `getFeaturedBusinesses` con una función pura y probada, usando `business_ratings`. Si no hay datos de reseñas, no cambiar el comportamiento actual.
-- **Archivos permitidos:** `data/businesses.ts` o `lib/*`, portada, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la regla se cumple en pruebas y sin reseñas todo sigue como antes.
-
-### [ ] 155. Corazones en la galería de trabajos
-- **Qué hacer:** Segunda etapa del documento: corazón en cada foto de la galería (no en servicios), contador local por ahora (sin tabla nueva) y estado guardado en el navegador. Documentar en el PR qué tabla haría falta para contarlos de verdad.
-- **Archivos permitidos:** sitio del negocio, `lib/favorites.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** tocar el corazón se recuerda al recargar y no rompe con el almacenamiento bloqueado.
 
 ### [ ] 162. panel con uso del plan y funciones por plan
 - **Desbloqueada (3/12 14:05):** el SQL de `docs/planes-sql.md` ya está aplicado en Supabase (columna `businesses.plan`, tabla `plan_limits`, tope de 50 turnos por mes, `booking_usage`). Todos los negocios existentes quedaron en `gratis`.
@@ -195,11 +162,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** panel, `lib/panelPrefs.ts`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el aviso aparece solo si hay turnos sin cerrar, desaparece al cerrarlos y el resumen semanal sale una vez por semana.
 
-### [ ] 175. Portada: orden "Mejor calificados"
-- **Qué hacer:** Pedido de Matias (2/12): sumar al selector de orden (tarea 112) la opción "Mejor calificados". Ordena por promedio de reseñas y, a igual promedio, por cantidad de reseñas, usando `business_ratings` (solo cuenta con 3 o más reseñas, ver tareas 149 y 150). Los negocios sin reseñas suficientes quedan al final, ordenados A–Z. Si ningún negocio tiene calificación todavía, la opción se muestra deshabilitada con la leyenda "Disponible cuando haya reseñas" y el orden por defecto no cambia. Que el orden elegido quede en la URL (`?orden=`) como los demás filtros. Pruebas con la base simulada con y sin reseñas.
-- **Archivos permitidos:** portada, `/negocios`, `lib/reviews.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** con reseñas simuladas el orden es correcto, sin reseñas la opción está deshabilitada y los demás órdenes siguen igual.
-
 ---
 
 ## Tareas terminadas
@@ -221,6 +183,29 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ### [x] 137. Accesibilidad: contraste automático de todos los colores (carril panel)
 - `tests/contrast.mjs` mide 289 combinaciones (14 colores en claro y oscuro, y los estados del panel y la semana) y `npm run qa` falla si alguna baja de 4,5:1. Hoy pasan todas: no hizo falta cambiar colores.
+
+### [x] 149. Reseñas en el sitio del negocio (carril explorar)
+- Promedio desde 3, lista con respuesta del negocio y "Ver más"; si la base falla, la sección no aparece.
+
+### [x] 152. Botón "Reportar" para el público (carril explorar)
+- Pide ingresar con email y código si hace falta, y un motivo.
+
+### [x] 145. Equipo con reserva directa (carril explorar)
+- Cada profesional tiene "Reservar con <nombre>"; usa la foto o iniciales y la especialidad que ya estaban en los datos.
+
+### [x] 155. Corazones en la galería (carril explorar)
+- Se recuerdan solo en el navegador (clave `tf-me-gusta`; sumarla a `/privacidad` en la tarea 140 o 153). Para contarlos de verdad haría falta una tabla `photo_likes` (negocio, foto, usuario, fecha; única por usuario y foto) y una vista con el total por foto.
+
+### [x] 150. Reseñas en las tarjetas (carril explorar)
+- Estrellas, promedio y cantidad desde 3 reseñas en las tarjetas del directorio, con una sola consulta. Las páginas por rubro y barrio (carril docs) no la muestran todavía.
+
+### [x] 154. Calificación mínima para "Destacado" (carril explorar)
+- Los negocios de ejemplo no tienen fecha de alta: sin fecha y sin datos de reseñas propios se mantienen como están. Con `createdAt` viejo y sin llegar al mínimo, salen del carrusel.
+
+### [x] 175. Orden "Mejor calificados" (carril explorar)
+
+### [x] 148. Reseñas: página /resena/<código> (carril explorar)
+- Ingreso con email y código de 8 números, estrellas y comentario, y pantallas de gracias, ya enviada, vencido y no se puede. Usa una sesión aparte de la del dueño. La vista previa del nombre usa el que se recordó al reservar en ese navegador; si no hay, muestra un ejemplo (la base no permite leer el turno desde el link).
 
 ### [x] 194. Explorar: el color de cada negocio tiñe la pantalla (carril explorar)
 - El Explorar toma el color de cada negocio (degradé, barra de abajo, botones y puntitos) con cambio suave; las mezclas aseguran que el texto se lea con cualquier color. El "anillo de historias" queda para la tarea 188, que todavía no existe.

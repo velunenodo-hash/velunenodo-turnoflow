@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
 import type { GalleryItem } from "../../../data/businesses";
+import Heart from "../../components/Heart";
+import { toggleLike, useLikes } from "../../../lib/favorites";
 
 /*
   Galería con visor ampliado. El visor es un <dialog> modal del navegador: atrapa el foco adentro,
@@ -13,6 +15,7 @@ export default function Gallery({ items }: { items: GalleryItem[] }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [current, setCurrent] = useState<number | null>(null);
   const touchStart = useRef<number | null>(null);
+  const likes = useLikes();
 
   const open = (index: number) => {
     setCurrent(index);
@@ -53,13 +56,13 @@ export default function Gallery({ items }: { items: GalleryItem[] }) {
     <>
       <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
         {items.map((entry, index) => (
+          <div key={entry.title} className="relative">
           <button
-            key={entry.title}
             type="button"
             data-testid="gallery-photo"
             aria-label={`Ampliar foto: ${entry.title}`}
             onClick={() => open(index)}
-            className="relative aspect-square cursor-zoom-in overflow-hidden rounded-3xl text-left"
+            className="relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-3xl text-left"
           >
             <Image
               src={entry.image}
@@ -73,6 +76,19 @@ export default function Gallery({ items }: { items: GalleryItem[] }) {
               {entry.title}
             </span>
           </button>
+
+          <button
+            type="button"
+            data-testid="gallery-like"
+            aria-pressed={likes.includes(entry.image)}
+            aria-label={`Me gusta: ${entry.title}`}
+            onClick={() => toggleLike(entry.image)}
+            className="absolute right-2 top-2 flex h-11 min-w-11 items-center justify-center gap-1 rounded-full bg-white/95 px-2 text-sm font-semibold text-neutral-900"
+          >
+            <Heart filled={likes.includes(entry.image)} className="h-5 w-5" />
+            {likes.includes(entry.image) && <span aria-hidden="true">1</span>}
+          </button>
+          </div>
         ))}
       </div>
 

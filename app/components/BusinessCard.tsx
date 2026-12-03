@@ -5,6 +5,8 @@ import { ExampleTag } from "./ExampleNotice";
 import FavoriteButton from "./FavoriteButton";
 import Icon, { type IconName } from "./Icon";
 import { activePromo } from "../../lib/promo";
+import RatingLine from "./RatingLine";
+import type { Rating } from "../../lib/ratings";
 
 // Ícono de cada rubro; si aparece uno nuevo sin ícono propio, usa el genérico.
 const RUBRO_ICONS: Record<string, IconName> = {
@@ -26,6 +28,8 @@ type BusinessCardProps = {
   className?: string;
   /** "a 1,2 km", con el orden "Cerca tuyo" */
   distance?: string;
+  /** Promedio de reseñas; sin él (menos de 3) no se muestra nada */
+  rating?: Rating;
 };
 
 export default function BusinessCard({
@@ -35,6 +39,7 @@ export default function BusinessCard({
   headingLevel: Heading = "h2",
   className = "",
   distance,
+  rating,
 }: BusinessCardProps) {
   const compact = variant === "compact";
 
@@ -76,6 +81,8 @@ export default function BusinessCard({
           </div>
 
           <Heading className={`mt-2 font-bold ${compact ? "text-lg md:text-2xl" : "text-2xl"}`}>{business.name}</Heading>
+
+          {rating && <RatingLine rating={rating} className="mt-1" />}
 
           <p className={`text-sm leading-6 text-[var(--ui-muted)] ${compact ? "mt-1 md:mb-5 md:mt-2" : "mb-5 mt-2"}`}>
             {business.category}
