@@ -878,6 +878,63 @@ const slideBoxes = (page) => page.locator('[data-testid="carousel-track"] > li [
   return { left: box.left, right: box.right, top: box.top, width: box.width, height: box.height, opacity: Number(getComputedStyle(el).opacity) };
 }));
 
+// Lector de códigos QR para la prueba, escrito aparte del generador: toma la grilla del SVG, saca la máscara,
+// recorre los datos, comprueba la corrección de errores y devuelve el texto. Versiones 1 a 10, nivel M.
+function readQr(size, path) {
+  const n = size - 8;
+  const dark = new Set([...path.matchAll(/M(\d+) (\d+)h1/g)].map(([, x, y]) => `${y - 4},${x - 4}`));
+  const at = (r, c) => (dark.has(`${r},${c}`) ? 1 : 0);
+  const version = (n - 17) / 4;
+  const cells = [...[0, 1, 2, 3, 4, 5].map((i) => [i, 8]), [7, 8], [8, 8], [8, 7], ...[5, 4, 3, 2, 1, 0].map((i) => [8, i])];
+  const format = cells.reduce((acc, [r, c], i) => acc | (at(r, c) << i), 0) ^ 0x5412;
+  if (format >> 13 !== 0) throw new Error("QR: el nivel de corrección no es M");
+  const mask = (format >> 10) & 7;
+  const masked = (r, c) => [(r + c) % 2, r % 2, c % 3, (r + c) % 3, (Math.floor(r / 2) + Math.floor(c / 3)) % 2,
+    ((r * c) % 2) + ((r * c) % 3), (((r * c) % 2) + ((r * c) % 3)) % 2, (((r + c) % 2) + ((r * c) % 3)) % 2][mask] === 0;
+  const align = [[], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]][version - 1];
+  const reserved = (r, c) => r === 6 || c === 6 || (r < 9 && (c < 9 || c >= n - 8)) || (r >= n - 8 && c < 9)
+    || (version >= 7 && ((r < 6 && c >= n - 11) || (c < 6 && r >= n - 11)))
+    || align.some((y) => align.some((x) => Math.abs(r - y) <= 2 && Math.abs(c - x) <= 2
+      && !((y === 6 && (x === 6 || x === n - 7)) || (x === 6 && y === n - 7))));
+  const bits = [];
+  let up = true;
+  for (let right = n - 1; right > 0; right -= 2, up = !up) {
+    if (right === 6) right--;
+    for (let i = 0; i < n; i++) {
+      const r = up ? n - 1 - i : i;
+      for (const c of [right, right - 1]) if (!reserved(r, c)) bits.push(at(r, c) ^ (masked(r, c) ? 1 : 0));
+    }
+  }
+  const [total, ec, count] = [[26, 10, 1], [44, 16, 1], [70, 26, 1], [100, 18, 2], [134, 24, 2], [172, 16, 4], [196, 18, 4], [242, 22, 4], [292, 22, 5], [346, 26, 5]][version - 1];
+  const words = Array.from({ length: total }, (_, i) => parseInt(bits.slice(i * 8, i * 8 + 8).join(""), 2));
+  const dataTotal = total - ec * count;
+  const blocks = Array.from({ length: count }, () => []);
+  let next = 0;
+  for (let i = 0; i <= Math.floor(dataTotal / count); i++) {
+    for (let b = 0; b < count; b++) if (i < Math.floor(dataTotal / count) + (b >= count - (dataTotal % count) ? 1 : 0)) blocks[b].push(words[next++]);
+  }
+  const data = blocks.flat();
+  for (let i = 0; i < ec; i++) for (let b = 0; b < count; b++) blocks[b].push(words[next++]);
+  // Si todo está bien, cada bloque da cero en las raíces del código Reed-Solomon.
+  const times = (a, b) => { let out = 0; for (; b; b >>= 1, a = (a << 1) ^ (a & 128 ? 0x11d : 0)) if (b & 1) out ^= a; return out; };
+  for (const block of blocks) {
+    for (let i = 0, root = 1; i < ec; i++, root = times(root, 2)) {
+      if (block.reduce((acc, word) => times(acc, root) ^ word, 0) !== 0) throw new Error("QR: la corrección de errores no cierra");
+    }
+  }
+  const stream = data.map((word) => word.toString(2).padStart(8, "0")).join("");
+  if (!stream.startsWith("0100")) throw new Error("QR: no está en modo byte");
+  const lengthBits = version < 10 ? 8 : 16;
+  const length = parseInt(stream.slice(4, 4 + lengthBits), 2);
+  const bytes = Array.from({ length }, (_, i) => parseInt(stream.slice(4 + lengthBits + i * 8, 12 + lengthBits + i * 8), 2));
+  return new TextDecoder().decode(new Uint8Array(bytes));
+}
+
+async function scanQr(svg) {
+  const { box, path } = await svg.evaluate((el) => ({ box: el.getAttribute("viewBox"), path: el.querySelector("path").getAttribute("d") }));
+  return readQr(Number(box.split(" ")[2]), path);
+}
+
 async function scenarioA(browser) {
   console.log("\nEscenario A: con base de datos simulada");
   freshData = true;
@@ -2125,6 +2182,8 @@ async function scenarioA(browser) {
     await trap.evaluate((el) => { el.value = ""; });
     await page.goto(BASE + `/site/${slot.slug}/booking/confirmation?serviceId=101&staffId=1&date=${slot.date}&time=${slot.time}`, { waitUntil: "load" });
     const opened = Date.now();
+    // Con la máquina cargada, `load` llega antes de que el formulario responda: un toque ahí se perdía.
+    await page.waitForLoadState("networkidle");
     await page.locator('input[name="customer"]').fill(slot.name);
     await page.locator('input[name="phone"]').fill(slot.phone);
     await page.getByRole("button", { name: "Confirmar reserva" }).click();
@@ -3337,6 +3396,47 @@ async function scenarioA(browser) {
   }
 
   // Como puede venir de la base: hora con segundos
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en ${viewport.width}px: 'Mi código QR' se lee, cambia con servicio y profesional e imprime el cartel`, async (page) => {
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      await openTab(page, "Mi negocio");
+      const qr = page.getByTestId("qr-poster");
+      const svg = qr.getByRole("img", { name: /Código QR/ });
+      await until(() => scanQr(svg), `${BASE}/site/glowesthetic`, "El QR no lleva a la página del negocio");
+      const glow = business0(businesses, "glowesthetic");
+      const service = glow.categories[0].services[0];
+      const person = glow.staff.find((s) => service.staffIds.includes(s.id));
+      await qr.getByLabel("Servicio").selectOption(String(service.id));
+      await qr.getByLabel("Profesional").selectOption(String(person.id));
+      const link = `${BASE}/site/glowesthetic/booking?servicio=${service.id}&profesional=${person.id}`;
+      await until(() => scanQr(svg), link, "El QR no lleva al servicio y la persona elegidos");
+      await until(() => qr.getByTestId("qr-link").innerText(), link, "El link escrito no coincide");
+      await page.evaluate(() => { window.print = () => { window.__printed = document.body.dataset.print; }; });
+      await qr.getByRole("button", { name: "Imprimir cartel" }).click();
+      await until(() => page.evaluate(() => window.__printed), "poster", "No pidió imprimir el cartel");
+      await assertFits(page);
+      await page.emulateMedia({ media: "print" });
+      const poster = page.getByTestId("print-poster");
+      if (!(await poster.isVisible()) || (await page.getByTestId("print-agenda").isVisible())) throw new Error("Al imprimir no sale solo el cartel");
+      if (!(await poster.innerText()).includes(glow.name)) throw new Error("El cartel no tiene el nombre del negocio");
+      if ((await scanQr(poster.locator("svg"))) !== link) throw new Error("El QR del cartel es distinto");
+    }, { viewport });
+  }
+
+  await check(browser, "Link directo: ?servicio y ?profesional dejan todo elegido en la reserva", async (page) => {
+    const glow = business0(businesses, "glowesthetic");
+    const service = glow.categories[0].services[0];
+    const person = glow.staff.find((s) => service.staffIds.includes(s.id));
+    await go(page, `/site/glowesthetic/booking?servicio=${service.id}&profesional=${person.id}`);
+    await page.getByRole("heading", { name: "Elegí fecha y hora" }).waitFor();
+    await page.getByText(`Profesional seleccionada: ${person.name}`).waitFor();
+    await go(page, `/site/glowesthetic/booking?profesional=${person.id}`);
+    await page.getByTestId("staff-link").getByRole("link", { name: service.name }).click();
+    await page.getByText(`Profesional seleccionada: ${person.name}`).waitFor();
+    await assertFits(page);
+  });
+
   for (const viewport of VIEWPORTS) {
     await check(browser, `Panel en ${viewport.width}px: 'Compartir mi página' muestra el link y copia el link y los textos`, async (page) => {
       await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
@@ -5710,6 +5810,77 @@ async function scenarioExample(browser) {
   });
 }
 
+async function scenarioDarkMode(browser) {
+  const routes = ["/site/glowesthetic", "/site/glowesthetic/services", "/site/glowesthetic/booking?serviceId=101&staffId=1",
+    `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${isoDay(3)}&time=10:00`, "/ingresar"];
+  const shot = async (page, name) => page.screenshot({ path: path.join(os.tmpdir(), `qa-tema-${name}.png`), fullPage: true });
+
+  await check(browser, "Modo oscuro: sigue al sistema, el botón cambia y la elección se recuerda", async (page) => {
+    await go(page, "/site/glowesthetic");
+    const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+    const toggle = page.getByTestId("theme-toggle");
+    await until(theme, "dark", "Con el sistema en oscuro");
+    await toggle.click();
+    await until(theme, "light", "Después de tocar el botón");
+    await page.reload({ waitUntil: "load" });
+    await until(theme, "light", "Al recargar");
+    await until(() => toggle.getAttribute("aria-pressed"), "false", "El botón al recargar");
+  }, { session: null, colorScheme: "dark" });
+
+  await check(browser, "Modo oscuro: los cinco acentos y la reserva se leen bien (y capturas en los dos modos)", async (page) => {
+    const found = [];
+    const perAccent = [...new Map(businesses.map((b) => [b.accent.main, `/site/${b.slug}`])).values()];
+    for (const scheme of ["dark", "light"]) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const [index, route] of [...routes, ...perAccent].entries()) {
+        await go(page, route);
+        await page.getByTestId("theme-toggle").waitFor();
+        await settle(page);
+        if (scheme === "dark") found.push(...(await contrastProblems(page)).filter((p) => !p.startsWith("solo se")).map((p) => `${route}: ${p}`));
+        if (index < routes.length) await shot(page, `${scheme}-${index}`);
+      }
+    }
+    if (found.length) throw new Error(found.slice(0, 6).join(" | "));
+  }, { session: null });
+}
+
+async function scenarioPwa(browser) {
+  await check(browser, "App instalable: íconos y atajos del manifest responden", async (page) => {
+    const manifest = await (await fetch(`${BASE}/manifest.webmanifest`)).json();
+    if (manifest.icons.length < 3 || !manifest.shortcuts?.length) throw new Error("Faltan íconos o atajos en el manifest");
+    for (const url of [...manifest.icons.map((i) => i.src), ...manifest.shortcuts.map((s) => s.url), "/sw.js", "/offline.html"]) {
+      const res = await fetch(BASE + url);
+      if (!res.ok) throw new Error(`${url} respondió ${res.status}`);
+    }
+    await go(page, "/");
+  }, { session: null });
+
+  await check(browser, "Sin conexión: aparece el aviso y no se guarda ninguna página ni turno", async (page) => {
+    await go(page, "/negocios");
+    // En desarrollo la app no lo registra sola: se registra acá para probar el archivo.
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.register("/sw.js");
+      await navigator.serviceWorker.ready;
+    });
+    await page.reload({ waitUntil: "load" });
+    await go(page, "/site/glowesthetic/booking?serviceId=101&staffId=1");
+    await page.waitForLoadState("networkidle");
+    const cached = await page.evaluate(async () => {
+      const urls = [];
+      for (const key of await caches.keys()) urls.push(...(await (await caches.open(key)).keys()).map((r) => new URL(r.url)));
+      return urls.filter((u) => u.origin !== location.origin || !/^\/(_next\/static\/|icons\/|offline\.html$)/.test(u.pathname)).map(String);
+    });
+    if (cached.length) throw new Error(`Se guardó algo que no es estático: ${cached.join(", ")}`);
+    await page.context().setOffline(true);
+    await go(page, "/mis-turnos");
+    await page.getByRole("heading", { name: "Sin conexión" }).waitFor();
+    await assertFits(page);
+    await page.context().setOffline(false);
+    await page.getByRole("button", { name: "Reintentar" }).click();
+    await page.getByRole("heading", { name: "Sin conexión" }).waitFor({ state: "detached" });
+  }, { session: null, expectedErrors: /Failed to|fetch|WebSocket/i });
+}
+
 async function main() {
   const executablePath = findChromium();
   const browser = await chromium.launch({ executablePath, args: ["--no-sandbox"] });
@@ -5718,7 +5889,11 @@ async function main() {
     NEXT_PUBLIC_SUPABASE_URL: `http://localhost:${MOCK_PORT}`,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: "qa",
   });
-  try { await scenarioA(browser); } finally { await stop(); }
+  try {
+    await scenarioA(browser);
+    await scenarioDarkMode(browser);
+    await scenarioPwa(browser);
+  } finally { await stop(); }
 
   // En este escenario, además, un negocio deja de ser destacado (para probar "Todos los negocios").
   stop = await startApp({ NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_ANON_KEY: "", QA_NOT_FEATURED: "brisa-spa" });

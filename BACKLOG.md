@@ -84,33 +84,11 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** componentes del Explorar, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** un negocio con varias reseñas muestra una por vez rotando, uno sin reseñas no muestra nada, y qa lo prueba.
 
-### [ ] 180. QA: estabilizar las pruebas intermitentes (tiempo) para que una corrida completa pase siempre
-- **Problema (visto el 2/12 en el PR #74):** las corridas completas de `npm run qa` fallan a veces en "Supabase colgado", "Panel con la base fallando" y alguna 404 transitoria del servidor de desarrollo, y esas pruebas pasan al correrlas solas. Eso dejó un PR esperando horas y frenó las corridas siguientes.
-- **Qué hacer:** investigar la causa (esperas fijas, tiempos de compilación de `next dev` en la primera visita, puertos o estado compartido entre pruebas) y arreglarla: precalentar las rutas antes de medir, reemplazar esperas fijas por esperas a condiciones, aislar el estado, subir tiempos solo donde corresponda, y reintentar una vez automáticamente una prueba que falla por tiempo mostrando un aviso en el resumen. Correr la suite completa 3 veces seguidas y dejar el resultado en el PR.
-- **Archivos permitidos:** `tests/*`, `package.json` (solo scripts), `BACKLOG.md`.
-- **Avance (PR #86, falta confirmar el "Listo cuando"):** reintento de las fallas de tiempo con aviso en el resumen, precalentado de más rutas y `next dev` compilando de cero en cada escenario (causa probable del 404 transitorio). Antes de este último arreglo hubo una corrida 300/300 y otra 299/300. Falta correr 3 veces seguidas y ver que todas den verde. (3/12: arreglada además la prueba de la barra de reserva a 390px, que medía antes de que llegaran los horarios y fallaba en `main`.)
-- **Avance (3/12, segunda vuelta):** una corrida completa 304/304 sin reintentos; otra se cortó entera porque no se podía borrar `.next/dev` mientras el servidor anterior seguía escribiendo (arreglado con reintentos al borrar). Siguen faltando las 3 seguidas.
-- **Listo cuando:** 3 corridas completas seguidas de `npm run qa` terminan 100% verdes.
-
-### [ ] 133. Panel: mi link y mi QR imprimible
-- **Qué hacer:** Pantalla con el link público del negocio, botón copiar, y un código QR generado en SVG sin librerías externas (o con una función propia mínima), con versión para imprimir en un cartel A5 con el nombre del negocio. Soportar `?servicio=` y `?profesional=` para links directos.
-- **Archivos permitidos:** panel, `lib/qr.ts` (nuevo), reserva (parámetros), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el QR se escanea (verificar con un decodificador en la prueba) y los links directos preseleccionan.
-
-### [ ] 134. Modo oscuro opcional
-- **Qué hacer:** Respetar `prefers-color-scheme` con variables de color, y un interruptor visible que se recuerde. Revisar los cinco acentos en ambos modos y que ningún texto quede ilegible.
-- **Archivos permitidos:** `app/globals.css`, layout, componentes, `lib/accents.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** todas las pantallas se ven bien en ambos modos y qa saca capturas de las dos.
-
-### [ ] 135. Instalable como app (PWA) y página sin conexión
-- **Qué hacer:** Completar el manifest (nombre, colores, íconos, atajos), un service worker mínimo que solo cachee lo estático, y una página "Sin conexión" clara. Leer antes la guía de Next 16 en `node_modules/next/dist/docs/`. No cachear nunca respuestas de turnos.
-- **Archivos permitidos:** `app/manifest.ts`, `public/*`, layout, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se puede instalar y sin red aparece la página de sin conexión; los datos de turnos nunca salen de caché.
-
-### [ ] 136. Rendimiento: peso por ruta y carga diferida
+### [ ] 136. BLOQUEADA (decisión del planificador). Rendimiento: peso por ruta y carga diferida
 - **Qué hacer:** Medir el tamaño de cada ruta (salida de build o análisis local), cargar de forma diferida lo pesado (visor, gráficos, calendario), y dejar en `docs/rendimiento.md` los números antes y después. Si el build falla por Google Fonts, medir con `next dev` y decirlo.
 - **Archivos permitidos:** componentes, `docs/rendimiento.md`, `BACKLOG.md`, `BACKLOG.md`.
 - **Listo cuando:** hay un informe con números y las rutas principales pesan menos que antes.
+- **Avance (3/12, carril panel):** medido en `docs/rendimiento.md`. Las pantallas públicas ya están cerca del piso de React y Next; cargar el panel por partes ganaba solo 8 KB y empeoraba el uso, así que no se aplicó. Decidir si se cierra así.
 
 ### [ ] 137. Accesibilidad: contraste automático de todos los colores
 - **Qué hacer:** Script que calcula el contraste de cada combinación texto/fondo de los 5 acentos y los estados (pendiente, confirmado, cancelado) en claro y oscuro, y que `npm run qa` falle si alguna baja de 4.5:1 (3:1 en texto grande). Corregir las que fallen.
@@ -258,6 +236,33 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ### [x] 191. Explorar: orden "Cerca tuyo" con ubicación opcional (carril explorar)
 - Orden "Cerca tuyo" en la portada y el Explorar: pide la ubicación solo al elegirlo, muestra la distancia y, si se rechaza, avisa y deja el orden anterior. Los negocios de ejemplo tienen ubicación aproximada de su barrio; privacidad lo aclara.
 
+### [x] 135. Instalable como app (PWA) y página sin conexión (carril panel)
+- **Qué hacer:** Completar el manifest (nombre, colores, íconos, atajos), un service worker mínimo que solo cachee lo estático, y una página "Sin conexión" clara. Leer antes la guía de Next 16 en `node_modules/next/dist/docs/`. No cachear nunca respuestas de turnos.
+- **Archivos permitidos:** `app/manifest.ts`, `public/*`, layout, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se puede instalar y sin red aparece la página de sin conexión; los datos de turnos nunca salen de caché.
+- **Hecho:** se puede instalar (íconos y accesos directos) y sin internet muestra la pantalla «Sin conexión». Solo se guardan archivos fijos, nunca páginas ni turnos. La app lo activa solo en la versión publicada.
+
+### [x] 134. Modo oscuro opcional (carril panel)
+- **Qué hacer:** Respetar `prefers-color-scheme` con variables de color, y un interruptor visible que se recuerde. Revisar los cinco acentos en ambos modos y que ningún texto quede ilegible.
+- **Archivos permitidos:** `app/globals.css`, layout, componentes, `lib/accents.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** todas las pantallas se ven bien en ambos modos y qa saca capturas de las dos.
+- **Hecho:** los sitios de los negocios y el ingreso tienen modo oscuro (sigue al sistema y se cambia con un botón que se recuerda). El resto ya era oscuro.
+
+### [x] 180. QA: estabilizar las pruebas intermitentes (tiempo) para que una corrida completa pase siempre (PR #98)
+- **Problema (visto el 2/12 en el PR #74):** las corridas completas de `npm run qa` fallan a veces en "Supabase colgado", "Panel con la base fallando" y alguna 404 transitoria del servidor de desarrollo, y esas pruebas pasan al correrlas solas. Eso dejó un PR esperando horas y frenó las corridas siguientes.
+- **Qué hacer:** investigar la causa (esperas fijas, tiempos de compilación de `next dev` en la primera visita, puertos o estado compartido entre pruebas) y arreglarla: precalentar las rutas antes de medir, reemplazar esperas fijas por esperas a condiciones, aislar el estado, subir tiempos solo donde corresponda, y reintentar una vez automáticamente una prueba que falla por tiempo mostrando un aviso en el resumen. Correr la suite completa 3 veces seguidas y dejar el resultado en el PR.
+- **Archivos permitidos:** `tests/*`, `package.json` (solo scripts), `BACKLOG.md`.
+- **Avance (PR #86, falta confirmar el "Listo cuando"):** reintento de las fallas de tiempo con aviso en el resumen, precalentado de más rutas y `next dev` compilando de cero en cada escenario (causa probable del 404 transitorio). Antes de este último arreglo hubo una corrida 300/300 y otra 299/300. Falta correr 3 veces seguidas y ver que todas den verde. (3/12: arreglada además la prueba de la barra de reserva a 390px, que medía antes de que llegaran los horarios y fallaba en `main`.)
+- **Avance (3/12, segunda vuelta):** una corrida completa 304/304 sin reintentos; otra se cortó entera porque no se podía borrar `.next/dev` mientras el servidor anterior seguía escribiendo (arreglado con reintentos al borrar). Siguen faltando las 3 seguidas.
+- **Listo cuando:** 3 corridas completas seguidas de `npm run qa` terminan 100% verdes.
+- **Hecho (3/12):** 3 corridas completas seguidas 100% verdes (310/310, 313/313 y 313/313; en la segunda una prueba se reintentó sola y se corrigió).
+
+### [x] 133. Panel: mi link y mi QR imprimible (PR #98)
+- **Qué hacer:** Pantalla con el link público del negocio, botón copiar, y un código QR generado en SVG sin librerías externas (o con una función propia mínima), con versión para imprimir en un cartel A5 con el nombre del negocio. Soportar `?servicio=` y `?profesional=` para links directos.
+- **Archivos permitidos:** panel, `lib/qr.ts` (nuevo), reserva (parámetros), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el QR se escanea (verificar con un decodificador en la prueba) y los links directos preseleccionan.
+- **Hecho (3/12):** Código QR propio (`lib/qr.ts`) en «Mi negocio», cartel A5 y links `?servicio=` / `?profesional=`.
+
 ### [x] 167. Visibilidad: imágenes listas para Instagram desde el panel (carril docs)
 - **Qué hacer:** En el panel, sección "Para tus redes": generar con `ImageResponse` (sin librerías nuevas) imágenes 1080x1350 y 1080x1920 con el nombre del negocio, color de acento, un servicio destacado y el link/QR, descargables. Dos o tres plantillas. Leer antes la guía de Next 16 en `node_modules/next/dist/docs/` sobre `ImageResponse`.
 - **Archivos permitidos:** panel, `app/api/**` o rutas de imagen, `tests/qa.mjs`, `BACKLOG.md`.
@@ -336,6 +341,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ### [x] 183. Explorar con dirección propia (/explorar) para poder compartirlo (carril explorar)
 - /explorar abre el Explorar (con los mismos filtros), /explorar/<slug> empieza en ese negocio, "Cerrar" vuelve a la portada, está en el sitemap y en qa.
+
 
 ### [x] 132. Panel: plantillas de WhatsApp editables (PR #91)
 - **Qué hacer:** Permitir editar los mensajes (confirmación, recordatorio, reprogramación) con variables como {nombre}, {servicio}, {fecha}, {hora}. Vista previa en vivo y botón "Restaurar original". Se guardan en el navegador por ahora (anotar en el PR qué haría falta en la base).

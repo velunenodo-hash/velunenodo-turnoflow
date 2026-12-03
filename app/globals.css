@@ -1119,6 +1119,97 @@ body {
   }
 }
 
+/* Cartel del QR (app/components/QrPoster.tsx): solo sale al imprimir con "Imprimir cartel", en A5. */
+.print-poster {
+  display: none;
+}
+
+@media print {
+  body[data-print="poster"] > *:not(.print-poster) {
+    display: none !important;
+  }
+
+  body[data-print="poster"] {
+    page: poster;
+  }
+
+  body[data-print="poster"] > .print-poster {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    gap: 5mm;
+    text-align: center;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #000;
+  }
+
+  .print-poster h1 {
+    font-size: 28pt;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .print-poster p {
+    font-size: 15pt;
+  }
+
+  .print-poster svg {
+    width: 100mm;
+    height: 100mm;
+  }
+
+  .print-poster small {
+    font-size: 9pt;
+    overflow-wrap: anywhere;
+  }
+}
+
+@page poster {
+  size: A5;
+  margin: 12mm;
+}
+
+/*
+  Modo oscuro de las pantallas claras (sitios de negocios e ingreso). Lo activa data-theme="dark" en <html>
+  (lib/theme.ts). Las páginas de TurnoFlow y el panel ya son oscuras siempre.
+  El color del negocio sigue siendo el relleno de los botones (texto blanco encima); como texto se aclara.
+*/
+:root[data-theme="dark"],
+:root[data-theme="dark"] .theme-light {
+  --biz-bg: #121016;
+  --biz-surface: #1e1b24;
+  --biz-border: #37323f;
+  --biz-border-strong: #5a5366;
+  --biz-text: #f4f2f7;
+  --biz-muted: #c3bdcd;
+  --neutral-field-border: #5a5366;
+  --neutral-muted: #c3bdcd;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="dark"] .theme-light {
+  /* !important: el color del negocio viene en el style del mismo elemento. */
+  --biz-accent-soft: color-mix(in srgb, var(--biz-accent) 22%, #1e1b24) !important;
+  --ui-accent: color-mix(in srgb, var(--biz-accent) 35%, #ffffff);
+  --ui-gradient-text: linear-gradient(135deg, var(--ui-accent), var(--ui-accent));
+  --ui-glass: rgb(255 255 255 / 0.06);
+  --ui-focus: var(--ui-accent);
+}
+
+/* Piezas que en claro son blancas */
+:root[data-theme="dark"] .theme-light .bg-white:not(span),
+:root[data-theme="dark"] .theme-light :is(div, span)[class*="bg-white/95"] {
+  background-color: var(--biz-surface);
+}
+
+:root[data-theme="dark"] .theme-light [class*="bg-white/95"] .text-neutral-900,
+:root[data-theme="dark"] .theme-light [class*="bg-white/95"].text-neutral-900 {
+  color: var(--biz-text);
+}
+
 /* Explorar: la hoja de reserva sube desde abajo */
 @keyframes ui-sheet {
   from { transform: translateY(100%); }

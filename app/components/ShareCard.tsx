@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import QrPoster from "./QrPoster";
 
 const noSubscribe = () => () => {};
 
@@ -100,6 +101,8 @@ export default function ShareCard({
           </div>
         ))}
       </div>
+
+      <QrPoster slug={slug} businessName={businessName} link={link} />
 
       {notice && (
         <p
