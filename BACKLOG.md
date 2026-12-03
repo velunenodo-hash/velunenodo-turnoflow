@@ -89,12 +89,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** componentes del Explorar, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** un negocio con varias reseñas muestra una por vez rotando, uno sin reseñas no muestra nada, y qa lo prueba.
 
-### [ ] 194. Explorar: el color de cada negocio tiñe la pantalla
-- **Contexto:** Pedido de Matias (3/12).
-- **Qué hacer:** Usar el color de acento de cada negocio (ya definido en sus datos) para teñir la pantalla del Explorar: el degradé de abajo, los botones, el anillo de historias, los puntitos y la barra fija toman ese color, con transición suave de color al pasar de un negocio a otro. Verificar el contraste del texto sobre cualquier color (si no alcanza, oscurecer el degradé automáticamente).
-- **Archivos permitidos:** componentes del Explorar, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** cada negocio se ve con su color, el cambio entre negocios es suave y el texto siempre se lee.
-
 ### [ ] 180. QA: estabilizar las pruebas intermitentes (tiempo) para que una corrida completa pase siempre
 - **Problema (visto el 2/12 en el PR #74):** las corridas completas de `npm run qa` fallan a veces en "Supabase colgado", "Panel con la base fallando" y alguna 404 transitoria del servidor de desarrollo, y esas pruebas pasan al correrlas solas. Eso dejó un PR esperando horas y frenó las corridas siguientes.
 - **Qué hacer:** investigar la causa (esperas fijas, tiempos de compilación de `next dev` en la primera visita, puertos o estado compartido entre pruebas) y arreglarla: precalentar las rutas antes de medir, reemplazar esperas fijas por esperas a condiciones, aislar el estado, subir tiempos solo donde corresponda, y reintentar una vez automáticamente una prueba que falla por tiempo mostrando un aviso en el resumen. Correr la suite completa 3 veces seguidas y dejar el resultado en el PR.
@@ -306,6 +300,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 194. Explorar: el color de cada negocio tiñe la pantalla (carril explorar)
+- El Explorar toma el color de cada negocio (degradé, barra de abajo, botones y puntitos) con cambio suave; las mezclas aseguran que el texto se lea con cualquier color. El "anillo de historias" queda para la tarea 188, que todavía no existe.
 
 ### [x] 193. Explorar: vibración suave, transiciones y precarga para que se sienta app (carril explorar)
 - El Explorar vibra muy corto al pasar de negocio, guardar y reservar (con botón para apagarlo, solo donde se puede), las fotos y el texto entran suave y, con el sonido puesto, se trae antes el tema del negocio siguiente. Con "reducir movimiento" no se anima.

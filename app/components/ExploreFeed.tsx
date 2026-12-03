@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import { getAllServices, type Business } from "../../data/businesses";
 import { toggleFavorite, useFavorites } from "../../lib/favorites";
 import { LOCATION_ASKING, LOCATION_FAILED, clearLocation, formatDistance, requestLocation, useLocation } from "../../lib/location";
@@ -160,7 +160,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
   };
 
   const current = businesses[active] ?? businesses[0];
-  const round = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-white";
+  const round = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/25 bg-[color-mix(in_srgb,var(--explore-accent)_75%,transparent)] text-white";
 
   return (
     <div
@@ -173,9 +173,9 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
       className="theme-dark fixed inset-0 z-50 bg-black text-white"
     >
       {/* En compu, una columna angosta al centro y fondo oscuro a los costados */}
-      <div data-testid="explore-column" inert={Boolean(booking)} className="relative mx-auto h-[100dvh] w-full max-w-[480px] overflow-hidden">
+      <div data-testid="explore-column" inert={Boolean(booking)} className="explore-tint relative mx-auto h-[100dvh] w-full max-w-[480px] overflow-hidden" style={{ "--explore-accent": current?.accent.main } as CSSProperties}>
         {/* Arriba, discretos sobre la foto: cuántos hay y cómo salir */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 px-3 pt-[calc(0.5rem+env(safe-area-inset-top))]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 whitespace-nowrap px-3 pt-[calc(0.5rem+env(safe-area-inset-top))]">
           <p
             role="status"
             data-testid="explore-position"
@@ -187,7 +187,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
             type="button"
             aria-pressed={near}
             onClick={() => (near ? clearLocation() : requestLocation())}
-            className="pointer-events-auto ml-auto flex min-h-11 items-center gap-1.5 rounded-full bg-black/50 px-3 text-sm font-semibold aria-pressed:bg-white aria-pressed:text-black"
+            className="pointer-events-auto ml-auto flex min-h-11 items-center gap-1.5 rounded-full bg-black/50 px-3 text-sm font-semibold max-[360px]:px-2 max-[360px]:text-xs aria-pressed:bg-white aria-pressed:text-black"
           >
             <Icon name="pin" className="h-4 w-4" />
             Cerca tuyo
@@ -240,7 +240,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
           {businesses.map((business, index) => (
             <span
               key={business.slug}
-              className={`block w-1 rounded-full bg-white shadow ${index === active ? "h-4 opacity-100" : "h-1.5 opacity-50"}`}
+              className={`explore-dot block w-1 rounded-full shadow ${index === active ? "h-4 opacity-100" : "h-1.5 opacity-50"}`}
             />
           ))}
         </div>
@@ -267,14 +267,14 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
                 aria-label={business.name}
                 onClick={(event) => onTap(event, business.slug)}
                 className="relative h-full touch-manipulation select-none snap-start snap-always overflow-hidden"
-                style={{ backgroundImage: `linear-gradient(160deg, ${business.accent.main}, ${business.accent.to})` }}
+                style={{ backgroundImage: `linear-gradient(160deg, ${business.accent.main}, ${business.accent.to})`, "--slide-accent": business.accent.main } as CSSProperties}
               >
                 <ExplorePhotos items={business.gallery} businessName={business.name} near={Math.abs(index - active) <= 1} />
 
                 {/* Degradé oscuro desde abajo: el texto se lee sobre cualquier foto. Deja pasar el dedo. */}
                 <div
                   data-testid="explore-info"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-20 [text-shadow:0_1px_2px_rgb(0_0_0/0.8)]"
+                  className="explore-shade pointer-events-none absolute inset-x-0 bottom-0 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-20 [text-shadow:0_1px_2px_rgb(0_0_0/0.8)]"
                 >
                   <div className={`motion-safe:transition-transform motion-safe:duration-300 ${index === active ? "" : "motion-safe:translate-y-4"}`}>
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold">
@@ -342,13 +342,13 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
         {current && (
           <div
             data-testid="explore-toolbar"
-            className="absolute inset-x-0 bottom-0 z-20 flex items-center gap-2 bg-black/80 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5"
+            className="absolute inset-x-0 bottom-0 explore-bar z-20 flex items-center gap-2 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5"
           >
             <button
               ref={bookRef}
               type="button"
               onClick={() => setBooking({ business: current })}
-              className="ui-btn ui-btn-sm min-w-0 flex-1 bg-white text-[#1f1f1f] hover:bg-white/90"
+              className="ui-btn ui-btn-sm min-w-0 flex-1 border border-white/60 bg-[var(--explore-accent)] text-white hover:brightness-110"
             >
               Reservar
             </button>

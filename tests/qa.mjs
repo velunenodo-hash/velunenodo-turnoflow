@@ -1562,6 +1562,28 @@ async function scenarioA(browser) {
     if (await toggle.count()) throw new Error("Muestra 'Vibración' donde no se puede vibrar");
   }, { viewport: VIEWPORTS[0], session: null });
 
+  await check(browser, "Explorar: el color del negocio tiñe la pantalla y el texto se lee", async (page) => {
+    await go(page, "/explorar");
+    await page.waitForLoadState("networkidle");
+    const column = page.getByTestId("explore-column");
+    const accent = () => column.evaluate((el) => el.style.getPropertyValue("--explore-accent"));
+    const slides = page.getByTestId("explore-slide");
+    const colorOf = async (index) => {
+      const name = await slides.nth(index).getAttribute("aria-label");
+      return businesses.find((b) => b.name === name).accent.main;
+    };
+    if ((await accent()) !== (await colorOf(0))) throw new Error(`No usa el color del primero: ${await accent()}`);
+    const bar = () => page.getByTestId("explore-toolbar").evaluate((el) => getComputedStyle(el).backgroundColor);
+    const before = await bar();
+    await page.getByTestId("explore-feed").evaluate((el) => el.scrollTo(0, el.clientHeight));
+    const second = await colorOf(1);
+    await until(accent, second, "No cambió de color al pasar");
+    await until(async () => (await bar()) !== before, true, "La barra no cambió de color");
+    const shade = await slides.nth(1).getByTestId("explore-info").evaluate((el) => getComputedStyle(el).backgroundImage);
+    if (!shade.includes("gradient")) throw new Error("No hay degradé bajo el texto");
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[0], session: null });
+
   await check(browser, "Explorar y portada: 'Cerca tuyo' ordena por distancia cuando se acepta la ubicación", async (page) => {
     await goHome(page);
     await page.getByLabel("Orden").selectOption("cerca");
