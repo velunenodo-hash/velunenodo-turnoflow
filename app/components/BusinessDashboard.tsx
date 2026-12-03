@@ -8,6 +8,7 @@ import { Appointment } from "../../data/appointments";
 import ShareCard from "./ShareCard";
 import SocialImages from "./SocialImages";
 import EditPageCard from "./EditPageCard";
+import StoriesCard from "./StoriesCard";
 import Icon, { type IconName } from "./Icon";
 import { StaffDot, StaffLegend } from "./StaffColors";
 import MessageTemplates, { type MessagePrefs } from "./MessageTemplates";
@@ -1761,6 +1762,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
               <SocialImages slug={slug} />
 
               <EditPageCard slug={slug} businessId={businessId} />
+
+              <StoriesCard businessId={businessId} />
 
               <MessageTemplates
                 prefs={messages}

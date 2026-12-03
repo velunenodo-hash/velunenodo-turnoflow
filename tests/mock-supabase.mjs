@@ -50,6 +50,8 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
     // Reseñas (las pruebas cargan las que necesitan)
     reviews: [],
     review_reports: [],
+    // Historias (las pruebas las cargan o las suben desde el panel)
+    stories: [],
     businesses: [
       { id: 1, slug: "glowesthetic", owner_id: QA_USERS.glowesthetic.id },
       { id: 2, slug: "manos-de-seda", owner_id: QA_USERS["manos-de-seda"].id },
@@ -310,6 +312,20 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
       return;
     }
 
+    // Archivos de las historias (Supabase Storage): subir, borrar y ver. La "foto" es un dibujo fijo.
+    if (url.pathname.startsWith("/storage/v1/object/")) {
+      req.on("data", () => {});
+      req.on("end", () => {
+        if (req.method === "GET") {
+          res.writeHead(200, { "content-type": "image/svg+xml" });
+          return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="700"><rect width="400" height="700" fill="#7c3aed"/></svg>');
+        }
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(req.method === "DELETE" ? "[]" : JSON.stringify({ Key: url.pathname.replace("/storage/v1/object/", "") }));
+      });
+      return;
+    }
+
     const match = url.pathname.match(/^\/rest\/v1\/(\w+)$/);
     const table = match && db[match[1]];
 
@@ -338,6 +354,16 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
 
       if (req.method === "POST") {
         for (const row of Array.isArray(body) ? body : [body]) {
+          if (match[1] === "stories") {
+            // Igual que la base: pone las fechas y corta en 3 activas (plan gratis)
+            const active = table.filter((s) => s.business_id === row.business_id && Date.parse(s.expires_at) > Date.now());
+            if (active.length >= 3) {
+              res.writeHead(400, { "content-type": "application/json" });
+              return res.end(JSON.stringify({ code: "P0001", message: "limite_historias" }));
+            }
+            row.created_at = new Date().toISOString();
+            row.expires_at ??= new Date(Date.now() + 86_400_000).toISOString();
+          }
           // Igual que el índice único de la base: un profesional no puede tener dos turnos activos a la misma hora
           const duplicated =
             match[1] === "appointments" &&

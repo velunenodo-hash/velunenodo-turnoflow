@@ -1254,3 +1254,13 @@ body {
 .explore-dot {
   background-color: color-mix(in srgb, var(--dot-accent, var(--explore-accent)) 35%, white);
 }
+
+/* Barra de avance de las historias */
+@keyframes story-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
