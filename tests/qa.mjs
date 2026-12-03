@@ -2454,6 +2454,34 @@ async function scenarioA(browser) {
 
   checkLog();
 
+  await check(browser, "Reseñas: en un turno pasado se pide reseña por WhatsApp y se marca y deshace 'No asistió'; no en futuros ni cancelados", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    const card = (name) => page.getByTestId("appointment-card").filter({ hasText: name });
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    const past = card("Pasada Confirmada");
+    const link = past.getByRole("link", { name: "Pedir reseña por WhatsApp" });
+    const { text } = readWhatsApp(await link.getAttribute("href"));
+    if (!text.includes(`${BASE}/resena/00000000-0000-4000-8000-000000000900`)) throw new Error(`El mensaje no trae el link: ${text}`);
+    if (await card("Pasada Cancelada").getByTestId("visit-actions").count()) throw new Error("Un cancelado ofrece reseña");
+    await assertFits(page);
+    await past.getByRole("button", { name: "No asistió" }).click();
+    await past.getByText("No asistió: no se le puede pedir reseña.").waitFor();
+    if (await link.count()) throw new Error("Sigue el botón de reseña en un 'No asistió'");
+    await until(async () => !!(await dbRows("appointments", "?id=eq.900"))[0].no_show_at, true, "No se guardó no_show_at");
+    await past.getByRole("button", { name: "Deshacer" }).click();
+    await link.waitFor();
+    await until(async () => (await dbRows("appointments", "?id=eq.900"))[0].no_show_at, null, "No se deshizo");
+    // El turno de mañana, aunque esté confirmado, todavía no se puede reseñar.
+    for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+    await card("Sofía Ruiz").waitFor();
+    if (await page.getByTestId("visit-actions").count()) throw new Error("Un turno futuro ofrece reseña");
+  }, { data: [
+    { customer: "Pasada Confirmada", customer_phone: "+54 9 11 5555 0000", date: isoDay(-2), time: "10:00" },
+    { customer: "Pasada Cancelada", customer_phone: "+54 9 11 5555 0001", date: isoDay(-2), time: "11:00", status: "cancelled" },
+  ] });
+
   await check(browser, "Errores: si una pantalla se rompe, aviso simple, 'Reintentar' la recupera y hay link al inicio", async (page) => {
     const logged = [];
     page.on("console", (m) => { if (m.type() === "error") logged.push(m.text()); });
@@ -3889,7 +3917,8 @@ async function scenarioA(browser) {
     await go(page, "/dashboard/glowesthetic");
     await page.getByText("Datos reales de Supabase").waitFor();
     const card = (name) => page.getByTestId("appointment-card").filter({ hasText: name });
-    const actions = async (name) => (await card(name).locator("a, button").allInnerTexts()).map((t) => t.replace(/[▾▴]/g, "").trim()).join(" | ");
+    // Sin los botones de reseña de un turno ya pasado (dependen de la hora a la que corre la prueba).
+    const actions = async (name) => (await card(name).locator("a, button").evaluateAll((els) => els.filter((el) => !el.closest('[data-testid="visit-actions"]')).map((el) => el.innerText))).map((t) => t.replace(/[▾▴]/g, "").trim()).join(" | ");
     const expect = async (name, expected, what) => {
       const found = await actions(name);
       if (found !== expected) throw new Error(`${what}: se esperaba "${expected}" y hay "${found}"`);

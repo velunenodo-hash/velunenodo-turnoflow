@@ -118,7 +118,14 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
       { id: 902, name: "Emilio", start_hour: "12:00", end_hour: "21:00", business_id: 9 },
     ],
   });
-  let db = makeDb();
+  // Columnas que la base real completa sola en cada turno.
+  const withReviewColumns = (row) => ({ review_token: `00000000-0000-4000-8000-${String(row.id).padStart(12, "0")}`, no_show_at: null, ...row });
+  const freshDb = () => {
+    const data = makeDb();
+    data.appointments = data.appointments.map(withReviewColumns);
+    return data;
+  };
+  let db = freshDb();
   // Falla pedida por la prueba (/__fault): afecta a los pedidos cuya dirección contiene `match`.
   // Sirve para lo que pide el servidor de Next, que el navegador de la prueba no puede interceptar.
   let fault = null;
@@ -173,7 +180,7 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
     // Reinicia los datos de prueba (solo para tests/qa.mjs)
     if (url.pathname === "/__reset") {
       fault = null;
-      db = makeDb();
+      db = freshDb();
       passwords = new Map();
       res.writeHead(200);
       return res.end("ok");
@@ -282,7 +289,8 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
             res.writeHead(409, { "content-type": "application/json" });
             return res.end(JSON.stringify({ code: "23505", message: "duplicate key value violates unique constraint" }));
           }
-          table.push({ id: row.id ?? Math.max(0, ...table.map((r) => r.id)) + 1, ...row });
+          const saved = { id: row.id ?? Math.max(0, ...table.map((r) => r.id)) + 1, ...row };
+          table.push(match[1] === "appointments" ? withReviewColumns(saved) : saved);
         }
         res.writeHead(201);
         return res.end();

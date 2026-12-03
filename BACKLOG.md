@@ -122,11 +122,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`, `BACKLOG.md`.
 - **Listo cuando:** el documento tiene capturas descritas, observaciones priorizadas y tareas nuevas creadas.
 
-### [ ] 147. Reseñas: marcar "No asistió" y pedir reseña por WhatsApp
-- **Qué hacer:** DECISIÓN DE MATIAS (2/12): un turno se puede reseñar **automáticamente** cuando está confirmado y ya pasó su hora (más duración del servicio), salvo que el dueño lo marque como "No asistió". Los cancelados nunca. La base ya tiene `appointments.review_token` y `appointments.no_show_at` (aplicado el 2/12; ver `docs/resenas.md`, sección 6, y la función `create_review`, que valida todo eso). En el panel: botón "No asistió" en turnos confirmados cuya hora pasó, que guarda `no_show_at` (se puede deshacer; el dueño tiene hasta 30 días después del turno) y botón "Pedir reseña por WhatsApp" que arma el mensaje con el link `/resena/<review_token>` usando `lib/whatsapp.ts`. Leer `review_token` y `no_show_at` junto con el resto del turno. No existe más el paso "Realizado" para reseñar. Agregar datos y pruebas en `tests/mock-supabase.mjs` y `tests/qa.mjs`. El link vence a los 30 días del turno.
-- **Archivos permitidos:** panel, `lib/bookings.ts`, `lib/whatsapp.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se puede marcar "No asistió" y ver el botón de WhatsApp con el link correcto en turnos confirmados pasados, no aparece en turnos futuros ni cancelados, y qa lo prueba.
-
 ### [ ] 148. Reseñas: página /resena/<código>
 - **Qué hacer:** Pantalla para la clienta: ingreso con email y código de un solo uso (Supabase Auth, sin contraseña; el dueño de la plataforma lo activa aparte, así que si la base real lo rechaza mostrar un mensaje claro), el código del email tiene 8 dígitos (configurado así en Supabase, vence a los 3600 s): el campo debe aceptar exactamente 8 dígitos numéricos, con `inputMode="numeric"` y `autocomplete="one-time-code"`, y pegar el código completo; formulario de 1 a 5 estrellas accesible (teclado y lector) con comentario opcional de hasta 600 caracteres y llamada a `create_review` por RPC. Pantallas de "ya enviaste tu reseña", "el link venció", "este turno no se puede reseñar" y "gracias". Mostrar cómo se verá el nombre ("Camila P."). Sin respuestas de la base que expongan datos de otros. Probar con la base simulada.
 - **Archivos permitidos:** `app/resena/[token]/*` (nuevo), `lib/reviews.ts` (nuevo), `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -208,6 +203,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 147. Reseñas: marcar "No asistió" y pedir reseña por WhatsApp (carril panel)
+- En los turnos confirmados que ya pasaron (hasta 30 días) el panel ofrece "Pedir reseña por WhatsApp" con el link `/resena/<código>` y "No asistió" (con deshacer). La página `/resena` la hace el carril explorar (tarea 148).
 
 ### [x] 144. Promociones por negocio (carril panel)
 - Campo opcional `promo` (texto y último día): cinta en la tarjeta y en el sitio, desaparece sola al vencer. De ejemplo: Glow (vigente) y Manos de Seda (vencida), ambos marcados como negocios de ejemplo.

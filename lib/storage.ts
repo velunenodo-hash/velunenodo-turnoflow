@@ -91,6 +91,17 @@ export async function updateAppointmentInSupabase(appointment: Appointment) {
   return { data, error: error ?? (data?.length ? null : NO_ROWS) };
 }
 
+// Marca "No asistió" (o lo deshace, con null).
+export async function setNoShowInSupabase(id: number, noShowAt: string | null) {
+  if (!isSupabaseConfigured) {
+    return { data: null, error: NOT_CONFIGURED };
+  }
+
+  const { data, error } = await supabase.from("appointments").update({ no_show_at: noShowAt }).eq("id", id).select("id");
+
+  return { data, error: error ?? (data?.length ? null : NO_ROWS) };
+}
+
 export async function getAppointmentsFromSupabase(businessId: number): Promise<Appointment[]> {
   if (!isSupabaseConfigured) {
     throw NOT_CONFIGURED;
@@ -114,6 +125,8 @@ export async function getAppointmentsFromSupabase(businessId: number): Promise<A
     status: appointment.status,
     serviceId: appointment.service_id,
     staffId: appointment.staff_id,
+    reviewToken: appointment.review_token ?? undefined,
+    noShowAt: appointment.no_show_at,
   }));
 }
 
@@ -295,6 +308,8 @@ export async function loadDashboardDataFromSupabase(businessId: number) {
       status: appointment.status,
       serviceId: appointment.service_id,
       staffId: appointment.staff_id,
+      reviewToken: appointment.review_token ?? undefined,
+      noShowAt: appointment.no_show_at,
     })) as Appointment[],
     services: (services.data ?? []).map((service) => ({
       id: service.id,

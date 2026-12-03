@@ -34,6 +34,7 @@ import { confirmationTemplateKey, rescheduleTemplateKey } from "../../lib/panelP
 import { readPref, reminderDayKey, reminderTemplateKey, sharedKey, staffFilterKey, statusFilterKey, writePref } from "../../lib/panelPrefs";
 import {
   appointmentMessage,
+  reviewMessage,
   buildWhatsAppLink,
   DEFAULT_CONFIRMATION_TEMPLATE,
   DEFAULT_REMINDER_TEMPLATE,
@@ -49,8 +50,10 @@ import {
   loadDashboardDataFromSupabase,
   withTimeout,
   updateAppointmentInSupabase,
+  setNoShowInSupabase,
 } from "../../lib/storage";
 import { logWarning } from "../../lib/log";
+import { isReviewable } from "../../lib/visits";
 
 function timeToMinutes(time: string) {
   const [hours, minutes] = time.split(":").map(Number);
@@ -458,6 +461,18 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
       () => updateAppointmentInSupabase(updated),
       (list) => list.map((item) => (item.id === updated.id ? updated : item)),
       successMessage
+    );
+  }
+
+  // "No asistió" saca el turno de las reseñas; se puede deshacer.
+  function handleNoShow(appointment: Appointment, noShow: boolean) {
+    const noShowAt = noShow ? new Date().toISOString() : null;
+
+    return saveChange(
+      appointment.id,
+      () => setNoShowInSupabase(appointment.id, noShowAt),
+      (list) => list.map((item) => (item.id === appointment.id ? { ...item, noShowAt } : item)),
+      noShow ? "Turno marcado como No asistió." : "Listo: el turno ya no figura como No asistió."
     );
   }
 
@@ -1419,6 +1434,20 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
                     const statusText = STATUS_NAMES[appointment.status];
 
+                    // Solo si la base tiene la columna (con datos de ejemplo no aparece).
+                    const visit = appointment.noShowAt !== undefined && isReviewable(appointment, service?.duration ?? 0);
+                    const reviewLink =
+                      visit && !appointment.noShowAt && appointment.reviewToken && appointment.customerPhone
+                        ? buildWhatsAppLink(
+                            appointment.customerPhone,
+                            reviewMessage({
+                              customer: appointment.customer,
+                              business: messageData.business,
+                              link: `${siteOrigin ?? window.location.origin}/resena/${appointment.reviewToken}`,
+                            })
+                          )
+                        : null;
+
                         const statusClass =
                           appointment.status === "confirmed"
                             ? "bg-emerald-400/10 text-emerald-300"
@@ -1531,6 +1560,40 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                               </a>
                             )}
                           </div>
+
+                          {visit && (
+                            <div data-testid="visit-actions" className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                              {appointment.noShowAt ? (
+                                <>
+                                  <p className="text-sm font-semibold text-[var(--ui-muted)]">No asistió: no se le puede pedir reseña.</p>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleNoShow(appointment, false)}
+                                    disabled={isSaving}
+                                    className="ui-btn ui-btn-sm ui-btn-outline disabled:cursor-wait disabled:opacity-60"
+                                  >
+                                    Deshacer
+                                  </button>
+                                </>
+                              ) : (
+                                <>
+                                  {reviewLink && (
+                                    <a href={reviewLink} target="_blank" rel="noopener noreferrer" className="ui-btn ui-btn-sm panel-btn-accent">
+                                      Pedir reseña por WhatsApp
+                                    </a>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => handleNoShow(appointment, true)}
+                                    disabled={isSaving}
+                                    className="ui-btn ui-btn-sm ui-btn-outline disabled:cursor-wait disabled:opacity-60"
+                                  >
+                                    No asistió
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          )}
 
                           {isMenuOpen && (
                             <div

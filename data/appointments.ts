@@ -7,6 +7,10 @@ export type Appointment = {
   date: string;
   time: string;
   status: "confirmed" | "pending" | "cancelled";
+  /** Código del link para dejar la reseña (lo genera la base) */
+  reviewToken?: string;
+  /** Cuándo se marcó "No asistió". null: no se marcó. Sin definir: la base no tiene la columna. */
+  noShowAt?: string | null;
 };
 
 export const appointments: Appointment[] = [
