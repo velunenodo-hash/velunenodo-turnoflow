@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { buildCustomers, normalizeName, type CustomerAppointment } from "../../lib/customers";
-import { formatDateShort } from "../../lib/format";
+import { formatDateShort, formatTime } from "../../lib/format";
 import { buildWhatsAppLink } from "../../lib/whatsapp";
 import Icon from "./Icon";
 
@@ -11,6 +11,8 @@ type CustomersPanelProps = {
   services: { id: number; name: string }[];
   businessName: string;
 };
+
+const STATUS_LABEL = { confirmed: "Confirmado", pending: "Pendiente", cancelled: "Cancelado" } as const;
 
 /*
   Pestaña "Clientes": quiénes reservaron, cuántas veces, cuándo fue la última y qué piden más.
@@ -117,6 +119,20 @@ export default function CustomersPanel({ appointments, services, businessName }:
                     <dd className="font-semibold">{customer.topServiceId === null ? "Sin turnos activos" : serviceName(customer.topServiceId)}</dd>
                   </div>
                 </dl>
+
+                <details data-testid="customer-history" className="mt-2">
+                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-[var(--ui-accent)]">
+                    Ver historial ({customer.history.length} {customer.history.length === 1 ? "turno" : "turnos"})
+                  </summary>
+                  <ul className="space-y-2 text-sm">
+                    {customer.history.map((item, index) => (
+                      <li key={index} className="flex flex-wrap justify-between gap-x-3 border-t border-white/10 pt-2">
+                        <span className="font-semibold">{formatDateShort(item.date)} · {formatTime(item.time)}</span>
+                        <span className="text-[var(--ui-muted)]">{serviceName(item.serviceId)} · {STATUS_LABEL[item.status]}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
               </li>
             );
           })}

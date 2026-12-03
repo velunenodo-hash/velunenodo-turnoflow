@@ -26,6 +26,8 @@ export type Customer = {
   lastTime: string;
   /** El servicio que más pidió (ids), o null si solo tiene turnos cancelados */
   topServiceId: number | null;
+  /** Todos sus turnos, del más nuevo al más viejo */
+  history: CustomerAppointment[];
 };
 
 export function normalizeName(text: string) {
@@ -80,6 +82,7 @@ export function buildCustomers(appointments: CustomerAppointment[]): Customer[] 
       lastDate: last.date,
       lastTime: last.time.slice(0, 5),
       topServiceId: top,
+      history: [...list].sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`)),
     });
   }
 
