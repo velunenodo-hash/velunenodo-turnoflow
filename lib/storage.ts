@@ -91,6 +91,32 @@ export async function updateAppointmentInSupabase(appointment: Appointment) {
   return { data, error: error ?? (data?.length ? null : NO_ROWS) };
 }
 
+// Marca "No asistió" (o lo deshace, con null).
+export async function setNoShowInSupabase(id: number, noShowAt: string | null) {
+  if (!isSupabaseConfigured) {
+    return { data: null, error: NOT_CONFIGURED };
+  }
+
+  const { data, error } = await supabase.from("appointments").update({ no_show_at: noShowAt }).eq("id", id).select("id");
+
+  return { data, error: error ?? (data?.length ? null : NO_ROWS) };
+}
+
+// Cierra un turno: "Realizado" o "No asistió" (con null en los dos, vuelve a quedar sin cerrar).
+export async function setClosingInSupabase(id: number, completedAt: string | null, noShowAt: string | null) {
+  if (!isSupabaseConfigured) {
+    return { data: null, error: NOT_CONFIGURED };
+  }
+
+  const { data, error } = await supabase
+    .from("appointments")
+    .update({ completed_at: completedAt, no_show_at: noShowAt })
+    .eq("id", id)
+    .select("id");
+
+  return { data, error: error ?? (data?.length ? null : NO_ROWS) };
+}
+
 export async function getAppointmentsFromSupabase(businessId: number): Promise<Appointment[]> {
   if (!isSupabaseConfigured) {
     throw NOT_CONFIGURED;
@@ -114,6 +140,9 @@ export async function getAppointmentsFromSupabase(businessId: number): Promise<A
     status: appointment.status,
     serviceId: appointment.service_id,
     staffId: appointment.staff_id,
+    reviewToken: appointment.review_token ?? undefined,
+    noShowAt: appointment.no_show_at,
+    completedAt: appointment.completed_at,
   }));
 }
 
@@ -247,6 +276,31 @@ export async function updateBusinessPageInSupabase(businessId: number, fields: B
   return { data, error: error ?? (data?.length ? null : NO_ROWS) };
 }
 
+// Música del Explorar (docs/explorar-musica-del-negocio.md). Lanza si no se pudo leer.
+export async function getBusinessMusicFromSupabase(businessId: number): Promise<string | null> {
+  if (!isSupabaseConfigured) {
+    throw NOT_CONFIGURED;
+  }
+
+  const { data, error } = await supabase.from("businesses").select("music").eq("id", businessId).limit(1);
+
+  if (error) {
+    throw new Error(`Supabase respondió con error en "businesses": ${error.message}`);
+  }
+
+  return (data?.[0] as { music?: string | null } | undefined)?.music ?? null;
+}
+
+export async function updateBusinessMusicInSupabase(businessId: number, music: string) {
+  if (!isSupabaseConfigured) {
+    return { data: null, error: NOT_CONFIGURED };
+  }
+
+  const { data, error } = await supabase.from("businesses").update({ music }).eq("id", businessId).select("id");
+
+  return { data, error: error ?? (data?.length ? null : NO_ROWS) };
+}
+
 export async function deleteAppointmentInSupabase(appointmentId: number) {
   if (!isSupabaseConfigured) {
     return { data: null, error: NOT_CONFIGURED };
@@ -295,6 +349,9 @@ export async function loadDashboardDataFromSupabase(businessId: number) {
       status: appointment.status,
       serviceId: appointment.service_id,
       staffId: appointment.staff_id,
+      reviewToken: appointment.review_token ?? undefined,
+      noShowAt: appointment.no_show_at,
+      completedAt: appointment.completed_at,
     })) as Appointment[],
     services: (services.data ?? []).map((service) => ({
       id: service.id,

@@ -15,6 +15,7 @@ import {
 } from "../../../../../lib/storage";
 import { MAX_PERSON_NAME, cleanText, validatePersonName } from "../../../../../lib/validation";
 import { ListSkeleton, Spinner } from "../../../../components/Loading";
+import { logWarning } from "../../../../../lib/log";
 
 export default function StaffPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -33,7 +34,7 @@ export default function StaffPage() {
 
         setStaff(staffFromSupabase);
       } catch (error) {
-        console.warn("No se pudo cargar el personal, se muestra el de ejemplo:", error);
+        logWarning("No se pudo cargar el personal", error);
       } finally {
         setIsLoaded(true);
       }
@@ -99,7 +100,7 @@ export default function StaffPage() {
                     }}
                     id={`editar-employee-${employee.id}`}
                     aria-label={`Editar ${employee.name}`}
-                    className="rounded-xl bg-sky-400/10 px-4 py-2 text-sm text-sky-300"
+                    className="min-h-11 rounded-xl bg-sky-400/10 px-4 py-2 text-sm text-sky-300"
                   >
                     Editar
                   </button>

@@ -4,6 +4,7 @@ import DirectionsLink from "./DirectionsLink";
 import { ExampleTag } from "./ExampleNotice";
 import FavoriteButton from "./FavoriteButton";
 import Icon, { type IconName } from "./Icon";
+import { activePromo } from "../../lib/promo";
 import RatingLine from "./RatingLine";
 import type { Rating } from "../../lib/ratings";
 
@@ -42,6 +43,7 @@ export default function BusinessCard({
 }: BusinessCardProps) {
   const compact = variant === "compact";
 
+  const promo = activePromo(business.promo);
   return (
     // Dos links separados (el negocio y el mapa): un link no puede ir dentro de otro.
     <div data-testid="business-card" className={`ui-card ui-card-hover relative flex h-full flex-col overflow-hidden ${className}`}>
@@ -85,6 +87,12 @@ export default function BusinessCard({
           <p className={`text-sm leading-6 text-[var(--ui-muted)] ${compact ? "mt-1 md:mb-5 md:mt-2" : "mb-5 mt-2"}`}>
             {business.category}
           </p>
+
+          {promo && (
+            <p data-testid="promo" className={`ui-promo mb-4 self-start ${compact ? "max-md:mb-0 max-md:mt-2" : ""}`}>
+              {promo.text}
+            </p>
+          )}
 
           <span
             // En la fila angosta del celular se ve como un link; en el resto, como botón.

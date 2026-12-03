@@ -66,13 +66,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 188. Historias de 24 horas en el Explorar y en Guardados
-- **SQL aplicado (3/12 12:25, Claude con okey de Matias):** ya existen en Supabase las tablas `stories` y `before_after`, el bucket público `media` (2 MB, JPG/PNG/WebP) y sus políticas y topes (3 historias y 6 antes/después en plan gratis). Se aplicó tal cual `docs/fotos-historias-antes-despues.md` más un endurecimiento de dos funciones. Usá esas tablas; el agente NO toca Supabase.
-- **Contexto:** Pedido de Matias (3/12). Okey de Matias ya dado (3/12) para el SQL del documento 187: Claude lo revisa y lo aplica; el agente nunca toca Supabase.
-- **Qué hacer:** Cuando Claude avise que el SQL del documento está aplicado: (1) panel del dueño, sección "Mis historias": subir foto con texto corto, ver las vigentes con el tiempo que les queda y borrarlas; (2) en el Explorar, un anillo de color alrededor del nombre/avatar del negocio si tiene historias vigentes, y al tocarlo se abre el visor de historias a pantalla completa (barras de progreso arriba, toque a derecha/izquierda para avanzar o volver, deslizar hacia abajo para cerrar, pausa al mantener apretado); (3) en "Guardados" (tarea 186), arriba, una fila de anillos con las historias de los negocios guardados, las no vistas primero (lo visto se recuerda en el navegador). Las historias vencidas dejan de mostrarse. Los negocios de ejemplo pueden tener historias de ejemplo con ilustraciones.
-- **Archivos permitidos:** panel, componentes del Explorar y de Guardados, `lib/*`, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el dueño sube una historia, aparece con su anillo en el Explorar y en Guardados, se ve en pantalla completa y desaparece a las 24 horas; qa lo prueba.
-
 ### [ ] 189. Antes y después: lo suben los negocios y se ve deslizando una línea
 - **SQL aplicado (3/12 12:25):** ver la tarea 188; la tabla `before_after` ya existe.
 - **Contexto:** Pedido de Matias (3/12). Aclaración: lo suben los emprendimientos, no los clientes. Requiere okey de Matias.
@@ -80,16 +73,34 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** panel, componentes del Explorar y del sitio del negocio, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el dueño carga un par, se ve en el Explorar con la línea deslizable y qa lo prueba.
 
-### [ ] 190. BLOQUEADA hasta terminar las tareas de reseñas 147 a 151. Reseñas flotando sobre la foto en el Explorar
+### [ ] 190. Reseñas flotando sobre la foto en el Explorar
+- **Desbloqueada (3/12):** las reseñas (147 a 151) ya están publicadas.
 - **Contexto:** Pedido de Matias (3/12): que las reseñas aparezcan flotando y cuando son muchas vayan cambiando y desapareciendo para dar paso a otra.
 - **Qué hacer:** En cada negocio del Explorar, una reseña real a la vez sobre la foto (estrellas, texto corto de hasta 120 caracteres con puntos suspensivos y primer nombre), que aparece con un fundido suave, queda unos 5 segundos y es reemplazada por otra, rotando entre las mejores y más recientes aprobadas (nunca las ocultas ni reportadas). Si hay una sola, queda fija; si no hay ninguna, no se muestra nada. No tapar la barra inferior ni los botones. Sin animaciones con `prefers-reduced-motion`.
 - **Archivos permitidos:** componentes del Explorar, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** un negocio con varias reseñas muestra una por vez rotando, uno sin reseñas no muestra nada, y qa lo prueba.
 
-### [ ] 195. Panel: sección "Mi Explorar" para elegir la música del negocio
-- **Qué hacer:** El SQL ya está aplicado (3/12 14:05): `businesses.music` existe y el dueño puede editarla. En el panel, una sección "Mi Explorar" con un selector de los 6 temas (nombres simples: Suave=`lofi-suave`, Bossa=`bossa-nova`, Movido=`deep-house`, Ambiental=`ambiental`, Alegre=`pop-acustico`, Funk=`funk-suave`), un botón "Escuchar" en cada uno (los audios están en `public/audio/`) y un botón Guardar. Se guarda en `music`. Sin valor, el Explorar usa `lofi-suave`. El Explorar debe leer `music` desde la base y, si no hay, desde `data/businesses.ts`. Ver `docs/explorar-musica-del-negocio.md`. Si la columna falla al leer o guardar, mostrar un aviso amable, sin romper el panel. NO ejecutar SQL.
-- **Archivos permitidos:** panel (`app/dashboard/**`), lectura de `music` en `lib/*`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el dueño elige un tema, lo escucha, lo guarda, y al recargar sigue elegido; con la base simulada la qa lo prueba.
+### [ ] 197. Documento: cómo cobrar el plan pago y las señas con Mercado Pago (diseño, sin implementar)
+- **Contexto:** Matias decidió modelo mixto (plan gratis permanente, plan pago sin tope, sin comisión por turno). Falta decidir cómo se cobra. Hoy no se implementa nada.
+- **Qué hacer:** Escribir `docs/pagos-mercadopago.md` en lenguaje simple: (1) opciones para cobrar la suscripción del plan pago (suscripciones de Mercado Pago, link de pago manual mensual, transferencia con aviso); ventajas, costos y esfuerzo de cada una; (2) opciones para que un negocio cobre una seña al reservar (con su propia cuenta de Mercado Pago, sin pasar plata por la plataforma); (3) qué tablas y columnas harían falta (propuesta de SQL, SIN ejecutar), qué avisos recibir (webhooks) y cómo evitar fraudes; (4) qué haría falta de Matias (cuenta, monotributo, facturación) y una recomendación con orden de pasos. Usar solo información pública y marcar lo que haya que verificar. Sin claves ni datos reales.
+- **Archivos permitidos:** `docs/pagos-mercadopago.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento deja claro qué opción conviene, qué se haría primero y qué decide Matias.
+
+### [ ] 198. Documento: plan para probar con negocios reales (piloto)
+- **Qué hacer:** Escribir `docs/piloto-con-negocios.md`: cómo conseguir y acompañar de 3 a 5 negocios para probar la plataforma. Incluye: perfil ideal de negocio, mensaje corto para proponérselo (listo para copiar), guion para la primera charla y la puesta en marcha en 20 minutos, qué cartel QR imprimir, qué medir durante dos semanas (turnos, cancelaciones, no asistencias, reseñas), preguntas para pedirles opinión, y qué datos se guardan y cómo se les explica (privacidad). Tomar lo ya escrito en `docs/guia-del-negocio.md`, `docs/medicion.md` y `docs/alta-de-negocios.md`.
+- **Archivos permitidos:** `docs/piloto-con-negocios.md`, `BACKLOG.md`.
+- **Listo cuando:** Matias puede usarlo como guion tal cual para su primera conversación con un negocio.
+
+### [ ] 199. Página de ayuda con preguntas frecuentes (/ayuda)
+- **Qué hacer:** Crear `/ayuda` con preguntas frecuentes en dos secciones, "Soy cliente" y "Tengo un negocio", con acordeones accesibles (teclado y lector de pantalla), buscador simple que filtra las preguntas, y botón de WhatsApp de contacto si existe uno configurado. Sacar el contenido de `docs/textos.md`, `docs/guia-del-negocio.md` y los textos legales ya publicados, sin inventar funciones que no existan (por ejemplo, no prometer pagos online). Enlazarla desde el pie de página. Agregar la ruta al sitemap. Probar en qa a 390px y 1280px.
+- **Archivos permitidos:** `app/ayuda/**`, pie de página (componente de footer), `app/sitemap.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** /ayuda carga, el buscador filtra, los acordeones se abren con teclado y qa lo prueba sin errores.
+
+### [ ] 200. Documento: límites del plan gratis de Vercel y Supabase y qué hacer al acercarse
+- **Contexto:** Vercel avisó el 3/12 que el almacenamiento de funciones iba por el 75% por la cantidad de versiones de prueba (114 en un día). Matias quiere mantener todo gratis hasta terminar el diseño definitivo.
+- **Qué hacer:** Escribir `docs/limites-gratis.md`: tabla simple con cada límite relevante del plan gratis de Vercel (funciones, ancho de banda, builds, almacenamiento de funciones, retención de versiones) y de Supabase (base, storage, usuarios, correos de autenticación, pausa por inactividad), qué consume cada uno en este proyecto, cómo ver el uso, a qué porcentaje avisar, y acciones concretas para bajarlo (retención de versiones de prueba, `ignoreCommand` de `vercel.json`, comprimir imágenes y audio, limpiar historias vencidas). Verificar los números en las páginas oficiales y poner la fecha de consulta y los links. Proponer, SIN ejecutar, el SQL de limpieza de historias vencidas.
+- **Archivos permitidos:** `docs/limites-gratis.md`, `BACKLOG.md`.
+- **Listo cuando:** Matias sabe de un vistazo qué mirar cada semana y qué hacer si algo pasa del 80%.
 
 ### [ ] 136. BLOQUEADA (decisión del planificador). Rendimiento: peso por ruta y carga diferida
 - **Qué hacer:** Medir el tamaño de cada ruta (salida de build o análisis local), cargar de forma diferida lo pesado (visor, gráficos, calendario), y dejar en `docs/rendimiento.md` los números antes y después. Si el build falla por Google Fonts, medir con `next dev` y decirlo.
@@ -97,60 +108,46 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Listo cuando:** hay un informe con números y las rutas principales pesan menos que antes.
 - **Avance (3/12, carril panel):** medido en `docs/rendimiento.md`. Las pantallas públicas ya están cerca del piso de React y Next; cargar el panel por partes ganaba solo 8 KB y empeoraba el uso, así que no se aplicó. Decidir si se cierra así.
 
-### [ ] 137. Accesibilidad: contraste automático de todos los colores
-- **Qué hacer:** Script que calcula el contraste de cada combinación texto/fondo de los 5 acentos y los estados (pendiente, confirmado, cancelado) en claro y oscuro, y que `npm run qa` falle si alguna baja de 4.5:1 (3:1 en texto grande). Corregir las que fallen.
-- **Archivos permitidos:** `lib/accents.ts`, `app/globals.css`, `tests/contrast.mjs` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** qa incluye el chequeo y todo pasa.
-
-### [ ] 138. QA: sin scroll horizontal a 390px en cada pantalla
-- **Qué hacer:** En `tests/qa.mjs` recorrer todas las rutas públicas y del panel a 390px y fallar si el documento es más ancho que la pantalla o si algún botón mide menos de 40px de alto táctil. Corregir lo que aparezca.
-- **Archivos permitidos:** `tests/qa.mjs`, componentes, `BACKLOG.md`.
-- **Listo cuando:** qa pasa y los arreglos están listados en el PR.
-
-### [ ] 139. QA: revisión automática de accesibilidad con axe-core
-- **Qué hacer:** Esta tarea SÍ autoriza instalar `@axe-core/playwright` como dependencia de desarrollo. Correrlo sobre cada pantalla en qa; arreglar lo grave y crítico y listar en el PR lo moderado que quede.
-- **Archivos permitidos:** `package.json`, `tests/qa.mjs`, componentes, `BACKLOG.md`.
-- **Listo cuando:** qa pasa con cero problemas graves o críticos.
-
-### [ ] 141. Errores amigables y registro ordenado
-- **Qué hacer:** Páginas de error por ruta con mensaje humano y botón "Reintentar", y una función `lib/log.ts` que centralice los `console.error` con contexto (ruta, acción) sin datos personales. Reemplazar los `console.*` sueltos.
-- **Archivos permitidos:** `app/**/error.tsx`, `lib/log.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** un error simulado muestra la pantalla amable y el log no contiene teléfonos ni nombres.
-
-### [ ] 144. Promociones por negocio
-- **Qué hacer:** Campo opcional `promo` (texto corto y vencimiento) en `data/businesses.ts`; mostrarlo como cinta en la tarjeta y en el sitio del negocio, y ocultarlo al vencer. Agregar una promo vigente y una vencida de ejemplo.
-- **Archivos permitidos:** `data/businesses.ts`, tarjeta, sitio, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la vigente se ve, la vencida no, y es legible a 390px.
 
 ### [ ] 146. Revisión estética con capturas (planificador)
 - **Qué hacer:** Sacar capturas de todas las pantallas nuevas a 390px y 1280px, anotar observaciones de estética y usabilidad en `docs/obs-estetica.md` y convertir las más importantes en tareas chicas al final de la cola. No tocar código de pantallas en esta tarea.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`, `BACKLOG.md`.
 - **Listo cuando:** el documento tiene capturas descritas, observaciones priorizadas y tareas nuevas creadas.
 
-### [ ] 147. Reseñas: marcar "No asistió" y pedir reseña por WhatsApp
-- **Qué hacer:** DECISIÓN DE MATIAS (2/12): un turno se puede reseñar **automáticamente** cuando está confirmado y ya pasó su hora (más duración del servicio), salvo que el dueño lo marque como "No asistió". Los cancelados nunca. La base ya tiene `appointments.review_token` y `appointments.no_show_at` (aplicado el 2/12; ver `docs/resenas.md`, sección 6, y la función `create_review`, que valida todo eso). En el panel: botón "No asistió" en turnos confirmados cuya hora pasó, que guarda `no_show_at` (se puede deshacer; el dueño tiene hasta 30 días después del turno) y botón "Pedir reseña por WhatsApp" que arma el mensaje con el link `/resena/<review_token>` usando `lib/whatsapp.ts`. Leer `review_token` y `no_show_at` junto con el resto del turno. No existe más el paso "Realizado" para reseñar. Agregar datos y pruebas en `tests/mock-supabase.mjs` y `tests/qa.mjs`. El link vence a los 30 días del turno.
-- **Archivos permitidos:** panel, `lib/bookings.ts`, `lib/whatsapp.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se puede marcar "No asistió" y ver el botón de WhatsApp con el link correcto en turnos confirmados pasados, no aparece en turnos futuros ni cancelados, y qa lo prueba.
-
-### [ ] 151. Reseñas: sección en el panel para leer y responder
-- **Qué hacer:** Sección "Reseñas" en el panel: lista con filtro (sin responder / todas), responder con `reply_to_review` (hasta 600 caracteres, vista previa), y botón "Reportar" con motivo vía `report_review`. El negocio NO puede borrar, editar ni pedir reseñas fuera del flujo. Explicar esto en una línea visible.
-- **Archivos permitidos:** panel, `lib/reviews.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el dueño puede responder y reportar, y no hay ninguna opción de borrar ni editar.
-
-
-### [ ] 172. Panel: cerrar turnos ("Realizado" / "No asistió") y estadísticas con lo cerrado en sólido
-- **Qué hacer:** DECISIÓN DE MATIAS (2/12): para que el dueño QUIERA cerrar sus turnos, las estadísticas de facturación solo cuentan turnos "Realizados". Estados visibles: pendiente de confirmar (gris, no cuenta), confirmado futuro (azul claro, "previsto"), pasó la hora sin cerrar (gris, "falta cerrar", no cuenta), realizado (azul sólido, cuenta), no asistió o cancelado (no cuenta ni se muestra). En cada turno cuya hora pasó: botones "Realizado" (guarda `appointments.completed_at`) y "No asistió" (guarda `appointments.no_show_at`, de la tarea 147), con deshacer. Botón "Cerrar el día": marca como realizados todos los turnos confirmados y pasados de ese día en un toque (con confirmación y listando los que se marcarán), para que después el dueño solo toque "No asistió" en los que no vinieron. Los gráficos y números de facturación y clientes usan solo los realizados y muestran en gris, con leyenda clara, lo previsto y lo sin cerrar. Las reseñas NO dependen de "Realizado" (se habilitan solas, ver `docs/resenas.md`). Contrastes accesibles (no depender solo del color: usar también trama o etiqueta). Si la columna `completed_at` no existe (vista previa sin base), mantener el comportamiento actual.
-- **Archivos permitidos:** panel, estadísticas, `lib/bookings.ts`, `lib/stats*`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** con la base simulada, los números de facturación cambian al cerrar turnos, lo no cerrado se ve gris con leyenda, y "Cerrar el día" funciona y se puede deshacer.
-
-### [ ] 173. Panel: aviso "Tenés N turnos por cerrar" y resumen semanal
-- **Qué hacer:** Arriba del panel, una franja amable "Tenés 4 turnos por cerrar. Cerralos para que tus estadísticas sean reales" con botón que lleva a esos turnos (y al "Cerrar el día"). Una vez por semana (al abrir el panel por primera vez en la semana) mostrar un resumen "La semana pasada: 18 turnos realizados, $240.000 facturados, 3 sin cerrar". Sin notificaciones externas todavía.
-- **Archivos permitidos:** panel, `lib/panelPrefs.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el aviso aparece solo si hay turnos sin cerrar, desaparece al cerrarlos y el resumen semanal sale una vez por semana.
 
 ---
 
 ## Tareas terminadas
+
+### [x] 195. Panel: «Mi Explorar» para elegir la música (carril panel)
+- En «Mi negocio» el dueño escucha los 6 temas, elige y guarda en `businesses.music`; el Explorar y su página leen ese valor y, si no hay, el de `data/businesses.ts`.
+
+### [x] 173. Panel: turnos por cerrar y resumen semanal (carril panel)
+- Arriba del panel avisa cuántos turnos faltan cerrar y lleva a ellos; la primera vez de cada semana muestra el resumen de la anterior.
+
+### [x] 172. Panel: cerrar turnos y facturación con lo realizado (carril panel)
+- Cada turno pasado se marca «Realizado» o «No asistió» (con deshacer) y «Cerrar el día» marca todos juntos. Facturación, estadísticas y visitas cuentan solo lo realizado; lo previsto y lo sin cerrar va en gris con trama y leyenda. Sin la columna `completed_at`, el panel sigue como antes.
+
+### [x] 151. Reseñas: sección en el panel para leer y responder (carril panel)
+- En la pestaña «Mi negocio» el dueño ve sus reseñas, filtra las sin responder, responde con vista previa y reporta. No hay forma de borrarlas ni editarlas.
+
+### [x] 147. Reseñas: marcar "No asistió" y pedir reseña por WhatsApp (carril panel)
+- En los turnos confirmados que ya pasaron (hasta 30 días) el panel ofrece "Pedir reseña por WhatsApp" con el link `/resena/<código>` y "No asistió" (con deshacer). La página `/resena` la hizo el carril explorar (tarea 148).
+
+### [x] 144. Promociones por negocio (carril panel)
+- Campo opcional `promo` (texto y último día): cinta en la tarjeta y en el sitio, desaparece sola al vencer. De ejemplo: Glow (vigente) y Manos de Seda (vencida), ambos marcados como negocios de ejemplo.
+
+### [x] 141. Errores amigables y registro ordenado (carril panel)
+- Pantalla de error propia para el panel, el sitio del negocio y Mis turnos, con "Reintentar". `lib/log.ts` centraliza el registro con pantalla y acción, sin teléfonos, emails ni detalles de la base.
+
+### [x] 139. QA: revisión automática de accesibilidad con axe-core (carril panel)
+- axe-core corre en el barrido de pantallas y qa falla ante problemas graves o críticos. Arreglo: la fila de fotos del Explorar se alcanza con el teclado. Queda como aviso menor `image-redundant-alt` (texto de imagen repetido).
+
+### [x] 138. QA: sin scroll horizontal a 390px en cada pantalla (carril panel)
+- qa recorre todas las pantallas públicas y del panel a 390px (sin scroll horizontal, botones de 40px o más). Arreglo: botones "Editar" de Servicios y Personal, de 36 a 44px.
+
+### [x] 137. Accesibilidad: contraste automático de todos los colores (carril panel)
+- `tests/contrast.mjs` mide 289 combinaciones (14 colores en claro y oscuro, y los estados del panel y la semana) y `npm run qa` falla si alguna baja de 4,5:1. Hoy pasan todas: no hizo falta cambiar colores.
 
 ### [x] 164. marca "Hecho con Velune Nodo" en el sitio del plan gratis (carril docs)
 - **Qué hacer:** En el pie del sitio de cada negocio con plan gratis, una línea discreta "Hecho con Velune Nodo" que lleva a `/para-negocios`. No aparece en plan pago. Con la columna ausente, no mostrar.
@@ -231,6 +228,14 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ### [x] 192. Explorar: compartir un negocio con un toque (carril explorar)
 - Botón Compartir en el Explorar: menú del celular, si no WhatsApp y, si tampoco, copia el link (que abre en ese negocio). La vista previa del link muestra el nombre y la foto; en los de ejemplo cuyas fotos son dibujos, una tarjeta con su nombre y color.
+
+### [x] 188. Historias de 24 horas en el Explorar y en Guardados (carril explorar)
+- **SQL aplicado (3/12 12:25, Claude con okey de Matias):** ya existen en Supabase las tablas `stories` y `before_after`, el bucket público `media` (2 MB, JPG/PNG/WebP) y sus políticas y topes (3 historias y 6 antes/después en plan gratis). Se aplicó tal cual `docs/fotos-historias-antes-despues.md` más un endurecimiento de dos funciones. Usá esas tablas; el agente NO toca Supabase.
+- **Contexto:** Pedido de Matias (3/12). Okey de Matias ya dado (3/12) para el SQL del documento 187: Claude lo revisa y lo aplica; el agente nunca toca Supabase.
+- **Qué hacer:** Cuando Claude avise que el SQL del documento está aplicado: (1) panel del dueño, sección "Mis historias": subir foto con texto corto, ver las vigentes con el tiempo que les queda y borrarlas; (2) en el Explorar, un anillo de color alrededor del nombre/avatar del negocio si tiene historias vigentes, y al tocarlo se abre el visor de historias a pantalla completa (barras de progreso arriba, toque a derecha/izquierda para avanzar o volver, deslizar hacia abajo para cerrar, pausa al mantener apretado); (3) en "Guardados" (tarea 186), arriba, una fila de anillos con las historias de los negocios guardados, las no vistas primero (lo visto se recuerda en el navegador). Las historias vencidas dejan de mostrarse. Los negocios de ejemplo pueden tener historias de ejemplo con ilustraciones.
+- **Archivos permitidos:** panel, componentes del Explorar y de Guardados, `lib/*`, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el dueño sube una historia, aparece con su anillo en el Explorar y en Guardados, se ve en pantalla completa y desaparece a las 24 horas; qa lo prueba.
+- **Hecho (3/12):** panel "Mis historias", anillo y visor en el Explorar, fila en Guardados y ejemplos en Manos de Seda y Barbería Don Ciro. Pendiente: sumar `tf-historias-vistas` a `/privacidad` (fuera de los archivos permitidos) y probar la subida real contra Supabase.
 
 ### [x] 191. Explorar: orden "Cerca tuyo" con ubicación opcional (carril explorar)
 - Orden "Cerca tuyo" en la portada y el Explorar: pide la ubicación solo al elegirlo, muestra la distancia y, si se rechaza, avisa y deja el orden anterior. Los negocios de ejemplo tienen ubicación aproximada de su barrio; privacidad lo aclara.

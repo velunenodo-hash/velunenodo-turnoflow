@@ -13,7 +13,7 @@ Hay 3 agentes desarrolladores, cada uno en su **carril**, y 1 **integrador** que
 
 ## Carril `explorar` (Explorar y portada)
 Zona: `app/components/Explore*`, `BusinessDirectory`, `app/explorar/**`, `app/guardados/**`, portada.
-Tareas, en este orden: 183, 184, 185, 186, 191, 192, 193, 194 (hechas); ahora: 148, 149, 150, 145, 152, 154, 155, 175; y cuando dejen de estar BLOQUEADAS: 188, 189, 190.
+Tareas, en este orden: 183, 184, 185, 186, 191, 192, 193, 194 (hechas); ahora: 148, 149, 150, 145, 152, 154, 155, 175; ahora también 189 y 190 (desbloqueadas el 3/12; 188 hecha).
 
 ## Carril `panel` (panel del negocio, sitio del negocio, reseñas, calidad general)
 Zona: `app/dashboard/**`, `app/site/**`, `app/mis-turnos/**`, `app/negocios/**`, `lib/*`, estilos generales y pruebas.
@@ -21,7 +21,7 @@ Tareas, en este orden: 180, 133, 134, 135 (hechas); ahora: 137, 138, 139, 141, 1
 
 ## Carril `docs` (documentos de diseño, SQL y páginas nuevas)
 Zona: `docs/**` y páginas nuevas (`app/planes/**`, `app/para-clientes/**`, rutas por rubro y barrio).
-Tareas, en este orden: 160, 187, 169, 171, 174, 177, 161, 165, 166, 167, 170 (hechas); ahora: 168, 140, 142, 143, 153; y ahora también 162, 163, 164 (SQL de planes aplicado el 3/12).
+Tareas, en este orden: 160, 187, 169, 171, 174, 177, 161, 165, 166, 167, 170 (hechas); ahora: 168, 140, 142, 143, 153; 162, 163, 164 (hechas); ahora: 197, 198, 199, 200.
 
 ## Tareas del planificador (ningún agente las toma)
 146 (revisión estética con capturas) y cualquier tarea que diga "planificador".

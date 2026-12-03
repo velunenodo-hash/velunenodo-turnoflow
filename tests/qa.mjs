@@ -8,6 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright-core";
+import { AxeBuilder } from "@axe-core/playwright";
 import { startMockSupabase, QA_USERS, QA_PASSWORD, qaSession, QA_CODE, QA_REVIEW_TOKENS } from "./mock-supabase.mjs";
 import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
 import { businesses, getFeaturedBusinesses, meetsFeaturedBar } from "../data/businesses.ts";
@@ -17,6 +18,9 @@ import { openStatus } from "../lib/openNow.ts";
 import { buildLocalBusinessJsonLd, serializeJsonLd } from "../lib/jsonld.ts";
 import { inDateRange, presetRange } from "../lib/dateRange.ts";
 import { estimatedIncome, freeGaps } from "../lib/todaySummary.ts";
+import { checkContrast } from "./contrast.mjs";
+import { activePromo } from "../lib/promo.ts";
+import { describeError, cleanRoute } from "../lib/log.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
 // Puertos por debajo de los que el sistema usa para conexiones salientes (32768 en adelante):
@@ -843,6 +847,39 @@ function checkAccents() {
   console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
 }
 
+// Todos los colores de texto y fondo, en claro y oscuro (tests/contrast.mjs).
+function checkAllContrast() {
+  const name = "Contraste: todos los colores de los negocios y los estados del panel, en claro y oscuro";
+  const { measured, problems } = checkContrast();
+  results.push({ name, ok: !problems.length, detail: problems.slice(0, 6).join(" | "), url: "tests/contrast.mjs" });
+  console.log(problems.length ? `  ✘ ${name}\n      → ${problems.slice(0, 6).join(" | ")}` : `  ✔ ${name} (${measured} combinaciones)`);
+}
+
+// El registro de errores no copia teléfonos, nombres citados, emails ni códigos.
+function checkLog() {
+  const name = "Registro de errores sin datos personales (lib/log)";
+  const text = describeError({ name: "PostgrestError", code: "23505", details: "Camila Pérez",
+    message: 'Key (customer_phone)=(+54 9 11 5555-0000) de "Camila Pérez", camila@correo.com, +54 9 11 5555 0000' });
+  const wrong = ["Camila", "camila@", "5555"].filter((secret) => text.includes(secret)).map((secret) => `se ve "${secret}" en: ${text}`);
+  if (!text.includes("23505")) wrong.push(`falta el código del error: ${text}`);
+  if (cleanRoute("/resena/abc123?x=1") !== "/resena/[código]") wrong.push("la dirección de reseña muestra el código");
+  results.push({ name, ok: !wrong.length, detail: wrong.join(" | "), url: "lib/log.ts" });
+  console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
+}
+
+function checkPromo() {
+  const name = "Promociones: valen hasta su último día en Argentina (lib/promo)";
+  const promo = { text: "Promo", until: "2026-12-10" };
+  const wrong = [
+    [!!activePromo(promo, new Date("2026-12-11T02:00:00Z")), true, "el último día a las 23:00 de Argentina"],
+    [!!activePromo(promo, new Date("2026-12-11T04:00:00Z")), false, "al día siguiente"],
+    [!!activePromo({ text: " ", until: "2027-01-01" }), false, "sin texto"],
+    [!!activePromo(undefined), false, "sin promo"],
+  ].filter(([got, expected]) => got !== expected).map(([, , what]) => what);
+  results.push({ name, ok: !wrong.length, detail: wrong.join(" | "), url: "lib/promo.ts" });
+  console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
+}
+
 // Negocios destacados de la portada: reglas de la rotación diaria.
 function checkFeatured() {
   const name = "Destacados: hasta 6, sin los no destacados, y el orden rota cada día";
@@ -1193,7 +1230,25 @@ async function scenarioA(browser) {
   checkFormats();
   checkOpenNow();
   checkAccents();
+  checkAllContrast();
   checkFeatured();
+  checkPromo();
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Promociones en ${viewport.width}px: la vigente se ve en la tarjeta y en el sitio; la vencida no`, async (page) => {
+      await goHome(page);
+      const card = (slug) => page.getByTestId("business-card").filter({ has: page.locator(`a[href="/site/${slug}"]`) }).filter({ visible: true }).first();
+      await card("glowesthetic").getByTestId("promo").waitFor();
+      if (await page.locator('[data-testid="promo"]', { hasText: "invierno" }).count()) throw new Error("Se ve la promo vencida en la portada");
+      await assertFits(page);
+      await go(page, "/site/glowesthetic");
+      await page.getByTestId("promo").getByText("20% en tu primera visita").waitFor();
+      await assertFits(page);
+      await go(page, "/site/manos-de-seda");
+      await page.getByRole("heading", { level: 1 }).waitFor();
+      if (await page.getByTestId("promo").count()) throw new Error("El sitio muestra la promo vencida");
+    }, { viewport, session: null });
+  }
 
   await check(browser, "Portada en 390px: carrusel con la primera tarjeta al centro, la segunda asomando y 'Destacado' en todas", async (page) => {
     await go(page, "/");
@@ -2407,13 +2462,166 @@ async function scenarioA(browser) {
     }, { viewport, expectedErrors: /404/ });
   }
 
+  checkLog();
+
+  await check(browser, "Reseñas: en un turno pasado se pide reseña por WhatsApp y se marca y deshace 'No asistió'; no en futuros ni cancelados", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    const card = (name) => page.getByTestId("appointment-card").filter({ hasText: name });
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    const past = card("Pasada Confirmada");
+    const link = past.getByRole("link", { name: "Pedir reseña por WhatsApp" });
+    const { text } = readWhatsApp(await link.getAttribute("href"));
+    if (!text.includes(`${BASE}/resena/00000000-0000-4000-8000-000000000900`)) throw new Error(`El mensaje no trae el link: ${text}`);
+    if (await card("Pasada Cancelada").getByTestId("visit-actions").count()) throw new Error("Un cancelado ofrece reseña");
+    await assertFits(page);
+    await past.getByRole("button", { name: "No asistió" }).click();
+    await past.getByText("No asistió: no se le puede pedir reseña.").waitFor();
+    if (await link.count()) throw new Error("Sigue el botón de reseña en un 'No asistió'");
+    await until(async () => !!(await dbRows("appointments", "?id=eq.900"))[0].no_show_at, true, "No se guardó no_show_at");
+    await past.getByRole("button", { name: "Deshacer" }).click();
+    await link.waitFor();
+    await until(async () => (await dbRows("appointments", "?id=eq.900"))[0].no_show_at, null, "No se deshizo");
+    // El turno de mañana, aunque esté confirmado, todavía no se puede reseñar.
+    for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+    await card("Sofía Ruiz").waitFor();
+    if (await page.getByTestId("visit-actions").count()) throw new Error("Un turno futuro ofrece reseña");
+  }, { data: [
+    { customer: "Pasada Confirmada", customer_phone: "+54 9 11 5555 0000", date: isoDay(-2), time: "10:00" },
+    { customer: "Pasada Cancelada", customer_phone: "+54 9 11 5555 0001", date: isoDay(-2), time: "11:00", status: "cancelled" },
+  ] });
+
+  await check(browser, "Reseñas en el panel: filtrar, responder con vista previa y reportar; no hay borrar ni editar", async (page) => {
+    await addReviews(1, [5, 2]);
+    await patchMock("reviews", 100, { reply: "¡Gracias!" });
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByRole("tab", { name: "Mi negocio" }).click();
+    const section = page.getByTestId("owner-reviews");
+    await section.getByText("No se pueden borrar ni editar").waitFor();
+    const items = section.getByTestId("owner-review");
+    await until(() => items.count(), 2, "No se ven las dos reseñas");
+    await section.getByRole("button", { name: "Sin responder (1)" }).click();
+    await until(() => items.count(), 1, "El filtro no deja solo la pendiente");
+    const item = items.first();
+    if (await item.getByRole("button", { name: /Borrar|Eliminar|Editar|Ocultar/ }).count()) throw new Error("Ofrece borrar o editar");
+    await item.getByRole("button", { name: "Reportar" }).click();
+    await item.getByLabel("Motivo del reporte").fill("Habla de otro local");
+    await assertFits(page);
+    await item.getByRole("button", { name: "Enviar reporte" }).click();
+    await item.getByText("Reporte enviado").waitFor();
+    await until(async () => (await dbRows("review_reports"))[0]?.reason, "Habla de otro local", "No se guardó el reporte");
+    await item.getByRole("button", { name: "Responder" }).click();
+    await item.getByLabel("Tu respuesta (la ve cualquiera)").fill("Gracias por contarnos.");
+    await item.getByTestId("reply-preview").getByText("Gracias por contarnos.").waitFor();
+    await item.getByRole("button", { name: "Publicar respuesta" }).click();
+    await section.getByText("Respondiste todas las reseñas.").waitFor();
+    await until(async () => (await dbRows("reviews", "?id=eq.101"))[0].reply, "Gracias por contarnos.", "No se guardó la respuesta");
+  });
+
+  await check(browser, "Cerrar turnos: solo lo realizado factura; 'Cerrar el día' lista, marca y se deshace", async (page) => {
+    // Como la base real: la columna completed_at existe en todos los turnos.
+    for (const row of await dbRows("appointments")) await patchMock("appointments", row.id, { completed_at: null });
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    const card = (name) => page.getByTestId("appointment-card").filter({ hasText: name });
+    const revenue = page.locator(".panel-stat").filter({ hasText: "Facturado hoy" });
+    const amount = () => revenue.locator("h2").innerText();
+    await card("Ayer Uno").getByTestId("appointment-status").getByText("Falta cerrar").waitFor();
+    await until(amount, formatPrice(0), "Sin cerrar no debería facturar");
+    await revenue.getByText(`Falta cerrar: ${formatPrice(30000)}`).waitFor();
+    await assertFits(page);
+
+    await card("Ayer Uno").getByRole("button", { name: "Realizado", exact: true }).click();
+    await card("Ayer Uno").getByTestId("appointment-status").getByText("Realizado").waitFor();
+    await until(amount, formatPrice(12000), "No sumó el realizado");
+    await card("Ayer Uno").getByRole("button", { name: "Deshacer realizado" }).click();
+    await until(amount, formatPrice(0), "No se deshizo");
+
+    const closeDay = page.getByTestId("close-day");
+    await closeDay.getByRole("button", { name: "Cerrar el día (2)" }).click();
+    await closeDay.getByText("Ayer Dos").waitFor();
+    await closeDay.getByRole("button", { name: "Sí, marcar realizados" }).click();
+    await until(amount, formatPrice(30000), "Cerrar el día no sumó");
+    await until(async () => (await dbRows("appointments")).filter((a) => a.completed_at).length, 2, "No se guardó completed_at");
+    await closeDay.getByRole("button", { name: "Deshacer el cierre" }).click();
+    await until(amount, formatPrice(0), "No se deshizo el cierre");
+
+    await card("Ayer Dos").getByRole("button", { name: "No asistió" }).click();
+    await card("Ayer Dos").getByTestId("appointment-status").getByText("No asistió").waitFor();
+    await revenue.getByText(`Falta cerrar: ${formatPrice(12000)}`).waitFor();
+    await card("Ayer Uno").getByRole("button", { name: "Realizado", exact: true }).click();
+    await page.getByRole("tab", { name: "Semana" }).click();
+    await until(() => page.getByTestId("stat-revenue").innerText(), formatPrice(12000), "Las estadísticas no usan lo realizado");
+    await page.getByTestId("stat-closing").getByText("Previsto:").waitFor();
+    await assertFits(page);
+  }, { data: [
+    { customer: "Ayer Uno", date: isoDay(-2), time: "10:00", service_id: 1 },
+    { customer: "Ayer Dos", date: isoDay(-2), time: "12:00", service_id: 2 },
+  ] });
+
+  // El lunes de la semana pasada, para armar el resumen semanal.
+  const lastMonday = -(((new Date().getDay() + 6) % 7) + 7);
+  await check(browser, "Cerrar turnos: aviso de turnos por cerrar y resumen de la semana una sola vez", async (page) => {
+    // Los de hoy y mañana quedan cerrados: según la hora a la que corra la prueba, contarían o no.
+    for (const row of await dbRows("appointments")) await patchMock("appointments", row.id, { completed_at: row.id === 901 ? null : new Date().toISOString() });
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByTestId("week-summary").getByText(`1 turno realizado, ${formatPrice(12000)} facturados, 1 sin cerrar`).waitFor();
+    await assertFits(page);
+    const banner = page.getByTestId("to-close");
+    await banner.getByText("Tenés 1 turno por cerrar").waitFor();
+    await banner.getByRole("button", { name: "Cerrar turnos" }).click();
+    await page.getByTestId("close-day").getByRole("button", { name: "Cerrar el día (1)" }).click();
+    await page.getByRole("button", { name: "Sí, marcar realizados" }).click();
+    await banner.waitFor({ state: "detached" });
+    await page.reload({ waitUntil: "load" });
+    await page.getByText("Datos reales de Supabase").waitFor();
+    if (await page.getByTestId("week-summary").count()) throw new Error("El resumen semanal salió dos veces");
+  }, { data: [
+    { customer: "Semana Uno", date: isoDay(lastMonday), time: "10:00" },
+    { customer: "Semana Dos", date: isoDay(lastMonday + 1), time: "12:00" },
+  ] });
+
+  await check(browser, "Mi Explorar: el dueño escucha, guarda la música, queda elegida y suena en el Explorar", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByRole("tab", { name: "Mi negocio" }).click();
+    const section = page.getByTestId("my-explore");
+    await section.getByRole("button", { name: "Escuchar Funk" }).click();
+    await until(() => section.getByTestId("my-explore-audio").getAttribute("src"), "/audio/funk-suave.mp3", "No carga el audio");
+    await section.getByRole("radio", { name: "Funk" }).check();
+    await assertFits(page);
+    await section.getByRole("button", { name: "Guardar música" }).click();
+    await section.getByText("Listo: tu música quedó guardada.").waitFor();
+    await until(async () => (await dbRows("businesses", "?id=eq.1"))[0].music, "funk-suave", "No se guardó");
+    await page.reload({ waitUntil: "load" });
+    await page.getByRole("tab", { name: "Mi negocio" }).click();
+    await until(() => section.getByRole("radio", { name: "Funk" }).isChecked(), true, "Al recargar no quedó elegida");
+
+    // Si la base rechaza el guardado, aviso amable y el panel sigue.
+    await injectFault(page, "businesses", ["PATCH"], { status: 400, body: JSON.stringify({ code: "PGRST204", message: "column music not found" }) });
+    await section.getByRole("radio", { name: "Bossa" }).check();
+    await section.getByRole("button", { name: "Guardar música" }).click();
+    await section.getByText("No pudimos guardar la música").waitFor();
+
+    await go(page, "/explorar/glowesthetic");
+    await page.getByTestId("music-toggle").click();
+    await until(() => page.getByTestId("explore-audio").getAttribute("src"), "/audio/funk-suave.mp3", "El Explorar no usa la música guardada");
+  }, { expectedErrors: /400/ });
+
   await check(browser, "Errores: si una pantalla se rompe, aviso simple, 'Reintentar' la recupera y hay link al inicio", async (page) => {
+    const logged = [];
+    page.on("console", (m) => { if (m.type() === "error") logged.push(m.text()); });
     // Un turno de hoy sin hora (un dato roto) hace que el panel no se pueda dibujar.
     await page.route("**/rest/v1/appointments*", (route) =>
       route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
         body: JSON.stringify([{ id: 1, business_id: 1, customer: "Dato Roto QA", date: isoDay(0), time: null, status: "confirmed", service_id: 1, staff_id: 1 }]) }));
     await go(page, "/dashboard/glowesthetic");
     await page.getByRole("heading", { level: 1, name: "Algo salió mal" }).waitFor();
+    await page.getByText("No pudimos mostrar tu panel").waitFor();
+    const ours = await until(() => logged.find((text) => text.startsWith("[/dashboard/glowesthetic] mostrar el panel:")), Boolean, "El error no quedó anotado");
+    if (ours.includes("Dato Roto")) throw new Error(`El registro copia datos de la persona: ${ours}`);
     if ((await page.getByRole("link", { name: "Volver al inicio" }).getAttribute("href")) !== "/") throw new Error("No hay link al inicio");
     await assertFits(page);
     await page.unroute("**/rest/v1/appointments*");
@@ -3430,6 +3638,61 @@ async function scenarioA(browser) {
     }, { data: LONG_ROWS, viewport });
   }
 
+  // Barrido de TODAS las pantallas a 390px: las públicas (incluidas las de rubro y zona del sitemap) y las
+  // del panel. Ninguna se desliza hacia el costado y ningún botón mide menos de 40px de alto.
+  const shortButtons = (page) => page.evaluate(() => [...document.querySelectorAll('button, [role="button"], [role="tab"], select, input[type="submit"], input[type="button"], .ui-btn')]
+    .filter((el) => el.offsetHeight > 1 && el.offsetHeight < 40 && getComputedStyle(el).visibility !== "hidden"
+      && !el.closest("nextjs-portal, [aria-hidden='true'], [inert]")
+      // Un dibujo de botón dentro de un link (las tarjetas): lo que se toca es el link entero.
+      && !(el.parentElement.closest("a[href]")?.offsetHeight >= 40))
+    .map((el) => `botón de ${el.offsetHeight}px de alto: "${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 30)}"`));
+  // axe-core: lo grave y crítico hace fallar; lo moderado y leve se avisa al final.
+  const axeMinor = new Map();
+  const axeProblems = async (page) => {
+    await settle(page);
+    const { violations } = await new AxeBuilder({ page }).exclude("nextjs-portal").analyze();
+    const serious = (v) => v.impact === "serious" || v.impact === "critical";
+    violations.filter((v) => !serious(v)).forEach((v) => axeMinor.set(v.id, v.help));
+    return violations.filter(serious).map((v) => `axe ${v.id} (${v.nodes.length}): ${v.nodes[0].target.join(" ")}`);
+  };
+  const sweep = async (page, routes) => {
+    const found = [];
+    for (const route of routes) {
+      await go(page, route);
+      await page.waitForLoadState("networkidle");
+      await page.waitForFunction(() => !document.querySelector('[data-testid$="skeleton"]'));
+      await noOverflow(page, found, route);
+      found.push(...[...new Set(await shortButtons(page))].map((problem) => `${route}: ${problem}`));
+      found.push(...(await axeProblems(page)).map((problem) => `${route}: ${problem}`));
+    }
+    if (axeMinor.size) console.log(`      · axe, moderado o leve: ${[...axeMinor.keys()].join(", ")}`);
+    reportOverflow(found);
+  };
+  await check(browser, "Barrido en 390px: todas las pantallas públicas sin scroll horizontal y con botones de 40px o más, sin fallas graves de axe", async (page) => {
+    const sitemap = await (await fetch(`${BASE}/sitemap.xml`)).text();
+    const listed = [...sitemap.matchAll(/<loc>https?:\/\/[^/<]+([^<]*)<\/loc>/g)].map((m) => m[1] || "/");
+    const { slug, categories } = businesses[0];
+    const service = categories[0].services[0];
+    const query = `serviceId=${service.id}&staffId=${service.staffIds[0]}`;
+    await sweep(page, [...new Set([...listed, "/privacidad", "/terminos", "/estado", "/guardados", "/mis-turnos", "/ingresar", "/no-existe",
+      ...businesses.map((b) => `/site/${b.slug}`), `/site/${slug}/services`, `/site/${slug}/booking?${query}`,
+      `/site/${slug}/booking/confirmation?${query}&date=${isoDay(3)}&time=10:00`])]);
+  // Sin animaciones: axe mide los colores ya quietos (no a mitad de la aparición al bajar).
+  }, { session: null, reducedMotion: "reduce" });
+  await check(browser, "Barrido en 390px: todas las pantallas del panel sin scroll horizontal y con botones de 40px o más, sin fallas graves de axe", async (page) => {
+    await sweep(page, ["", "/new-appointment", "/edit-appointment/1", "/settings", "/settings/services", "/settings/staff", "/settings/account"]
+      .map((route) => `/dashboard/glowesthetic${route}`));
+    // Las otras dos pestañas del panel no tienen dirección propia: se abren y se revisan aparte.
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    const found = [];
+    for (const tab of PANEL_TABS.slice(1)) {
+      await openTab(page, tab);
+      found.push(...(await axeProblems(page)).map((problem) => `panel (${tab}): ${problem}`));
+    }
+    reportOverflow(found);
+  }, { reducedMotion: "reduce" });
+
   // Como puede venir de la base: hora con segundos
   for (const viewport of VIEWPORTS) {
     await check(browser, `Panel en ${viewport.width}px: 'Mi código QR' se lee, cambia con servicio y profesional e imprime el cartel`, async (page) => {
@@ -3823,7 +4086,8 @@ async function scenarioA(browser) {
     await go(page, "/dashboard/glowesthetic");
     await page.getByText("Datos reales de Supabase").waitFor();
     const card = (name) => page.getByTestId("appointment-card").filter({ hasText: name });
-    const actions = async (name) => (await card(name).locator("a, button").allInnerTexts()).map((t) => t.replace(/[▾▴]/g, "").trim()).join(" | ");
+    // Sin los botones de reseña de un turno ya pasado (dependen de la hora a la que corre la prueba).
+    const actions = async (name) => (await card(name).locator("a, button").evaluateAll((els) => els.filter((el) => !el.closest('[data-testid="visit-actions"]')).map((el) => el.innerText))).map((t) => t.replace(/[▾▴]/g, "").trim()).join(" | ");
     const expect = async (name, expected, what) => {
       const found = await actions(name);
       if (found !== expected) throw new Error(`${what}: se esperaba "${expected}" y hay "${found}"`);
@@ -6141,6 +6405,92 @@ async function scenarioDarkMode(browser) {
   }, { session: null });
 }
 
+async function scenarioStories(browser) {
+  const story = (id, businessId, caption, hours = 24) => ({
+    id, business_id: businessId, caption,
+    media_url: `http://localhost:${MOCK_PORT}/storage/v1/object/public/media/${businessId}/stories/${id}.jpg`,
+    expires_at: new Date(Date.now() + hours * 3_600_000).toISOString(),
+  });
+  const addStories = async (rows) => {
+    for (const row of rows) await fetch(`http://localhost:${MOCK_PORT}/rest/v1/stories`, { method: "POST", body: JSON.stringify(row) });
+  };
+
+  await check(browser, "Historias: anillo en el Explorar, visor a pantalla completa, pausa y cierre", async (page) => {
+    await addStories([story(1, 1, "Primera historia"), story(2, 1, "Segunda historia"), story(3, 2, "Ya vencida", -1)]);
+    await go(page, "/explorar/glowesthetic");
+    const open = page.getByRole("button", { name: "Ver historias de Glow Esthetic" });
+    await until(() => open.getByTestId("story-ring").getAttribute("data-unseen"), "true", "El anillo no marca historias sin ver");
+    if (await page.getByRole("button", { name: "Ver historias de Manos de Seda" }).count()) throw new Error("Se muestra una historia vencida");
+    await open.click();
+    const viewer = page.getByTestId("story-viewer");
+    const caption = viewer.getByTestId("story-caption");
+    await until(() => caption.textContent(), "Primera historia", "No abrió en la primera");
+    if ((await viewer.getByTestId("story-bar").count()) !== 2) throw new Error("Faltan las barras de avance");
+    await assertFits(page);
+    await page.mouse.click(330, 420);
+    await until(() => caption.textContent(), "Segunda historia", "El toque a la derecha no avanzó");
+    await page.mouse.click(40, 420);
+    await until(() => caption.textContent(), "Primera historia", "El toque a la izquierda no volvió");
+    await page.mouse.move(200, 420);
+    await page.mouse.down();
+    await until(() => viewer.getAttribute("data-paused"), "true", "Mantener apretado no pausa");
+    await page.mouse.move(200, 600);
+    await page.mouse.up();
+    await viewer.waitFor({ state: "detached" });
+    await open.click();
+    await page.keyboard.press("Escape");
+    await viewer.waitFor({ state: "detached" });
+    await page.getByTestId("explore").waitFor();
+    // Sin tocar nada, avanza sola y al terminar se cierra.
+    await open.click();
+    await viewer.waitFor({ state: "detached", timeout: 20000 });
+    await until(() => open.getByTestId("story-ring").getAttribute("data-unseen"), "false", "No recordó las vistas");
+  }, { session: null });
+
+  await check(browser, "Historias en Guardados: primero las no vistas", async (page) => {
+    await addStories([story(11, 1, "De Glow"), story(12, 2, "De Manos")]);
+    await page.addInitScript(() => {
+      localStorage.setItem("tf-favoritos", JSON.stringify(["glowesthetic", "manos-de-seda"]));
+      localStorage.setItem("tf-historias-vistas", JSON.stringify(["11"]));
+    });
+    await go(page, "/guardados");
+    const rings = page.getByTestId("saved-stories").getByRole("button");
+    await until(() => rings.count(), 2, "Faltan los anillos de los guardados");
+    await until(() => rings.first().getAttribute("aria-label"), "Ver historias de Manos de Seda (sin ver)", "No van primero las no vistas");
+    await assertFits(page);
+    await rings.first().click();
+    await page.getByTestId("story-viewer").getByText("De Manos").waitFor();
+    await page.getByTestId("story-viewer").getByRole("button", { name: "Cerrar" }).click();
+    await page.getByTestId("story-viewer").waitFor({ state: "detached" });
+  }, { session: null });
+
+  await check(browser, "Panel, Mis historias: subir, ver el tiempo que queda, tope y borrar", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await openTab(page, "Mi negocio");
+    const card = page.getByTestId("stories-card");
+    await until(() => card.getByTestId("stories-count").textContent(), "0 de 3 activas", "El contador no arranca en cero");
+    const publish = async (text) => {
+      await card.getByTestId("story-file").setInputFiles("public/demo/hero.jpg");
+      await card.getByTestId("story-preview").waitFor();
+      await card.getByTestId("story-text").fill(text);
+      await card.getByRole("button", { name: "Publicar historia" }).click();
+    };
+    for (const [index, text] of ["Una", "Dos", "Tres"].entries()) {
+      await publish(text);
+      await until(() => card.getByTestId("own-story").count(), index + 1, "No se publicó la historia");
+    }
+    await card.getByText(/quedan 2[34] h/).first().waitFor();
+    await publish("Cuatro");
+    await card.getByText("Llegaste al máximo de tu plan").waitFor();
+    await assertFits(page);
+    await card.getByTestId("own-story").first().getByRole("button", { name: "Borrar" }).click();
+    await card.getByRole("button", { name: "Sí, borrar" }).click();
+    await until(() => card.getByTestId("own-story").count(), 2, "No se borró la historia");
+    const rows = await dbRows("stories");
+    if (rows.length !== 2 || !/\/media\/1\/stories\/.+\.jpg$/.test(rows[0].media_url)) throw new Error(`La base quedó mal: ${JSON.stringify(rows)}`);
+  });
+}
+
 async function scenarioPwa(browser) {
   await check(browser, "App instalable: íconos y atajos del manifest responden", async (page) => {
     const manifest = await (await fetch(`${BASE}/manifest.webmanifest`)).json();
@@ -6190,6 +6540,7 @@ async function main() {
     await scenarioA(browser);
     await scenarioPlans(browser);
     await scenarioDarkMode(browser);
+    await scenarioStories(browser);
     await scenarioPwa(browser);
   } finally { await stop(); }
 

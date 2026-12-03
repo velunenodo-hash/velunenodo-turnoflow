@@ -10,6 +10,8 @@ export type CustomerAppointment = {
   date: string;
   time: string;
   status: "confirmed" | "pending" | "cancelled";
+  /** Solo con cierre de turnos: si se marcó como realizado */
+  done?: boolean;
 };
 
 export type Customer = {
@@ -19,6 +21,8 @@ export type Customer = {
   phone?: string;
   /** Turnos que no se cancelaron (confirmados y pendientes) */
   visits: number;
+  /** Con cierre de turnos: previstos o sin cerrar, que todavía no son visitas */
+  uncounted: number;
   /** Turnos cancelados, aparte */
   cancelled: number;
   /** Fecha del último turno no cancelado ("2026-12-01"); sin ninguno, del último cancelado */
@@ -77,8 +81,9 @@ export function buildCustomers(appointments: CustomerAppointment[]): Customer[] 
       key,
       name,
       phone: withPhone?.customerPhone?.trim(),
-      visits: active.length,
+      visits: active.filter((item) => item.done !== false).length,
       cancelled: list.length - active.length,
+      uncounted: active.filter((item) => item.done === false).length,
       lastDate: last.date,
       lastTime: last.time.slice(0, 5),
       topServiceId: top,

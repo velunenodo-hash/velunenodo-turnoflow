@@ -92,6 +92,11 @@ export function appointmentMessage({ customer, service, date, time, business, st
   return `Hola ${customer}, te escribimos de ${business}. ${text}`;
 }
 
+// Pedido de reseña después del turno, con el link personal de esa visita.
+export function reviewMessage({ customer, business, link }: { customer: string; business: string; link: string }) {
+  return `Hola ${customer}, gracias por venir a ${business}. ¿Nos contás cómo te fue? Dejá tu reseña acá (el link vence a los 30 días del turno): ${link}`;
+}
+
 export type ReminderDay = "hoy" | "mañana";
 
 export const REMINDER_VARIABLES = ["nombre", "servicio", "dia", "fecha", "hora", "negocio"] as const;

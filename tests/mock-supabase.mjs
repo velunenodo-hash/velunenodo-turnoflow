@@ -50,6 +50,8 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
     // Reseñas (las pruebas cargan las que necesitan)
     reviews: [],
     review_reports: [],
+    // Historias (las pruebas las cargan o las suben desde el panel)
+    stories: [],
     businesses: [
       { id: 1, slug: "glowesthetic", owner_id: QA_USERS.glowesthetic.id },
       { id: 2, slug: "manos-de-seda", owner_id: QA_USERS["manos-de-seda"].id },
@@ -127,7 +129,14 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
       { id: 902, name: "Emilio", start_hour: "12:00", end_hour: "21:00", business_id: 9 },
     ],
   });
-  let db = makeDb();
+  // Columnas que la base real completa sola en cada turno.
+  const withReviewColumns = (row) => ({ review_token: `00000000-0000-4000-8000-${String(row.id).padStart(12, "0")}`, no_show_at: null, ...row });
+  const freshDb = () => {
+    const data = makeDb();
+    data.appointments = data.appointments.map(withReviewColumns);
+    return data;
+  };
+  let db = freshDb();
   // Falla pedida por la prueba (/__fault): afecta a los pedidos cuya dirección contiene `match`.
   // Sirve para lo que pide el servidor de Next, que el navegador de la prueba no puede interceptar.
   let fault = null;
@@ -182,7 +191,7 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
     // Reinicia los datos de prueba (solo para tests/qa.mjs)
     if (url.pathname === "/__reset") {
       fault = null;
-      db = makeDb();
+      db = freshDb();
       passwords = new Map();
       res.writeHead(200);
       return res.end("ok");
@@ -283,6 +292,21 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
       });
       return;
     }
+    // Responder: solo el dueño del negocio reseñado (false si no es suyo)
+    if (url.pathname === "/rest/v1/rpc/reply_to_review") {
+      let raw = "";
+      req.on("data", (chunk) => (raw += chunk));
+      req.on("end", () => {
+        const { p_review_id, p_reply } = JSON.parse(raw || "{}");
+        const review = db.reviews.find((r) => r.id === p_review_id);
+        const business = review && db.businesses.find((b) => b.id === review.business_id);
+        const owner = business && req.headers.authorization === `Bearer ${qaSession(business.slug).access_token}`;
+        if (owner) Object.assign(review, { reply: p_reply || null, replied_at: new Date().toISOString() });
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(String(Boolean(owner)));
+      });
+      return;
+    }
     // Vista de la base: promedio por negocio, solo desde 3 reseñas
     if (url.pathname === "/rest/v1/business_ratings") {
       const groups = new Map();
@@ -306,6 +330,20 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
           .map((a) => ({ slot_time: a.time, duration: db.services.find((s) => s.id === a.service_id)?.duration ?? 60 }));
         res.writeHead(200, { "content-type": "application/json" });
         res.end(JSON.stringify(rows));
+      });
+      return;
+    }
+
+    // Archivos de las historias (Supabase Storage): subir, borrar y ver. La "foto" es un dibujo fijo.
+    if (url.pathname.startsWith("/storage/v1/object/")) {
+      req.on("data", () => {});
+      req.on("end", () => {
+        if (req.method === "GET") {
+          res.writeHead(200, { "content-type": "image/svg+xml" });
+          return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="700"><rect width="400" height="700" fill="#7c3aed"/></svg>');
+        }
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(req.method === "DELETE" ? "[]" : JSON.stringify({ Key: url.pathname.replace("/storage/v1/object/", "") }));
       });
       return;
     }
@@ -355,6 +393,16 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
 
       if (req.method === "POST") {
         for (const row of Array.isArray(body) ? body : [body]) {
+          if (match[1] === "stories") {
+            // Igual que la base: pone las fechas y corta en 3 activas (plan gratis)
+            const active = table.filter((s) => s.business_id === row.business_id && Date.parse(s.expires_at) > Date.now());
+            if (active.length >= 3) {
+              res.writeHead(400, { "content-type": "application/json" });
+              return res.end(JSON.stringify({ code: "P0001", message: "limite_historias" }));
+            }
+            row.created_at = new Date().toISOString();
+            row.expires_at ??= new Date(Date.now() + 86_400_000).toISOString();
+          }
           // Igual que el índice único de la base: un profesional no puede tener dos turnos activos a la misma hora
           const duplicated =
             match[1] === "appointments" &&
@@ -371,7 +419,8 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
             res.writeHead(409, { "content-type": "application/json" });
             return res.end(JSON.stringify({ code: "23505", message: "duplicate key value violates unique constraint" }));
           }
-          table.push({ id: row.id ?? Math.max(0, ...table.map((r) => r.id)) + 1, ...row });
+          const saved = { id: row.id ?? Math.max(0, ...table.map((r) => r.id)) + 1, ...row };
+          table.push(match[1] === "appointments" ? withReviewColumns(saved) : saved);
         }
         res.writeHead(201);
         return res.end();
