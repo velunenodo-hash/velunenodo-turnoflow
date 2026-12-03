@@ -1729,6 +1729,11 @@ async function scenarioA(browser) {
       for (const expected of [service.name, formatPrice(service.price), detail]) {
         if (!text.includes(expected)) throw new Error(`Paso ${number}: el resumen no dice "${expected}": ${text}`);
       }
+      // El calendario y los horarios llegan después: se mide con la pantalla completa
+      if (new URL(page.url()).searchParams.has("staffId") && !page.url().includes("confirmation")) {
+        await page.getByTestId("booking-calendar").waitFor();
+        if (new URL(page.url()).searchParams.has("date")) await page.locator('a[href*="time="]').first().waitFor();
+      }
       const height = page.viewportSize().height;
       for (const y of [0, 100000]) {
         await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
