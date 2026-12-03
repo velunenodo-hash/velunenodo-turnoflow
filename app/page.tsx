@@ -8,6 +8,7 @@ import HowItWorks from "./components/HowItWorks";
 import SiteFooter from "./components/SiteFooter";
 import SiteHeader from "./components/SiteHeader";
 import { businesses, getFeaturedBusinesses } from "../data/businesses";
+import { getRatings } from "../lib/ratings";
 
 const title = "Velune Nodo | Turnos online de estética, masajes y manicura";
 const description =
@@ -29,6 +30,8 @@ export default async function Home() {
   const list = businesses.map((business) =>
     business.slug === process.env.QA_NOT_FEATURED ? { ...business, featured: false } : business,
   );
+
+  const ratings = await getRatings();
 
   return (
     <div className="theme-dark min-h-screen overflow-x-clip">
@@ -64,7 +67,7 @@ export default async function Home() {
             </div>
           )}
 
-          <BusinessDirectory businesses={list} featured={getFeaturedBusinesses(new Date(), list)} />
+          <BusinessDirectory businesses={list} featured={getFeaturedBusinesses(new Date(), list, ratings)} ratings={ratings} />
         </div>
 
         <HowItWorks />
