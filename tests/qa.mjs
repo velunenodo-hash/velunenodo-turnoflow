@@ -2251,7 +2251,7 @@ async function scenarioA(browser) {
       for (const [key, value] of Object.entries(expected)) {
         if (headers[key] !== value) throw new Error(`${route}: falta ${key}: ${value} (dice "${headers[key]}")`);
       }
-      if (!/camera=\(\)/.test(headers["permissions-policy"] ?? "") || !/geolocation=\(\)/.test(headers["permissions-policy"] ?? "")) {
+      if (!/camera=\(\)/.test(headers["permissions-policy"] ?? "") || !/geolocation=\(self\)/.test(headers["permissions-policy"] ?? "")) {
         throw new Error(`${route}: falta Permissions-Policy`);
       }
     }
