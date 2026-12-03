@@ -114,11 +114,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** componentes del Explorar, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** cada negocio se ve con su color, el cambio entre negocios es suave y el texto siempre se lee.
 
-### [ ] 135. Instalable como app (PWA) y página sin conexión
-- **Qué hacer:** Completar el manifest (nombre, colores, íconos, atajos), un service worker mínimo que solo cachee lo estático, y una página "Sin conexión" clara. Leer antes la guía de Next 16 en `node_modules/next/dist/docs/`. No cachear nunca respuestas de turnos.
-- **Archivos permitidos:** `app/manifest.ts`, `public/*`, layout, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se puede instalar y sin red aparece la página de sin conexión; los datos de turnos nunca salen de caché.
-
 ### [ ] 136. Rendimiento: peso por ruta y carga diferida
 - **Qué hacer:** Medir el tamaño de cada ruta (salida de build o análisis local), cargar de forma diferida lo pesado (visor, gráficos, calendario), y dejar en `docs/rendimiento.md` los números antes y después. Si el build falla por Google Fonts, medir con `next dev` y decirlo.
 - **Archivos permitidos:** componentes, `docs/rendimiento.md`, `BACKLOG.md`, `BACKLOG.md`.
@@ -307,6 +302,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 135. Instalable como app (PWA) y página sin conexión (carril panel)
+- **Qué hacer:** Completar el manifest (nombre, colores, íconos, atajos), un service worker mínimo que solo cachee lo estático, y una página "Sin conexión" clara. Leer antes la guía de Next 16 en `node_modules/next/dist/docs/`. No cachear nunca respuestas de turnos.
+- **Archivos permitidos:** `app/manifest.ts`, `public/*`, layout, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se puede instalar y sin red aparece la página de sin conexión; los datos de turnos nunca salen de caché.
+- **Hecho:** se puede instalar (íconos y accesos directos) y sin internet muestra la pantalla «Sin conexión». Solo se guardan archivos fijos, nunca páginas ni turnos. La app lo activa solo en la versión publicada.
 
 ### [x] 134. Modo oscuro opcional (carril panel)
 - **Qué hacer:** Respetar `prefers-color-scheme` con variables de color, y un interruptor visible que se recuerde. Revisar los cinco acentos en ambos modos y que ningún texto quede ilegible.

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Geist, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+import ServiceWorker from "./components/ServiceWorker";
 import InlineScript from "./components/InlineScript";
 import { THEME_SCRIPT } from "../lib/theme";
 
@@ -47,7 +48,10 @@ export default function RootLayout({
       <head>
         <InlineScript html={THEME_SCRIPT} />
       </head>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <ServiceWorker />
+      </body>
     </html>
   );
 }

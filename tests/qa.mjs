@@ -5620,6 +5620,43 @@ async function scenarioDarkMode(browser) {
   }, { session: null });
 }
 
+async function scenarioPwa(browser) {
+  await check(browser, "App instalable: íconos y atajos del manifest responden", async (page) => {
+    const manifest = await (await fetch(`${BASE}/manifest.webmanifest`)).json();
+    if (manifest.icons.length < 3 || !manifest.shortcuts?.length) throw new Error("Faltan íconos o atajos en el manifest");
+    for (const url of [...manifest.icons.map((i) => i.src), ...manifest.shortcuts.map((s) => s.url), "/sw.js", "/offline.html"]) {
+      const res = await fetch(BASE + url);
+      if (!res.ok) throw new Error(`${url} respondió ${res.status}`);
+    }
+    await go(page, "/");
+  }, { session: null });
+
+  await check(browser, "Sin conexión: aparece el aviso y no se guarda ninguna página ni turno", async (page) => {
+    await go(page, "/negocios");
+    // En desarrollo la app no lo registra sola: se registra acá para probar el archivo.
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.register("/sw.js");
+      await navigator.serviceWorker.ready;
+    });
+    await page.reload({ waitUntil: "load" });
+    await go(page, "/site/glowesthetic/booking?serviceId=101&staffId=1");
+    await page.waitForLoadState("networkidle");
+    const cached = await page.evaluate(async () => {
+      const urls = [];
+      for (const key of await caches.keys()) urls.push(...(await (await caches.open(key)).keys()).map((r) => new URL(r.url)));
+      return urls.filter((u) => u.origin !== location.origin || !/^\/(_next\/static\/|icons\/|offline\.html$)/.test(u.pathname)).map(String);
+    });
+    if (cached.length) throw new Error(`Se guardó algo que no es estático: ${cached.join(", ")}`);
+    await page.context().setOffline(true);
+    await go(page, "/mis-turnos");
+    await page.getByRole("heading", { name: "Sin conexión" }).waitFor();
+    await assertFits(page);
+    await page.context().setOffline(false);
+    await page.getByRole("button", { name: "Reintentar" }).click();
+    await page.getByRole("heading", { name: "Sin conexión" }).waitFor({ state: "detached" });
+  }, { session: null, expectedErrors: /Failed to|fetch|WebSocket/i });
+}
+
 async function main() {
   const executablePath = findChromium();
   const browser = await chromium.launch({ executablePath, args: ["--no-sandbox"] });
@@ -5631,6 +5668,7 @@ async function main() {
   try {
     await scenarioA(browser);
     await scenarioDarkMode(browser);
+    await scenarioPwa(browser);
   } finally { await stop(); }
 
   // En este escenario, además, un negocio deja de ser destacado (para probar "Todos los negocios").
