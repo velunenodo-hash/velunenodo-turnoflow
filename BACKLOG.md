@@ -104,14 +104,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Listo cuando:** el documento tiene capturas descritas, observaciones priorizadas y tareas nuevas creadas.
 
 
-### [ ] 173. Panel: aviso "Tenés N turnos por cerrar" y resumen semanal
-- **Qué hacer:** Arriba del panel, una franja amable "Tenés 4 turnos por cerrar. Cerralos para que tus estadísticas sean reales" con botón que lleva a esos turnos (y al "Cerrar el día"). Una vez por semana (al abrir el panel por primera vez en la semana) mostrar un resumen "La semana pasada: 18 turnos realizados, $240.000 facturados, 3 sin cerrar". Sin notificaciones externas todavía.
-- **Archivos permitidos:** panel, `lib/panelPrefs.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el aviso aparece solo si hay turnos sin cerrar, desaparece al cerrarlos y el resumen semanal sale una vez por semana.
-
 ---
 
 ## Tareas terminadas
+
+### [x] 173. Panel: turnos por cerrar y resumen semanal (carril panel)
+- Arriba del panel avisa cuántos turnos faltan cerrar y lleva a ellos; la primera vez de cada semana muestra el resumen de la anterior.
 
 ### [x] 172. Panel: cerrar turnos y facturación con lo realizado (carril panel)
 - Cada turno pasado se marca «Realizado» o «No asistió» (con deshacer) y «Cerrar el día» marca todos juntos. Facturación, estadísticas y visitas cuentan solo lo realizado; lo previsto y lo sin cerrar va en gris con trama y leyenda. Sin la columna `completed_at`, el panel sigue como antes.
