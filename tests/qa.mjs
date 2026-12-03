@@ -10,7 +10,7 @@ import path from "node:path";
 import { chromium } from "playwright-core";
 import { startMockSupabase, QA_USERS, QA_PASSWORD, qaSession, QA_CODE, QA_REVIEW_TOKENS } from "./mock-supabase.mjs";
 import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
-import { businesses, getFeaturedBusinesses } from "../data/businesses.ts";
+import { businesses, getFeaturedBusinesses, meetsFeaturedBar } from "../data/businesses.ts";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../lib/format.ts";
 import { buildIcs } from "../lib/calendar.ts";
 import { openStatus } from "../lib/openNow.ts";
@@ -625,6 +625,16 @@ async function setServerFault(params) {
 // Lo que hay de verdad en la base simulada (para comprobar que una falla no guardó nada).
 async function dbRows(table, query = "") {
   return (await fetch(`http://localhost:${MOCK_PORT}/rest/v1/${table}${query}`)).json();
+}
+
+// Reseñas de prueba: `ratings` es la lista de estrellas de un negocio (id de la base).
+async function addReviews(businessId, ratings, extra = {}) {
+  const res = await fetch(`http://localhost:${MOCK_PORT}/rest/v1/reviews`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(ratings.map((rating, index) => ({ id: businessId * 100 + index, business_id: businessId, display_name: `Clienta ${index + 1}.`, rating, comment: `Comentario ${index + 1}`, status: "published", reply: null, created_at: new Date(Date.now() - index * 86400000).toISOString(), ...extra }))),
+  });
+  if (!res.ok) throw new Error(`No se pudieron cargar reseñas (${res.status})`);
 }
 
 async function resetMock() {
@@ -4531,6 +4541,56 @@ async function scenarioA(browser) {
       await page.getByRole("heading", { name: title }).waitFor();
     }
   }, { session: null, expectedErrors: /status of 40[03]/ });
+
+  section("Reseñas: portada");
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Calificaciones en ${viewport.width}px: sin reseñas no hay línea y 'Mejor calificados' está deshabilitado`, async (page) => {
+      await goHome(page);
+      if (await page.getByTestId("rating-line").count()) throw new Error("No tiene que haber estrellas");
+      const option = page.locator('option[value="calificados"]');
+      if (!(await option.isDisabled()) || !(await option.textContent()).includes("Disponible cuando haya reseñas")) throw new Error("La opción tiene que estar deshabilitada");
+      await go(page, "/?orden=calificados");
+      await page.locator('[data-testid="carousel-track"][data-ready]').waitFor({ state: "attached" });
+    }, { viewport, session: null });
+
+    await check(browser, `Calificaciones en ${viewport.width}px: la línea sale desde 3 reseñas y ordena por promedio y cantidad`, async (page) => {
+      await addReviews(7, [5, 5, 4]);
+      await addReviews(8, [5, 5, 4, 5, 5, 4]);
+      await addReviews(9, [5, 5, 5]);
+      await addReviews(2, [5, 5]);
+      await goHome(page);
+      await page.getByRole("combobox").selectOption("calificados");
+      await page.waitForURL("**orden=calificados");
+      const names = () => page.getByTestId("business-list").getByRole("heading").allInnerTexts();
+      await until(async () => (await names()).length, 9, "No se ve la lista completa");
+      const expected = ["centro-raiz", "estudio-lima", "tijera-viva"].map((slug) => business0(businesses, slug).name);
+      const rest = businesses.map((b) => b.name).filter((n) => !expected.includes(n)).sort((a, b) => a.localeCompare(b, "es"));
+      const got = await names();
+      if (got.join("|") !== [...expected, ...rest].join("|")) throw new Error(`Orden: ${got.join(", ")}`);
+      const lines = page.getByTestId("business-list").getByTestId("rating-line");
+      if ((await lines.count()) !== 3) throw new Error("Solo 3 negocios llegan a 3 reseñas");
+      if (!(await lines.first().textContent()).includes("5,0 de 5")) throw new Error("Falta el texto accesible");
+      await assertFits(page);
+      await page.reload({ waitUntil: "load" });
+      await until(() => page.getByRole("combobox").inputValue(), "calificados", "El orden no quedó en la dirección");
+    }, { viewport, session: null });
+  }
+
+  await check(browser, "Destacados: calificación mínima, gracia de 60 días y sin reseñas todo igual", async (page) => {
+    await goHome(page);
+    const today = new Date(2026, 11, 3);
+    const [a, b] = businesses.filter((x) => x.featured);
+    const bar = (business, ratings) => meetsFeaturedBar(business, ratings, today);
+    const good = { average: 4, total: 5 };
+    const bad = { average: 3.9, total: 8 };
+    if (!bar(a, {})) throw new Error("Sin reseñas no se filtra");
+    if (!bar(a, { [a.slug]: good })) throw new Error("4,0 con 5 reseñas pasa");
+    if (bar(a, { [a.slug]: bad })) throw new Error("3,9 no pasa");
+    if (!bar({ ...a, createdAt: "2026-11-01" }, { [a.slug]: bad })) throw new Error("Nuevo: hay gracia");
+    if (bar({ ...a, createdAt: "2026-09-01" }, { [b.slug]: good })) throw new Error("Viejo y sin reseñas no pasa");
+    if (!bar(a, { [b.slug]: good })) throw new Error("Sin fecha de alta ni datos se mantiene");
+    if (getFeaturedBusinesses(today, businesses, { [a.slug]: bad }).some((x) => x.slug === a.slug)) throw new Error("El carrusel no lo sacó");
+  }, { session: null });
 
   section("Mis turnos");
   for (const viewport of VIEWPORTS) {
