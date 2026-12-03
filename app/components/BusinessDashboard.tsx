@@ -6,6 +6,7 @@ import FirstSteps from "./FirstSteps";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Appointment } from "../../data/appointments";
 import ShareCard from "./ShareCard";
+import SocialImages from "./SocialImages";
 import EditPageCard from "./EditPageCard";
 import Icon, { type IconName } from "./Icon";
 import { StaffDot, StaffLegend } from "./StaffColors";
@@ -1756,6 +1757,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                 siteOrigin={siteOrigin}
                 onShared={markShared}
               />
+
+              <SocialImages slug={slug} />
 
               <EditPageCard slug={slug} businessId={businessId} />
 

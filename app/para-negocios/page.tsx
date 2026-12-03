@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import ButtonLink from "../components/ButtonLink";
 import Icon, { type IconName } from "../components/Icon";
 import PanelMockup from "../components/PanelMockup";
@@ -36,6 +37,7 @@ const questions = [
   {
     question: "¿Cuánto cuesta?",
     answer: "Todavía estamos definiendo los planes. Consultanos por WhatsApp y te contamos cómo es hoy.",
+    link: { href: "/planes", label: "Ver el borrador de planes" },
   },
   {
     question: "¿Necesito saber de computación?",
@@ -164,6 +166,13 @@ export default function ParaNegociosPage() {
                     </span>
                   </summary>
                   <p className="px-5 pb-5 leading-7 text-[var(--ui-muted)]">{item.answer}</p>
+                  {item.link && (
+                    <p className="px-5 pb-4">
+                      <Link href={item.link.href} className="flex min-h-11 items-center font-semibold underline underline-offset-4">
+                        {item.link.label}
+                      </Link>
+                    </p>
+                  )}
                 </details>
               ))}
             </div>
@@ -190,6 +199,7 @@ export default function ParaNegociosPage() {
         links={[
           { href: "/", label: "Ver negocios" },
           { href: "/negocios", label: "Conocer TurnoFlow" },
+          { href: "/planes", label: "Planes" },
           { href: "/terminos", label: "Términos" },
           { href: "/privacidad", label: "Privacidad" },
         ]}
