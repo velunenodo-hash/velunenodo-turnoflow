@@ -74,7 +74,7 @@ export default function SignInForm({ initialSlug }: { initialSlug?: string }) {
       <button
         type="submit"
         disabled={loading}
-        className="block w-full rounded-2xl bg-[var(--biz-text)] px-6 py-4 text-center font-semibold text-white disabled:opacity-60"
+        className="block w-full rounded-2xl bg-[var(--biz-text)] px-6 py-4 text-center font-semibold text-[var(--biz-bg)] disabled:opacity-60"
       >
         {loading ? "Ingresando..." : "Ingresar al panel"}
       </button>

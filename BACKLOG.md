@@ -137,11 +137,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** componentes del Explorar, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** cada negocio se ve con su color, el cambio entre negocios es suave y el texto siempre se lee.
 
-### [ ] 134. Modo oscuro opcional
-- **Qué hacer:** Respetar `prefers-color-scheme` con variables de color, y un interruptor visible que se recuerde. Revisar los cinco acentos en ambos modos y que ningún texto quede ilegible.
-- **Archivos permitidos:** `app/globals.css`, layout, componentes, `lib/accents.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** todas las pantallas se ven bien en ambos modos y qa saca capturas de las dos.
-
 ### [ ] 135. Instalable como app (PWA) y página sin conexión
 - **Qué hacer:** Completar el manifest (nombre, colores, íconos, atajos), un service worker mínimo que solo cachee lo estático, y una página "Sin conexión" clara. Leer antes la guía de Next 16 en `node_modules/next/dist/docs/`. No cachear nunca respuestas de turnos.
 - **Archivos permitidos:** `app/manifest.ts`, `public/*`, layout, `tests/qa.mjs`, `BACKLOG.md`.
@@ -335,6 +330,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 134. Modo oscuro opcional (carril panel)
+- **Qué hacer:** Respetar `prefers-color-scheme` con variables de color, y un interruptor visible que se recuerde. Revisar los cinco acentos en ambos modos y que ningún texto quede ilegible.
+- **Archivos permitidos:** `app/globals.css`, layout, componentes, `lib/accents.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** todas las pantallas se ven bien en ambos modos y qa saca capturas de las dos.
+- **Hecho:** los sitios de los negocios y el ingreso tienen modo oscuro (sigue al sistema y se cambia con un botón que se recuerda). El resto ya era oscuro.
 
 ### [x] 180. QA: estabilizar las pruebas intermitentes (tiempo) para que una corrida completa pase siempre (PR #98)
 - **Problema (visto el 2/12 en el PR #74):** las corridas completas de `npm run qa` fallan a veces en "Supabase colgado", "Panel con la base fallando" y alguna 404 transitoria del servidor de desarrollo, y esas pruebas pasan al correrlas solas. Eso dejó un PR esperando horas y frenó las corridas siguientes.

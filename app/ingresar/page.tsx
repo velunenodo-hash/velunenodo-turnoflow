@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import SignInForm from "./SignInForm";
+import ThemeToggle from "../components/ThemeToggle";
 
 export const metadata: Metadata = { title: "Ingreso para negocios | Velune Nodo" };
 
@@ -12,7 +13,8 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
   const { negocio } = await searchParams;
 
   return (
-    <main className="min-h-screen bg-[var(--biz-bg)] px-5 py-6 text-[var(--biz-text)]">
+    <main className="theme-light min-h-screen bg-[var(--biz-bg)] px-5 py-6 text-[var(--biz-text)]">
+      <ThemeToggle />
       <section className="mx-auto max-w-xl">
         <Link href="/" className="inline-flex min-h-11 items-center text-sm font-semibold">
           ← Volver al inicio

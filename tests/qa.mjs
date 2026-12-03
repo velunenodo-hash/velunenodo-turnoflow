@@ -5477,6 +5477,40 @@ async function scenarioExample(browser) {
   });
 }
 
+async function scenarioDarkMode(browser) {
+  const routes = ["/site/glowesthetic", "/site/glowesthetic/services", "/site/glowesthetic/booking?serviceId=101&staffId=1",
+    `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${isoDay(3)}&time=10:00`, "/ingresar"];
+  const shot = async (page, name) => page.screenshot({ path: path.join(os.tmpdir(), `qa-tema-${name}.png`), fullPage: true });
+
+  await check(browser, "Modo oscuro: sigue al sistema, el botón cambia y la elección se recuerda", async (page) => {
+    await go(page, "/site/glowesthetic");
+    const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+    const toggle = page.getByTestId("theme-toggle");
+    await until(theme, "dark", "Con el sistema en oscuro");
+    await toggle.click();
+    await until(theme, "light", "Después de tocar el botón");
+    await page.reload({ waitUntil: "load" });
+    await until(theme, "light", "Al recargar");
+    await until(() => toggle.getAttribute("aria-pressed"), "false", "El botón al recargar");
+  }, { session: null, colorScheme: "dark" });
+
+  await check(browser, "Modo oscuro: los cinco acentos y la reserva se leen bien (y capturas en los dos modos)", async (page) => {
+    const found = [];
+    const perAccent = [...new Map(businesses.map((b) => [b.accent.main, `/site/${b.slug}`])).values()];
+    for (const scheme of ["dark", "light"]) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const [index, route] of [...routes, ...perAccent].entries()) {
+        await go(page, route);
+        await page.getByTestId("theme-toggle").waitFor();
+        await settle(page);
+        if (scheme === "dark") found.push(...(await contrastProblems(page)).filter((p) => !p.startsWith("solo se")).map((p) => `${route}: ${p}`));
+        if (index < routes.length) await shot(page, `${scheme}-${index}`);
+      }
+    }
+    if (found.length) throw new Error(found.slice(0, 6).join(" | "));
+  }, { session: null });
+}
+
 async function main() {
   const executablePath = findChromium();
   const browser = await chromium.launch({ executablePath, args: ["--no-sandbox"] });
@@ -5485,7 +5519,10 @@ async function main() {
     NEXT_PUBLIC_SUPABASE_URL: `http://localhost:${MOCK_PORT}`,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: "qa",
   });
-  try { await scenarioA(browser); } finally { await stop(); }
+  try {
+    await scenarioA(browser);
+    await scenarioDarkMode(browser);
+  } finally { await stop(); }
 
   // En este escenario, además, un negocio deja de ser destacado (para probar "Todos los negocios").
   stop = await startApp({ NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_ANON_KEY: "", QA_NOT_FEATURED: "brisa-spa" });
