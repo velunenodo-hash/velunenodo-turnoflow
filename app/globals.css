@@ -307,6 +307,19 @@ body {
     white-space: nowrap;
   }
 
+  /* Cinta de promoción en la tarjeta de un negocio */
+  .ui-promo {
+    max-width: 100%;
+    padding: 0.3rem 0.75rem;
+    border: 1px dashed rgb(252 211 77 / 0.6);
+    border-radius: var(--radius-menu);
+    background-color: rgb(251 191 36 / 0.12);
+    color: #fde68a;
+    font-size: 0.875rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
   /*
     Carrusel de destacados (solo en el celular): la tarjeta del medio va grande y las vecinas más
     chicas y apagadas. La transparencia no baja de 0,65 para que el texto se siga leyendo.

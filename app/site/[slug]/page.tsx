@@ -7,7 +7,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getAllServices } from "../../../data/businesses";
 import { getSiteBusiness } from "../../../lib/siteBusiness";
-import { formatPrice } from "../../../lib/format";
+import { formatDateShort, formatPrice } from "../../../lib/format";
 import { buildLocalBusinessJsonLd, serializeJsonLd } from "../../../lib/jsonld";
 import { buildWhatsAppLink } from "../../../lib/whatsapp";
 import BookBar from "./BookBar";
@@ -15,6 +15,7 @@ import BusinessInfo from "./BusinessInfo";
 import Gallery from "./Gallery";
 import ShareButton from "./ShareButton";
 import StaffAvatar from "./StaffAvatar";
+import { activePromo } from "../../../lib/promo";
 
 // Se rearma cada 30 s para que un cambio del dueño se vea rápido.
 export const revalidate = 30;
@@ -61,6 +62,7 @@ export default async function PublicBusinessPage({
   });
 
   // El número de un negocio de ejemplo es inventado: no se publica ni como botón ni para Google.
+  const promo = activePromo(business.promo);
   const whatsapp = business.example ? undefined : business.whatsapp;
   const whatsappLink = buildWhatsAppLink(
     whatsapp ?? "",
@@ -114,6 +116,13 @@ export default async function PublicBusinessPage({
             <p className="mt-4 text-lg font-semibold">{business.category}</p>
 
             <p className="mt-3 max-w-xl leading-7">{business.description}</p>
+
+            {promo && (
+              <p data-testid="promo" className="mt-5 inline-block max-w-full rounded-2xl bg-white px-4 py-2 font-bold text-neutral-900">
+                {promo.text}
+                <span className="block text-sm font-normal">Hasta el {formatDateShort(promo.until)}</span>
+              </p>
+            )}
 
             <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link id="reservar-principal" href={`/site/${slug}/services`} className="ui-btn ui-btn-light">

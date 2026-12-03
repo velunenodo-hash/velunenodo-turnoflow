@@ -112,11 +112,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/para-negocios/*`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** los números cambian al mover los controles y no hay promesas absolutas.
 
-### [ ] 144. Promociones por negocio
-- **Qué hacer:** Campo opcional `promo` (texto corto y vencimiento) en `data/businesses.ts`; mostrarlo como cinta en la tarjeta y en el sitio del negocio, y ocultarlo al vencer. Agregar una promo vigente y una vencida de ejemplo.
-- **Archivos permitidos:** `data/businesses.ts`, tarjeta, sitio, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la vigente se ve, la vencida no, y es legible a 390px.
-
 ### [ ] 145. Sitio del negocio: equipo con reserva directa
 - **Qué hacer:** Sección "Equipo" con foto, nombre, especialidad y botón "Reservar con ella/él" que abre la reserva con ese profesional elegido. Campos opcionales en los datos.
 - **Archivos permitidos:** `data/businesses.ts`, sitio, reserva, `tests/qa.mjs`, `BACKLOG.md`.
@@ -213,6 +208,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 144. Promociones por negocio (carril panel)
+- Campo opcional `promo` (texto y último día): cinta en la tarjeta y en el sitio, desaparece sola al vencer. De ejemplo: Glow (vigente) y Manos de Seda (vencida), ambos marcados como negocios de ejemplo.
 
 ### [x] 141. Errores amigables y registro ordenado (carril panel)
 - Pantalla de error propia para el panel, el sitio del negocio y Mis turnos, con "Reintentar". `lib/log.ts` centraliza el registro con pantalla y acción, sin teléfonos, emails ni detalles de la base.

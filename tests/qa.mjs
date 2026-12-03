@@ -19,6 +19,7 @@ import { buildLocalBusinessJsonLd, serializeJsonLd } from "../lib/jsonld.ts";
 import { inDateRange, presetRange } from "../lib/dateRange.ts";
 import { estimatedIncome, freeGaps } from "../lib/todaySummary.ts";
 import { checkContrast } from "./contrast.mjs";
+import { activePromo } from "../lib/promo.ts";
 import { describeError, cleanRoute } from "../lib/log.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
@@ -856,6 +857,19 @@ function checkLog() {
   console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
 }
 
+function checkPromo() {
+  const name = "Promociones: valen hasta su último día en Argentina (lib/promo)";
+  const promo = { text: "Promo", until: "2026-12-10" };
+  const wrong = [
+    [!!activePromo(promo, new Date("2026-12-11T02:00:00Z")), true, "el último día a las 23:00 de Argentina"],
+    [!!activePromo(promo, new Date("2026-12-11T04:00:00Z")), false, "al día siguiente"],
+    [!!activePromo({ text: " ", until: "2027-01-01" }), false, "sin texto"],
+    [!!activePromo(undefined), false, "sin promo"],
+  ].filter(([got, expected]) => got !== expected).map(([, , what]) => what);
+  results.push({ name, ok: !wrong.length, detail: wrong.join(" | "), url: "lib/promo.ts" });
+  console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
+}
+
 // Negocios destacados de la portada: reglas de la rotación diaria.
 function checkFeatured() {
   const name = "Destacados: hasta 6, sin los no destacados, y el orden rota cada día";
@@ -1208,6 +1222,23 @@ async function scenarioA(browser) {
   checkAccents();
   checkAllContrast();
   checkFeatured();
+  checkPromo();
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Promociones en ${viewport.width}px: la vigente se ve en la tarjeta y en el sitio; la vencida no`, async (page) => {
+      await goHome(page);
+      const card = (slug) => page.getByTestId("business-card").filter({ has: page.locator(`a[href="/site/${slug}"]`) }).filter({ visible: true }).first();
+      await card("glowesthetic").getByTestId("promo").waitFor();
+      if (await page.locator('[data-testid="promo"]', { hasText: "invierno" }).count()) throw new Error("Se ve la promo vencida en la portada");
+      await assertFits(page);
+      await go(page, "/site/glowesthetic");
+      await page.getByTestId("promo").getByText("20% en tu primera visita").waitFor();
+      await assertFits(page);
+      await go(page, "/site/manos-de-seda");
+      await page.getByRole("heading", { level: 1 }).waitFor();
+      if (await page.getByTestId("promo").count()) throw new Error("El sitio muestra la promo vencida");
+    }, { viewport, session: null });
+  }
 
   await check(browser, "Portada en 390px: carrusel con la primera tarjeta al centro, la segunda asomando y 'Destacado' en todas", async (page) => {
     await go(page, "/");

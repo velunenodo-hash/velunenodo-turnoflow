@@ -4,6 +4,8 @@
 // en public/demo/<slug>/ que se pueden reemplazar por fotos reales con el mismo nombre
 // (o cambiando la ruta de acá). Los nombres y datos son inventados.
 
+import type { Promo } from "../lib/promo";
+
 export type Service = {
   id: number;
   name: string;
@@ -78,6 +80,8 @@ export type Business = {
   accent: { main: string; to: string; soft: string };
   heroImage: string;
   badge: { title: string; text: string };
+  /** Promoción con vencimiento: cinta en la tarjeta y en el sitio hasta el último día (lib/promo.ts) */
+  promo?: Promo;
   /** Ids de los servicios que se muestran destacados en el inicio */
   featuredServiceIds: number[];
   gallery: GalleryItem[];
@@ -451,6 +455,7 @@ export const businesses: Business[] = [
       "Reservá tratamientos de belleza y bienestar de forma simple, sin esperar respuesta por WhatsApp.",
     whatsapp: "+5491100000001",
     location: { lat: -34.677, lng: -58.472 },
+    promo: { text: "20% en tu primera visita", until: "2027-12-31" },
     accent: { main: "#9d174d", to: "#7e22ce", soft: "#fce7f3" },
     heroImage: "/demo/hero.jpg",
     badge: { title: "Uñas y estética", text: "Belleza y bienestar en Villa Lugano" },
@@ -489,6 +494,7 @@ export const businesses: Business[] = [
       "Un lugar tranquilo para cuidar tus manos y tus pies. Elegí tu turno online en un minuto.",
     whatsapp: "+5491100000002",
     location: { lat: -34.588, lng: -58.424 },
+    promo: { text: "2x1 en esmaltado de invierno", until: "2026-08-31" },
     accent: { main: "#be123c", to: "#a21caf", soft: "#ffe4e6" },
     heroImage: "/demo/manos-de-seda/hero.svg",
     badge: { title: "Turnos todos los días", text: "Manicura y pedicura en Palermo" },
