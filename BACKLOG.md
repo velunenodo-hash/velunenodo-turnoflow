@@ -89,7 +89,8 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** componentes del Explorar, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** un negocio con varias reseñas muestra una por vez rotando, uno sin reseñas no muestra nada, y qa lo prueba.
 
-### [ ] 191. Explorar: orden "Cerca tuyo" con ubicación opcional
+### [ ] 191. BLOQUEADA hasta el okey de Matias para permitir la ubicación. Explorar: orden "Cerca tuyo" con ubicación opcional
+- **Por qué está bloqueada (carril explorar, 3/12):** `next.config.ts` manda la cabecera `Permissions-Policy: geolocation=()`, que impide pedir la ubicación. Para esta tarea hay que cambiarla a `geolocation=(self)` (y la prueba de cabeceras en `tests/qa.mjs`); `next.config.ts` no está entre los archivos permitidos. El resto ya se programó y está guardado en el proyecto de Claude "Velunenodo" (`claude/tarea-191-pendiente.patch.txt`, se aplica con `git apply`). Con el okey: sacar "BLOQUEADA" y sumar `next.config.ts` a los archivos permitidos.
 - **Contexto:** Pedido de Matias (3/12).
 - **Qué hacer:** Agregar al orden de la portada y del Explorar la opción "Cerca tuyo". Al elegirla se pide la ubicación del navegador (solo en ese momento, con un texto claro de para qué se usa y que no se guarda en ningún servidor). Si la persona acepta, se ordenan los negocios por distancia y se muestra "a 1,2 km" en cada uno; si rechaza o falla, volver al orden anterior con un aviso amable. Si los negocios no tienen latitud y longitud en `data/businesses.ts`, agregarlas (aproximadas para los de ejemplo, de la zona que ya tienen). Mencionarlo en privacidad.
 - **Archivos permitidos:** componentes de portada y Explorar, `data/businesses.ts`, `lib/*`, `app/privacidad/**`, `tests/qa.mjs`, `BACKLOG.md`.
