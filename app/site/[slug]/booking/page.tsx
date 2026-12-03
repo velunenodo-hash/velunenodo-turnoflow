@@ -22,6 +22,9 @@ type BookingPageProps = {
   date?: string;
   time?: string;
   mes?: string;
+  // Links directos (QR y redes): ?servicio=<id>&profesional=<id>
+  servicio?: string;
+  profesional?: string;
 }>;
 };
 
@@ -30,7 +33,10 @@ export default async function BookingPage({
   searchParams,
 }: BookingPageProps) {
   const { slug } = await params;
-  const { serviceId, staffId, any, date, time, mes } = await searchParams;
+  const query = await searchParams;
+  const { any, date, time, mes } = query;
+  const serviceId = query.serviceId ?? query.servicio;
+  const staffId = query.staffId ?? query.profesional;
 
   const business = await getSiteBusiness(slug);
 
@@ -48,6 +54,11 @@ export default async function BookingPage({
   const selectedStaff = availableStaff.find(
     (employee) => employee.id === Number(staffId),
   );
+  // Link directo a una persona, sin servicio: se le muestra qué hace para que elija.
+  const linkedStaff = !serviceId ? business.staff.find((employee) => employee.id === Number(staffId)) : undefined;
+  const linkedServices = linkedStaff
+    ? getAllServices(business).filter((service) => service.staffIds?.includes(linkedStaff.id))
+    : [];
   // "Cualquier profesional": se muestran los horarios de todas y cada horario queda con una profesional real
   const anyStaff = availableStaff.length > 1 && (staffId === "any" || any === "1");
   const staffChosen = Boolean(selectedStaff) || anyStaff;
@@ -93,7 +104,7 @@ export default async function BookingPage({
           </p>
 
           <h1 className="ui-serif-title mt-2 text-3xl md:text-4xl">
-            {staffChosen ? "Elegí fecha y hora" : "Elegí una profesional"}
+            {staffChosen ? "Elegí fecha y hora" : linkedServices.length > 0 ? "Elegí un servicio" : "Elegí una profesional"}
           </h1>
 
           {selectedService ? (
@@ -115,7 +126,23 @@ export default async function BookingPage({
                 </p>
                 </div>
             </div>
-            ) : (
+            ) : linkedStaff && linkedServices.length > 0 ? (
+            <div data-testid="staff-link" className="mt-6">
+              <h2 className="ui-serif-title text-2xl">¿Qué te hacés con {linkedStaff.name}?</h2>
+              <div className="mt-4 space-y-3">
+                {linkedServices.map((service) => (
+                  <Link
+                    key={service.id}
+                    href={`/site/${slug}/booking?serviceId=${service.id}&staffId=${linkedStaff.id}`}
+                    className="ui-card ui-card-hover flex w-full items-center justify-between gap-4 p-5"
+                  >
+                    <span className="font-bold">{service.name}</span>
+                    <span className="shrink-0 font-bold text-[var(--ui-accent)]">{formatPrice(service.price)}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ) : (
             <div role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-red-700">
                 <p>No encontramos el servicio seleccionado.</p>
                 <Link href={`/site/${slug}/services`} className="mt-2 inline-block font-semibold underline">

@@ -137,19 +137,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** componentes del Explorar, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** cada negocio se ve con su color, el cambio entre negocios es suave y el texto siempre se lee.
 
-### [ ] 180. QA: estabilizar las pruebas intermitentes (tiempo) para que una corrida completa pase siempre
-- **Problema (visto el 2/12 en el PR #74):** las corridas completas de `npm run qa` fallan a veces en "Supabase colgado", "Panel con la base fallando" y alguna 404 transitoria del servidor de desarrollo, y esas pruebas pasan al correrlas solas. Eso dejó un PR esperando horas y frenó las corridas siguientes.
-- **Qué hacer:** investigar la causa (esperas fijas, tiempos de compilación de `next dev` en la primera visita, puertos o estado compartido entre pruebas) y arreglarla: precalentar las rutas antes de medir, reemplazar esperas fijas por esperas a condiciones, aislar el estado, subir tiempos solo donde corresponda, y reintentar una vez automáticamente una prueba que falla por tiempo mostrando un aviso en el resumen. Correr la suite completa 3 veces seguidas y dejar el resultado en el PR.
-- **Archivos permitidos:** `tests/*`, `package.json` (solo scripts), `BACKLOG.md`.
-- **Avance (PR #86, falta confirmar el "Listo cuando"):** reintento de las fallas de tiempo con aviso en el resumen, precalentado de más rutas y `next dev` compilando de cero en cada escenario (causa probable del 404 transitorio). Antes de este último arreglo hubo una corrida 300/300 y otra 299/300. Falta correr 3 veces seguidas y ver que todas den verde. (3/12: arreglada además la prueba de la barra de reserva a 390px, que medía antes de que llegaran los horarios y fallaba en `main`.)
-- **Avance (3/12, segunda vuelta):** una corrida completa 304/304 sin reintentos; otra se cortó entera porque no se podía borrar `.next/dev` mientras el servidor anterior seguía escribiendo (arreglado con reintentos al borrar). Siguen faltando las 3 seguidas.
-- **Listo cuando:** 3 corridas completas seguidas de `npm run qa` terminan 100% verdes.
-
-### [ ] 133. Panel: mi link y mi QR imprimible
-- **Qué hacer:** Pantalla con el link público del negocio, botón copiar, y un código QR generado en SVG sin librerías externas (o con una función propia mínima), con versión para imprimir en un cartel A5 con el nombre del negocio. Soportar `?servicio=` y `?profesional=` para links directos.
-- **Archivos permitidos:** panel, `lib/qr.ts` (nuevo), reserva (parámetros), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el QR se escanea (verificar con un decodificador en la prueba) y los links directos preseleccionan.
-
 ### [ ] 134. Modo oscuro opcional
 - **Qué hacer:** Respetar `prefers-color-scheme` con variables de color, y un interruptor visible que se recuerde. Revisar los cinco acentos en ambos modos y que ningún texto quede ilegible.
 - **Archivos permitidos:** `app/globals.css`, layout, componentes, `lib/accents.ts`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -348,6 +335,21 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 180. QA: estabilizar las pruebas intermitentes (tiempo) para que una corrida completa pase siempre (PR #98)
+- **Problema (visto el 2/12 en el PR #74):** las corridas completas de `npm run qa` fallan a veces en "Supabase colgado", "Panel con la base fallando" y alguna 404 transitoria del servidor de desarrollo, y esas pruebas pasan al correrlas solas. Eso dejó un PR esperando horas y frenó las corridas siguientes.
+- **Qué hacer:** investigar la causa (esperas fijas, tiempos de compilación de `next dev` en la primera visita, puertos o estado compartido entre pruebas) y arreglarla: precalentar las rutas antes de medir, reemplazar esperas fijas por esperas a condiciones, aislar el estado, subir tiempos solo donde corresponda, y reintentar una vez automáticamente una prueba que falla por tiempo mostrando un aviso en el resumen. Correr la suite completa 3 veces seguidas y dejar el resultado en el PR.
+- **Archivos permitidos:** `tests/*`, `package.json` (solo scripts), `BACKLOG.md`.
+- **Avance (PR #86, falta confirmar el "Listo cuando"):** reintento de las fallas de tiempo con aviso en el resumen, precalentado de más rutas y `next dev` compilando de cero en cada escenario (causa probable del 404 transitorio). Antes de este último arreglo hubo una corrida 300/300 y otra 299/300. Falta correr 3 veces seguidas y ver que todas den verde. (3/12: arreglada además la prueba de la barra de reserva a 390px, que medía antes de que llegaran los horarios y fallaba en `main`.)
+- **Avance (3/12, segunda vuelta):** una corrida completa 304/304 sin reintentos; otra se cortó entera porque no se podía borrar `.next/dev` mientras el servidor anterior seguía escribiendo (arreglado con reintentos al borrar). Siguen faltando las 3 seguidas.
+- **Listo cuando:** 3 corridas completas seguidas de `npm run qa` terminan 100% verdes.
+- **Hecho (3/12):** 3 corridas completas seguidas 100% verdes (310/310, 313/313 y 313/313; en la segunda una prueba se reintentó sola y se corrigió).
+
+### [x] 133. Panel: mi link y mi QR imprimible (PR #98)
+- **Qué hacer:** Pantalla con el link público del negocio, botón copiar, y un código QR generado en SVG sin librerías externas (o con una función propia mínima), con versión para imprimir en un cartel A5 con el nombre del negocio. Soportar `?servicio=` y `?profesional=` para links directos.
+- **Archivos permitidos:** panel, `lib/qr.ts` (nuevo), reserva (parámetros), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el QR se escanea (verificar con un decodificador en la prueba) y los links directos preseleccionan.
+- **Hecho (3/12):** Código QR propio (`lib/qr.ts`) en «Mi negocio», cartel A5 y links `?servicio=` / `?profesional=`.
 
 ### [x] 132. Panel: plantillas de WhatsApp editables (PR #91)
 - **Qué hacer:** Permitir editar los mensajes (confirmación, recordatorio, reprogramación) con variables como {nombre}, {servicio}, {fecha}, {hora}. Vista previa en vivo y botón "Restaurar original". Se guardan en el navegador por ahora (anotar en el PR qué haría falta en la base).
