@@ -254,11 +254,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** sitio del negocio, `lib/favorites.ts`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** tocar el corazón se recuerda al recargar y no rompe con el almacenamiento bloqueado.
 
-### [ ] 161. Planes: página pública /planes
-- **Qué hacer:** Página `/planes` con la comparación Gratis vs Pago (turnos por mes, profesionales, estadísticas, CSV, vista semana, marca en el sitio, recordatorios automáticos "próximamente"), en español simple, sin precios ("consultá") y con aclaración de que es un borrador. Enlazar desde `/para-negocios` y desde el pie. Los límites salen de un solo archivo `lib/plans.ts` (50 turnos por mes gratis; la tabla es propuesta de `docs/planes-y-precios.md`).
-- **Archivos permitidos:** `app/planes/*` (nuevo), `lib/plans.ts` (nuevo), `app/para-negocios/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la página se ve bien a 390px y 1280px y los números salen de `lib/plans.ts`.
-
 ### [ ] 162. BLOQUEADA hasta que Claude aplique `docs/planes-sql.md`: panel con uso del plan y funciones por plan
 - **Qué hacer:** Leer `plan` del negocio (si la columna no existe o falla, tratar como plan pago, sin límites, para no romper nada). En el panel: barra "12 de 50 turnos este mes" para el plan gratis con aviso al 80% y al 100%; las pantallas de Estadísticas, CSV y vista semana muestran una tarjeta "Disponible en el plan pago" con botón de WhatsApp para consultar, sin perder los datos. Pruebas con la base simulada en ambos planes.
 - **Archivos permitidos:** panel, `lib/plans.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -317,6 +312,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 161. Planes: página pública /planes (carril docs)
+- **Qué hacer:** Página `/planes` con la comparación Gratis vs Pago (turnos por mes, profesionales, estadísticas, CSV, vista semana, marca en el sitio, recordatorios automáticos "próximamente"), en español simple, sin precios ("consultá") y con aclaración de que es un borrador. Enlazar desde `/para-negocios` y desde el pie. Los límites salen de un solo archivo `lib/plans.ts` (50 turnos por mes gratis; la tabla es propuesta de `docs/planes-y-precios.md`).
+- **Archivos permitidos:** `app/planes/*` (nuevo), `lib/plans.ts` (nuevo), `app/para-negocios/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la página se ve bien a 390px y 1280px y los números salen de `lib/plans.ts`.
+- **Hecho (carril docs):** página `/planes` con `lib/plans.ts`. El límite de profesionales quedó «A definir» (no está decidido). Enlazada desde `/para-negocios` (pregunta de precios y pie).
 
 ### [x] 177. Explorar con video: documento de diseño (solo documento) (carril docs)
 - **Qué hacer:** Escribir `docs/explorar-video.md` en español simple: cómo sería sumar video (mudo con subtítulos al inicio y botón de sonido, porque el celular no deja audio automático), deslizamiento horizontal entre videos, límites de peso y duración (por ejemplo 30 segundos y 30 MB), cuidado de los datos móviles (cargar solo el actual y el siguiente), opciones de dónde guardarlos (Supabase Storage vs un servicio de video) con costos y límites del plan gratis de cada uno verificados en sus páginas oficiales, moderación y cómo sacar un video, accesibilidad (pausa, subtítulos, reducir movimiento), permisos y SQL propuesto sin ejecutar (lo revisa y aplica Claude), y en qué momento conviene hacerlo (cuando haya negocios reales). Sin código.

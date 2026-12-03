@@ -88,7 +88,7 @@ async function startApp(env) {
     "/dashboard/glowesthetic/settings", "/dashboard/glowesthetic/settings/services", "/dashboard/glowesthetic/settings/staff",
     "/dashboard/glowesthetic/new-appointment", "/dashboard/glowesthetic/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes", "/api/keepalive",
     "/dashboard/glowesthetic/settings/account", "/dashboard/manos-de-seda/new-appointment", "/dashboard/manos-de-seda/edit-appointment/1",
-    "/mis-turnos", "/para-negocios", "/estado", "/sitemap.xml", "/no-existe", "/site/no-existe",
+    "/mis-turnos", "/para-negocios", "/planes", "/estado", "/sitemap.xml", "/no-existe", "/site/no-existe",
     ...businesses.map((business) => `/site/${business.slug}`)]) {
     // Con la base colgada una página puede tardar: no se espera para siempre.
     // `next dev` a veces responde 404 mientras compila una pantalla que existe: se vuelve a pedir.
@@ -2427,11 +2427,25 @@ async function scenarioA(browser) {
     if ((await page.getByRole("link", { name: /Cualquier profesional/ }).count()) !== 0) throw new Error("Aparece con una sola profesional");
   }, { session: null, data: [{ customer: "Ocupa Sofía", service_id: 102, staff_id: 1, date: isoDay(3), time: "10:00" }] });
 
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `/planes en ${viewport.width}px: Gratis y Pago con el tope de lib/plans.ts, sin precios y sin desbordar`, async (page) => {
+      await go(page, "/planes");
+      const limit = fs.readFileSync("lib/plans.ts", "utf8").match(/FREE_MONTHLY_BOOKINGS = (\d+)/)[1];
+      const text = await page.getByTestId("plans").innerText();
+      if (!text.includes(`Hasta ${limit}`) || !text.includes("Sin límite") || !text.includes("Consultá")) throw new Error(`Planes: ${text}`);
+      if (!/borrador/i.test(await page.getByTestId("plans-draft").innerText())) throw new Error("No avisa que es un borrador");
+      await assertFits(page);
+      await go(page, "/para-negocios");
+      await page.locator('footer a[href="/planes"]').click();
+      await page.waitForURL("**/planes");
+    }, { viewport, session: null });
+  }
+
   await check(browser, "SEO: sitemap.xml lista los negocios y robots.txt oculta el panel y el ingreso", async (page) => {
     const sitemap = await (await page.request.get(`${BASE}/sitemap.xml`)).text();
     if (/\/estado/.test(sitemap)) throw new Error("/estado aparece en el sitemap");
     const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => new URL(m[1]).pathname).sort();
-    const wanted = ["/", "/negocios", "/para-negocios", ...businesses.map((b) => `/site/${b.slug}`)].sort();
+    const wanted = ["/", "/negocios", "/para-negocios", "/planes", ...businesses.map((b) => `/site/${b.slug}`)].sort();
     if (businesses.length !== 9 || paths.join() !== wanted.join()) throw new Error(`sitemap: ${paths.join(", ")}`);
     const robots = await (await page.request.get(`${BASE}/robots.txt`)).text();
     for (const line of [/^Allow: \/$/m, /^Disallow: \/dashboard$/m, /^Disallow: \/ingresar$/m, /^Sitemap: https:\/\/.+\/sitemap\.xml$/m]) {
