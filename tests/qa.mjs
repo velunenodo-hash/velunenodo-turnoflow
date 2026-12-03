@@ -2519,6 +2519,49 @@ async function scenarioA(browser) {
     await until(async () => (await dbRows("reviews", "?id=eq.101"))[0].reply, "Gracias por contarnos.", "No se guardó la respuesta");
   });
 
+  await check(browser, "Cerrar turnos: solo lo realizado factura; 'Cerrar el día' lista, marca y se deshace", async (page) => {
+    // Como la base real: la columna completed_at existe en todos los turnos.
+    for (const row of await dbRows("appointments")) await patchMock("appointments", row.id, { completed_at: null });
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    const card = (name) => page.getByTestId("appointment-card").filter({ hasText: name });
+    const revenue = page.locator(".panel-stat").filter({ hasText: "Facturado hoy" });
+    const amount = () => revenue.locator("h2").innerText();
+    await card("Ayer Uno").getByTestId("appointment-status").getByText("Falta cerrar").waitFor();
+    await until(amount, formatPrice(0), "Sin cerrar no debería facturar");
+    await revenue.getByText(`Falta cerrar: ${formatPrice(30000)}`).waitFor();
+    await assertFits(page);
+
+    await card("Ayer Uno").getByRole("button", { name: "Realizado", exact: true }).click();
+    await card("Ayer Uno").getByTestId("appointment-status").getByText("Realizado").waitFor();
+    await until(amount, formatPrice(12000), "No sumó el realizado");
+    await card("Ayer Uno").getByRole("button", { name: "Deshacer realizado" }).click();
+    await until(amount, formatPrice(0), "No se deshizo");
+
+    const closeDay = page.getByTestId("close-day");
+    await closeDay.getByRole("button", { name: "Cerrar el día (2)" }).click();
+    await closeDay.getByText("Ayer Dos").waitFor();
+    await closeDay.getByRole("button", { name: "Sí, marcar realizados" }).click();
+    await until(amount, formatPrice(30000), "Cerrar el día no sumó");
+    await until(async () => (await dbRows("appointments")).filter((a) => a.completed_at).length, 2, "No se guardó completed_at");
+    await closeDay.getByRole("button", { name: "Deshacer el cierre" }).click();
+    await until(amount, formatPrice(0), "No se deshizo el cierre");
+
+    await card("Ayer Dos").getByRole("button", { name: "No asistió" }).click();
+    await card("Ayer Dos").getByTestId("appointment-status").getByText("No asistió").waitFor();
+    await revenue.getByText(`Falta cerrar: ${formatPrice(12000)}`).waitFor();
+    await card("Ayer Uno").getByRole("button", { name: "Realizado", exact: true }).click();
+    await page.getByRole("tab", { name: "Semana" }).click();
+    await until(() => page.getByTestId("stat-revenue").innerText(), formatPrice(12000), "Las estadísticas no usan lo realizado");
+    await page.getByTestId("stat-closing").getByText("Previsto:").waitFor();
+    await assertFits(page);
+  }, { data: [
+    { customer: "Ayer Uno", date: isoDay(-2), time: "10:00", service_id: 1 },
+    { customer: "Ayer Dos", date: isoDay(-2), time: "12:00", service_id: 2 },
+  ] });
+
   await check(browser, "Errores: si una pantalla se rompe, aviso simple, 'Reintentar' la recupera y hay link al inicio", async (page) => {
     const logged = [];
     page.on("console", (m) => { if (m.type() === "error") logged.push(m.text()); });

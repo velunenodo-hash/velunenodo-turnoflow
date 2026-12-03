@@ -11,6 +11,8 @@ export type Appointment = {
   reviewToken?: string;
   /** Cuándo se marcó "No asistió". null: no se marcó. Sin definir: la base no tiene la columna. */
   noShowAt?: string | null;
+  /** Cuándo se marcó "Realizado". null: no se marcó. Sin definir: la base no tiene la columna. */
+  completedAt?: string | null;
 };
 
 export const appointments: Appointment[] = [

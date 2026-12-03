@@ -103,6 +103,9 @@ export default function CustomersPanel({ appointments, services, businessName }:
                     <dt className="text-[var(--ui-muted)]">Visitas</dt>
                     <dd data-testid="customer-visits" className="font-semibold">
                       {customer.visits}
+                      {customer.uncounted > 0 && (
+                        <span className="font-normal text-[var(--ui-muted)]"> (+{customer.uncounted} sin realizar)</span>
+                      )}
                       {customer.cancelled > 0 && (
                         <span className="font-normal text-[var(--ui-muted)]"> ({customer.cancelled} cancelado{customer.cancelled === 1 ? "" : "s"})</span>
                       )}

@@ -54,9 +54,12 @@ import {
   withTimeout,
   updateAppointmentInSupabase,
   setNoShowInSupabase,
+  setClosingInSupabase,
 } from "../../lib/storage";
 import { logWarning } from "../../lib/log";
-import { isReviewable } from "../../lib/visits";
+import { hasEnded, isReviewable } from "../../lib/visits";
+import { closingState, tracksClosing, type ClosingState } from "../../lib/closing";
+import ClosingTotals from "./ClosingTotals";
 
 function timeToMinutes(time: string) {
   const [hours, minutes] = time.split(":").map(Number);
@@ -90,6 +93,15 @@ const STATUS_MESSAGES: Record<Appointment["status"], string> = {
   confirmed: "Turno confirmado correctamente.",
   pending: "Turno marcado como pendiente.",
   cancelled: "Turno cancelado correctamente.",
+};
+
+// Con "cerrar turnos", la etiqueta de cada turno dice si cuenta (sólido) o no (gris, trama o borde).
+const CLOSING_BADGES: Record<ClosingState, { label: string; className: string }> = {
+  pending: { label: "Pendiente", className: "bg-white/10 text-[var(--ui-muted)]" },
+  expected: { label: "Previsto", className: "border border-dashed border-sky-300/60 bg-sky-300/10 text-sky-200" },
+  unclosed: { label: "Falta cerrar", className: "border border-white/30 bg-white/10 text-[var(--ui-muted)]" },
+  done: { label: "✓ Realizado", className: "bg-blue-700 font-semibold text-white" },
+  excluded: { label: "No asistió", className: "bg-white/10 text-[var(--ui-muted)]" },
 };
 
 type StatusFilter = "all" | Appointment["status"];
@@ -178,6 +190,9 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   const [appointmentToDelete, setAppointmentToDelete] =
     useState<Appointment | null>(null);
   const [message, setMessage] = useState("");
+  // "Cerrar el día": la lista para confirmar y lo último cerrado (para deshacer).
+  const [isClosingDay, setIsClosingDay] = useState(false);
+  const [closedDay, setClosedDay] = useState<number[]>([]);
   // Turno con el menú "Más" abierto (uno solo a la vez).
   const [openMenuId, setOpenMenuId] = useState<number | null>(null);
   // Turnos con un cambio en camino y, por turno, el motivo si no se pudo guardar.
@@ -486,6 +501,41 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
     );
   }
 
+  // "Realizado" y "No asistió" se excluyen entre sí; con los dos en false, se deshace.
+  function handleClosing(appointment: Appointment, mark: "done" | "noShow" | null, successMessage?: string) {
+    const stamp = new Date().toISOString();
+    const completedAt = mark === "done" ? stamp : null;
+    const noShowAt = mark === "noShow" ? stamp : null;
+
+    return saveChange(
+      appointment.id,
+      () => setClosingInSupabase(appointment.id, completedAt, noShowAt),
+      (list) => list.map((item) => (item.id === appointment.id ? { ...item, completedAt, noShowAt } : item)),
+      successMessage ??
+        (mark === "done"
+          ? "Turno marcado como Realizado."
+          : mark === "noShow"
+            ? "Turno marcado como No asistió."
+            : "Listo: el turno quedó sin cerrar.")
+    );
+  }
+
+  async function handleCloseDay(list: Appointment[]) {
+    setIsClosingDay(false);
+    const saved = await Promise.all(list.map((appointment) => handleClosing(appointment, "done", "")));
+    const done = list.filter((_, index) => saved[index]).map((appointment) => appointment.id);
+    setClosedDay(done);
+    if (done.length) setMessage(`Se cerraron ${countAppointments(done.length)}.`);
+  }
+
+  async function handleUndoCloseDay() {
+    const list = dashboardAppointments.filter((appointment) => closedDay.includes(appointment.id) && appointment.completedAt);
+    setClosedDay([]);
+    const saved = await Promise.all(list.map((appointment) => handleClosing(appointment, null, "")));
+    setClosedDay(list.filter((_, index) => !saved[index]).map((appointment) => appointment.id));
+    if (saved.some(Boolean)) setMessage("Listo: se deshizo el cierre del día.");
+  }
+
   // Deja a la vista los turnos de ese día, sin búsqueda ni filtro que escondan alguno.
   function showDay(date: string) {
     setSelectedDate(date);
@@ -587,12 +637,19 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
     }, 0);
   }
 
-  const todayRevenue = revenueOf(todayAppointments);
+  // Con la columna `completed_at`, la facturación y los clientes cuentan solo lo realizado.
+  const closing = !loadFailed && tracksClosing(dashboardAppointments);
+  const durationOf = (serviceId: number) => dashboardServices.find((service) => service.id === serviceId)?.duration ?? 0;
+  const stateOf = (appointment: Appointment) => closingState(appointment, durationOf(appointment.serviceId));
+  const inState = (list: Appointment[], state: ClosingState) => list.filter((appointment) => stateOf(appointment) === state);
+  const billed = (list: Appointment[]) => (closing ? inState(list, "done") : list);
+
+  const todayRevenue = revenueOf(billed(todayAppointments));
 
   // Comparación real con el día anterior al que se mira. Si ese día no facturó, no se muestra.
   const previousDate = addDays(selectedDate, -1);
   const previousRevenue = revenueOf(
-    activeAppointments.filter((appointment) => appointment.date === previousDate)
+    billed(activeAppointments.filter((appointment) => appointment.date === previousDate))
   );
   const revenueChange = previousRevenue
     ? Math.round(((todayRevenue - previousRevenue) / previousRevenue) * 100)
@@ -600,7 +657,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   const comparedWith = selectedDate === getTodayDate() ? "ayer" : "el día anterior";
 
   const uniqueTodayCustomers = new Set(
-    todayAppointments.map((appointment) => appointment.customer)
+    billed(todayAppointments).map((appointment) => appointment.customer)
   ).size;
 
   const cancelledTodayAppointments = dashboardAppointments.filter(
@@ -611,6 +668,11 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
   const dayAppointments = dashboardAppointments.filter(
     (appointment) => appointment.date === selectedDate
+  );
+
+  const dayToClose = closing ? inState(dayAppointments, "unclosed").sort((a, b) => a.time.localeCompare(b.time)) : [];
+  const canUndoDay = dashboardAppointments.some(
+    (appointment) => appointment.date === selectedDate && closedDay.includes(appointment.id) && appointment.completedAt
   );
 
   // Un profesional recordado que ya no está no filtra nada.
@@ -1036,11 +1098,19 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
               <div className="mt-3 grid grid-cols-2 gap-2 sm:mt-6 sm:gap-5 xl:grid-cols-4">
                 <div className="panel-card panel-stat">
-                  <p className="panel-stat-label">Facturación hoy</p>
+                  <p className="panel-stat-label">{closing ? "Facturado hoy" : "Facturación hoy"}</p>
 
                   <h2 className="panel-stat-value">
                     <span className="ui-gradient-text">{formatPrice(todayRevenue)}</span>
                   </h2>
+
+                  {closing && (
+                    <ClosingTotals
+                      testId="today-closing"
+                      expected={revenueOf(inState(todayAppointments, "expected"))}
+                      unclosed={revenueOf(inState(todayAppointments, "unclosed"))}
+                    />
+                  )}
 
                   {revenueChange !== null && (
                     <p
@@ -1074,7 +1144,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                   </h2>
 
                   <p className="panel-stat-note">
-                    Clientes únicos
+                    {closing ? "Con turno realizado" : "Clientes únicos"}
                   </p>
                 </div>
 
@@ -1254,9 +1324,11 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                           : "Todos los turnos: "}
                         <strong className="text-[var(--ui-text)]">{countAppointments(rangeAppointments.length)}</strong> ·{" "}
                         <strong className="text-[var(--ui-text)]">
-                          {formatPrice(revenueOf(rangeAppointments.filter((appointment) => appointment.status !== "cancelled")))}
+                          {formatPrice(revenueOf(billed(rangeAppointments.filter((appointment) => appointment.status !== "cancelled"))))}
                         </strong>{" "}
-                        de facturación (sin contar cancelados).
+                        {closing
+                          ? `facturado (realizados). Previsto: ${formatPrice(revenueOf(inState(rangeAppointments, "expected")))}. Falta cerrar: ${formatPrice(revenueOf(inState(rangeAppointments, "unclosed")))}.`
+                          : "de facturación (sin contar cancelados)."}
                       </p>
                     )}
                   </div>
@@ -1306,6 +1378,45 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                       >
                         No se pudo confirmar {countAppointments(bulkFailures)}. El motivo está en cada turno.
                       </p>
+                    )}
+                  </div>
+                )}
+
+                {(dayToClose.length > 0 || canUndoDay) && (
+                  <div data-testid="close-day" className="theme-panel mt-4">
+                    {isClosingDay && dayToClose.length > 0 ? (
+                      <div role="group" aria-label="Confirmar el cierre del día" className="panel-item p-4">
+                        <p className="font-semibold">¿Marcar como realizados {countAppointments(dayToClose.length)}?</p>
+                        <ul className="mt-2 space-y-1 text-sm text-[var(--ui-muted)]">
+                          {dayToClose.map((appointment) => (
+                            <li key={appointment.id} className="break-words">
+                              {formatTime(appointment.time)} {appointment.customer}
+                            </li>
+                          ))}
+                        </ul>
+                        <p className="mt-2 text-sm text-[var(--ui-muted)]">Después tocá “No asistió” en quien no haya venido.</p>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <button type="button" onClick={() => handleCloseDay(dayToClose)} className="ui-btn ui-btn-sm ui-btn-primary">
+                            Sí, marcar realizados
+                          </button>
+                          <button type="button" onClick={() => setIsClosingDay(false)} className="ui-btn ui-btn-sm ui-btn-outline">
+                            No, volver
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        {dayToClose.length > 0 && (
+                          <button type="button" onClick={() => setIsClosingDay(true)} className="ui-btn ui-btn-sm ui-btn-primary">
+                            Cerrar el día ({dayToClose.length})
+                          </button>
+                        )}
+                        {canUndoDay && (
+                          <button type="button" onClick={handleUndoCloseDay} className="ui-btn ui-btn-sm ui-btn-outline">
+                            Deshacer el cierre
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
                 )}
@@ -1450,6 +1561,9 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
                     // Solo si la base tiene la columna (con datos de ejemplo no aparece).
                     const visit = appointment.noShowAt !== undefined && isReviewable(appointment, service?.duration ?? 0);
+                    const closingNow = closing ? stateOf(appointment) : null;
+                    const canClose =
+                      closing && appointment.status !== "cancelled" && hasEnded(appointment.date, appointment.time, service?.duration ?? 0);
                     const reviewLink =
                       visit && !appointment.noShowAt && appointment.reviewToken && appointment.customerPhone
                         ? buildWhatsAppLink(
@@ -1491,8 +1605,13 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                               {formatTime(appointment.time)} - {appointment.customer}
                             </p>
 
-                            <span className={`rounded-full px-3 py-1 text-sm ${statusClass}`}>
-                              {statusText}
+                            <span
+                              data-testid="appointment-status"
+                              className={`rounded-full px-3 py-1 text-sm ${
+                                closingNow && appointment.status !== "cancelled" ? CLOSING_BADGES[closingNow].className : statusClass
+                              }`}
+                            >
+                              {closingNow && appointment.status !== "cancelled" ? CLOSING_BADGES[closingNow].label : statusText}
                             </span>
                           </div>
 
@@ -1575,14 +1694,14 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                             )}
                           </div>
 
-                          {visit && (
+                          {(visit || canClose) && (
                             <div data-testid="visit-actions" className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                               {appointment.noShowAt ? (
                                 <>
                                   <p className="text-sm font-semibold text-[var(--ui-muted)]">No asistió: no se le puede pedir reseña.</p>
                                   <button
                                     type="button"
-                                    onClick={() => handleNoShow(appointment, false)}
+                                    onClick={() => (closing ? handleClosing(appointment, null) : handleNoShow(appointment, false))}
                                     disabled={isSaving}
                                     className="ui-btn ui-btn-sm ui-btn-outline disabled:cursor-wait disabled:opacity-60"
                                   >
@@ -1591,6 +1710,16 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                                 </>
                               ) : (
                                 <>
+                                  {canClose && !appointment.completedAt && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleClosing(appointment, "done")}
+                                      disabled={isSaving}
+                                      className="ui-btn ui-btn-sm ui-btn-primary disabled:cursor-wait disabled:opacity-60"
+                                    >
+                                      Realizado
+                                    </button>
+                                  )}
                                   {reviewLink && (
                                     <a href={reviewLink} target="_blank" rel="noopener noreferrer" className="ui-btn ui-btn-sm panel-btn-accent">
                                       Pedir reseña por WhatsApp
@@ -1598,12 +1727,22 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                                   )}
                                   <button
                                     type="button"
-                                    onClick={() => handleNoShow(appointment, true)}
+                                    onClick={() => (closing ? handleClosing(appointment, "noShow") : handleNoShow(appointment, true))}
                                     disabled={isSaving}
                                     className="ui-btn ui-btn-sm ui-btn-outline disabled:cursor-wait disabled:opacity-60"
                                   >
                                     No asistió
                                   </button>
+                                  {appointment.completedAt && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleClosing(appointment, null)}
+                                      disabled={isSaving}
+                                      className="ui-btn ui-btn-sm ui-btn-outline disabled:cursor-wait disabled:opacity-60"
+                                    >
+                                      Deshacer realizado
+                                    </button>
+                                  )}
                                 </>
                               )}
                             </div>
@@ -1774,6 +1913,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                     price: service?.price ?? 0,
                     time: appointment.time,
                     staffId: appointment.staffId,
+                    closing: closing ? stateOf(appointment) : undefined,
                   };
                 })}
               />
@@ -1823,7 +1963,12 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
           {tab === "customers" && (
             <CustomersPanel
-              appointments={dashboardAppointments}
+              appointments={
+                // Con cierre de turnos, "Visitas" cuenta solo los realizados.
+                closing
+                  ? dashboardAppointments.map((appointment) => ({ ...appointment, done: stateOf(appointment) === "done" }))
+                  : dashboardAppointments
+              }
               services={dashboardServices}
               businessName={site?.name ?? "tu negocio"}
             />

@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { toLocalISODate } from "../../lib/dates";
 import { formatPrice } from "../../lib/format";
+import type { ClosingState } from "../../lib/closing";
+import ClosingTotals from "./ClosingTotals";
 
 // Sirve tanto para el panel real (Supabase) como para los paneles de ejemplo.
 
@@ -13,6 +15,8 @@ export type StatsAppointment = {
   /** "HH:MM" (con o sin segundos) */
   time?: string;
   staffId?: number;
+  /** Solo con cierre de turnos (lib/closing.ts): la facturación cuenta solo "done" */
+  closing?: ClosingState;
 };
 
 export type StatsStaff = { id: number; name: string };
@@ -59,8 +63,16 @@ export function computeStats(appointments: StatsAppointment[]) {
     if (a.staffId !== undefined) byStaff.set(a.staffId, (byStaff.get(a.staffId) ?? 0) + 1);
   });
 
+  // Con cierre de turnos, lo facturado mira hacia atrás: los últimos 7 días (hoy incluido) y los 7 de antes.
+  const closing = appointments.some((a) => a.closing !== undefined);
+  const lastDays = Array.from({ length: 7 }, (_, offset) => isoDay(-offset));
+  const beforeDays = Array.from({ length: 7 }, (_, offset) => isoDay(-offset - 7));
+  const doneIn = (list: string[]) => appointments.filter((a) => a.closing === "done" && list.includes(a.date));
+  const sum = (list: StatsAppointment[]) => list.reduce((total, a) => total + a.price, 0);
+  const billed = closing ? doneIn(lastDays) : active;
+
   const revenueByService = new Map<string, number>();
-  active.forEach((a) => revenueByService.set(a.serviceName, (revenueByService.get(a.serviceName) ?? 0) + a.price));
+  billed.forEach((a) => revenueByService.set(a.serviceName, (revenueByService.get(a.serviceName) ?? 0) + a.price));
   const serviceRevenue = [...revenueByService.entries()]
     .map(([name, revenue]) => ({ name, revenue }))
     .sort((a, b) => b.revenue - a.revenue || a.name.localeCompare(b.name, "es"));
@@ -71,14 +83,17 @@ export function computeStats(appointments: StatsAppointment[]) {
 
   return {
     previousCount: previous.length,
-    previousRevenue: previous.reduce((total, a) => total + a.price, 0),
+    previousRevenue: sum(closing ? doneIn(beforeDays) : previous),
+    closing,
+    expectedRevenue: sum(active.filter((a) => a.closing === "expected")),
+    unclosedRevenue: sum(appointments.filter((a) => a.closing === "unclosed")),
     // Sobre todos los turnos de la semana, cuántos se cancelaron.
     cancelledRate: inWeek.length ? Math.round((cancelled.length / inWeek.length) * 100) : 0,
     peakHours,
     staffCounts: byStaff,
     serviceRevenue,
     weekCount: active.length,
-    revenue: active.reduce((total, a) => total + a.price, 0),
+    revenue: sum(billed),
     cancelledCount: cancelled.length,
     topService: top ? { name: top[0], count: top[1] } : null,
     perDay,
@@ -107,10 +122,11 @@ export default function StatsPanel({
           <p className="panel-stat-value" data-testid="stat-week">{stats.weekCount}</p>
         </div>
         <div className="panel-item panel-stat">
-          <p className="panel-stat-label">Ingresos estimados</p>
+          <p className="panel-stat-label">{stats.closing ? "Facturado, últimos 7 días" : "Ingresos estimados"}</p>
           <p className="panel-stat-value" data-testid="stat-revenue">
             <span className="ui-gradient-text">{formatPrice(stats.revenue)}</span>
           </p>
+          {stats.closing && <ClosingTotals testId="stat-closing" expected={stats.expectedRevenue} unclosed={stats.unclosedRevenue} />}
         </div>
         <div className="panel-item panel-stat">
           <p className="panel-stat-label">Servicio más pedido</p>
@@ -152,7 +168,7 @@ export default function StatsPanel({
         </div>
       )}
 
-      {(stats.weekCount > 0 || stats.previousCount > 0) && (
+      {(stats.weekCount > 0 || stats.previousCount > 0 || stats.revenue > 0) && (
         <div data-testid="stat-compare" className="mt-8 grid gap-8 sm:grid-cols-2">
           <StatBars
             testId="stat-compare-count"
@@ -165,10 +181,10 @@ export default function StatsPanel({
           />
           <StatBars
             testId="stat-compare-revenue"
-            title="Ingresos estimados: comparación"
+            title={stats.closing ? "Facturado: comparación" : "Ingresos estimados: comparación"}
             empty=""
             rows={[
-              { label: "Próximos 7 días", value: stats.revenue, text: formatPrice(stats.revenue) },
+              { label: stats.closing ? "Últimos 7 días" : "Próximos 7 días", value: stats.revenue, text: formatPrice(stats.revenue) },
               { label: "7 días anteriores", value: stats.previousRevenue, text: formatPrice(stats.previousRevenue) },
             ]}
           />
@@ -197,7 +213,7 @@ export default function StatsPanel({
           />
           <StatBars
             testId="stat-service-revenue"
-            title="Ingresos estimados por servicio"
+            title={stats.closing ? "Facturado por servicio" : "Ingresos estimados por servicio"}
             empty="Todavía no hay servicios para mostrar."
             rows={stats.serviceRevenue.map((item) => ({ label: item.name, value: item.revenue, text: formatPrice(item.revenue) }))}
           />

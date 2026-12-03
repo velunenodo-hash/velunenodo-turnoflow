@@ -762,6 +762,21 @@ body {
     background-color: var(--tf-tile);
   }
 
+  /* Previsto y sin cerrar: gris con trama (la leyenda lo dice con palabras). */
+  .closing-swatch {
+    display: inline-block;
+    height: 0.75rem;
+    width: 0.75rem;
+    flex-shrink: 0;
+    border-radius: 0.2rem;
+    border: 1px solid currentColor;
+    background-image: repeating-linear-gradient(45deg, currentColor 0 2px, transparent 2px 4px);
+  }
+  .closing-swatch-expected {
+    border-style: dashed;
+    background-image: none;
+  }
+
   .panel-bar {
     background-image: var(--tf-gradient-text);
   }

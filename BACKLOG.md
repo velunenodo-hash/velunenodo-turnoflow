@@ -104,11 +104,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Listo cuando:** el documento tiene capturas descritas, observaciones priorizadas y tareas nuevas creadas.
 
 
-### [ ] 172. Panel: cerrar turnos ("Realizado" / "No asistió") y estadísticas con lo cerrado en sólido
-- **Qué hacer:** DECISIÓN DE MATIAS (2/12): para que el dueño QUIERA cerrar sus turnos, las estadísticas de facturación solo cuentan turnos "Realizados". Estados visibles: pendiente de confirmar (gris, no cuenta), confirmado futuro (azul claro, "previsto"), pasó la hora sin cerrar (gris, "falta cerrar", no cuenta), realizado (azul sólido, cuenta), no asistió o cancelado (no cuenta ni se muestra). En cada turno cuya hora pasó: botones "Realizado" (guarda `appointments.completed_at`) y "No asistió" (guarda `appointments.no_show_at`, de la tarea 147), con deshacer. Botón "Cerrar el día": marca como realizados todos los turnos confirmados y pasados de ese día en un toque (con confirmación y listando los que se marcarán), para que después el dueño solo toque "No asistió" en los que no vinieron. Los gráficos y números de facturación y clientes usan solo los realizados y muestran en gris, con leyenda clara, lo previsto y lo sin cerrar. Las reseñas NO dependen de "Realizado" (se habilitan solas, ver `docs/resenas.md`). Contrastes accesibles (no depender solo del color: usar también trama o etiqueta). Si la columna `completed_at` no existe (vista previa sin base), mantener el comportamiento actual.
-- **Archivos permitidos:** panel, estadísticas, `lib/bookings.ts`, `lib/stats*`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** con la base simulada, los números de facturación cambian al cerrar turnos, lo no cerrado se ve gris con leyenda, y "Cerrar el día" funciona y se puede deshacer.
-
 ### [ ] 173. Panel: aviso "Tenés N turnos por cerrar" y resumen semanal
 - **Qué hacer:** Arriba del panel, una franja amable "Tenés 4 turnos por cerrar. Cerralos para que tus estadísticas sean reales" con botón que lleva a esos turnos (y al "Cerrar el día"). Una vez por semana (al abrir el panel por primera vez en la semana) mostrar un resumen "La semana pasada: 18 turnos realizados, $240.000 facturados, 3 sin cerrar". Sin notificaciones externas todavía.
 - **Archivos permitidos:** panel, `lib/panelPrefs.ts`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -117,6 +112,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 172. Panel: cerrar turnos y facturación con lo realizado (carril panel)
+- Cada turno pasado se marca «Realizado» o «No asistió» (con deshacer) y «Cerrar el día» marca todos juntos. Facturación, estadísticas y visitas cuentan solo lo realizado; lo previsto y lo sin cerrar va en gris con trama y leyenda. Sin la columna `completed_at`, el panel sigue como antes.
 
 ### [x] 151. Reseñas: sección en el panel para leer y responder (carril panel)
 - En la pestaña «Mi negocio» el dueño ve sus reseñas, filtra las sin responder, responde con vista previa y reporta. No hay forma de borrarlas ni editarlas.

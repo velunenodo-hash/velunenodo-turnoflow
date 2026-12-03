@@ -102,6 +102,21 @@ export async function setNoShowInSupabase(id: number, noShowAt: string | null) {
   return { data, error: error ?? (data?.length ? null : NO_ROWS) };
 }
 
+// Cierra un turno: "Realizado" o "No asistió" (con null en los dos, vuelve a quedar sin cerrar).
+export async function setClosingInSupabase(id: number, completedAt: string | null, noShowAt: string | null) {
+  if (!isSupabaseConfigured) {
+    return { data: null, error: NOT_CONFIGURED };
+  }
+
+  const { data, error } = await supabase
+    .from("appointments")
+    .update({ completed_at: completedAt, no_show_at: noShowAt })
+    .eq("id", id)
+    .select("id");
+
+  return { data, error: error ?? (data?.length ? null : NO_ROWS) };
+}
+
 export async function getAppointmentsFromSupabase(businessId: number): Promise<Appointment[]> {
   if (!isSupabaseConfigured) {
     throw NOT_CONFIGURED;
@@ -127,6 +142,7 @@ export async function getAppointmentsFromSupabase(businessId: number): Promise<A
     staffId: appointment.staff_id,
     reviewToken: appointment.review_token ?? undefined,
     noShowAt: appointment.no_show_at,
+    completedAt: appointment.completed_at,
   }));
 }
 
@@ -310,6 +326,7 @@ export async function loadDashboardDataFromSupabase(businessId: number) {
       staffId: appointment.staff_id,
       reviewToken: appointment.review_token ?? undefined,
       noShowAt: appointment.no_show_at,
+      completedAt: appointment.completed_at,
     })) as Appointment[],
     services: (services.data ?? []).map((service) => ({
       id: service.id,
