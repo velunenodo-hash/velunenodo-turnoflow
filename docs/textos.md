@@ -31,10 +31,11 @@ Los avisos que le hablan al dueño o al cliente mencionaban "la base de datos", 
 | Mis turnos (`tf-mis-turnos`) | Navegador, sin nombre ni teléfono | Volver a ver las reservas |
 | Datos recordados (`tf-reserva-datos`) | Navegador, solo si se tilda | Completar la próxima reserva |
 | Contador de reservas (`tf-reservas-<día>-<teléfono>`) | Navegador | Frenar envíos repetidos |
-| Modo claro u oscuro (`tf-theme`), búsqueda (`vn-directory-query`) | Navegador | Preferencias |
+| Modo claro u oscuro (`tf-theme`), búsqueda (`vn-directory-query`), vibración en Explorar (`lib/vibration.ts`) | Navegador | Preferencias |
 | Sesión y preferencias del panel | Navegador | Que el dueño no vuelva a ingresar ni a configurar |
+| Ubicación (orden «Cerca tuyo») | No se guarda ni se envía | Calcular distancias en el dispositivo |
 | Archivos fijos (`public/sw.js`) | Navegador | Carga rápida y pantalla sin conexión |
 
-La página no usa cookies de publicidad ni analítica. Si se suma algo que guarde datos (ubicación, medición de visitas, fotos de clientas), actualizar estos textos en el mismo cambio.
+La página no usa cookies de publicidad ni analítica. Si se suma algo que guarde datos (medición de visitas, fotos de clientas, etc.), actualizar estos textos en el mismo cambio.
 
 Para decidir (Matias): el contador de reservas anota el teléfono en el navegador y los días viejos no se borran solos; conviene una tarea chica que los limpie.

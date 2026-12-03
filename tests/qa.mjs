@@ -1558,6 +1558,125 @@ async function scenarioA(browser) {
     await assertFits(page);
   }, { viewport: VIEWPORTS[0], session: null });
 
+  await check(browser, "Explorar: compartir usa el menú del celular, WhatsApp o copia el link, y el link abre ahí", async (page) => {
+    await go(page, "/explorar/manos-de-seda");
+    await page.waitForLoadState("networkidle");
+    const url = `${BASE}/explorar/manos-de-seda`;
+    const share = page.getByTestId("explore-share");
+    await page.evaluate(() => {
+      navigator.share = async (data) => { window.shared = data; };
+    });
+    await share.click();
+    await until(() => page.evaluate(() => window.shared?.url), url, "No usó el menú de compartir");
+    await page.evaluate(() => {
+      navigator.share = undefined;
+      window.open = (address) => { window.opened = address; return {}; };
+    });
+    await share.click();
+    await until(() => page.evaluate(() => decodeURIComponent(window.opened ?? "").includes("/explorar/manos-de-seda")), true, "No abrió WhatsApp");
+    await page.evaluate(() => {
+      window.open = () => null;
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => { window.copied = text; } }, configurable: true });
+    });
+    await share.click();
+    await page.getByTestId("explore-share-notice").getByText("Link copiado").waitFor();
+    await until(() => page.evaluate(() => window.copied), url, "No copió el link");
+    await assertFits(page);
+    const image = await page.locator('meta[property="og:image"]').getAttribute("content");
+    const response = await page.request.get(BASE + new URL(image, BASE).pathname);
+    if (!response.ok() || !response.headers()["content-type"].startsWith("image/")) throw new Error(`La imagen de vista previa no carga: ${image}`);
+    if ((await page.locator('meta[property="og:title"]').getAttribute("content")) !== "Manos de Seda") throw new Error("La vista previa no tiene el nombre");
+    await go(page, "/explorar/manos-de-seda");
+    await until(() => page.getByTestId("explore-position").innerText().then((text) => text !== ""), true, "No abrió el link");
+    await page.getByTestId("explore-share").and(page.getByRole("button", { name: "Compartir Manos de Seda" })).waitFor();
+  }, { viewport: VIEWPORTS[0], session: null });
+
+  await check(browser, "Explorar: vibra suave (y se puede apagar), trae el tema siguiente y no falla donde no vibra", async (page) => {
+    await page.addInitScript(() => {
+      window.buzz = [];
+      Object.defineProperty(navigator, "vibrate", { value: (ms) => { window.buzz.push(ms); return true; }, configurable: true });
+    });
+    await go(page, "/explorar");
+    await page.waitForLoadState("networkidle");
+    const buzz = () => page.evaluate(() => window.buzz.length);
+    const toggle = page.getByTestId("explore-vibration");
+    await toggle.waitFor();
+    if ((await buzz()) !== 0) throw new Error("Vibró sin que nadie tocara");
+    await page.getByTestId("explore-save").click();
+    await until(buzz, 1, "Guardar no vibró");
+    if ((await page.evaluate(() => window.buzz[0])) > 15) throw new Error("La vibración es muy larga");
+    await page.getByTestId("explore-feed").evaluate((el) => el.scrollTo(0, el.clientHeight));
+    await until(buzz, 2, "Pasar de negocio no vibró");
+    // El clic en "Guardar" prendió el sonido: ya se está trayendo el tema del que sigue
+    await page.getByTestId("explore-audio-next").waitFor({ state: "attached" });
+    await toggle.click();
+    await until(() => toggle.getAttribute("aria-pressed"), "false", "No se apagó");
+    await page.getByTestId("explore-save").click();
+    await page.waitForTimeout(200);
+    if ((await buzz()) !== 2) throw new Error("Vibró estando apagada");
+    await assertFits(page);
+    await page.addInitScript(() => Object.defineProperty(navigator, "vibrate", { value: undefined, configurable: true }));
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+    await page.getByTestId("explore-save").click();
+    if (await toggle.count()) throw new Error("Muestra 'Vibración' donde no se puede vibrar");
+  }, { viewport: VIEWPORTS[0], session: null });
+
+  await check(browser, "Explorar: el color del negocio tiñe la pantalla y el texto se lee", async (page) => {
+    await go(page, "/explorar");
+    await page.waitForLoadState("networkidle");
+    const column = page.getByTestId("explore-column");
+    const accent = () => column.evaluate((el) => el.style.getPropertyValue("--explore-accent"));
+    const slides = page.getByTestId("explore-slide");
+    const colorOf = async (index) => {
+      const name = await slides.nth(index).getAttribute("aria-label");
+      return businesses.find((b) => b.name === name).accent.main;
+    };
+    if ((await accent()) !== (await colorOf(0))) throw new Error(`No usa el color del primero: ${await accent()}`);
+    const bar = () => page.getByTestId("explore-toolbar").evaluate((el) => getComputedStyle(el).backgroundColor);
+    const before = await bar();
+    await page.getByTestId("explore-feed").evaluate((el) => el.scrollTo(0, el.clientHeight));
+    const second = await colorOf(1);
+    await until(accent, second, "No cambió de color al pasar");
+    await until(async () => (await bar()) !== before, true, "La barra no cambió de color");
+    const shade = await slides.nth(1).getByTestId("explore-info").evaluate((el) => getComputedStyle(el).backgroundImage);
+    if (!shade.includes("gradient")) throw new Error("No hay degradé bajo el texto");
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[0], session: null });
+
+  await check(browser, "Explorar y portada: 'Cerca tuyo' ordena por distancia cuando se acepta la ubicación", async (page) => {
+    await goHome(page);
+    await page.getByLabel("Orden").selectOption("cerca");
+    const cards = page.getByTestId("business-list").getByTestId("business-card");
+    await until(() => cards.first().locator("h2").innerText(), "Brisa Spa", "El más cercano no quedó primero");
+    await cards.first().getByTestId("distance").getByText(/^a \d+ m$/).waitFor();
+    await page.getByTestId("location-note").getByText("no se guarda en ningún servidor").waitFor();
+    await assertFits(page);
+    await page.getByTestId("explore-open").click();
+    const first = page.getByTestId("explore-slide").first();
+    await until(() => first.getAttribute("aria-label"), "Brisa Spa", "Explorar no ordenó por distancia");
+    await first.getByTestId("distance").waitFor();
+    const button = page.getByRole("button", { name: "Cerca tuyo" });
+    await button.click();
+    await until(() => page.getByTestId("distance").count(), 0, "No se apagó 'Cerca tuyo'");
+    await button.click();
+    await until(() => first.getAttribute("aria-label"), "Brisa Spa", "No volvió a ordenar");
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[0], session: null, geolocation: { latitude: -34.544, longitude: -58.463 }, permissions: ["geolocation"] });
+
+  await check(browser, "Portada: sin permiso de ubicación 'Cerca tuyo' avisa y deja el orden de antes", async (page) => {
+    await go(page, "/?orden=nombre");
+    await page.waitForLoadState("networkidle");
+    const select = page.getByLabel("Orden");
+    await until(() => select.inputValue(), "nombre", "No tomó el orden");
+    const before = await page.getByTestId("business-card").first().locator("h2").innerText();
+    await select.selectOption("cerca");
+    await page.getByTestId("location-note").getByText("No pudimos usar tu ubicación").waitFor();
+    if ((await select.inputValue()) !== "nombre") throw new Error("No volvió al orden anterior");
+    if ((await page.getByTestId("business-card").first().locator("h2").innerText()) !== before) throw new Error("Cambió la lista");
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[0], session: null, permissions: [] });
+
   await check(browser, "Explorar respeta los filtros de la portada y la lista queda como estaba", async (page) => {
     await go(page, "/?rubro=masajes");
     await page.waitForLoadState("networkidle");

@@ -26,7 +26,7 @@ const sections = [
       "Mis turnos: el negocio, servicio, profesional, día y horario de las reservas que hiciste desde este dispositivo, sin tu nombre ni tu teléfono, para que puedas volver a verlas.",
       "Tus datos para la próxima reserva: tu nombre y teléfono, solo si tildás «Recordar mis datos en este dispositivo». Si lo destildás, se borran.",
       "Control de reservas repetidas: cuántas reservas se hicieron en el día con un número de teléfono (el número queda anotado en este navegador), para frenar envíos automáticos o por error.",
-      "Preferencias: el modo claro u oscuro y la última búsqueda en la lista de negocios (esta se borra al cerrar la pestaña).",
+      "Preferencias: el modo claro u oscuro, si apagaste la vibración en Explorar y la última búsqueda en la lista de negocios (esta se borra al cerrar la pestaña).",
       "Archivos de la página: imágenes, estilos y la pantalla «Sin conexión», para que cargue más rápido. No se guardan turnos ni datos personales.",
       "Podés borrar todo esto desde la configuración de tu navegador, borrando los datos de este sitio. Si usás un dispositivo compartido, no tildes «Recordar mis datos»: otra persona podría verlos.",
     ],
@@ -45,6 +45,12 @@ const sections = [
       "Con la reseña guardamos la calificación, el comentario si escribís uno, la fecha, el nombre del servicio y tu nombre con la inicial del apellido (por ejemplo, «Camila P.»), armado con el nombre con el que reservaste. La reseña es pública.",
       "Si reportás una reseña, guardamos el motivo y quién lo envió. Los reportes los ve quien administra la plataforma.",
       "Para pedir que se borre tu reseña o tu email, usá el contacto de abajo.",
+    ],
+  },
+  {
+    title: "Tu ubicación",
+    paragraphs: [
+      "Solo si elegís el orden «Cerca tuyo», tu navegador te pide permiso para usar tu ubicación. Se usa en tu dispositivo para calcular distancias: no se guarda ni se envía a ningún servidor.",
     ],
   },
   {

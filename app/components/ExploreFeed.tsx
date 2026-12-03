@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import { getAllServices, type Business } from "../../data/businesses";
 import { toggleFavorite, useFavorites } from "../../lib/favorites";
+import { LOCATION_ASKING, LOCATION_FAILED, clearLocation, formatDistance, requestLocation, useLocation } from "../../lib/location";
 import { formatPrice } from "../../lib/format";
+import { setVibration, useVibration, vibrate } from "../../lib/vibration";
 import { buildWhatsAppLink } from "../../lib/whatsapp";
 import { rubroIcon } from "./BusinessCard";
 import type { FirstSlot } from "../../lib/openSlots";
@@ -12,6 +14,7 @@ import DirectionsLink from "./DirectionsLink";
 import ExploreBooking from "./ExploreBooking";
 import ExploreMusic from "./ExploreMusic";
 import ExplorePhotos, { stepPhotos } from "./ExplorePhotos";
+import ExploreShare from "./ExploreShare";
 import FirstSlotButton from "./FirstSlotButton";
 import Heart from "./Heart";
 import { ExampleTag } from "./ExampleNotice";
@@ -22,6 +25,8 @@ type ExploreFeedProps = {
   businesses: Business[];
   /** En cuál empieza (/explorar/<slug>) */
   initialIndex?: number;
+  /** Kilómetros a cada negocio, con "Cerca tuyo" */
+  distances: Map<string, number>;
   onClose: () => void;
 };
 
@@ -32,11 +37,20 @@ const FOCUSABLE = "a[href], button:not([disabled]), input:not([tabindex='-1']), 
   solo CSS) y, dentro de cada una, sus fotos se deslizan de costado. Se cierra con el botón o con
   Escape. Con "reducir movimiento", las flechas pasan de foto sin animación.
 */
-export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: ExploreFeedProps) {
+export default function ExploreFeed({ businesses, initialIndex = 0, distances, onClose }: ExploreFeedProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const feedRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [active, setActive] = useState(initialIndex);
+
+  const vibration = useVibration();
+  // Un toquecito al pasar de negocio (no al abrir).
+  const felt = useRef(initialIndex);
+  useEffect(() => {
+    if (felt.current === active) return;
+    felt.current = active;
+    vibrate();
+  }, [active]);
 
   // Antes de pintar: se salta al negocio del link, sin animación.
   const startRef = useRef(initialIndex);
@@ -56,11 +70,15 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
     requestAnimationFrame(() => bookRef.current?.focus());
   };
 
+  const location = useLocation();
+  const near = Boolean(location.coords);
+
   // Guardar con el corazón: botón de la barra o doble toque sobre la foto.
   const favorites = useFavorites();
   const [burst, setBurst] = useState<{ id: number; saved: boolean } | null>(null);
   const lastTap = useRef({ time: 0, slug: "" });
   const toggleSaved = (slug: string) => {
+    vibrate();
     toggleFavorite(slug);
     setBurst((value) => ({ id: (value?.id ?? 0) + 1, saved: !favorites.includes(slug) }));
   };
@@ -142,7 +160,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
   };
 
   const current = businesses[active] ?? businesses[0];
-  const round = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-white";
+  const round = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/25 bg-[color-mix(in_srgb,var(--explore-accent)_75%,transparent)] text-white";
 
   return (
     <div
@@ -155,9 +173,9 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
       className="theme-dark fixed inset-0 z-50 bg-black text-white"
     >
       {/* En compu, una columna angosta al centro y fondo oscuro a los costados */}
-      <div data-testid="explore-column" inert={Boolean(booking)} className="relative mx-auto h-[100dvh] w-full max-w-[480px] overflow-hidden">
+      <div data-testid="explore-column" inert={Boolean(booking)} className="explore-tint relative mx-auto h-[100dvh] w-full max-w-[480px] overflow-hidden" style={{ "--explore-accent": current?.accent.main } as CSSProperties}>
         {/* Arriba, discretos sobre la foto: cuántos hay y cómo salir */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 px-3 pt-[calc(0.5rem+env(safe-area-inset-top))]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 whitespace-nowrap px-3 pt-[calc(0.5rem+env(safe-area-inset-top))]">
           <p
             role="status"
             data-testid="explore-position"
@@ -165,11 +183,17 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
           >
             {active + 1} de {businesses.length}
           </p>
-          <Link
-            href="/guardados"
-            className="pointer-events-auto ml-auto flex min-h-11 items-center rounded-full bg-black/50 px-4 text-sm font-semibold"
+          <button
+            type="button"
+            aria-pressed={near}
+            onClick={() => (near ? clearLocation() : requestLocation())}
+            className="pointer-events-auto ml-auto flex min-h-11 items-center gap-1.5 rounded-full bg-black/50 px-3 text-sm font-semibold max-[360px]:px-2 max-[360px]:text-xs aria-pressed:bg-white aria-pressed:text-black"
           >
-            Guardados
+            <Icon name="pin" className="h-4 w-4" />
+            Cerca tuyo
+          </button>
+          <Link href="/guardados" aria-label="Guardados" className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/50">
+            <Heart filled className="h-5 w-5" />
           </Link>
           <button
             ref={closeRef}
@@ -181,6 +205,24 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
             Cerrar
           </button>
         </div>
+
+        {vibration !== null && (
+          <button
+            type="button"
+            data-testid="explore-vibration"
+            aria-pressed={vibration}
+            onClick={() => setVibration(!vibration)}
+            className="absolute right-3 top-[calc(3.75rem+env(safe-area-inset-top))] z-10 flex min-h-11 items-center rounded-full bg-black/50 px-3 text-xs font-semibold aria-[pressed=false]:line-through aria-[pressed=false]:opacity-70"
+          >
+            Vibración
+          </button>
+        )}
+
+        {location.status !== "idle" && (
+          <p role="status" data-testid="location-note" className="absolute inset-x-3 top-[calc(4rem+env(safe-area-inset-top))] z-20 rounded-2xl bg-black/80 px-4 py-3 text-sm">
+            {location.status === "failed" ? LOCATION_FAILED : LOCATION_ASKING}
+          </p>
+        )}
 
         {burst && (
           <div key={burst.id} data-testid="heart-burst" aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center motion-reduce:hidden">
@@ -198,7 +240,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
           {businesses.map((business, index) => (
             <span
               key={business.slug}
-              className={`block w-1 rounded-full bg-white shadow ${index === active ? "h-4 opacity-100" : "h-1.5 opacity-50"}`}
+              className={`explore-dot block w-1 rounded-full shadow ${index === active ? "h-4 opacity-100" : "h-1.5 opacity-50"}`}
             />
           ))}
         </div>
@@ -225,15 +267,16 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
                 aria-label={business.name}
                 onClick={(event) => onTap(event, business.slug)}
                 className="relative h-full touch-manipulation select-none snap-start snap-always overflow-hidden"
-                style={{ backgroundImage: `linear-gradient(160deg, ${business.accent.main}, ${business.accent.to})` }}
+                style={{ backgroundImage: `linear-gradient(160deg, ${business.accent.main}, ${business.accent.to})`, "--slide-accent": business.accent.main } as CSSProperties}
               >
                 <ExplorePhotos items={business.gallery} businessName={business.name} near={Math.abs(index - active) <= 1} />
 
                 {/* Degradé oscuro desde abajo: el texto se lee sobre cualquier foto. Deja pasar el dedo. */}
                 <div
                   data-testid="explore-info"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-20 [text-shadow:0_1px_2px_rgb(0_0_0/0.8)]"
+                  className="explore-shade pointer-events-none absolute inset-x-0 bottom-0 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-20 [text-shadow:0_1px_2px_rgb(0_0_0/0.8)]"
                 >
+                  <div className={`motion-safe:transition-transform motion-safe:duration-300 ${index === active ? "" : "motion-safe:translate-y-4"}`}>
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold">
                     <span className="flex items-center gap-1.5">
                       <Icon name={rubroIcon(business.rubro)} className="h-4 w-4" />
@@ -243,6 +286,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
                       <Icon name="pin" className="h-4 w-4" />
                       {business.zona ?? business.city}
                     </span>
+                    {distances.has(business.slug) && <span data-testid="distance">{formatDistance(distances.get(business.slug)!)}</span>}
                     {business.example && <ExampleTag />}
                   </p>
 
@@ -287,6 +331,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
                       WhatsApp
                     </a>
                   )}
+                  </div>
                 </div>
               </article>
             );
@@ -297,13 +342,13 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
         {current && (
           <div
             data-testid="explore-toolbar"
-            className="absolute inset-x-0 bottom-0 z-20 flex items-center gap-2 bg-black/80 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5"
+            className="absolute inset-x-0 bottom-0 explore-bar z-20 flex items-center gap-2 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5"
           >
             <button
               ref={bookRef}
               type="button"
               onClick={() => setBooking({ business: current })}
-              className="ui-btn ui-btn-sm min-w-0 flex-1 bg-white text-[#1f1f1f] hover:bg-white/90"
+              className="ui-btn ui-btn-sm min-w-0 flex-1 border border-white/60 bg-[var(--explore-accent)] text-white hover:brightness-110"
             >
               Reservar
             </button>
@@ -318,12 +363,16 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
             >
               <Heart filled={favorites.includes(current.slug)} />
             </button>
-            <ExploreMusic businessTrack={current.music} />
+            <ExploreShare slug={current.slug} businessName={current.name} className={round} />
+            <ExploreMusic businessTrack={current.music} nextTrack={businesses[active + 1]?.music} />
           </div>
         )}
       </div>
 
-      {booking && <ExploreBooking business={booking.business} preset={booking.preset} onClose={closeBooking} onBooked={() => setVersion((value) => value + 1)} />}
+      {booking && <ExploreBooking business={booking.business} preset={booking.preset} onClose={closeBooking} onBooked={() => {
+        vibrate();
+        setVersion((value) => value + 1);
+      }} />}
     </div>
   );
 }

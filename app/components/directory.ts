@@ -1,5 +1,6 @@
 // Filtros y orden del directorio. Los usan la portada y Explorar, para que muestren lo mismo.
 import type { Business } from "../../data/businesses";
+import { distanceKm, type Coords } from "../../lib/location";
 
 export const ALL = "Todos";
 export const ALL_ZONES = "Todas las zonas";
@@ -31,8 +32,13 @@ export function orderFeaturedFirst(businesses: Business[], featured: Business[])
   return [...featured, ...businesses.filter((item) => !slugs.has(item.slug))];
 }
 
+/** Kilómetros desde la persona hasta cada negocio que tiene ubicación cargada. */
+export function distancesFrom(businesses: Business[], coords: Coords | null) {
+  return new Map(coords ? businesses.flatMap((item) => (item.location ? [[item.slug, distanceKm(coords, item.location)] as const] : [])) : []);
+}
+
 /** Lo que pide la dirección (?rubro=&zona=&orden=&q=) aplicado a la lista. */
-export function filterDirectory(businesses: Business[], featured: Business[], query: string) {
+export function filterDirectory(businesses: Business[], featured: Business[], query: string, coords: Coords | null = null) {
   const params = new URLSearchParams(query);
   const orden = params.get("orden");
   const sort: Sort = orden === "nombre" || orden === "nuevos" ? orden : "destacados";
@@ -64,6 +70,12 @@ export function filterDirectory(businesses: Business[], featured: Business[], qu
   if (sort === "nuevos") {
     const position = (item: Business) => businesses.findIndex((other) => other.slug === item.slug);
     matches.sort((a, b) => position(b) - position(a));
+  }
+
+  // "Cerca tuyo" manda sobre lo anterior; los que no tienen ubicación van al final.
+  if (coords) {
+    const distances = distancesFrom(matches, coords);
+    matches.sort((a, b) => (distances.get(a.slug) ?? Infinity) - (distances.get(b.slug) ?? Infinity));
   }
 
   return { matches, sort, rubros, zones, rubro, zone };
