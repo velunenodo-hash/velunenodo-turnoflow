@@ -14,6 +14,7 @@ import { buildWhatsAppLink } from "../../../lib/whatsapp";
 import BookBar from "./BookBar";
 import BusinessInfo from "./BusinessInfo";
 import Gallery from "./Gallery";
+import Reviews from "./Reviews";
 import ShareButton from "./ShareButton";
 import StaffAvatar from "./StaffAvatar";
 
@@ -195,17 +196,25 @@ export default async function PublicBusinessPage({
 
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {business.staff.map((member) => (
-            <article key={member.id} data-testid="staff-card" className="ui-card flex items-center gap-4 p-4 md:p-5">
+            <article key={member.id} data-testid="staff-card" className="ui-card flex items-center gap-4 px-4 py-2 md:px-5">
               <StaffAvatar name={member.name} image={member.image} />
 
               <div className="min-w-0">
                 <h3 className="ui-serif-title text-2xl">{member.name}</h3>
-                <p className="mt-1 text-sm text-[var(--ui-muted)]">{member.role}</p>
+                <p className="text-sm text-[var(--ui-muted)]">{member.role}</p>
+                {/* La reserva abre con esta persona ya elegida: solo falta decir qué servicio. */}
+                {allServices.some((service) => service.staffIds.includes(member.id)) && (
+                  <Link href={`/site/${slug}/booking?staffId=${member.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--ui-accent)] underline">
+                    Reservar con {member.name}
+                  </Link>
+                )}
               </div>
             </article>
           ))}
         </div>
       </section>
+
+      <Reviews slug={slug} />
 
       <BusinessInfo business={business} />
 

@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import ExploreScreen from "../../components/ExploreScreen";
 import { businesses, getBusinessBySlug, getFeaturedBusinesses } from "../../../data/businesses";
 import { getSiteBusiness } from "../../../lib/siteBusiness";
+import { getRatings } from "../../../lib/ratings";
 
 type ExplorePageProps = { params: Promise<{ slug?: string[] }> };
 
@@ -48,5 +49,7 @@ export default async function ExplorePage({ params }: ExplorePageProps) {
   // Con lo que cargó cada dueño (horarios del equipo, WhatsApp, color), igual que su sitio.
   const list = await Promise.all(businesses.map(async (item) => (await getSiteBusiness(item.slug)) ?? item));
 
-  return <ExploreScreen businesses={list} featured={getFeaturedBusinesses(new Date(), list)} startSlug={start?.slug} />;
+  const ratings = await getRatings();
+
+  return <ExploreScreen businesses={list} featured={getFeaturedBusinesses(new Date(), list, ratings)} ratings={ratings} startSlug={start?.slug} />;
 }

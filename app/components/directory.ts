@@ -1,6 +1,7 @@
 // Filtros y orden del directorio. Los usan la portada y Explorar, para que muestren lo mismo.
 import type { Business } from "../../data/businesses";
 import { distanceKm, type Coords } from "../../lib/location";
+import type { Ratings } from "../../lib/ratings";
 
 export const ALL = "Todos";
 export const ALL_ZONES = "Todas las zonas";
@@ -9,6 +10,7 @@ export const SORTS = [
   { value: "destacados", label: "Destacados" },
   { value: "nombre", label: "Nombre (A a Z)" },
   { value: "nuevos", label: "Más nuevos" },
+  { value: "calificados", label: "Mejor calificados" },
 ] as const;
 
 export type Sort = (typeof SORTS)[number]["value"];
@@ -38,10 +40,14 @@ export function distancesFrom(businesses: Business[], coords: Coords | null) {
 }
 
 /** Lo que pide la dirección (?rubro=&zona=&orden=&q=) aplicado a la lista. */
-export function filterDirectory(businesses: Business[], featured: Business[], query: string, coords: Coords | null = null) {
+export function filterDirectory(businesses: Business[], featured: Business[], query: string, coords: Coords | null = null, ratings: Ratings = {}) {
   const params = new URLSearchParams(query);
   const orden = params.get("orden");
-  const sort: Sort = orden === "nombre" || orden === "nuevos" ? orden : "destacados";
+  // "Mejor calificados" sin ninguna calificación todavía: queda el orden de siempre.
+  const sort: Sort =
+    orden === "nombre" || orden === "nuevos" || (orden === "calificados" && Object.keys(ratings).length > 0)
+      ? orden
+      : "destacados";
   const rubros = [ALL, ...new Set(businesses.map((item) => item.rubro))];
   const zones = [ALL_ZONES, ...new Set(businesses.map(zoneOf))];
   // Un rubro o una zona que no existen en la dirección se ignoran: se ven todos.
@@ -70,6 +76,16 @@ export function filterDirectory(businesses: Business[], featured: Business[], qu
   if (sort === "nuevos") {
     const position = (item: Business) => businesses.findIndex((other) => other.slug === item.slug);
     matches.sort((a, b) => position(b) - position(a));
+  }
+
+  // Por promedio y, a igual promedio, por cantidad; los que no llegan a 3 reseñas, al final de la A a la Z.
+  if (sort === "calificados") {
+    matches.sort(
+      (a, b) =>
+        (ratings[b.slug]?.average ?? 0) - (ratings[a.slug]?.average ?? 0) ||
+        (ratings[b.slug]?.total ?? 0) - (ratings[a.slug]?.total ?? 0) ||
+        a.name.localeCompare(b.name, "es"),
+    );
   }
 
   // "Cerca tuyo" manda sobre lo anterior; los que no tienen ubicación van al final.
