@@ -1,0 +1,177 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import ReviewerSignIn from "../../components/ReviewerSignIn";
+import { businessDbId } from "../../../lib/dbIds";
+import { readPref, writePref } from "../../../lib/panelPrefs";
+import { formatAverage } from "../../../lib/ratings";
+import {
+  getBusinessReviews,
+  MAX_REASON,
+  MIN_REASON,
+  relativeDate,
+  reportReview,
+  reviewerEmail,
+  type BusinessReviews,
+  type Review,
+} from "../../../lib/reviews";
+
+const FIRST = 5;
+const reportedKey = (id: number) => `tf-resena-reportada-${id}`;
+
+const Stars = ({ rating }: { rating: number }) => (
+  <p className="text-lg text-[var(--ui-accent)]">
+    <span aria-hidden="true">{"★".repeat(rating) + "☆".repeat(5 - rating)}</span>
+    <span className="sr-only">{rating} de 5</span>
+  </p>
+);
+
+// "Reportar": pide ingresar con email (si hace falta) y un motivo.
+function Report({ review }: { review: Review }) {
+  const [step, setStep] = useState<"closed" | "loading" | "signin" | "reason" | "done">("closed");
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function open() {
+    if (readPref(reportedKey(review.id)) !== null) return setStep("done");
+    setStep("loading");
+    setStep((await reviewerEmail()) ? "reason" : "signin");
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (reason.trim().length < MIN_REASON) return setError(`Contanos el motivo (al menos ${MIN_REASON} letras).`);
+    setBusy(true);
+    const result = await reportReview(review.id, reason);
+    setBusy(false);
+    if (!result.ok) return setError(result.message);
+    writePref(reportedKey(review.id), "si");
+    setStep("done");
+  }
+
+  if (step === "done") {
+    return (
+      <p role="status" className="mt-3 text-sm font-semibold">
+        Gracias, recibimos tu reporte. Lo vamos a revisar.
+      </p>
+    );
+  }
+
+  if (step === "closed" || step === "loading") {
+    return (
+      <button
+        type="button"
+        onClick={open}
+        disabled={step === "loading"}
+        aria-label={`Reportar la reseña de ${review.displayName}`}
+        className="mt-2 min-h-11 self-start text-sm text-[var(--ui-muted)] underline"
+      >
+        Reportar
+      </button>
+    );
+  }
+
+  return (
+    <div data-testid="review-report" className="mt-3 border-t border-[var(--ui-border)] pt-3">
+      {step === "signin" ? (
+        <>
+          <p className="mb-3 text-sm font-semibold">Para reportar hay que ingresar.</p>
+          <ReviewerSignIn onSignedIn={() => setStep("reason")} />
+        </>
+      ) : (
+        <form onSubmit={submit} className="space-y-3">
+          <label className="block">
+            <span className="text-sm font-semibold">¿Por qué la reportás?</span>
+            <textarea
+              rows={3}
+              maxLength={MAX_REASON}
+              value={reason}
+              onChange={(event) => {
+                setReason(event.target.value);
+                setError("");
+              }}
+              className="ui-field mt-2"
+            />
+          </label>
+          {error && (
+            <p role="alert" className="text-sm font-semibold">
+              {error}
+            </p>
+          )}
+          <button type="submit" disabled={busy} className="ui-btn ui-btn-primary ui-btn-sm w-full disabled:opacity-60">
+            {busy ? "Enviando..." : "Enviar reporte"}
+          </button>
+        </form>
+      )}
+      <button type="button" onClick={() => setStep("closed")} className="ui-btn ui-btn-outline ui-btn-sm mt-3 w-full">
+        Cancelar
+      </button>
+    </div>
+  );
+}
+
+/* Opiniones del negocio. Si la base no responde, la sección no aparece. */
+export default function Reviews({ slug }: { slug: string }) {
+  const [data, setData] = useState<BusinessReviews | null>(null);
+  const [all, setAll] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    const id = businessDbId(slug);
+    if (id !== undefined) getBusinessReviews(id).then((result) => alive && setData(result));
+    return () => {
+      alive = false;
+    };
+  }, [slug]);
+
+  if (!data) return null;
+  const { reviews, rating } = data;
+  const shown = all ? reviews : reviews.slice(0, FIRST);
+
+  return (
+    <section aria-labelledby="opiniones" data-testid="reviews" className="ui-container py-10 md:py-16">
+      <p className="ui-accent-eyebrow">Opiniones</p>
+      <h2 id="opiniones" className="ui-serif-title mt-3 text-3xl md:text-5xl">
+        Reseñas
+      </h2>
+
+      {rating ? (
+        <p data-testid="reviews-average" className="mt-4 text-lg font-semibold">
+          <span aria-hidden="true">★ {formatAverage(rating.average)}</span>
+          <span className="sr-only">{formatAverage(rating.average)} de 5</span> · {rating.total} reseñas
+        </p>
+      ) : (
+        <p className="mt-4 text-[var(--ui-muted)]">{reviews.length ? "Primeras opiniones" : "Todavía sin reseñas"}</p>
+      )}
+
+      {shown.length > 0 && (
+        <ul className="mt-6 grid gap-4 md:grid-cols-2">
+          {shown.map((review) => (
+            <li key={review.id} data-testid="review" className="ui-card flex min-w-0 flex-col break-words p-5">
+              <Stars rating={review.rating} />
+              <p className="mt-1 font-bold">{review.displayName}</p>
+              <p className="text-sm text-[var(--ui-muted)]">
+                {[relativeDate(review.createdAt), review.serviceName].filter(Boolean).join(" · ")}
+              </p>
+              {review.comment && <p className="mt-3 leading-7">{review.comment}</p>}
+              {review.reply && (
+                <div data-testid="review-reply" className="mt-3 rounded-2xl bg-[var(--biz-accent-soft)] p-4">
+                  <p className="text-sm font-bold">Respuesta del negocio</p>
+                  <p className="mt-1 text-sm leading-6">{review.reply}</p>
+                </div>
+              )}
+              <Report review={review} />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {!all && reviews.length > FIRST && (
+        <button type="button" onClick={() => setAll(true)} className="ui-btn ui-btn-outline mt-6 w-full sm:w-auto">
+          Ver más
+        </button>
+      )}
+    </section>
+  );
+}

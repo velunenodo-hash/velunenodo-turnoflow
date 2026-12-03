@@ -7,6 +7,7 @@ import type { Business } from "../../data/businesses";
 import { useLocation } from "../../lib/location";
 import { distancesFrom, filterDirectory } from "./directory";
 import ExploreFeed from "./ExploreFeed";
+import type { Ratings } from "../../lib/ratings";
 import { askExploreFocus } from "./exploreReturn";
 
 type ExploreScreenProps = {
@@ -14,10 +15,11 @@ type ExploreScreenProps = {
   featured: Business[];
   /** El negocio de /explorar/<slug> */
   startSlug?: string;
+  ratings?: Ratings;
 };
 
 // La pantalla de /explorar: los mismos filtros de la portada, leídos de la dirección.
-export default function ExploreScreen({ businesses, featured, startSlug }: ExploreScreenProps) {
+export default function ExploreScreen({ businesses, featured, startSlug, ratings }: ExploreScreenProps) {
   const router = useRouter();
   const query = useSearchParams().toString();
 
@@ -25,13 +27,13 @@ export default function ExploreScreen({ businesses, featured, startSlug }: Explo
   const distances = useMemo(() => distancesFrom(businesses, coords), [businesses, coords]);
 
   const list = useMemo(() => {
-    const { matches } = filterDirectory(businesses, featured, query, coords);
+    const { matches } = filterDirectory(businesses, featured, query, coords, ratings);
     // Con "Cerca tuyo" manda la distancia.
     if (coords) return matches;
     // Si el negocio del link quedó fuera de los filtros, igual se muestra primero.
     const start = businesses.find((item) => item.slug === startSlug);
     return start && !matches.some((item) => item.slug === start.slug) ? [start, ...matches] : matches;
-  }, [businesses, featured, query, startSlug, coords]);
+  }, [businesses, featured, query, startSlug, coords, ratings]);
 
   const home = query ? `/?${query}` : "/";
   const close = () => {
