@@ -27,6 +27,7 @@ const BASE = `http://localhost:${APP_PORT}`;
 const SESSION_KEY = "sb-localhost-auth-token";
 const IGNORED_CONSOLE = /Failed to load resource|favicon|next\/font|fonts\.g|ERR_|Fast Refresh|React DevTools|Download the/i;
 
+const pathPart = (text) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
 const results = [];
 // Fallas que suelen deberse a la velocidad de la máquina o a `next dev` compilando por primera vez:
 // la prueba se repite una vez y queda anotada en el resumen. Una falla real vuelve a fallar.
@@ -2455,11 +2456,38 @@ async function scenarioA(browser) {
     }, { viewport, session: null });
   }
 
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Rubro y barrio en ${viewport.width}px: título y descripción propios, tarjetas, enlaces y 404 sin negocios`, async (page) => {
+      const seen = new Set();
+      for (const [route, heading, cards] of [
+        ["/rubro/barberia", "Barberías: turnos online", 1],
+        ["/zona/palermo", "Cuidado personal en Palermo", 2],
+        ["/barberia/palermo", "Barberías en Palermo", 1],
+      ]) {
+        await go(page, route);
+        await page.getByRole("heading", { level: 1, name: heading, exact: true }).waitFor();
+        const found = await page.getByTestId("landing-list").getByTestId("business-card").count();
+        if (found !== cards) throw new Error(`${route}: ${found} tarjetas`);
+        seen.add(await page.title());
+        seen.add(await page.locator('meta[name="description"]').getAttribute("content"));
+        await assertFits(page);
+      }
+      if (seen.size !== 6) throw new Error("Hay títulos o descripciones repetidos");
+      await page.getByRole("link", { name: "Todo en Palermo" }).click();
+      await page.waitForURL("**/zona/palermo");
+      for (const route of ["/rubro/no-existe", "/zona/no-existe", "/spa/palermo"]) {
+        const response = await page.request.get(BASE + route);
+        if (response.status() !== 404) throw new Error(`${route} respondió ${response.status()}`);
+      }
+    }, { viewport, session: null });
+  }
+
   await check(browser, "SEO: sitemap.xml lista los negocios y robots.txt oculta el panel y el ingreso", async (page) => {
     const sitemap = await (await page.request.get(`${BASE}/sitemap.xml`)).text();
     if (/\/estado/.test(sitemap)) throw new Error("/estado aparece en el sitemap");
     const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => new URL(m[1]).pathname).sort();
-    const wanted = ["/", "/negocios", "/para-negocios", "/planes", "/para-clientes", ...businesses.map((b) => `/site/${b.slug}`)].sort();
+    const wanted = ["/", "/negocios", "/para-negocios", "/planes", "/para-clientes", ...businesses.map((b) => `/site/${b.slug}`),
+      ...new Set(businesses.flatMap((b) => [`/rubro/${pathPart(b.rubro)}`, `/zona/${pathPart(b.zona ?? b.city)}`, `/${pathPart(b.rubro)}/${pathPart(b.zona ?? b.city)}`]))].sort();
     if (businesses.length !== 9 || paths.join() !== wanted.join()) throw new Error(`sitemap: ${paths.join(", ")}`);
     const robots = await (await page.request.get(`${BASE}/robots.txt`)).text();
     for (const line of [/^Allow: \/$/m, /^Disallow: \/dashboard$/m, /^Disallow: \/ingresar$/m, /^Sitemap: https:\/\/.+\/sitemap\.xml$/m]) {

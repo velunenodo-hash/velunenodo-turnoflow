@@ -269,11 +269,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** sitio del negocio, `lib/plans.ts`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** aparece solo en plan gratis y no tapa nada a 390px.
 
-### [ ] 165. Visibilidad: páginas por rubro y barrio para Google
-- **Qué hacer:** Páginas públicas `/rubro/<rubro>` y `/zona/<barrio>` y la combinación `/<rubro>/<barrio>` (por ejemplo "Barberías en Palermo"), generadas desde los negocios publicados, con título, descripción, texto introductorio propio por página, lista de tarjetas, enlaces entre páginas relacionadas y entrada en el sitemap. Si una combinación no tiene negocios, no existe (404) para no llenar Google de páginas vacías.
-- **Archivos permitidos:** `app/rubro/*`, `app/zona/*` (nuevos), `app/sitemap.ts`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** las páginas existen solo con negocios, tienen título y descripción propios y están en el sitemap.
-
 ### [ ] 166. Visibilidad: botones de compartir negocio y turno
 - **Qué hacer:** En el sitio de cada negocio y al confirmar una reserva: "Compartir" con la API nativa del celular (si existe) y alternativas "Copiar link" y "WhatsApp" con un texto listo. El link compartido incluye `?ref=compartido` (se ignora en la lógica, queda para medir). No guardar datos personales en el link.
 - **Archivos permitidos:** sitio del negocio, reserva confirmada, `lib/share.ts` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
@@ -307,6 +302,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 165. Visibilidad: páginas por rubro y barrio para Google (carril docs)
+- **Qué hacer:** Páginas públicas `/rubro/<rubro>` y `/zona/<barrio>` y la combinación `/<rubro>/<barrio>` (por ejemplo "Barberías en Palermo"), generadas desde los negocios publicados, con título, descripción, texto introductorio propio por página, lista de tarjetas, enlaces entre páginas relacionadas y entrada en el sitemap. Si una combinación no tiene negocios, no existe (404) para no llenar Google de páginas vacías.
+- **Archivos permitidos:** `app/rubro/*`, `app/zona/*` (nuevos), `app/sitemap.ts`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** las páginas existen solo con negocios, tienen título y descripción propios y están en el sitemap.
+- **Hecho (carril docs):** `/rubro/<rubro>`, `/zona/<barrio>` y `/<rubro>/<barrio>` (esta última en `app/[rubro]/[barrio]`). Las que solo tienen negocios de ejemplo no se ofrecen a Google ni van al sitemap.
 
 ### [x] 170. Visibilidad: página /para-clientes con el pitch al cliente final (carril docs)
 - **Qué hacer:** Página `/para-clientes` (o sección en la portada si ya existe) que explica por qué reservar por Velune Nodo: ver horarios reales, reseñas verificadas, "Mis turnos", sin crear cuenta para reservar. Texto breve, sin promesas no cumplidas, con un solo botón "Buscar negocios".
