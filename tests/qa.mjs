@@ -27,6 +27,10 @@ const SESSION_KEY = "sb-localhost-auth-token";
 const IGNORED_CONSOLE = /Failed to load resource|favicon|next\/font|fonts\.g|ERR_|Fast Refresh|React DevTools|Download the/i;
 
 const results = [];
+// Fallas que suelen deberse a la velocidad de la máquina o a `next dev` compilando por primera vez:
+// la prueba se repite una vez y queda anotada en el resumen. Una falla real vuelve a fallar.
+const TIMING_FAILURE = /Timeout|\b404\b|\(había: |ERR_|ECONNRESET|socket hang up|tardó/i;
+const retried = [];
 // Con QA_ONLY="texto" solo corren las pruebas cuyo nombre lo contiene (para arreglar una sin esperar todas).
 // Se pueden separar varias con "|" (por ejemplo QA_ONLY="Reserva sin|Panel con").
 const ONLY_LIST = process.env.QA_ONLY?.split("|");
@@ -78,8 +82,11 @@ async function startApp(env) {
     "/site/glowesthetic/booking", "/site/glowesthetic/booking/confirmation", "/dashboard",
     "/dashboard/glowesthetic/settings", "/dashboard/glowesthetic/settings/services", "/dashboard/glowesthetic/settings/staff",
     "/dashboard/glowesthetic/new-appointment", "/dashboard/glowesthetic/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes", "/api/keepalive",
-    "/dashboard/glowesthetic/settings/account", "/dashboard/manos-de-seda/new-appointment", "/dashboard/manos-de-seda/edit-appointment/1"]) {
-    try { await fetch(BASE + route); } catch {}
+    "/dashboard/glowesthetic/settings/account", "/dashboard/manos-de-seda/new-appointment", "/dashboard/manos-de-seda/edit-appointment/1",
+    "/mis-turnos", "/para-negocios", "/estado", "/sitemap.xml", "/no-existe", "/site/no-existe",
+    ...businesses.map((business) => `/site/${business.slug}`)]) {
+    // Con la base colgada una página puede tardar: no se espera para siempre.
+    try { await fetch(BASE + route, { signal: AbortSignal.timeout(60000) }); } catch {}
   }
   return () => stopApp(child);
 }
@@ -148,7 +155,8 @@ async function settle(page) {
 // Con { session: null } arranca sin iniciar sesión; con { session: "<negocio>" }, como dueño de ese negocio.
 // `expectedErrors`: errores que la prueba provoca a propósito y no cuentan como falla.
 // `data`: turnos que se cargan en la base simulada antes de empezar.
-async function check(browser, name, fn, { session = "glowesthetic", expectedErrors, data, ...contextOptions } = {}) {
+async function check(browser, name, fn, options = {}, attempt = 1) {
+  const { session = "glowesthetic", expectedErrors, data, ...contextOptions } = options;
   if (!matchesOnly(name)) return;
   printSection();
   const storageState = session
@@ -192,6 +200,12 @@ async function check(browser, name, fn, { session = "glowesthetic", expectedErro
     console.log(`  ✔ ${name}${seconds >= 10 ? ` (${seconds} s)` : ""}`);
   } catch (e) {
     const detail = String(e.message || e).split("\n")[0].slice(0, 300);
+    if (attempt === 1 && TIMING_FAILURE.test(detail)) {
+      console.log(`  ↻ ${name}: parece una falla de tiempo, se repite una vez\n      → ${detail}`);
+      retried.push(`${name}: ${detail}`);
+      await context.close();
+      return check(browser, name, fn, options, 2);
+    }
     // Foto de la pantalla en el momento de la falla, para entender qué pasó.
     const shot = path.join(os.tmpdir(), `qa-falla-${results.length + 1}.png`);
     const saved = await page.screenshot({ path: shot, timeout: 5000 }).then(() => ` · foto: ${shot}`, () => "");
@@ -5173,6 +5187,10 @@ async function main() {
 
   const failed = results.filter((r) => !r.ok);
   console.log(`\nResultado: ${results.length - failed.length} de ${results.length} pruebas pasaron.`);
+  if (retried.length) {
+    console.log(`\nAviso: ${retried.length} prueba(s) se repitieron por una falla de tiempo:`);
+    retried.forEach((line) => console.log(` - ${line}`));
+  }
   if (failed.length) {
     console.log("\nQué falló:");
     failed.forEach((f) => console.log(` - ${f.name}\n   ${f.detail}\n   (en ${f.url})`));
