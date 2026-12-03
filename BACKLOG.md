@@ -336,7 +336,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ## Tareas terminadas
 
-### [x] 180. QA: estabilizar las pruebas intermitentes (tiempo) para que una corrida completa pase siempre (PR #PRN)
+### [x] 180. QA: estabilizar las pruebas intermitentes (tiempo) para que una corrida completa pase siempre (PR #98)
 - **Problema (visto el 2/12 en el PR #74):** las corridas completas de `npm run qa` fallan a veces en "Supabase colgado", "Panel con la base fallando" y alguna 404 transitoria del servidor de desarrollo, y esas pruebas pasan al correrlas solas. Eso dejó un PR esperando horas y frenó las corridas siguientes.
 - **Qué hacer:** investigar la causa (esperas fijas, tiempos de compilación de `next dev` en la primera visita, puertos o estado compartido entre pruebas) y arreglarla: precalentar las rutas antes de medir, reemplazar esperas fijas por esperas a condiciones, aislar el estado, subir tiempos solo donde corresponda, y reintentar una vez automáticamente una prueba que falla por tiempo mostrando un aviso en el resumen. Correr la suite completa 3 veces seguidas y dejar el resultado en el PR.
 - **Archivos permitidos:** `tests/*`, `package.json` (solo scripts), `BACKLOG.md`.
@@ -345,7 +345,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Listo cuando:** 3 corridas completas seguidas de `npm run qa` terminan 100% verdes.
 - **Hecho (3/12):** 3 corridas completas seguidas 100% verdes (310/310, 313/313 y 313/313; en la segunda una prueba se reintentó sola y se corrigió).
 
-### [x] 133. Panel: mi link y mi QR imprimible (PR #PRN)
+### [x] 133. Panel: mi link y mi QR imprimible (PR #98)
 - **Qué hacer:** Pantalla con el link público del negocio, botón copiar, y un código QR generado en SVG sin librerías externas (o con una función propia mínima), con versión para imprimir en un cartel A5 con el nombre del negocio. Soportar `?servicio=` y `?profesional=` para links directos.
 - **Archivos permitidos:** panel, `lib/qr.ts` (nuevo), reserva (parámetros), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el QR se escanea (verificar con un decodificador en la prueba) y los links directos preseleccionan.
