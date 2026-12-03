@@ -8,7 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright-core";
-import { startMockSupabase, QA_USERS, QA_PASSWORD, qaSession } from "./mock-supabase.mjs";
+import { startMockSupabase, QA_USERS, QA_PASSWORD, qaSession, QA_CODE, QA_REVIEW_TOKENS } from "./mock-supabase.mjs";
 import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
 import { businesses, getFeaturedBusinesses } from "../data/businesses.ts";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../lib/format.ts";
@@ -4481,6 +4481,56 @@ async function scenarioA(browser) {
     await page.waitForTimeout(300);
     if (await page.getByTestId("favorites-section").count()) throw new Error("Usó datos rotos");
   }, { session: null });
+
+  section("Reseñas: dejar una reseña");
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Reseña en ${viewport.width}px: email, código de 8 números, estrellas y gracias; al volver dice que ya la enviaste`, async (page) => {
+      await go(page, `/resena/${QA_REVIEW_TOKENS.ok}`);
+      await page.locator('input[name="email"]').fill("clienta@qa.test");
+      await page.getByRole("button", { name: "Enviarme el código" }).click();
+      const code = page.locator('input[name="code"]');
+      await code.waitFor();
+      if ((await code.getAttribute("inputmode")) !== "numeric" || (await code.getAttribute("autocomplete")) !== "one-time-code") throw new Error("El campo del código no está preparado para el celular");
+      await code.fill("1234");
+      await page.getByRole("button", { name: "Entrar" }).click();
+      await page.getByText("El código tiene 8 números.").waitFor();
+      await code.fill("1234 5678");
+      if ((await code.inputValue()) !== QA_CODE) throw new Error("Pegar el código con espacios no anda");
+      await page.getByRole("button", { name: "Entrar" }).click();
+      await page.getByTestId("review-form").waitFor();
+      await page.getByRole("button", { name: "Publicar reseña" }).click();
+      await page.getByText("Elegí de 1 a 5 estrellas.").waitFor();
+      await page.getByRole("radio", { name: "3 estrellas" }).focus();
+      await page.keyboard.press("Space");
+      await page.keyboard.press("ArrowRight");
+      if (!(await page.getByRole("radio", { name: "4 estrellas" }).isChecked())) throw new Error("Las estrellas no se manejan con el teclado");
+      await page.locator('textarea[name="comment"]').fill("Muy buena atención");
+      await assertFits(page);
+      await page.getByRole("button", { name: "Publicar reseña" }).click();
+      await page.getByRole("heading", { name: "¡Gracias por tu reseña!" }).waitFor();
+      const rows = await dbRows("reviews");
+      if (rows.length !== 1 || rows[0].rating !== 4 || rows[0].comment !== "Muy buena atención") throw new Error(`Se guardó mal: ${JSON.stringify(rows)}`);
+      await page.reload({ waitUntil: "load" });
+      await page.getByRole("heading", { name: "Ya enviaste tu reseña" }).waitFor();
+    }, { viewport, session: null });
+  }
+
+  await check(browser, "Reseña: código equivocado, link vencido, turno que no se puede y link mal copiado se explican", async (page) => {
+    await go(page, `/resena/${QA_REVIEW_TOKENS.expired}`);
+    await page.locator('input[name="email"]').fill("clienta@qa.test");
+    await page.getByRole("button", { name: "Enviarme el código" }).click();
+    await page.locator('input[name="code"]').fill("00000000");
+    await page.getByRole("button", { name: "Entrar" }).click();
+    await page.getByText("El código no es correcto o venció").waitFor();
+    await page.locator('input[name="code"]').fill(QA_CODE);
+    await page.getByRole("button", { name: "Entrar" }).click();
+    for (const [token, title] of [[QA_REVIEW_TOKENS.expired, "El link venció"], [QA_REVIEW_TOKENS.notAllowed, "Este turno no se puede reseñar"], ["cualquier-cosa", "Este turno no se puede reseñar"]]) {
+      if (!page.url().endsWith(token)) await go(page, `/resena/${token}`);
+      await page.getByRole("radio", { name: "5 estrellas" }).check();
+      await page.getByRole("button", { name: "Publicar reseña" }).click();
+      await page.getByRole("heading", { name: title }).waitFor();
+    }
+  }, { session: null, expectedErrors: /status of 40[03]/ });
 
   section("Mis turnos");
   for (const viewport of VIEWPORTS) {

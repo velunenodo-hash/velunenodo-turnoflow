@@ -4,6 +4,12 @@ import http from "node:http";
 
 // Usuarios de prueba (uno por negocio) para el login real simulado.
 export const QA_PASSWORD = "clave-qa";
+export const QA_CODE = "12345678";
+export const QA_REVIEW_TOKENS = {
+  ok: "11111111-1111-4111-8111-111111111111",
+  expired: "22222222-2222-4222-8222-222222222222",
+  notAllowed: "33333333-3333-4333-8333-333333333333",
+};
 export const QA_USERS = {
   glowesthetic: { id: "user-glow", email: "glow@qa.test" },
   "manos-de-seda": { id: "user-manos", email: "manos@qa.test" },
@@ -41,6 +47,9 @@ function isoDay(offset = 0) {
 
 export function startMockSupabase(port, { hang = false, fail = false } = {}) {
   const makeDb = () => ({
+    // Reseñas (las pruebas cargan las que necesitan)
+    reviews: [],
+    review_reports: [],
     businesses: [
       { id: 1, slug: "glowesthetic", owner_id: QA_USERS.glowesthetic.id },
       { id: 2, slug: "manos-de-seda", owner_id: QA_USERS["manos-de-seda"].id },
@@ -221,6 +230,69 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
     if (url.pathname === "/auth/v1/logout") {
       res.writeHead(204);
       return res.end();
+    }
+
+    // Ingreso sin contraseña de quien reseña: cualquier email; el código válido es QA_CODE.
+    if (url.pathname === "/auth/v1/otp") {
+      res.writeHead(200, { "content-type": "application/json" });
+      return res.end("{}");
+    }
+    if (url.pathname === "/auth/v1/verify") {
+      let raw = "";
+      req.on("data", (chunk) => (raw += chunk));
+      req.on("end", () => {
+        const { email, token } = JSON.parse(raw || "{}");
+        if (token !== QA_CODE) {
+          res.writeHead(403, { "content-type": "application/json" });
+          return res.end(JSON.stringify({ code: 403, error_code: "otp_expired", msg: "Token has expired or is invalid" }));
+        }
+        res.writeHead(200, { "content-type": "application/json" });
+        const session = qaSession("sinnegocio");
+        res.end(JSON.stringify({ ...session, user: { ...session.user, email } }));
+      });
+      return;
+    }
+    // Funciones de reseñas. El código del link decide el caso (QA_REVIEW_TOKENS).
+    if (url.pathname === "/rest/v1/rpc/create_review") {
+      let raw = "";
+      req.on("data", (chunk) => (raw += chunk));
+      req.on("end", () => {
+        const { p_token, p_rating, p_comment } = JSON.parse(raw || "{}");
+        const fail = (code, message) => {
+          res.writeHead(400, { "content-type": "application/json" });
+          res.end(JSON.stringify({ code, message }));
+        };
+        if (p_token === QA_REVIEW_TOKENS.expired) return fail("P0001", "El link venció");
+        if (p_token !== QA_REVIEW_TOKENS.ok) return fail("P0001", "Este turno no se puede reseñar");
+        if (db.reviews.some((r) => r.token === p_token)) return fail("23505", "duplicate key value violates unique constraint");
+        const id = db.reviews.length + 1;
+        db.reviews.push({ id, token: p_token, business_id: 1, display_name: "Camila P.", rating: p_rating, comment: p_comment || null, status: "published", reply: null, replied_at: null, created_at: new Date().toISOString() });
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify(id));
+      });
+      return;
+    }
+    if (url.pathname === "/rest/v1/rpc/report_review") {
+      let raw = "";
+      req.on("data", (chunk) => (raw += chunk));
+      req.on("end", () => {
+        const { p_review_id, p_reason } = JSON.parse(raw || "{}");
+        db.review_reports.push({ id: db.review_reports.length + 1, review_id: p_review_id, reason: p_reason });
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end("true");
+      });
+      return;
+    }
+    // Vista de la base: promedio por negocio, solo desde 3 reseñas
+    if (url.pathname === "/rest/v1/business_ratings") {
+      const groups = new Map();
+      for (const r of db.reviews.filter((r) => r.status === "published")) groups.set(r.business_id, [...(groups.get(r.business_id) ?? []), r.rating]);
+      const only = url.searchParams.get("business_id")?.replace("eq.", "");
+      const rows = [...groups]
+        .filter(([id, list]) => list.length >= 3 && (!only || String(id) === only))
+        .map(([id, list]) => ({ business_id: id, total: list.length, average: Math.round((list.reduce((a, b) => a + b, 0) / list.length) * 10) / 10 }));
+      res.writeHead(200, { "content-type": "application/json" });
+      return res.end(JSON.stringify(rows));
     }
 
     // Función de la base: horarios ocupados (hora + duración), sin datos de clientas

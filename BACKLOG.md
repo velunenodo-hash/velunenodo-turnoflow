@@ -147,11 +147,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** panel, `lib/bookings.ts`, `lib/whatsapp.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** se puede marcar "No asistió" y ver el botón de WhatsApp con el link correcto en turnos confirmados pasados, no aparece en turnos futuros ni cancelados, y qa lo prueba.
 
-### [ ] 148. Reseñas: página /resena/<código>
-- **Qué hacer:** Pantalla para la clienta: ingreso con email y código de un solo uso (Supabase Auth, sin contraseña; el dueño de la plataforma lo activa aparte, así que si la base real lo rechaza mostrar un mensaje claro), el código del email tiene 8 dígitos (configurado así en Supabase, vence a los 3600 s): el campo debe aceptar exactamente 8 dígitos numéricos, con `inputMode="numeric"` y `autocomplete="one-time-code"`, y pegar el código completo; formulario de 1 a 5 estrellas accesible (teclado y lector) con comentario opcional de hasta 600 caracteres y llamada a `create_review` por RPC. Pantallas de "ya enviaste tu reseña", "el link venció", "este turno no se puede reseñar" y "gracias". Mostrar cómo se verá el nombre ("Camila P."). Sin respuestas de la base que expongan datos de otros. Probar con la base simulada.
-- **Archivos permitidos:** `app/resena/[token]/*` (nuevo), `lib/reviews.ts` (nuevo), `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se puede dejar una reseña de punta a punta en la base simulada y cada pantalla de error se entiende.
-
 ### [ ] 149. Reseñas en el sitio del negocio
 - **Qué hacer:** Mostrar promedio y cantidad desde 3 reseñas (vista `business_ratings`), con "Todavía sin reseñas" si hay menos. Lista de los últimos comentarios con "Ver más", la respuesta del negocio debajo de cada una, nombre con inicial y fecha relativa. Estrellas accesibles (texto "4,5 de 5"). Si la base falla, la sección se oculta sin romper la página.
 - **Archivos permitidos:** sitio del negocio, `lib/reviews.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -225,6 +220,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 148. Reseñas: página /resena/<código> (carril explorar)
+- Ingreso con email y código de 8 números, estrellas y comentario, y pantallas de gracias, ya enviada, vencido y no se puede. Usa una sesión aparte de la del dueño. La vista previa del nombre usa el que se recordó al reservar en ese navegador; si no hay, muestra un ejemplo (la base no permite leer el turno desde el link).
 
 ### [x] 194. Explorar: el color de cada negocio tiñe la pantalla (carril explorar)
 - El Explorar toma el color de cada negocio (degradé, barra de abajo, botones y puntitos) con cambio suave; las mezclas aseguran que el texto se lea con cualquier color. El "anillo de historias" queda para la tarea 188, que todavía no existe.
