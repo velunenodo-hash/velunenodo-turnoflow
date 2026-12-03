@@ -5851,6 +5851,42 @@ async function scenarioExample(browser) {
   });
 }
 
+// Plan gratis y plan pago (tareas 162 a 164). Se llama al final del escenario A.
+async function scenarioPlans(browser) {
+  section("Planes");
+  const month = (count) => Array.from({ length: count }, (_, i) => ({ customer: `Clienta ${i}`, date: isoDay(0), time: `${String(i % 24).padStart(2, "0")}:0${5 + Math.floor(i / 24)}` }));
+
+  await check(browser, "Plan pago: sin barra de uso y con semana y estadísticas", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByRole("tab", { name: "Semana" }).click();
+    await page.getByTestId("week-view").waitFor();
+    if (await page.getByTestId("plan-usage").count()) throw new Error("El plan pago muestra la barra de uso");
+    if (await page.getByTestId("paid-feature").count()) throw new Error("El plan pago bloquea algo");
+  });
+
+  await check(browser, "Plan gratis: muestra el uso del mes y bloquea CSV, semana y estadísticas", async (page) => {
+    await patchMock("businesses", 1, { plan: "gratis" });
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByTestId("plan-usage").waitFor();
+    if (!/\d+ de 50 turnos este mes/.test(await page.getByTestId("plan-usage").innerText())) throw new Error("Falta el uso del mes");
+    if (await page.getByTestId("plan-warning").count()) throw new Error("Avisa antes del 80%");
+    await page.getByRole("button", { name: "Descargar CSV" }).click();
+    await page.getByTestId("paid-feature").waitFor();
+    await page.getByRole("tab", { name: "Semana" }).click();
+    await page.getByRole("heading", { name: "Semana y estadísticas" }).waitFor();
+    if (await page.getByTestId("week-view").count()) throw new Error("La semana no quedó bloqueada");
+    await assertFits(page);
+  });
+
+  for (const [count, text] of [[40, "pocas reservas"], [50, "Llegaste al tope"]]) {
+    await check(browser, `Plan gratis: aviso con ${count} turnos en el mes`, async (page) => {
+      await patchMock("businesses", 1, { plan: "gratis" });
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByTestId("plan-warning").filter({ hasText: text }).waitFor();
+    }, { data: month(count) });
+  }
+}
+
 async function scenarioDarkMode(browser) {
   const routes = ["/site/glowesthetic", "/site/glowesthetic/services", "/site/glowesthetic/booking?serviceId=101&staffId=1",
     `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${isoDay(3)}&time=10:00`, "/ingresar"];
@@ -5932,6 +5968,7 @@ async function main() {
   });
   try {
     await scenarioA(browser);
+    await scenarioPlans(browser);
     await scenarioDarkMode(browser);
     await scenarioPwa(browser);
   } finally { await stop(); }

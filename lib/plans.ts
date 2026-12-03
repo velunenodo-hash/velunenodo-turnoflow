@@ -1,6 +1,28 @@
 // Única fuente de los límites y funciones de cada plan (propuesta de docs/planes-y-precios.md y
 // docs/planes-sql.md). El tope que de verdad se aplica vive en la base (tabla plan_limits).
+import { isSupabaseConfigured, supabase } from "./supabase";
+import { withTimeout } from "./storage";
+
 export const FREE_MONTHLY_BOOKINGS = 50;
+
+export const PLAN_WHATSAPP_URL = "https://wa.me/5491157501801?text=Hola%2C%20quiero%20consultar%20por%20el%20plan%20pago%20de%20Velune%20Nodo";
+
+/** Uso del plan gratis. `limit` null: sin tope. */
+export type FreePlanUsage = { used: number; limit: number | null };
+
+// Para el panel del dueño. Devuelve null en el plan pago y también si no se puede saber (la función
+// no existe o la base falla): así nunca se bloquea nada por error.
+export async function loadFreePlanUsage(businessId: number): Promise<FreePlanUsage | null> {
+  if (!isSupabaseConfigured) return null;
+  try {
+    const { data, error } = await withTimeout(Promise.resolve(supabase.rpc("booking_usage", { p_business_id: businessId })));
+    const row = (Array.isArray(data) ? data[0] : data) as { plan?: string; used?: number; monthly_limit?: number | null } | undefined;
+    if (error || row?.plan !== "gratis") return null;
+    return { used: Number(row.used) || 0, limit: typeof row.monthly_limit === "number" ? row.monthly_limit : null };
+  } catch {
+    return null;
+  }
+}
 
 export type PlanRow = { feature: string; free: string; paid: string };
 
