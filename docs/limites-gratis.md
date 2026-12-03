@@ -19,9 +19,9 @@
 
 | Límite | Incluido gratis | Qué lo consume acá | Si pasa de 80 % |
 |---|---|---|---|
-| Deployment Storage | 10 GB | Cada versión guardada (los PR y los agentes crean muchas) | Bajar la retención y borrar vistas previas viejas |
+| Deployment Storage | 10 GB | Cada versión guardada (las vistas previas viejas de PR y agentes todavía ocupan) | Bajar la retención y borrar vistas previas viejas |
 | Functions Storage | **(verificar en Usage;** usuarios reportan 10 GB**)** | El código de servidor de cada versión guardada | Igual que arriba, y menos versiones |
-| Versiones por día | 100 | Cada push a una rama con vista previa | Agrupar commits; ampliar `ignoreCommand` |
+| Versiones por día | 100 | Cada publicación de `main` (antes, también cada push de una rama) | Agrupar las publicaciones a `main` |
 | Transferencia (Fast Data Transfer) | 100 GB al mes | Fotos, música del Explorar, páginas | Comprimir fotos y audio; no cargar lo que no se ve |
 | Transferencia al origen | 10 GB al mes | Pedidos que llegan hasta el servidor | Más páginas guardadas en caché |
 | Pedidos al CDN | 1.000.000 al mes | Cada archivo que baja un visitante | Menos archivos por página |
@@ -45,7 +45,7 @@ Fuentes: [plan Hobby](https://vercel.com/docs/plans/hobby), [Deployment Storage]
 1. **Retención:** en el proyecto, *Settings → Build and Deployment → Deployment Retention Policy*. Poner el plazo más corto que ofrezca para vistas previas, canceladas y con error. Vercel igual conserva la publicada y las últimas 3. Lo borrado se puede restaurar por un tiempo.
 2. **Borrar a mano** vistas previas viejas. El número de Usage **no baja de golpe**: se mide por día.
 3. **Cerrar PR y borrar ramas ya mergeadas:** la última vista previa de una rama con PR abierto se conserva.
-4. **Menos versiones:** `vercel.json` ya saltea las ramas `plan/*` y los commits "Corrida en curso" con `ignoreCommand`. Se puede sumar: commits que solo cambian documentos (`docs/`, `BACKLOG.md`). Ojo: el integrador exige Vercel en verde, así que probarlo antes.
+4. **Menos versiones:** desde el 3/12, `vercel.json` (`ignoreCommand`) hace que **solo `main` genere versiones**. No volver a activar las vistas previas por rama sin mirar el uso.
 5. **Archivos más livianos:** hoy `public/` pesa unos 3,8 MB (seis audios de 240 a 385 KB y algunas fotos; `public/demo/team3.jpg` pesa unos 800 KB y es la primera candidata a comprimir).
 
 ## Supabase (plan Free)
