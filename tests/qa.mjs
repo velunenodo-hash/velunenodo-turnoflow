@@ -284,6 +284,8 @@ const business0 = (list, slug) => list.find((b) => b.slug === slug);
 
 async function reservar(page, { slug, serviceId, staffId, date, time, name = "", phone = "" }) {
   await go(page, `/site/${slug}/booking/confirmation?serviceId=${serviceId}&staffId=${staffId}&date=${date}&time=${time}`);
+  // Sin esto, en una máquina lenta se puede escribir antes de que la pantalla esté lista y el texto se borra.
+  await page.waitForLoadState("networkidle");
   if (name) await page.locator('input[name="customer"]').fill(name);
   if (phone) await page.locator('input[name="phone"]').fill(phone);
   await page.getByRole("button", { name: "Confirmar reserva" }).click();
@@ -1725,7 +1727,9 @@ async function scenarioA(browser) {
       if (!ics.split("\r\n").includes(line)) throw new Error(`Al .ics le falta "${line}":\n${ics}`);
     }
     if (!/^DTSTAMP:\d{8}T\d{6}Z\r$/m.test(ics)) throw new Error("Falta DTSTAMP");
-    if (ics.includes("Clienta Calendario") || ics.includes("2345")) throw new Error("El .ics lleva datos personales");
+    // DTSTAMP es la hora actual y puede contener "2345" de casualidad: no se mira.
+    const content = ics.replace(/^DTSTAMP:.*$/m, "");
+    if (content.includes("Clienta Calendario") || content.includes("2345")) throw new Error("El .ics lleva datos personales");
 
     const url = new URL(await share.getAttribute("href"));
     if (url.origin !== "https://wa.me" || url.pathname !== "/") throw new Error(`Link para compartir: ${url.href}`);
