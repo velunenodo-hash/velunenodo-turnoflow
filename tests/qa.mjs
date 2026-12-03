@@ -16,6 +16,7 @@ import { buildIcs } from "../lib/calendar.ts";
 import { openStatus } from "../lib/openNow.ts";
 import { buildLocalBusinessJsonLd, serializeJsonLd } from "../lib/jsonld.ts";
 import { inDateRange, presetRange } from "../lib/dateRange.ts";
+import { estimatedIncome, freeGaps } from "../lib/todaySummary.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
 // Puertos por debajo de los que el sistema usa para conexiones salientes (32768 en adelante):
@@ -3204,6 +3205,39 @@ async function scenarioA(browser) {
     }
     if (found.length) throw new Error(found.join(" | "));
   }, { data: SECONDS_ROWS });
+  section("Panel: resumen de hoy");
+  await check(browser, "Resumen de hoy: los números coinciden con la agenda y cada dato lleva a su lugar", async (page) => {
+    // Cuenta pura: un turno de 10:00 a 11:30 parte la jornada de 9 a 13 en dos huecos; el cancelado no ocupa.
+    const day = "2030-01-07";
+    const services = [{ id: 1, duration: 90, price: 12000 }];
+    const rows = [
+      { date: day, time: "10:00", status: "confirmed", staffId: 1, serviceId: 1 },
+      { date: day, time: "12:00", status: "cancelled", staffId: 1, serviceId: 1 },
+    ];
+    const staff = [{ id: 1, name: "Sofía", workingHours: { start: "09:00", end: "13:00" } }];
+    const gaps = freeGaps(rows, services, staff, day, 0).map((gap) => `${gap.from}-${gap.to}`).join();
+    if (gaps !== "09:00-10:00,11:30-13:00") throw new Error(`Huecos mal calculados: ${gaps}`);
+    if (freeGaps(rows, services, staff, day, 12 * 60 + 10)[0]?.from !== "12:30") throw new Error("Los huecos no empiezan desde ahora");
+    if (estimatedIncome(rows, services, day) !== 12000) throw new Error("El ingreso estimado cuenta cancelados");
+
+    await go(page, "/dashboard/glowesthetic");
+    const summary = page.getByTestId("today-summary");
+    await page.getByRole("button", { name: /^Resumen/ }).click();
+    await summary.getByRole("button", { name: "Por confirmar: 1" }).waitFor();
+    await summary.getByRole("button", { name: "Ingreso estimado: $30.000" }).waitFor();
+    await summary.getByRole("button", { name: "Por confirmar: 1" }).click();
+    await until(() => page.getByTestId("appointment-card").count(), 1, "'Por confirmar' no filtra la lista");
+    await summary.getByRole("button", { name: /Ingreso estimado/ }).click();
+    await until(() => page.getByTestId("appointment-card").count(), 3, "El ingreso no muestra la agenda de hoy");
+    await summary.getByRole("button", { name: /Huecos libres/ }).click();
+    await page.getByTestId("today-gaps").waitFor();
+    await summary.getByRole("button", { name: /Próximos/ }).click();
+    const next = page.getByTestId("today-next").getByRole("button").first();
+    await next.click();
+    await page.locator('[data-testid="appointment-card"][data-highlighted]').waitFor();
+    await assertFits(page);
+  }, { data: [{ date: isoDay(1), time: "09:00", customer: "Prueba Resumen", status: "confirmed" }] });
+
   section("Panel: turnos, semana, avisos y recordatorios");
   await check(browser, "Panel en 390px: 'Hoy' con 3 turnos entra en unas dos pantallas y cada pestaña muestra lo suyo", async (page) => {
     await go(page, "/dashboard/glowesthetic");

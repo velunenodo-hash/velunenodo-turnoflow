@@ -11,6 +11,7 @@ import Icon, { type IconName } from "./Icon";
 import { StaffDot, StaffLegend } from "./StaffColors";
 import ReminderSettings, { type ReminderPrefs } from "./ReminderSettings";
 import StatsPanel from "./StatsPanel";
+import TodaySummary from "./TodaySummary";
 import CustomersPanel from "./CustomersPanel";
 import WeekView from "./WeekView";
 import WeekGrid from "./WeekGrid";
@@ -23,6 +24,7 @@ import { inDateRange, presetRange, type RangePreset } from "../../lib/dateRange"
 import { businessDbId } from "../../lib/dbIds";
 import { getExampleDashboardData } from "../../lib/exampleData";
 import { staffColor } from "../../lib/staffColors";
+import { estimatedIncome, freeGaps } from "../../lib/todaySummary";
 import { readPref, reminderDayKey, reminderTemplateKey, sharedKey, writePref } from "../../lib/panelPrefs";
 import {
   appointmentMessage,
@@ -110,8 +112,8 @@ function getTodayDate() {
   return toLocalISODate();
 }
 
-// El primer turno activo que todavía no empezó, de hoy o de más adelante.
-function findNextAppointment(appointments: Appointment[]) {
+// Los turnos activos que todavía no empezaron, de hoy o de más adelante, en orden.
+function findUpcoming(appointments: Appointment[]) {
   const now = new Date();
   const moment = `${toLocalISODate(now)} ${minutesToTime(now.getHours() * 60 + now.getMinutes())}`;
 
@@ -121,7 +123,7 @@ function findNextAppointment(appointments: Appointment[]) {
         appointment.status !== "cancelled" &&
         `${appointment.date} ${appointment.time.slice(0, 5)}` >= moment
     )
-    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))[0];
+    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
 }
 
 function countAppointments(count: number) {
@@ -166,6 +168,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   }));
   // "Primeros pasos": si ya se copió o compartió el link desde este navegador.
   const [hasShared, setHasShared] = useState(() => readPref(sharedKey(slug)) === "1");
+  const [isSummaryOpen, setIsSummaryOpen] = useState(false);
   // Turno resaltado al saltar al próximo.
   const [highlightId, setHighlightId] = useState<number | null>(null);
   const [tab, setTab] = useState<Tab>(() => rememberedTabs.get(slug) ?? "today");
@@ -424,10 +427,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
     }
   }
 
-  function goToNextAppointment() {
-    const next = findNextAppointment(dashboardAppointments);
-    if (!next) return;
-
+  function goToAppointment(next: Appointment) {
     showDay(next.date);
     setHighlightId(next.id);
     // Cuando ya está dibujado el día de ese turno.
@@ -567,7 +567,9 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   const bulkFailures = todayPending.filter(
     (appointment) => bulkFailedIds.includes(appointment.id) && saveErrors[appointment.id]
   ).length;
-  const nextAppointment = findNextAppointment(dashboardAppointments);
+  const upcoming = findUpcoming(dashboardAppointments);
+  const nextAppointment = upcoming[0];
+  const now = new Date();
 
   // Cada paso se tilda según lo cargado. Un negocio que ya junta varios turnos está en marcha,
   // aunque el link no se haya copiado desde este navegador.
@@ -806,9 +808,24 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
               </span>
             </h1>
 
-            <p data-testid="panel-today" className="mt-1 text-sm text-[var(--ui-muted)] sm:mt-2 sm:text-base">
-              Hoy es {dateForMessage(getTodayDate())}
-            </p>
+            <div className="mt-1 flex items-center justify-between gap-2 sm:mt-2">
+              <p data-testid="panel-today" className="text-sm text-[var(--ui-muted)] sm:text-base">
+                Hoy es {dateForMessage(getTodayDate())}
+              </p>
+
+              {/* Solo en el celular y en "Hoy". Los márgenes negativos dan 44px para el dedo sin sumar alto. */}
+              {tab === "today" && (
+                <button
+                  type="button"
+                  aria-expanded={isSummaryOpen}
+                  aria-controls="today-summary"
+                  onClick={() => setIsSummaryOpen((open) => !open)}
+                  className="-my-3 flex min-h-11 shrink-0 items-center px-2 text-sm font-semibold text-[var(--ui-accent)] underline underline-offset-4 sm:hidden"
+                >
+                  Resumen {isSummaryOpen ? "▴" : "▾"}
+                </button>
+              )}
+            </div>
           </div>
 
           <nav
@@ -896,6 +913,26 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
           {tab === "today" && (
             <>
               {showFirstSteps && <FirstSteps steps={firstSteps} />}
+
+              <TodaySummary
+                shownOnPhone={isSummaryOpen}
+                today={getTodayDate()}
+                upcoming={upcoming.slice(0, 3)}
+                gaps={freeGaps(dashboardAppointments, dashboardServices, dashboardStaff, getTodayDate(), now.getHours() * 60 + now.getMinutes())}
+                pending={todayPending.length}
+                income={estimatedIncome(dashboardAppointments, dashboardServices, getTodayDate())}
+                newAppointmentHref={`/dashboard/${slug}/new-appointment`}
+                onOpenAppointment={goToAppointment}
+                onShowPending={() => {
+                  showDay(getTodayDate());
+                  setStatusFilter("pending");
+                  setTimeout(() => listTitle.current?.focus());
+                }}
+                onShowToday={() => {
+                  showDay(getTodayDate());
+                  setTimeout(() => listTitle.current?.focus());
+                }}
+              />
 
               {dateNav}
 
@@ -1136,7 +1173,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                       {nextAppointment && (
                         <button
                           type="button"
-                          onClick={goToNextAppointment}
+                          onClick={() => goToAppointment(nextAppointment)}
                           className="ui-btn ui-btn-sm ui-btn-outline !px-3 font-medium"
                         >
                           Próximo turno:{" "}

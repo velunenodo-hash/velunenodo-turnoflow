@@ -72,11 +72,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Avance (PR #86, falta confirmar el "Listo cuando"):** reintento de las fallas de tiempo con aviso en el resumen, precalentado de más rutas y `next dev` compilando de cero en cada escenario (causa probable del 404 transitorio). Antes de este último arreglo hubo una corrida 300/300 y otra 299/300. Falta correr 3 veces seguidas y ver que todas den verde. (3/12: arreglada además la prueba de la barra de reserva a 390px, que medía antes de que llegaran los horarios y fallaba en `main`.)
 - **Listo cuando:** 3 corridas completas seguidas de `npm run qa` terminan 100% verdes.
 
-### [ ] 127. Panel: resumen "Hoy"
-- **Qué hacer:** Tablero al entrar: próximos 3 turnos, huecos libres de hoy, cantidad pendiente de confirmar e ingreso estimado del día. Cada dato lleva a su pantalla.
-- **Archivos permitidos:** panel, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** los números coinciden con la agenda del día.
-
 ### [ ] 128. Panel: estadísticas nuevas con gráficos propios
 - **Qué hacer:** Servicios más pedidos, horas pico, tasa de ausencias y comparación con la semana anterior, con barras hechas en CSS/SVG (sin librerías). Accesibles: cada gráfico con tabla o texto equivalente.
 - **Archivos permitidos:** panel de estadísticas, `tests/qa.mjs`, `BACKLOG.md`.
@@ -305,6 +300,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 127. Panel: resumen "Hoy" (PR #PRNUM)
+- **Qué hacer:** Tablero al entrar: próximos 3 turnos, huecos libres de hoy, cantidad pendiente de confirmar e ingreso estimado del día. Cada dato lleva a su pantalla.
+- **Archivos permitidos:** panel, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los números coinciden con la agenda del día.
+- **Hecho:** fila de datos de hoy (próximos, por confirmar, huecos libres, ingreso estimado); en el celular se abre con 'Resumen' para que la agenda siga en la primera pantalla.
 
 ### [x] 181. Explorar inmersivo: la foto (y después el video) ocupa casi toda la pantalla, como TikTok (PR #90)
 - **Pedido de Matias (2/12, después de probar la tarea 176 en el celular):** hoy la foto queda dentro de un recuadro con bordes, y el Explorar parece una galería de fotos. La idea es que se sienta como TikTok: la foto ocupa toda la pantalla (de borde a borde y de arriba abajo, con `object-fit: cover` y alto `100dvh`) y es lo primero que se ve; después van a venir videos y tiene que sentirse igual.
