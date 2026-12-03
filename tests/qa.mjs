@@ -1531,6 +1531,37 @@ async function scenarioA(browser) {
     await page.getByTestId("explore-share").and(page.getByRole("button", { name: "Compartir Manos de Seda" })).waitFor();
   }, { viewport: VIEWPORTS[0], session: null });
 
+  await check(browser, "Explorar: vibra suave (y se puede apagar), trae el tema siguiente y no falla donde no vibra", async (page) => {
+    await page.addInitScript(() => {
+      window.buzz = [];
+      Object.defineProperty(navigator, "vibrate", { value: (ms) => { window.buzz.push(ms); return true; }, configurable: true });
+    });
+    await go(page, "/explorar");
+    await page.waitForLoadState("networkidle");
+    const buzz = () => page.evaluate(() => window.buzz.length);
+    const toggle = page.getByTestId("explore-vibration");
+    await toggle.waitFor();
+    if ((await buzz()) !== 0) throw new Error("Vibró sin que nadie tocara");
+    await page.getByTestId("explore-save").click();
+    await until(buzz, 1, "Guardar no vibró");
+    if ((await page.evaluate(() => window.buzz[0])) > 15) throw new Error("La vibración es muy larga");
+    await page.getByTestId("explore-feed").evaluate((el) => el.scrollTo(0, el.clientHeight));
+    await until(buzz, 2, "Pasar de negocio no vibró");
+    // El clic en "Guardar" prendió el sonido: ya se está trayendo el tema del que sigue
+    await page.getByTestId("explore-audio-next").waitFor({ state: "attached" });
+    await toggle.click();
+    await until(() => toggle.getAttribute("aria-pressed"), "false", "No se apagó");
+    await page.getByTestId("explore-save").click();
+    await page.waitForTimeout(200);
+    if ((await buzz()) !== 2) throw new Error("Vibró estando apagada");
+    await assertFits(page);
+    await page.addInitScript(() => Object.defineProperty(navigator, "vibrate", { value: undefined, configurable: true }));
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+    await page.getByTestId("explore-save").click();
+    if (await toggle.count()) throw new Error("Muestra 'Vibración' donde no se puede vibrar");
+  }, { viewport: VIEWPORTS[0], session: null });
+
   await check(browser, "Explorar y portada: 'Cerca tuyo' ordena por distancia cuando se acepta la ubicación", async (page) => {
     await goHome(page);
     await page.getByLabel("Orden").selectOption("cerca");

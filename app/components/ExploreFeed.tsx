@@ -6,6 +6,7 @@ import { getAllServices, type Business } from "../../data/businesses";
 import { toggleFavorite, useFavorites } from "../../lib/favorites";
 import { LOCATION_ASKING, LOCATION_FAILED, clearLocation, formatDistance, requestLocation, useLocation } from "../../lib/location";
 import { formatPrice } from "../../lib/format";
+import { setVibration, useVibration, vibrate } from "../../lib/vibration";
 import { buildWhatsAppLink } from "../../lib/whatsapp";
 import { rubroIcon } from "./BusinessCard";
 import type { FirstSlot } from "../../lib/openSlots";
@@ -42,6 +43,15 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
   const closeRef = useRef<HTMLButtonElement>(null);
   const [active, setActive] = useState(initialIndex);
 
+  const vibration = useVibration();
+  // Un toquecito al pasar de negocio (no al abrir).
+  const felt = useRef(initialIndex);
+  useEffect(() => {
+    if (felt.current === active) return;
+    felt.current = active;
+    vibrate();
+  }, [active]);
+
   // Antes de pintar: se salta al negocio del link, sin animación.
   const startRef = useRef(initialIndex);
   useLayoutEffect(() => {
@@ -68,6 +78,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
   const [burst, setBurst] = useState<{ id: number; saved: boolean } | null>(null);
   const lastTap = useRef({ time: 0, slug: "" });
   const toggleSaved = (slug: string) => {
+    vibrate();
     toggleFavorite(slug);
     setBurst((value) => ({ id: (value?.id ?? 0) + 1, saved: !favorites.includes(slug) }));
   };
@@ -195,6 +206,18 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
           </button>
         </div>
 
+        {vibration !== null && (
+          <button
+            type="button"
+            data-testid="explore-vibration"
+            aria-pressed={vibration}
+            onClick={() => setVibration(!vibration)}
+            className="absolute right-3 top-[calc(3.75rem+env(safe-area-inset-top))] z-10 flex min-h-11 items-center rounded-full bg-black/50 px-3 text-xs font-semibold aria-[pressed=false]:line-through aria-[pressed=false]:opacity-70"
+          >
+            Vibración
+          </button>
+        )}
+
         {location.status !== "idle" && (
           <p role="status" data-testid="location-note" className="absolute inset-x-3 top-[calc(4rem+env(safe-area-inset-top))] z-20 rounded-2xl bg-black/80 px-4 py-3 text-sm">
             {location.status === "failed" ? LOCATION_FAILED : LOCATION_ASKING}
@@ -253,6 +276,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
                   data-testid="explore-info"
                   className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-20 [text-shadow:0_1px_2px_rgb(0_0_0/0.8)]"
                 >
+                  <div className={`motion-safe:transition-transform motion-safe:duration-300 ${index === active ? "" : "motion-safe:translate-y-4"}`}>
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold">
                     <span className="flex items-center gap-1.5">
                       <Icon name={rubroIcon(business.rubro)} className="h-4 w-4" />
@@ -307,6 +331,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
                       WhatsApp
                     </a>
                   )}
+                  </div>
                 </div>
               </article>
             );
@@ -339,12 +364,15 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
               <Heart filled={favorites.includes(current.slug)} />
             </button>
             <ExploreShare slug={current.slug} businessName={current.name} className={round} />
-            <ExploreMusic businessTrack={current.music} />
+            <ExploreMusic businessTrack={current.music} nextTrack={businesses[active + 1]?.music} />
           </div>
         )}
       </div>
 
-      {booking && <ExploreBooking business={booking.business} preset={booking.preset} onClose={closeBooking} onBooked={() => setVersion((value) => value + 1)} />}
+      {booking && <ExploreBooking business={booking.business} preset={booking.preset} onClose={closeBooking} onBooked={() => {
+        vibrate();
+        setVersion((value) => value + 1);
+      }} />}
     </div>
   );
 }

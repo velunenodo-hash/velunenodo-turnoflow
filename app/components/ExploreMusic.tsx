@@ -24,14 +24,18 @@ function Speaker({ muted, className }: { muted: boolean; className: string }) {
   );
 }
 
-/** `businessTrack`: tema del negocio que se está viendo */
-export default function ExploreMusic({ businessTrack = DEFAULT_TRACK }: { businessTrack?: string }) {
+/** `businessTrack`: tema del negocio que se está viendo; `nextTrack`: el del que sigue, para traerlo antes */
+export default function ExploreMusic({ businessTrack = DEFAULT_TRACK, nextTrack }: { businessTrack?: string; nextTrack?: string }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [on, setOn] = useState(false);
   const [prompt, setPrompt] = useState(false);
   const [failed, setFailed] = useState<string[]>([]);
 
   const current = [businessTrack, DEFAULT_TRACK].find((id) => !failed.includes(id)) ?? null;
+
+  // Solo con el sonido puesto y sin "ahorro de datos": se trae el tema siguiente para que no haya espera.
+  const saveData = typeof navigator !== "undefined" && Boolean((navigator as { connection?: { saveData?: boolean } }).connection?.saveData);
+  const upcoming = on && !saveData && nextTrack && nextTrack !== current && !failed.includes(nextTrack) ? nextTrack : null;
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -131,6 +135,7 @@ export default function ExploreMusic({ businessTrack = DEFAULT_TRACK }: { busine
   return (
     <>
       <audio ref={audioRef} data-testid="explore-audio" loop preload="none" onError={onError} />
+      {upcoming && <audio data-testid="explore-audio-next" src={`/audio/${upcoming}.mp3`} preload="auto" />}
 
       {current && prompt && (
         <button

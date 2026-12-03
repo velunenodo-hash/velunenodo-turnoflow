@@ -89,12 +89,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** componentes del Explorar, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** un negocio con varias reseñas muestra una por vez rotando, uno sin reseñas no muestra nada, y qa lo prueba.
 
-### [ ] 193. Explorar: vibración suave, transiciones y precarga para que se sienta app
-- **Contexto:** Pedido de Matias (3/12).
-- **Qué hacer:** Vibración muy corta (10 a 15 ms, solo donde el navegador lo permite) al pasar de negocio, al guardar con el corazón y al confirmar una reserva; que no falle ni muestre errores si no se soporta, y respetar una opción "Vibración" apagable en el Explorar. Transiciones suaves entre negocios y entre fotos. Precarga de la foto y la música del negocio siguiente para que nunca espere (solo del siguiente, sin gastar datos de más). Todo sin animaciones con `prefers-reduced-motion`.
-- **Archivos permitidos:** componentes del Explorar, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** al deslizar no hay esperas visibles ni errores en consola, la vibración no rompe donde no existe, y qa lo comprueba.
-
 ### [ ] 194. Explorar: el color de cada negocio tiñe la pantalla
 - **Contexto:** Pedido de Matias (3/12).
 - **Qué hacer:** Usar el color de acento de cada negocio (ya definido en sus datos) para teñir la pantalla del Explorar: el degradé de abajo, los botones, el anillo de historias, los puntitos y la barra fija toman ese color, con transición suave de color al pasar de un negocio a otro. Verificar el contraste del texto sobre cualquier color (si no alcanza, oscurecer el degradé automáticamente).
@@ -312,6 +306,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 193. Explorar: vibración suave, transiciones y precarga para que se sienta app (carril explorar)
+- El Explorar vibra muy corto al pasar de negocio, guardar y reservar (con botón para apagarlo, solo donde se puede), las fotos y el texto entran suave y, con el sonido puesto, se trae antes el tema del negocio siguiente. Con "reducir movimiento" no se anima.
 
 ### [x] 192. Explorar: compartir un negocio con un toque (carril explorar)
 - Botón Compartir en el Explorar: menú del celular, si no WhatsApp y, si tampoco, copia el link (que abre en ese negocio). La vista previa del link muestra el nombre y la foto; en los de ejemplo cuyas fotos son dibujos, una tarjeta con su nombre y color.

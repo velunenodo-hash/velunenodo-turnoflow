@@ -16,7 +16,7 @@ type Piece = { kind: "photo" | "video"; src: string; alt: string };
 
 function ExplorePiece({ kind, src, alt }: Piece) {
   if (kind === "video") return null; // todavía no hay videos
-  return <Image src={src} alt={alt} fill loading="eager" sizes="(max-width: 767px) 100vw, 480px" className="object-cover" />;
+  return <Image src={src} alt={alt} fill loading="eager" sizes="(max-width: 767px) 100vw, 480px" className="object-cover motion-safe:animate-[ui-fade_0.35s_ease-out]" />;
 }
 
 type ExplorePhotosProps = {
