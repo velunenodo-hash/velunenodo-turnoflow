@@ -29,6 +29,9 @@ export const rescheduleTemplateKey = (slug: string) => `tf-cambio-texto-${slug}`
 // Sonido al entrar un turno nuevo (apagado si no se eligió).
 export const newSoundKey = (slug: string) => `tf-sonido-turno-${slug}`;
 
+// Lunes de la última semana en la que ya se mostró el resumen semanal.
+export const weeklySummaryKey = (slug: string) => `tf-resumen-semana-${slug}`;
+
 // Filtros de la lista de "Hoy".
 export const statusFilterKey = (slug: string) => `tf-filtro-estado-${slug}`;
 export const staffFilterKey = (slug: string) => `tf-filtro-profesional-${slug}`;

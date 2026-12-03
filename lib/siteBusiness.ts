@@ -6,6 +6,7 @@ import { cache } from "react";
 import { getBusinessBySlug, type Business } from "../data/businesses";
 import { accentFromKey } from "./accents";
 import { BUSINESS_DB_ID, staffDbId } from "./dbIds";
+import { isTrack } from "./music";
 import { supabase, isSupabaseConfigured } from "./supabase";
 import { withTimeout } from "./storage";
 import { normalizeArPhone } from "./whatsapp";
@@ -18,6 +19,7 @@ export type BusinessRow = {
   whatsapp?: string | null;
   address?: string | null;
   accent?: string | null;
+  music?: string | null;
 };
 
 export type StaffRow = { id: number; start_hour?: string | null; end_hour?: string | null };
@@ -53,6 +55,8 @@ export function mergeBusiness(base: Business, row: BusinessRow | null, staffRows
       merged.address = address && address.length <= MAX_ADDRESS ? address : undefined;
     }
 
+    if (isTrack(row.music)) merged.music = row.music;
+
     merged.accent = accentFromKey(row.accent) ?? base.accent;
   }
 
@@ -78,16 +82,19 @@ export const getSiteBusiness = cache(async (slug: string): Promise<Business | un
 
   try {
     // Un solo límite de tiempo para las dos consultas: si la base no responde, no se espera más.
-    const [businessResult, staffResult] = await withTimeout(
+    // La música se pide aparte: si esa columna falla, lo demás se muestra igual.
+    const [businessResult, staffResult, musicResult] = await withTimeout(
       Promise.all([
         Promise.resolve(supabase.from("businesses").select("description, whatsapp, address, accent").eq("slug", slug).limit(1)),
         Promise.resolve(supabase.from("staff").select("id, start_hour, end_hour").eq("business_id", businessId)),
+        Promise.resolve(supabase.from("businesses").select("music").eq("slug", slug).limit(1)),
       ]),
       SITE_TIMEOUT_MS,
     );
     const row = businessResult.error ? null : ((businessResult.data?.[0] as BusinessRow | undefined) ?? null);
     const staffRows = staffResult.error ? null : ((staffResult.data as StaffRow[] | null) ?? null);
-    return mergeBusiness(base, row, staffRows);
+    const music = musicResult.error ? null : (musicResult.data?.[0] as BusinessRow | undefined)?.music;
+    return mergeBusiness(base, row && { ...row, music }, staffRows);
   } catch {
     return base;
   }
