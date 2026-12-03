@@ -294,11 +294,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** panel, `lib/qr.ts`, estilos de impresión, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el cartel se imprime bien en A4 y A5 y el QR se decodifica en la prueba.
 
-### [ ] 169. Visibilidad: contador de visitas al sitio del negocio (documento)
-- **Qué hacer:** Escribir `docs/medicion.md`: qué medir sin romper la privacidad (visitas al sitio, clics en Reservar, reservas por origen `?ref=`), opciones (analytics sin cookies o tabla propia) con pros, contras y costo, y el SQL propuesto si se usa tabla propia (sin ejecutarlo). Es la base para saber de dónde llegan los clientes y para el futuro Destacado.
-- **Archivos permitidos:** `docs/medicion.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento propone una opción recomendada y su SQL, sin ejecutarlo.
-
 ### [ ] 170. Visibilidad: página /para-clientes con el pitch al cliente final
 - **Qué hacer:** Página `/para-clientes` (o sección en la portada si ya existe) que explica por qué reservar por Velune Nodo: ver horarios reales, reseñas verificadas, "Mis turnos", sin crear cuenta para reservar. Texto breve, sin promesas no cumplidas, con un solo botón "Buscar negocios".
 - **Archivos permitidos:** `app/para-clientes/*` (nuevo), portada, `tests/qa.mjs`, `BACKLOG.md`.
@@ -337,6 +332,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 169. Visibilidad: contador de visitas al sitio del negocio (documento) (carril docs)
+- **Qué hacer:** Escribir `docs/medicion.md`: qué medir sin romper la privacidad (visitas al sitio, clics en Reservar, reservas por origen `?ref=`), opciones (analytics sin cookies o tabla propia) con pros, contras y costo, y el SQL propuesto si se usa tabla propia (sin ejecutarlo). Es la base para saber de dónde llegan los clientes y para el futuro Destacado.
+- **Archivos permitidos:** `docs/medicion.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento propone una opción recomendada y su SQL, sin ejecutarlo.
+- **Hecho (carril docs):** `docs/medicion.md`; recomienda una tabla propia con totales diarios (SQL sin ejecutar).
 
 ### [x] 187. Fotos, historias y antes/después: documento de diseño y SQL (solo documento) (carril docs)
 - **Contexto:** Pedido de Matias (3/12). Para historias (duran 24 horas y las sube el negocio), antes/después (lo suben los negocios) y fotos propias hace falta que el dueño suba imágenes. NO tocar Supabase: escribir el documento y Claude revisa y aplica el SQL (Matias ya dio su okey el 3/12 para el SQL de este documento, solo agregados, sin borrar datos existentes).
