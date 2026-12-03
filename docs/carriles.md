@@ -17,7 +17,7 @@ Tareas, en este orden: 183, 184, 185, 186, 191, 192, 193, 194 (hechas); ahora: 1
 
 ## Carril `panel` (panel del negocio, sitio del negocio, reseñas, calidad general)
 Zona: `app/dashboard/**`, `app/site/**`, `app/mis-turnos/**`, `app/negocios/**`, `lib/*`, estilos generales y pruebas.
-Tareas, en este orden: 180, 133, 134, 135 (hechas); ahora: 137, 138, 139, 141, 144, 147, 151, 172, 173, 195 (la 136 está BLOQUEADA por decisión del planificador).
+Tareas, en este orden: 180, 133, 134, 135 (hechas); ahora: 137, 138, 139, 141, 144, 147, 151, 172, 173, 195 (hechas); ahora: 201, 202, 203, 204 (la 136 está BLOQUEADA por decisión del planificador).
 
 ## Carril `docs` (documentos de diseño, SQL y páginas nuevas)
 Zona: `docs/**` y páginas nuevas (`app/planes/**`, `app/para-clientes/**`, rutas por rubro y barrio).
