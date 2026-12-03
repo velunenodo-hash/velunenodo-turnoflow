@@ -17,6 +17,7 @@ import { openStatus } from "../lib/openNow.ts";
 import { buildLocalBusinessJsonLd, serializeJsonLd } from "../lib/jsonld.ts";
 import { inDateRange, presetRange } from "../lib/dateRange.ts";
 import { estimatedIncome, freeGaps } from "../lib/todaySummary.ts";
+import { checkContrast } from "./contrast.mjs";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
 // Puertos por debajo de los que el sistema usa para conexiones salientes (32768 en adelante):
@@ -833,6 +834,14 @@ function checkAccents() {
   console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
 }
 
+// Todos los colores de texto y fondo, en claro y oscuro (tests/contrast.mjs).
+function checkAllContrast() {
+  const name = "Contraste: todos los colores de los negocios y los estados del panel, en claro y oscuro";
+  const { measured, problems } = checkContrast();
+  results.push({ name, ok: !problems.length, detail: problems.slice(0, 6).join(" | "), url: "tests/contrast.mjs" });
+  console.log(problems.length ? `  ✘ ${name}\n      → ${problems.slice(0, 6).join(" | ")}` : `  ✔ ${name} (${measured} combinaciones)`);
+}
+
 // Negocios destacados de la portada: reglas de la rotación diaria.
 function checkFeatured() {
   const name = "Destacados: hasta 6, sin los no destacados, y el orden rota cada día";
@@ -1183,6 +1192,7 @@ async function scenarioA(browser) {
   checkFormats();
   checkOpenNow();
   checkAccents();
+  checkAllContrast();
   checkFeatured();
 
   await check(browser, "Portada en 390px: carrusel con la primera tarjeta al centro, la segunda asomando y 'Destacado' en todas", async (page) => {

@@ -92,11 +92,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Listo cuando:** hay un informe con números y las rutas principales pesan menos que antes.
 - **Avance (3/12, carril panel):** medido en `docs/rendimiento.md`. Las pantallas públicas ya están cerca del piso de React y Next; cargar el panel por partes ganaba solo 8 KB y empeoraba el uso, así que no se aplicó. Decidir si se cierra así.
 
-### [ ] 137. Accesibilidad: contraste automático de todos los colores
-- **Qué hacer:** Script que calcula el contraste de cada combinación texto/fondo de los 5 acentos y los estados (pendiente, confirmado, cancelado) en claro y oscuro, y que `npm run qa` falle si alguna baja de 4.5:1 (3:1 en texto grande). Corregir las que fallen.
-- **Archivos permitidos:** `lib/accents.ts`, `app/globals.css`, `tests/contrast.mjs` (nuevo), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** qa incluye el chequeo y todo pasa.
-
 ### [ ] 138. QA: sin scroll horizontal a 390px en cada pantalla
 - **Qué hacer:** En `tests/qa.mjs` recorrer todas las rutas públicas y del panel a 390px y fallar si el documento es más ancho que la pantalla o si algún botón mide menos de 40px de alto táctil. Corregir lo que aparezca.
 - **Archivos permitidos:** `tests/qa.mjs`, componentes, `BACKLOG.md`.
@@ -225,6 +220,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 137. Accesibilidad: contraste automático de todos los colores (carril panel)
+- `tests/contrast.mjs` mide 289 combinaciones (14 colores en claro y oscuro, y los estados del panel y la semana) y `npm run qa` falla si alguna baja de 4,5:1. Hoy pasan todas: no hizo falta cambiar colores.
 
 ### [x] 194. Explorar: el color de cada negocio tiñe la pantalla (carril explorar)
 - El Explorar toma el color de cada negocio (degradé, barra de abajo, botones y puntitos) con cambio suave; las mezclas aseguran que el texto se lea con cualquier color. El "anillo de historias" queda para la tarea 188, que todavía no existe.
