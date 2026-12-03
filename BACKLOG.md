@@ -65,6 +65,78 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
+### [ ] 183. Explorar con dirección propia (/explorar) para poder compartirlo
+- **Pedido de Matias (3/12):** hoy el Explorar es un modo que se abre con un botón en la portada, y entrar a `/explorar` da 404. Debe tener su propia dirección.
+- **Qué hacer:** que `/explorar` abra directamente el modo Explorar (con los mismos filtros por parámetros que la portada, por ejemplo `/explorar?rubro=estetica`), que "Cerrar" vuelva a la portada y que el botón "Explorar" de la portada lleve a esa dirección. Que `/explorar/<slug>` empiece en ese negocio (para compartir un negocio puntual). Agregar `/explorar` al sitemap y a las pruebas de qa (incluido el 404 de un slug que no existe).
+- **Archivos permitidos:** `app/explorar/**`, componentes del Explorar y de la portada, `app/sitemap.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** `/explorar` y `/explorar/<slug>` abren el Explorar, "Cerrar" vuelve a la portada y qa lo comprueba.
+
+### [ ] 184. Explorar: reservar sin salir (panel de horarios libres)
+- **Contexto:** Pedido de Matias (3/12). Hoy "Ver y reservar" saca a la persona del Explorar.
+- **Qué hacer:** En cada negocio del Explorar, un toque en "Reservar" sube desde abajo un panel (hoja inferior que se cierra deslizando hacia abajo) con: servicio, profesional (si hay), día (hoy, mañana y los próximos) y horarios libres. SOLO se muestran horarios realmente libres: los ya ocupados, confirmados, pendientes o fuera del horario del negocio NO aparecen, usando la misma lógica de disponibilidad de la reserva actual (no duplicarla: reutilizarla). Al elegir, pedir nombre y teléfono y confirmar con el mismo flujo y las mismas validaciones de la reserva normal (incluida la confirmación y "Mis turnos"), sin salir del Explorar; al terminar mostrar la confirmación dentro del panel y volver al Explorar. Teclado del celular sin tapar el botón de confirmar.
+- **Archivos permitidos:** componentes del Explorar y de la reserva, `lib/*`, `app/globals.css`, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se puede reservar un turno completo sin salir del Explorar, un horario ya tomado no aparece, y qa lo prueba a 390px.
+
+### [ ] 185. Explorar: primer horario libre visible en cada negocio
+- **Contexto:** Pedido de Matias (3/12).
+- **Qué hacer:** En la información de cada negocio del Explorar, una etiqueta bien visible con el primer horario libre real, por ejemplo "Hoy 17:30 libre" o "Mañana 10:00 libre" (o "Sin lugar esta semana" si no hay). Se calcula con la misma lógica de disponibilidad que la reserva, para el servicio más corto del negocio. Tocarla abre el panel de la tarea 184 con ese horario ya elegido (si 184 todavía no está hecha, llevar a la reserva normal). Mostrarla también en las tarjetas de la portada y /negocios si entra sin sobrecargar.
+- **Archivos permitidos:** componentes del Explorar y de la portada, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** cada negocio del Explorar muestra su primer horario libre correcto y qa lo comprueba con un horario ocupado.
+
+### [ ] 186. Explorar: corazón para guardar negocios y pestaña "Guardados"
+- **Contexto:** Pedido de Matias (3/12): que el cliente guarde los negocios que le gustan y después vea su día a día (las historias, tarea 188, van a aparecer ahí).
+- **Qué hacer:** Doble toque sobre la foto y botón de corazón en la barra: guarda o quita el negocio (animación breve de corazón en el centro, sin animación si hay `prefers-reduced-motion`). Por ahora se guarda en el navegador de la persona (sin cuenta). Pestaña/pantalla "Guardados" accesible desde la portada y desde el Explorar con la lista de negocios guardados (foto, nombre, primer horario libre cuando exista la 185, y botón de reservar), con un lugar reservado arriba para "Historias de tus guardados" (vacío por ahora, con texto "Acá vas a ver lo nuevo de los negocios que guardaste"). Dejar la estructura lista para pasar los guardados a la cuenta del cliente más adelante. Aclarar en privacidad que los guardados quedan en el dispositivo.
+- **Archivos permitidos:** componentes del Explorar y de la portada, `app/guardados/**`, `app/privacidad/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se puede guardar y quitar un negocio con doble toque y con el botón, la lista de Guardados los muestra aunque se recargue la página, y qa lo prueba.
+
+### [ ] 187. Fotos, historias y antes/después: documento de diseño y SQL (solo documento)
+- **Contexto:** Pedido de Matias (3/12). Para historias (duran 24 horas y las sube el negocio), antes/después (lo suben los negocios) y fotos propias hace falta que el dueño suba imágenes. NO tocar Supabase: escribir el documento y Claude revisa y aplica el SQL (Matias ya dio su okey el 3/12 para el SQL de este documento, solo agregados, sin borrar datos existentes).
+- **Qué hacer:** Escribir `docs/fotos-historias-antes-despues.md` con: (1) subida de fotos del dueño con Supabase Storage (bucket público de lectura, escritura solo del dueño de su negocio, límite de peso y tipos permitidos, redimensionado en el navegador antes de subir, carpeta por negocio); (2) historias: tabla `stories` (business_id, media_url, tipo foto o video más adelante, texto opcional corto, created_at, expires_at = 24 h), políticas (lectura pública de las vigentes, escritura del dueño), y cómo el dueño las sube y borra desde su panel en una sección "Mis historias"; (3) antes/después: el dueño sube dos fotos por trabajo (tabla `before_after` con business_id, service_id opcional, before_url, after_url, título) y en el Explorar se muestra como una pieza con una línea deslizable; (4) los límites del plan gratis para esto (por ejemplo 3 historias activas y 6 antes/después), (5) el SQL completo y ordenado de todo lo anterior, con RLS, índices y un script para limpiar historias vencidas, (6) qué se ve del lado del cliente y de qué forma aparecen en Guardados. Marcar al final qué tareas se desbloquean (188 y 189).
+- **Archivos permitidos:** `docs/fotos-historias-antes-despues.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento está completo, con SQL listo para revisar, y desbloquea las tareas 188 y 189.
+
+### [ ] 188. BLOQUEADA hasta aplicar `docs/fotos-historias-antes-despues.md`. Historias de 24 horas en el Explorar y en Guardados
+- **Contexto:** Pedido de Matias (3/12). Okey de Matias ya dado (3/12) para el SQL del documento 187: Claude lo revisa y lo aplica; el agente nunca toca Supabase.
+- **Qué hacer:** Cuando Claude avise que el SQL del documento está aplicado: (1) panel del dueño, sección "Mis historias": subir foto con texto corto, ver las vigentes con el tiempo que les queda y borrarlas; (2) en el Explorar, un anillo de color alrededor del nombre/avatar del negocio si tiene historias vigentes, y al tocarlo se abre el visor de historias a pantalla completa (barras de progreso arriba, toque a derecha/izquierda para avanzar o volver, deslizar hacia abajo para cerrar, pausa al mantener apretado); (3) en "Guardados" (tarea 186), arriba, una fila de anillos con las historias de los negocios guardados, las no vistas primero (lo visto se recuerda en el navegador). Las historias vencidas dejan de mostrarse. Los negocios de ejemplo pueden tener historias de ejemplo con ilustraciones.
+- **Archivos permitidos:** panel, componentes del Explorar y de Guardados, `lib/*`, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el dueño sube una historia, aparece con su anillo en el Explorar y en Guardados, se ve en pantalla completa y desaparece a las 24 horas; qa lo prueba.
+
+### [ ] 189. BLOQUEADA hasta aplicar el documento 187. Antes y después: lo suben los negocios y se ve deslizando una línea
+- **Contexto:** Pedido de Matias (3/12). Aclaración: lo suben los emprendimientos, no los clientes. Requiere okey de Matias.
+- **Qué hacer:** Panel del dueño, sección "Mis trabajos": cargar un par de fotos (antes y después) con título y servicio opcional. En el Explorar y en el sitio del negocio, el par se muestra como una pieza con una línea vertical que se desliza con el dedo para comparar (accesible con teclado y con texto alternativo). Los negocios de ejemplo tienen al menos un par de ejemplo con ilustraciones.
+- **Archivos permitidos:** panel, componentes del Explorar y del sitio del negocio, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el dueño carga un par, se ve en el Explorar con la línea deslizable y qa lo prueba.
+
+### [ ] 190. BLOQUEADA hasta terminar las tareas de reseñas 147 a 151. Reseñas flotando sobre la foto en el Explorar
+- **Contexto:** Pedido de Matias (3/12): que las reseñas aparezcan flotando y cuando son muchas vayan cambiando y desapareciendo para dar paso a otra.
+- **Qué hacer:** En cada negocio del Explorar, una reseña real a la vez sobre la foto (estrellas, texto corto de hasta 120 caracteres con puntos suspensivos y primer nombre), que aparece con un fundido suave, queda unos 5 segundos y es reemplazada por otra, rotando entre las mejores y más recientes aprobadas (nunca las ocultas ni reportadas). Si hay una sola, queda fija; si no hay ninguna, no se muestra nada. No tapar la barra inferior ni los botones. Sin animaciones con `prefers-reduced-motion`.
+- **Archivos permitidos:** componentes del Explorar, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** un negocio con varias reseñas muestra una por vez rotando, uno sin reseñas no muestra nada, y qa lo prueba.
+
+### [ ] 191. Explorar: orden "Cerca tuyo" con ubicación opcional
+- **Contexto:** Pedido de Matias (3/12).
+- **Qué hacer:** Agregar al orden de la portada y del Explorar la opción "Cerca tuyo". Al elegirla se pide la ubicación del navegador (solo en ese momento, con un texto claro de para qué se usa y que no se guarda en ningún servidor). Si la persona acepta, se ordenan los negocios por distancia y se muestra "a 1,2 km" en cada uno; si rechaza o falla, volver al orden anterior con un aviso amable. Si los negocios no tienen latitud y longitud en `data/businesses.ts`, agregarlas (aproximadas para los de ejemplo, de la zona que ya tienen). Mencionarlo en privacidad.
+- **Archivos permitidos:** componentes de portada y Explorar, `data/businesses.ts`, `lib/*`, `app/privacidad/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** con ubicación aceptada los negocios se ordenan por distancia, con ubicación rechazada no se rompe nada, y qa lo prueba simulando ambas.
+
+### [ ] 192. Explorar: compartir un negocio con un toque
+- **Contexto:** Pedido de Matias (3/12): "yo chusmeo locales y después le paso uno a un amigo".
+- **Qué hacer:** Botón compartir en la barra del Explorar que usa el menú de compartir del celular (Web Share API) con el nombre del negocio y su link directo; si el navegador no lo soporta, abrir WhatsApp con el mensaje armado y, como última opción, copiar el link con un aviso "Link copiado". El link abre el Explorar justo en ese negocio (usa la dirección `/explorar/<slug>` de la tarea 183; si todavía no existe, usar la página del negocio). Que la vista previa del link (Open Graph) muestre la foto y el nombre del negocio.
+- **Archivos permitidos:** componentes del Explorar, `app/explorar/**`, `app/site/[slug]/**` (solo metadatos), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** compartir abre el menú del celular o WhatsApp o copia el link, el link abre en ese negocio, y qa lo prueba.
+
+### [ ] 193. Explorar: vibración suave, transiciones y precarga para que se sienta app
+- **Contexto:** Pedido de Matias (3/12).
+- **Qué hacer:** Vibración muy corta (10 a 15 ms, solo donde el navegador lo permite) al pasar de negocio, al guardar con el corazón y al confirmar una reserva; que no falle ni muestre errores si no se soporta, y respetar una opción "Vibración" apagable en el Explorar. Transiciones suaves entre negocios y entre fotos. Precarga de la foto y la música del negocio siguiente para que nunca espere (solo del siguiente, sin gastar datos de más). Todo sin animaciones con `prefers-reduced-motion`.
+- **Archivos permitidos:** componentes del Explorar, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** al deslizar no hay esperas visibles ni errores en consola, la vibración no rompe donde no existe, y qa lo comprueba.
+
+### [ ] 194. Explorar: el color de cada negocio tiñe la pantalla
+- **Contexto:** Pedido de Matias (3/12).
+- **Qué hacer:** Usar el color de acento de cada negocio (ya definido en sus datos) para teñir la pantalla del Explorar: el degradé de abajo, los botones, el anillo de historias, los puntitos y la barra fija toman ese color, con transición suave de color al pasar de un negocio a otro. Verificar el contraste del texto sobre cualquier color (si no alcanza, oscurecer el degradé automáticamente).
+- **Archivos permitidos:** componentes del Explorar, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** cada negocio se ve con su color, el cambio entre negocios es suave y el texto siempre se lee.
+
 ### [ ] 180. QA: estabilizar las pruebas intermitentes (tiempo) para que una corrida completa pase siempre
 - **Problema (visto el 2/12 en el PR #74):** las corridas completas de `npm run qa` fallan a veces en "Supabase colgado", "Panel con la base fallando" y alguna 404 transitoria del servidor de desarrollo, y esas pruebas pasan al correrlas solas. Eso dejó un PR esperando horas y frenó las corridas siguientes.
 - **Qué hacer:** investigar la causa (esperas fijas, tiempos de compilación de `next dev` en la primera visita, puertos o estado compartido entre pruebas) y arreglarla: precalentar las rutas antes de medir, reemplazar esperas fijas por esperas a condiciones, aislar el estado, subir tiempos solo donde corresponda, y reintentar una vez automáticamente una prueba que falla por tiempo mostrando un aviso en el resumen. Correr la suite completa 3 veces seguidas y dejar el resultado en el PR.
