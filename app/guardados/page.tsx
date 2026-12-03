@@ -6,6 +6,7 @@ import SiteFooter from "../components/SiteFooter";
 import SiteHeader from "../components/SiteHeader";
 import { businesses } from "../../data/businesses";
 import { getSiteBusiness } from "../../lib/siteBusiness";
+import { getStories } from "../../lib/stories";
 
 export const metadata: Metadata = {
   title: "Guardados | Velune Nodo",
@@ -17,6 +18,7 @@ export const metadata: Metadata = {
 export default async function SavedPage() {
   await connection();
   const list = await Promise.all(businesses.map(async (item) => (await getSiteBusiness(item.slug)) ?? item));
+  const stories = await getStories(list);
 
   return (
     <div className="theme-dark min-h-screen overflow-x-clip">
@@ -28,7 +30,7 @@ export default async function SavedPage() {
 
       <main className="ui-container py-8 md:py-12">
         <h1 className="ui-section-title">Guardados</h1>
-        <SavedList businesses={list} />
+        <SavedList businesses={list} stories={stories} />
       </main>
 
       <SiteFooter

@@ -19,6 +19,10 @@ import FirstSlotButton from "./FirstSlotButton";
 import Heart from "./Heart";
 import { ExampleTag } from "./ExampleNotice";
 import Icon from "./Icon";
+import StoryRing from "./StoryRing";
+import StoryViewer from "./StoryViewer";
+import { useSeenStories } from "../../lib/seenStories";
+import type { Stories } from "../../lib/stories";
 
 type ExploreFeedProps = {
   /** Los negocios que se ven en la portada con los filtros activos, en ese orden */
@@ -28,6 +32,7 @@ type ExploreFeedProps = {
   /** Kilómetros a cada negocio, con "Cerca tuyo" */
   distances: Map<string, number>;
   onClose: () => void;
+  stories?: Stories;
 };
 
 const FOCUSABLE = "a[href], button:not([disabled]), input:not([tabindex='-1']), select";
@@ -37,7 +42,7 @@ const FOCUSABLE = "a[href], button:not([disabled]), input:not([tabindex='-1']), 
   solo CSS) y, dentro de cada una, sus fotos se deslizan de costado. Se cierra con el botón o con
   Escape. Con "reducir movimiento", las flechas pasan de foto sin animación.
 */
-export default function ExploreFeed({ businesses, initialIndex = 0, distances, onClose }: ExploreFeedProps) {
+export default function ExploreFeed({ businesses, initialIndex = 0, distances, onClose, stories = {} }: ExploreFeedProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const feedRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -69,6 +74,10 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
     // Primero se destraba lo de atrás (inert) y recién ahí vuelve el foco.
     requestAnimationFrame(() => bookRef.current?.focus());
   };
+
+  // El visor de historias, de un negocio.
+  const [watching, setWatching] = useState<Business | null>(null);
+  const seen = useSeenStories();
 
   const location = useLocation();
   const near = Boolean(location.coords);
@@ -173,7 +182,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
       className="theme-dark fixed inset-0 z-50 bg-black text-white"
     >
       {/* En compu, una columna angosta al centro y fondo oscuro a los costados */}
-      <div data-testid="explore-column" inert={Boolean(booking)} className="explore-tint relative mx-auto h-[100dvh] w-full max-w-[480px] overflow-hidden" style={{ "--explore-accent": current?.accent.main } as CSSProperties}>
+      <div data-testid="explore-column" inert={Boolean(booking || watching)} className="explore-tint relative mx-auto h-[100dvh] w-full max-w-[480px] overflow-hidden" style={{ "--explore-accent": current?.accent.main } as CSSProperties}>
         {/* Arriba, discretos sobre la foto: cuántos hay y cómo salir */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 whitespace-nowrap px-3 pt-[calc(0.5rem+env(safe-area-inset-top))]">
           <p
@@ -290,8 +299,22 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
                     {business.example && <ExampleTag />}
                   </p>
 
-                  <h2 className="mt-1 text-3xl font-bold leading-tight">{business.name}</h2>
-                  <p className="text-sm">{business.category}</p>
+                  <div className="mt-1 flex items-center gap-3">
+                    {stories[business.slug] && (
+                      <button
+                        type="button"
+                        aria-label={`Ver historias de ${business.name}`}
+                        onClick={() => setWatching(business)}
+                        className="pointer-events-auto rounded-full"
+                      >
+                        <StoryRing business={business} unseen={stories[business.slug].some((story) => !seen.includes(story.id))} />
+                      </button>
+                    )}
+                    <div className="min-w-0">
+                      <h2 className="text-3xl font-bold leading-tight">{business.name}</h2>
+                      <p className="text-sm">{business.category}</p>
+                    </div>
+                  </div>
 
                   <div className="pointer-events-auto mt-2 w-fit">
                     <FirstSlotButton
@@ -368,6 +391,10 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
           </div>
         )}
       </div>
+
+      {watching && stories[watching.slug] && (
+        <StoryViewer businessName={watching.name} stories={stories[watching.slug]} onClose={() => setWatching(null)} />
+      )}
 
       {booking && <ExploreBooking business={booking.business} preset={booking.preset} onClose={closeBooking} onBooked={() => {
         vibrate();
