@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
-// Permite "Agregar a pantalla de inicio" en el celular (panel y sitios). Sin service worker:
-// no funciona sin conexión, solo se instala como acceso directo con su ícono.
+// Permite instalar la página en el celular. Sin conexión solo aparece el aviso de public/sw.js:
+// los turnos nunca se guardan en el dispositivo.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Velune Nodo | TurnoFlow",
@@ -13,6 +13,15 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     background_color: "#0a0a16",
     theme_color: "#0a0a16",
-    icons: [{ src: "/icon", sizes: "192x192", type: "image/png", purpose: "any" }],
+    icons: [
+      { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
+    shortcuts: [
+      { name: "Explorar negocios", short_name: "Explorar", url: "/explorar" },
+      { name: "Mis turnos", url: "/mis-turnos" },
+      { name: "Panel de mi negocio", short_name: "Mi panel", url: "/dashboard" },
+    ],
   };
 }
