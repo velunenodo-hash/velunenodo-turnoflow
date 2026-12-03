@@ -70,12 +70,8 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Qué hacer:** investigar la causa (esperas fijas, tiempos de compilación de `next dev` en la primera visita, puertos o estado compartido entre pruebas) y arreglarla: precalentar las rutas antes de medir, reemplazar esperas fijas por esperas a condiciones, aislar el estado, subir tiempos solo donde corresponda, y reintentar una vez automáticamente una prueba que falla por tiempo mostrando un aviso en el resumen. Correr la suite completa 3 veces seguidas y dejar el resultado en el PR.
 - **Archivos permitidos:** `tests/*`, `package.json` (solo scripts), `BACKLOG.md`.
 - **Avance (PR #86, falta confirmar el "Listo cuando"):** reintento de las fallas de tiempo con aviso en el resumen, precalentado de más rutas y `next dev` compilando de cero en cada escenario (causa probable del 404 transitorio). Antes de este último arreglo hubo una corrida 300/300 y otra 299/300. Falta correr 3 veces seguidas y ver que todas den verde. (3/12: arreglada además la prueba de la barra de reserva a 390px, que medía antes de que llegaran los horarios y fallaba en `main`.)
+- **Avance (3/12, segunda vuelta):** una corrida completa 304/304 sin reintentos; otra se cortó entera porque no se podía borrar `.next/dev` mientras el servidor anterior seguía escribiendo (arreglado con reintentos al borrar). Siguen faltando las 3 seguidas.
 - **Listo cuando:** 3 corridas completas seguidas de `npm run qa` terminan 100% verdes.
-
-### [ ] 132. Panel: plantillas de WhatsApp editables
-- **Qué hacer:** Permitir editar los mensajes (confirmación, recordatorio, reprogramación) con variables como {nombre}, {servicio}, {fecha}, {hora}. Vista previa en vivo y botón "Restaurar original". Se guardan en el navegador por ahora (anotar en el PR qué haría falta en la base).
-- **Archivos permitidos:** panel, `lib/whatsapp.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el mensaje enviado usa la plantilla y las variables se reemplazan bien.
 
 ### [ ] 133. Panel: mi link y mi QR imprimible
 - **Qué hacer:** Pantalla con el link público del negocio, botón copiar, y un código QR generado en SVG sin librerías externas (o con una función propia mínima), con versión para imprimir en un cartel A5 con el nombre del negocio. Soportar `?servicio=` y `?profesional=` para links directos.
@@ -280,6 +276,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 132. Panel: plantillas de WhatsApp editables (PR #PRNUM)
+- **Qué hacer:** Permitir editar los mensajes (confirmación, recordatorio, reprogramación) con variables como {nombre}, {servicio}, {fecha}, {hora}. Vista previa en vivo y botón "Restaurar original". Se guardan en el navegador por ahora (anotar en el PR qué haría falta en la base).
+- **Archivos permitidos:** panel, `lib/whatsapp.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el mensaje enviado usa la plantilla y las variables se reemplazan bien.
+- **Hecho:** plantillas de confirmación, cambio de horario (nueva, en 'Más') y recordatorio (ya existía), con vista previa y 'Restaurar original'. Se guardan en el navegador; para compartirlas entre dispositivos haría falta guardarlas en la base.
 
 ### [x] 131. Panel: estados vacíos y esqueletos de carga (PR #PRNUM)
 - **Qué hacer:** Revisar cada pantalla del panel y la portada: esqueleto mientras carga, mensaje amable y acción útil cuando no hay datos, y mensaje con reintento cuando falla.

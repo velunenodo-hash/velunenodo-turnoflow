@@ -3308,6 +3308,30 @@ async function scenarioA(browser) {
     if (await page.getByLabel("Sonido al entrar un turno").isChecked()) throw new Error("El sonido arranca encendido");
   });
 
+  await check(browser, "Plantillas de WhatsApp: la confirmación y el cambio de horario usan el texto propio, con vista previa y restaurar", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await openTab(page, "Mi negocio");
+    const box = page.getByTestId("message-templates");
+    await box.getByLabel("Mensaje de confirmación").fill("Confirmado {nombre}: {servicio} a las {hora} en {negocio}");
+    await box.getByLabel("Mensaje de cambio de horario").fill("Cambio {nombre} {hora}");
+    await box.getByText(/^Confirmado Ana: .+ a las 10:00 en Glow/).waitFor();
+    await page.reload();
+    await openTab(page, "Hoy");
+    const card = page.getByTestId("appointment-card").filter({ hasText: "María López" });
+    await patchMock("appointments", 1, { customer_phone: "11 5555-0000" });
+    await page.reload();
+    const text = async (name) => new URL(await card.getByRole("link", { name }).getAttribute("href")).searchParams.get("text");
+    const confirmation = await text("Avisar por WhatsApp");
+    if (!/^Confirmado María López: Uñas semipermanentes a las 10:00 en Glow/.test(confirmation)) throw new Error(`Confirmación: ${confirmation}`);
+    await card.getByRole("button", { name: "Más" }).click();
+    const change = await text("Avisar cambio de horario");
+    if (change !== "Cambio María López 10:00") throw new Error(`Cambio: ${change}`);
+    await openTab(page, "Mi negocio");
+    await box.getByRole("button", { name: "Restaurar original" }).first().click();
+    await box.getByText(/^Hola Ana, te escribimos de/).first().waitFor();
+    await assertFits(page);
+  });
+
   section("Panel: turnos, semana, avisos y recordatorios");
   await check(browser, "Panel en 390px: 'Hoy' con 3 turnos entra en unas dos pantallas y cada pestaña muestra lo suyo", async (page) => {
     await go(page, "/dashboard/glowesthetic");

@@ -9,6 +9,7 @@ import ShareCard from "./ShareCard";
 import EditPageCard from "./EditPageCard";
 import Icon, { type IconName } from "./Icon";
 import { StaffDot, StaffLegend } from "./StaffColors";
+import MessageTemplates, { type MessagePrefs } from "./MessageTemplates";
 import ReminderSettings, { type ReminderPrefs } from "./ReminderSettings";
 import StatsPanel from "./StatsPanel";
 import TodaySummary from "./TodaySummary";
@@ -28,12 +29,16 @@ import { businessDbId } from "../../lib/dbIds";
 import { getExampleDashboardData } from "../../lib/exampleData";
 import { staffColor } from "../../lib/staffColors";
 import { estimatedIncome, freeGaps } from "../../lib/todaySummary";
+import { confirmationTemplateKey, rescheduleTemplateKey } from "../../lib/panelPrefs";
 import { readPref, reminderDayKey, reminderTemplateKey, sharedKey, staffFilterKey, statusFilterKey, writePref } from "../../lib/panelPrefs";
 import {
   appointmentMessage,
   buildWhatsAppLink,
+  DEFAULT_CONFIRMATION_TEMPLATE,
   DEFAULT_REMINDER_TEMPLATE,
+  DEFAULT_RESCHEDULE_TEMPLATE,
   reminderMessage,
+  templateMessage,
 } from "../../lib/whatsapp";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../../lib/format";
 
@@ -176,6 +181,10 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
     template: readPref(reminderTemplateKey(slug)) ?? DEFAULT_REMINDER_TEMPLATE,
     day: readPref(reminderDayKey(slug)) === "hoy" ? "hoy" : "mañana",
   }));
+  const [messages, setMessages] = useState<MessagePrefs>(() => ({
+    confirmation: readPref(confirmationTemplateKey(slug)) ?? DEFAULT_CONFIRMATION_TEMPLATE,
+    reschedule: readPref(rescheduleTemplateKey(slug)) ?? DEFAULT_RESCHEDULE_TEMPLATE,
+  }));
   // "Primeros pasos": si ya se copió o compartió el link desde este navegador.
   const [hasShared, setHasShared] = useState(() => readPref(sharedKey(slug)) === "1");
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
@@ -255,6 +264,12 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
     writePref(reminderTemplateKey(slug), next.template === DEFAULT_REMINDER_TEMPLATE ? null : next.template);
     writePref(reminderDayKey(slug), next.day);
     setReminder(next);
+  }
+
+  function changeMessages(next: MessagePrefs) {
+    writePref(confirmationTemplateKey(slug), next.confirmation === DEFAULT_CONFIRMATION_TEMPLATE ? null : next.confirmation);
+    writePref(rescheduleTemplateKey(slug), next.reschedule === DEFAULT_RESCHEDULE_TEMPLATE ? null : next.reschedule);
+    setMessages(next);
   }
 
   function goToShareCard() {
@@ -1369,19 +1384,28 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                       (staff) => staff.id === appointment.staffId
                     );
 
+                    const messageData = {
+                      customer: appointment.customer,
+                      service: service?.name ?? "tu servicio",
+                      date: dateForMessage(appointment.date),
+                      time: formatTime(appointment.time),
+                      business: site?.name ?? "el negocio",
+                    };
                     const whatsappLink = appointment.customerPhone
                       ? buildWhatsAppLink(
                           appointment.customerPhone,
-                          appointmentMessage({
-                            customer: appointment.customer,
-                            service: service?.name ?? "tu servicio",
-                            date: dateForMessage(appointment.date),
-                            time: formatTime(appointment.time),
-                            business: site?.name ?? "el negocio",
-                            status: appointment.status,
-                          })
+                          appointment.status === "confirmed"
+                            ? templateMessage(messageData, messages.confirmation, DEFAULT_CONFIRMATION_TEMPLATE)
+                            : appointmentMessage({ ...messageData, status: appointment.status })
                         )
                       : null;
+                    const rescheduleLink =
+                      appointment.customerPhone && appointment.status !== "cancelled"
+                        ? buildWhatsAppLink(
+                            appointment.customerPhone,
+                            templateMessage(messageData, messages.reschedule, DEFAULT_RESCHEDULE_TEMPLATE)
+                          )
+                        : null;
 
                     const isSaving = savingIds.includes(appointment.id);
                 const isMenuOpen = openMenuId === appointment.id && !isSaving;
@@ -1527,6 +1551,12 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                                 >
                                   Marcar como pendiente
                                 </button>
+                              )}
+
+                              {rescheduleLink && (
+                                <a href={rescheduleLink} target="_blank" rel="noopener noreferrer" className="panel-menu-item">
+                                  Avisar cambio de horario
+                                </a>
                               )}
 
                               {appointment.status !== "cancelled" && (
@@ -1728,6 +1758,16 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
               />
 
               <EditPageCard slug={slug} businessId={businessId} />
+
+              <MessageTemplates
+                prefs={messages}
+                onChange={changeMessages}
+                example={{
+                  business: site?.name ?? "tu negocio",
+                  service: dashboardServices[0]?.name ?? "tu servicio",
+                  date: dateForMessage(addDays(getTodayDate(), 1)),
+                }}
+              />
 
               <ReminderSettings
                 prefs={reminder}
