@@ -39,6 +39,15 @@ const sections = [
     ],
   },
   {
+    title: "Reseñas (cuando estén activas)",
+    paragraphs: [
+      "Para dejar o reportar una reseña vas a ingresar con tu email y un código que te llega ahí. Guardamos tu email para saber que sos una persona real y evitar reseñas repetidas: no se publica y el negocio no lo ve.",
+      "Con la reseña guardamos la calificación, el comentario si escribís uno, la fecha, el nombre del servicio y tu nombre con la inicial del apellido (por ejemplo, «Camila P.»), armado con el nombre con el que reservaste. La reseña es pública.",
+      "Si reportás una reseña, guardamos el motivo y quién lo envió. Los reportes los ve quien administra la plataforma.",
+      "Para pedir que se borre tu reseña o tu email, usá el contacto de abajo.",
+    ],
+  },
+  {
     title: "Para qué se usan",
     paragraphs: [
       "Para anotar tu turno y para que el negocio pueda confirmarlo, cambiarlo, recordártelo o avisarte por WhatsApp.",

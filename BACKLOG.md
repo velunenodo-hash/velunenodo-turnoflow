@@ -192,11 +192,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** sitio del negocio, `lib/reviews.ts`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** reportar funciona con sesión, sin sesión pide ingresar.
 
-### [ ] 153. Reseñas: textos de privacidad, términos y guía del negocio
-- **Qué hacer:** Actualizar `/privacidad`, `/terminos` y `docs/guia-del-negocio.md` explicando qué se guarda de la clienta (email, nombre con inicial), que el negocio no puede borrar ni editar reseñas, el vencimiento del link a 30 días y cómo reportar. Marcar como borrador a revisar con un profesional antes de lanzar.
-- **Archivos permitidos:** `app/privacidad/*`, `app/terminos/*`, `docs/guia-del-negocio.md`, `BACKLOG.md`.
-- **Listo cuando:** los textos cubren cada dato y regla de reseñas en español simple.
-
 ### [ ] 154. Reseñas: calificación mínima para "Destacado"
 - **Qué hacer:** Regla del documento: para estar en el carrusel hace falta ser `featured` y tener promedio de 4,0 o más con al menos 5 reseñas, o estar dentro de 60 días de gracia desde `created_at`. Implementarlo en `getFeaturedBusinesses` con una función pura y probada, usando `business_ratings`. Si no hay datos de reseñas, no cambiar el comportamiento actual.
 - **Archivos permitidos:** `data/businesses.ts` o `lib/*`, portada, `tests/qa.mjs`, `BACKLOG.md`.
@@ -240,6 +235,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 153. Reseñas: textos de privacidad, términos y guía del negocio (carril docs)
+- **Qué hacer:** Actualizar `/privacidad`, `/terminos` y `docs/guia-del-negocio.md` explicando qué se guarda de la clienta (email, nombre con inicial), que el negocio no puede borrar ni editar reseñas, el vencimiento del link a 30 días y cómo reportar. Marcar como borrador a revisar con un profesional antes de lanzar.
+- **Archivos permitidos:** `app/privacidad/*`, `app/terminos/*`, `docs/guia-del-negocio.md`, `BACKLOG.md`.
+- **Listo cuando:** los textos cubren cada dato y regla de reseñas en español simple.
+- **Hecho:** privacidad, términos y la guía del negocio explican las reseñas (qué se guarda, que el negocio no puede borrar ni editar, vencimiento a 30 días y cómo reportar), como borrador y «cuando estén activas».
 
 ### [x] 140. Textos legales al día con las funciones actuales (carril docs)
 - **Qué hacer:** Revisar `/privacidad` y `/terminos` contra lo que la página guarda hoy (favoritos, mis turnos, datos recordados, cookies/almacenamiento, WhatsApp, Supabase) y actualizarlos en español simple. Dejar una nota visible de que son borradores a revisar con un profesional antes de lanzar.

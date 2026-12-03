@@ -152,3 +152,19 @@ Un buen hábito: hacerlo todos los días a la misma hora.
 | Un cliente no puede elegir un horario | Ese horario ya está ocupado o queda fuera del horario publicado en tu página. |
 
 Cuando pidas ayuda, contá qué estabas haciendo, qué día y hora pasó, y mandá una captura de pantalla. **Nunca mandes tu clave.**
+
+## 8. Reseñas de tus clientes
+
+> **Borrador:** las reseñas todavía no están activas del todo. Antes de lanzar, estas reglas y los textos legales tiene que revisarlos un profesional.
+
+**Quién puede opinar.** Quien tuvo un turno **confirmado** cuyo horario ya pasó. No pueden los turnos cancelados ni los que marques como **No asistió** (podés hacerlo hasta 30 días después del turno). Marcá "No asistió" solo cuando la persona no vino: la plataforma revisa los negocios que lo usan demasiado.
+
+**Cómo llega.** Cada turno tiene su link para opinar, que **vence 30 días después del turno**. Vos se lo podés mandar por WhatsApp. Pedíselo igual a todos, no solo a quienes salieron contentos, y no ofrezcas nada a cambio.
+
+**Qué podés hacer.** Leerlas, **responderlas** (hasta 600 caracteres; la respuesta es pública) y **reportar** las que te parezcan falsas o abusivas, explicando el motivo.
+
+**Qué no podés hacer.** Borrarlas, editarlas ni ocultarlas. Solo quien administra la plataforma puede ocultar una reseña, y solo si tiene insultos, datos personales, publicidad o no trata del servicio. Una opinión negativa no se oculta por ser negativa.
+
+**Qué ves de tu clienta.** Su nombre con la inicial del apellido, las estrellas, el comentario y el servicio. Su email no se te muestra.
+
+**Consejo:** respondé las críticas con calma, agradecé, explicá qué vas a mejorar y no publiques datos del turno ni de la persona.
