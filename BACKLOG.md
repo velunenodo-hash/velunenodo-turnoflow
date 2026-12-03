@@ -299,11 +299,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/para-clientes/*` (nuevo), portada, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** la página explica lo que existe hoy y no promete reseñas hasta que estén activas.
 
-### [ ] 171. Visibilidad: guía para el community manager (documento)
-- **Qué hacer:** Escribir `docs/redes.md`: calendario semanal de contenido para Instagram/TikTok de la plataforma, tipos de publicaciones (antes y después de un negocio, el negocio de la semana, el mejor calificado), textos de ejemplo en español rioplatense, hashtags por barrio y rubro, cómo pedirle fotos a los negocios y qué permisos hay que tener. Pensado para que lo pueda ejecutar Matias o alguien que contrate.
-- **Archivos permitidos:** `docs/redes.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento tiene un calendario de 4 semanas y 10 textos listos.
-
 ### [ ] 172. Panel: cerrar turnos ("Realizado" / "No asistió") y estadísticas con lo cerrado en sólido
 - **Qué hacer:** DECISIÓN DE MATIAS (2/12): para que el dueño QUIERA cerrar sus turnos, las estadísticas de facturación solo cuentan turnos "Realizados". Estados visibles: pendiente de confirmar (gris, no cuenta), confirmado futuro (azul claro, "previsto"), pasó la hora sin cerrar (gris, "falta cerrar", no cuenta), realizado (azul sólido, cuenta), no asistió o cancelado (no cuenta ni se muestra). En cada turno cuya hora pasó: botones "Realizado" (guarda `appointments.completed_at`) y "No asistió" (guarda `appointments.no_show_at`, de la tarea 147), con deshacer. Botón "Cerrar el día": marca como realizados todos los turnos confirmados y pasados de ese día en un toque (con confirmación y listando los que se marcarán), para que después el dueño solo toque "No asistió" en los que no vinieron. Los gráficos y números de facturación y clientes usan solo los realizados y muestran en gris, con leyenda clara, lo previsto y lo sin cerrar. Las reseñas NO dependen de "Realizado" (se habilitan solas, ver `docs/resenas.md`). Contrastes accesibles (no depender solo del color: usar también trama o etiqueta). Si la columna `completed_at` no existe (vista previa sin base), mantener el comportamiento actual.
 - **Archivos permitidos:** panel, estadísticas, `lib/bookings.ts`, `lib/stats*`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -332,6 +327,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 171. Visibilidad: guía para el community manager (documento) (carril docs)
+- **Qué hacer:** Escribir `docs/redes.md`: calendario semanal de contenido para Instagram/TikTok de la plataforma, tipos de publicaciones (antes y después de un negocio, el negocio de la semana, el mejor calificado), textos de ejemplo en español rioplatense, hashtags por barrio y rubro, cómo pedirle fotos a los negocios y qué permisos hay que tener. Pensado para que lo pueda ejecutar Matias o alguien que contrate.
+- **Archivos permitidos:** `docs/redes.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento tiene un calendario de 4 semanas y 10 textos listos.
+- **Hecho (carril docs):** `docs/redes.md` con calendario de 4 semanas, 10 textos, hashtags y permisos.
 
 ### [x] 169. Visibilidad: contador de visitas al sitio del negocio (documento) (carril docs)
 - **Qué hacer:** Escribir `docs/medicion.md`: qué medir sin romper la privacidad (visitas al sitio, clics en Reservar, reservas por origen `?ref=`), opciones (analytics sin cookies o tabla propia) con pros, contras y costo, y el SQL propuesto si se usa tabla propia (sin ejecutarlo). Es la base para saber de dónde llegan los clientes y para el futuro Destacado.
