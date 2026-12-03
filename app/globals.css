@@ -1118,3 +1118,8 @@ body {
     background: #fff;
   }
 }
+
+/* Explorar: la hoja de reserva sube desde abajo */
+@keyframes ui-sheet {
+  from { transform: translateY(100%); }
+}

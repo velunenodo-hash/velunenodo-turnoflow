@@ -304,7 +304,7 @@ async function assertFits(page) {
       if (box.width <= 1 || el.closest("nextjs-portal, script, style, select")) continue;
       // En el carrusel de la portada las tarjetas vecinas asoman a propósito (se desliza hacia el costado).
       // Lo mismo la fila de zonas y la de estados del panel, que en el celular se deslizan.
-      const scroller = el.closest('[data-testid="week-grid-scroll"], [data-testid="carousel-track"], [data-testid="zone-chips"], [data-testid="rubro-chips"], [data-testid="status-chips"]');
+      const scroller = el.closest('[data-testid="week-grid-scroll"], [data-testid="carousel-track"], [data-testid="zone-chips"], [data-testid="rubro-chips"], [data-testid="status-chips"], [data-testid="sheet-days"], [data-testid="sheet-staff"]');
       if (scroller && scroller.scrollWidth > scroller.clientWidth) continue;
       const style = getComputedStyle(el);
       const clipped =
@@ -1363,8 +1363,9 @@ async function scenarioA(browser) {
       const secondName = await second.getAttribute("aria-label");
       const business = businesses.find((b) => b.name === secondName);
       const toolbar = page.getByTestId("explore-toolbar");
-      const book = toolbar.getByRole("link", { name: "Ver y reservar" });
-      if ((await book.getAttribute("href")) !== `/site/${business.slug}`) throw new Error("'Ver y reservar' no lleva al sitio del negocio");
+      await toolbar.getByRole("button", { name: "Reservar" }).waitFor();
+      const book = second.getByRole("link", { name: "Ver su página" });
+      if ((await book.getAttribute("href")) !== `/site/${business.slug}`) throw new Error("'Ver su página' no lleva al sitio del negocio");
       await expectDirections(toolbar.getByRole("link", { name: /Cómo llegar/ }), [business], "Explorar");
       // La foto ocupa toda la pantalla, sin marcos, y la barra queda fija abajo
       const size = page.viewportSize();
@@ -1411,6 +1412,48 @@ async function scenarioA(browser) {
     const res = await page.request.get(`${BASE}/explorar/no-existe`);
     if (res.status() !== 404) throw new Error(`/explorar/no-existe respondió ${res.status()}`);
   }, { viewport: VIEWPORTS[0], session: null });
+
+  await check(browser, "Explorar: se reserva sin salir, con horarios libres de verdad (390px)", async (page) => {
+    await go(page, "/explorar/glowesthetic");
+    await page.waitForLoadState("networkidle");
+    const reserve = page.getByTestId("explore-toolbar").getByRole("button", { name: "Reservar" });
+    await reserve.click();
+    const sheet = page.getByRole("dialog", { name: "Reservar en Glow Esthetic" });
+    await sheet.waitFor();
+    await sheet.getByLabel("Servicio").selectOption("101");
+    await sheet.getByTestId("sheet-day").nth(3).click();
+    const times = sheet.getByTestId("sheet-time");
+    await times.filter({ hasText: "09:00" }).waitFor();
+    // Sofía está ocupada a las 10:00 (turno de 90 minutos en la base): no se ofrece
+    if (await times.filter({ hasText: "10:00" }).count()) throw new Error("Ofrece un horario ocupado");
+    await times.filter({ hasText: "13:00" }).click();
+    const confirm = sheet.getByRole("button", { name: "Confirmar reserva" });
+    await confirm.click();
+    await sheet.getByRole("alert").getByText("Escribí tu nombre.").waitFor();
+    await sheet.getByLabel("Tu nombre").fill("Cliente Explorar");
+    await sheet.getByLabel("Tu teléfono").fill("11 2345 6789");
+    const box = await confirm.boundingBox();
+    if (box.y + box.height > page.viewportSize().height) throw new Error("El botón de confirmar queda fuera de la pantalla");
+    await assertFits(page);
+    await confirm.click();
+    await sheet.getByText("¡Tu turno está listo!").waitFor();
+    const rows = await dbRows("appointments");
+    if (!rows.some((row) => row.customer === "Cliente Explorar" && row.time === "13:00" && row.date === isoDay(3))) throw new Error("No se guardó el turno");
+    await sheet.getByRole("button", { name: "Seguir explorando" }).click();
+    await sheet.waitFor({ state: "detached" });
+    if (new URL(page.url()).pathname !== "/explorar/glowesthetic") throw new Error("Salió del Explorar");
+    // El horario recién tomado ya no aparece
+    await reserve.click();
+    await sheet.getByLabel("Servicio").selectOption("101");
+    await sheet.getByTestId("sheet-day").nth(3).click();
+    await times.filter({ hasText: "09:00" }).waitFor();
+    if (await times.filter({ hasText: "13:00" }).count()) throw new Error("Sigue ofreciendo el horario reservado");
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "detached" });
+    if (!(await page.getByTestId("explore").count())) throw new Error("Escape cerró todo el Explorar");
+    await go(page, "/mis-turnos");
+    await page.getByTestId("my-booking").waitFor();
+  }, { viewport: VIEWPORTS[0], session: null, data: [{ customer: "Ocupa Sofía", service_id: 1, staff_id: 1, date: isoDay(3), time: "10:00" }] });
 
   await check(browser, "Explorar respeta los filtros de la portada y la lista queda como estaba", async (page) => {
     await go(page, "/?rubro=masajes");
@@ -1514,7 +1557,7 @@ async function scenarioA(browser) {
     const toggle = page.getByTestId("music-toggle");
     await toggle.click();
     await toggle.waitFor({ state: "detached" });
-    await page.getByTestId("explore-toolbar").getByRole("link", { name: "Ver y reservar" }).waitFor();
+    await page.getByTestId("explore-toolbar").getByRole("button", { name: "Reservar" }).waitFor();
     await page.keyboard.press("Escape");
   }, { viewport: VIEWPORTS[0], session: null });
 

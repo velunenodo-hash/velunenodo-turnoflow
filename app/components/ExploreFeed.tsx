@@ -6,7 +6,9 @@ import { getAllServices, type Business } from "../../data/businesses";
 import { formatPrice } from "../../lib/format";
 import { buildWhatsAppLink } from "../../lib/whatsapp";
 import { rubroIcon } from "./BusinessCard";
+import type { FirstSlot } from "../../lib/openSlots";
 import DirectionsLink from "./DirectionsLink";
+import ExploreBooking from "./ExploreBooking";
 import ExploreMusic from "./ExploreMusic";
 import ExplorePhotos, { stepPhotos } from "./ExplorePhotos";
 import { ExampleTag } from "./ExampleNotice";
@@ -20,7 +22,7 @@ type ExploreFeedProps = {
   onClose: () => void;
 };
 
-const FOCUSABLE = "a[href], button:not([disabled])";
+const FOCUSABLE = "a[href], button:not([disabled]), input:not([tabindex='-1']), select";
 
 /*
   Modo "Explorar": un negocio por pantalla, con la foto de borde a borde, que se desliza hacia arriba o abajo (scroll-snap,
@@ -39,6 +41,15 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
     const feed = feedRef.current;
     if (feed && startRef.current) feed.scrollTop = startRef.current * feed.clientHeight;
   }, []);
+
+  // La hoja de reserva: de qué negocio y, si vino de un horario, cuál.
+  const [booking, setBooking] = useState<{ business: Business; preset?: FirstSlot } | null>(null);
+  const bookRef = useRef<HTMLButtonElement>(null);
+  const closeBooking = () => {
+    setBooking(null);
+    // Primero se destraba lo de atrás (inert) y recién ahí vuelve el foco.
+    requestAnimationFrame(() => bookRef.current?.focus());
+  };
 
   // Al abrir: el foco va al botón de cerrar, la página de atrás no se mueve, y al cerrar todo vuelve.
   useEffect(() => {
@@ -74,12 +85,13 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
   const handleKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Escape") {
       event.stopPropagation();
-      onClose();
+      if (booking) closeBooking();
+      else onClose();
       return;
     }
 
     // Flechas de costado: fotos del negocio que se está viendo.
-    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    if (!booking && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
       const track = feedRef.current?.children[active]?.querySelector<HTMLElement>("[data-testid=explore-photos]");
       if (track) {
         event.preventDefault();
@@ -90,7 +102,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
 
     // Tab no se escapa a la portada que quedó atrás.
     if (event.key === "Tab") {
-      const items = [...(dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter((el) => el.getClientRects().length > 0);
+      const items = [...(dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter((el) => el.getClientRects().length > 0 && !el.closest("[inert]"));
       const first = items[0];
       const last = items[items.length - 1];
       if (!first || !last) return;
@@ -119,7 +131,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
       className="theme-dark fixed inset-0 z-50 bg-black text-white"
     >
       {/* En compu, una columna angosta al centro y fondo oscuro a los costados */}
-      <div data-testid="explore-column" className="relative mx-auto h-[100dvh] w-full max-w-[480px] overflow-hidden">
+      <div data-testid="explore-column" inert={Boolean(booking)} className="relative mx-auto h-[100dvh] w-full max-w-[480px] overflow-hidden">
         {/* Arriba, discretos sobre la foto: cuántos hay y cómo salir */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 px-3 pt-[calc(0.5rem+env(safe-area-inset-top))]">
           <p
@@ -205,6 +217,13 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
                     </ul>
                   )}
 
+                  <Link
+                    href={`/site/${business.slug}`}
+                    className="pointer-events-auto mr-4 mt-1 inline-flex min-h-11 items-center text-sm font-semibold underline"
+                  >
+                    Ver su página
+                  </Link>
+
                   {whatsapp && (
                     <a
                       href={whatsapp}
@@ -229,14 +248,21 @@ export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: E
             data-testid="explore-toolbar"
             className="absolute inset-x-0 bottom-0 z-20 flex items-center gap-2 bg-black/80 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5"
           >
-            <Link href={`/site/${current.slug}`} className="ui-btn ui-btn-sm min-w-0 flex-1 bg-white text-[#1f1f1f] hover:bg-white/90">
-              Ver y reservar
-            </Link>
+            <button
+              ref={bookRef}
+              type="button"
+              onClick={() => setBooking({ business: current })}
+              className="ui-btn ui-btn-sm min-w-0 flex-1 bg-white text-[#1f1f1f] hover:bg-white/90"
+            >
+              Reservar
+            </button>
             <DirectionsLink business={current} className={tool} />
             <ExploreMusic businessTrack={current.music} />
           </div>
         )}
       </div>
+
+      {booking && <ExploreBooking business={booking.business} preset={booking.preset} onClose={closeBooking} />}
     </div>
   );
 }

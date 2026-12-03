@@ -65,12 +65,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 184. Explorar: reservar sin salir (panel de horarios libres)
-- **Contexto:** Pedido de Matias (3/12). Hoy "Ver y reservar" saca a la persona del Explorar.
-- **Qué hacer:** En cada negocio del Explorar, un toque en "Reservar" sube desde abajo un panel (hoja inferior que se cierra deslizando hacia abajo) con: servicio, profesional (si hay), día (hoy, mañana y los próximos) y horarios libres. SOLO se muestran horarios realmente libres: los ya ocupados, confirmados, pendientes o fuera del horario del negocio NO aparecen, usando la misma lógica de disponibilidad de la reserva actual (no duplicarla: reutilizarla). Al elegir, pedir nombre y teléfono y confirmar con el mismo flujo y las mismas validaciones de la reserva normal (incluida la confirmación y "Mis turnos"), sin salir del Explorar; al terminar mostrar la confirmación dentro del panel y volver al Explorar. Teclado del celular sin tapar el botón de confirmar.
-- **Archivos permitidos:** componentes del Explorar y de la reserva, `lib/*`, `app/globals.css`, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se puede reservar un turno completo sin salir del Explorar, un horario ya tomado no aparece, y qa lo prueba a 390px.
-
 ### [ ] 185. Explorar: primer horario libre visible en cada negocio
 - **Contexto:** Pedido de Matias (3/12).
 - **Qué hacer:** En la información de cada negocio del Explorar, una etiqueta bien visible con el primer horario libre real, por ejemplo "Hoy 17:30 libre" o "Mañana 10:00 libre" (o "Sin lugar esta semana" si no hay). Se calcula con la misma lógica de disponibilidad que la reserva, para el servicio más corto del negocio. Tocarla abre el panel de la tarea 184 con ese horario ya elegido (si 184 todavía no está hecha, llevar a la reserva normal). Mostrarla también en las tarjetas de la portada y /negocios si entra sin sobrecargar.
@@ -342,6 +336,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 184. Explorar: reservar sin salir (panel de horarios libres) (carril explorar)
+- Botón "Reservar" en el Explorar abre una hoja inferior con servicio, profesional, día y horarios libres; usa la misma disponibilidad y los mismos pasos de confirmación que la reserva normal (lib/submitBooking.ts). De hoy no ofrece horas pasadas. Aviso: la reserva normal del sitio todavía sí muestra horas ya pasadas de hoy (no se tocó).
 
 ### [x] 183. Explorar con dirección propia (/explorar) para poder compartirlo (carril explorar)
 - /explorar abre el Explorar (con los mismos filtros), /explorar/<slug> empieza en ese negocio, "Cerrar" vuelve a la portada, está en el sitemap y en qa.

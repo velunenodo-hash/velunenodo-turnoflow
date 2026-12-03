@@ -5,12 +5,12 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { nearbyTimes, nextDayWithRoom } from "../../../../../lib/suggestions";
 import { durationToMinutes } from "../../../../../lib/slots";
 import { formatDateLong } from "../../../../../lib/format";
-import { createPublicBooking, validateBookingDetails } from "../../../../../lib/bookings";
-import { HONEYPOT_FIELD, HONEYPOT_MESSAGE, LIMIT_MESSAGE, countBooking, limitReached, remainingWait } from "../../../../../lib/bookingGuard";
+import { HONEYPOT_FIELD } from "../../../../../lib/bookingGuard";
+import { checkBookingForm, readBookingMemory, sendBooking } from "../../../../../lib/submitBooking";
 import { buildIcs, downloadIcs, shareAppointmentLink } from "../../../../../lib/calendar";
 import { formatDateShort, formatPrice } from "../../../../../lib/format";
-import { bookingCode, saveMyBooking } from "../../../../../lib/myBookings";
-import { bookingMemoryKey, readPref, writePref } from "../../../../../lib/panelPrefs";
+import { bookingCode } from "../../../../../lib/myBookings";
+import { bookingMemoryKey, writePref } from "../../../../../lib/panelPrefs";
 import { MAX_PERSON_NAME, MAX_PHONE } from "../../../../../lib/validation";
 import { buildWhatsAppLink } from "../../../../../lib/whatsapp";
 import { EXAMPLE_NO_WHATSAPP } from "../../../../components/ExampleNotice";
@@ -61,17 +61,13 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
 
   useEffect(() => {
     queueMicrotask(() => {
-      try {
-        const data = JSON.parse(readPref(bookingMemoryKey) ?? "null");
-        if (typeof data?.customer !== "string" || typeof data?.phone !== "string") return;
-        // Lo que la persona ya escribió no se pisa
-        setCustomer((current) => current || data.customer);
-        setPhone((current) => current || data.phone);
-        setRemember(true);
-        setStored(true);
-      } catch {
-        // Datos guardados ilegibles: se ignoran
-      }
+      const data = readBookingMemory();
+      if (!data) return;
+      // Lo que la persona ya escribió no se pisa
+      setCustomer((current) => current || data.customer);
+      setPhone((current) => current || data.phone);
+      setRemember(true);
+      setStored(true);
     });
   }, []);
 
@@ -126,51 +122,33 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
     setError("");
 
     // Primero lo que la persona puede corregir, sin esperas.
-    const detailsError = validateBookingDetails(customer, phone);
-    if (detailsError) {
-      setError(detailsError);
-      return;
-    }
-
-    // Campo trampa: las personas no lo ven; un envío automático suele llenarlo.
-    if (String(new FormData(event.currentTarget).get(HONEYPOT_FIELD) ?? "").trim()) {
-      setError(HONEYPOT_MESSAGE);
-      return;
-    }
-
-    if (limitReached(phone)) {
-      setError(LIMIT_MESSAGE);
+    const formError = checkBookingForm(customer, phone, String(new FormData(event.currentTarget).get(HONEYPOT_FIELD) ?? ""));
+    if (formError) {
+      setError(formError);
       return;
     }
 
     setSaving(true);
 
     // Si se tocó antes de los 3 segundos, se espera lo que falta (se ve "Guardando...").
-    const wait = remainingWait(openedAt.current);
-    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-
-    const result = await createPublicBooking({ slug, serviceId, staffId, date, time, customer, phone });
-
-    setSaving(false);
-
-    if (result.ok) {
-      countBooking(phone);
-      // Si tildó recordar se guardan; si lo destildó, se borran los que había.
-      writePref(bookingMemoryKey, remember ? JSON.stringify({ customer: customer.trim(), phone: phone.trim() }) : null);
-      // Para la página "Mis turnos": sin nombre ni teléfono, solo en este navegador.
-      saveMyBooking({
-        code: bookingCode({ slug, date, time, staffId, serviceId }),
-        slug,
+    const result = await sendBooking({
+      input: { slug, serviceId, staffId, date, time, customer, phone },
+      openedAt: openedAt.current,
+      remember,
+      details: {
         business: props.businessName,
         city: props.city,
         whatsapp: props.whatsapp,
         mapsQuery: props.mapsQuery,
         service: serviceName,
         staff: staffName,
-        date,
-        time,
         duration: props.duration,
-      });
+      },
+    });
+
+    setSaving(false);
+
+    if (result.ok) {
       setSaved(true);
       window.scrollTo(0, 0);
     } else {
