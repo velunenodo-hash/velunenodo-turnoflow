@@ -86,6 +86,11 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** componentes del Explorar, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** un negocio con varias reseñas muestra una por vez rotando, uno sin reseñas no muestra nada, y qa lo prueba.
 
+### [ ] 195. Panel: sección "Mi Explorar" para elegir la música del negocio
+- **Qué hacer:** El SQL ya está aplicado (3/12 14:05): `businesses.music` existe y el dueño puede editarla. En el panel, una sección "Mi Explorar" con un selector de los 6 temas (nombres simples: Suave=`lofi-suave`, Bossa=`bossa-nova`, Movido=`deep-house`, Ambiental=`ambiental`, Alegre=`pop-acustico`, Funk=`funk-suave`), un botón "Escuchar" en cada uno (los audios están en `public/audio/`) y un botón Guardar. Se guarda en `music`. Sin valor, el Explorar usa `lofi-suave`. El Explorar debe leer `music` desde la base y, si no hay, desde `data/businesses.ts`. Ver `docs/explorar-musica-del-negocio.md`. Si la columna falla al leer o guardar, mostrar un aviso amable, sin romper el panel. NO ejecutar SQL.
+- **Archivos permitidos:** panel (`app/dashboard/**`), lectura de `music` en `lib/*`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el dueño elige un tema, lo escucha, lo guarda, y al recargar sigue elegido; con la base simulada la qa lo prueba.
+
 ### [ ] 136. BLOQUEADA (decisión del planificador). Rendimiento: peso por ruta y carga diferida
 - **Qué hacer:** Medir el tamaño de cada ruta (salida de build o análisis local), cargar de forma diferida lo pesado (visor, gráficos, calendario), y dejar en `docs/rendimiento.md` los números antes y después. Si el build falla por Google Fonts, medir con `next dev` y decirlo.
 - **Archivos permitidos:** componentes, `docs/rendimiento.md`, `BACKLOG.md`, `BACKLOG.md`.
@@ -177,17 +182,20 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** sitio del negocio, `lib/favorites.ts`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** tocar el corazón se recuerda al recargar y no rompe con el almacenamiento bloqueado.
 
-### [ ] 162. BLOQUEADA hasta que Claude aplique `docs/planes-sql.md`: panel con uso del plan y funciones por plan
+### [ ] 162. panel con uso del plan y funciones por plan
+- **Desbloqueada (3/12 14:05):** el SQL de `docs/planes-sql.md` ya está aplicado en Supabase (columna `businesses.plan`, tabla `plan_limits`, tope de 50 turnos por mes, `booking_usage`). Todos los negocios existentes quedaron en `gratis`.
 - **Qué hacer:** Leer `plan` del negocio (si la columna no existe o falla, tratar como plan pago, sin límites, para no romper nada). En el panel: barra "12 de 50 turnos este mes" para el plan gratis con aviso al 80% y al 100%; las pantallas de Estadísticas, CSV y vista semana muestran una tarjeta "Disponible en el plan pago" con botón de WhatsApp para consultar, sin perder los datos. Pruebas con la base simulada en ambos planes.
 - **Archivos permitidos:** panel, `lib/plans.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** con la base simulada el plan gratis muestra el uso y bloquea lo que corresponde, y el plan pago no cambia nada.
 
-### [ ] 163. BLOQUEADA hasta que Claude aplique `docs/planes-sql.md`: reserva pública cuando el negocio llegó al límite
+### [ ] 163. reserva pública cuando el negocio llegó al límite
+- **Desbloqueada (3/12 14:05):** el SQL de `docs/planes-sql.md` ya está aplicado en Supabase (columna `businesses.plan`, tabla `plan_limits`, tope de 50 turnos por mes, `booking_usage`). Todos los negocios existentes quedaron en `gratis`.
 - **Qué hacer:** Si la base rechaza la reserva por tope mensual, mostrar al cliente un mensaje claro y amable ("Este negocio ya completó sus reservas online de este mes. Escribile por WhatsApp") con el botón de WhatsApp, sin perder lo que escribió. Que el flujo normal no cambie. Prueba en qa con el error simulado.
 - **Archivos permitidos:** flujo de reserva, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el cliente ve el mensaje y el botón de WhatsApp, y no queda en pantalla de error.
 
-### [ ] 164. BLOQUEADA hasta que Claude aplique `docs/planes-sql.md`: marca "Hecho con Velune Nodo" en el sitio del plan gratis
+### [ ] 164. marca "Hecho con Velune Nodo" en el sitio del plan gratis
+- **Desbloqueada (3/12 14:05):** el SQL de `docs/planes-sql.md` ya está aplicado en Supabase (columna `businesses.plan`, tabla `plan_limits`, tope de 50 turnos por mes, `booking_usage`). Todos los negocios existentes quedaron en `gratis`.
 - **Qué hacer:** En el pie del sitio de cada negocio con plan gratis, una línea discreta "Hecho con Velune Nodo" que lleva a `/para-negocios`. No aparece en plan pago. Con la columna ausente, no mostrar.
 - **Archivos permitidos:** sitio del negocio, `lib/plans.ts`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** aparece solo en plan gratis y no tapa nada a 390px.
