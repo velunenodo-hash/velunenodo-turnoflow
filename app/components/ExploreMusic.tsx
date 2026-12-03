@@ -57,7 +57,7 @@ export default function ExploreMusic({ businessTrack = DEFAULT_TRACK }: { busine
   useEffect(() => {
     if (!prompt) return;
     const onClick = (event: MouseEvent) => {
-      if ((event.target as Element).closest?.("[data-explore-close], [data-testid=music-toggle]")) return;
+      if ((event.target as Element).closest?.("[data-explore-close], [data-testid=music-toggle], [data-testid=explore-sheet]")) return;
       choose(true);
     };
     const dialog = document.querySelector<HTMLElement>("[data-testid=explore]");

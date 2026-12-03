@@ -19,6 +19,12 @@ const sections = [
     ],
   },
   {
+    title: "Negocios guardados",
+    paragraphs: [
+      "Los negocios que guardás con el corazón quedan solo en tu dispositivo, en este navegador. No los recibimos ni los vemos, y se borran si borrás los datos del navegador.",
+    ],
+  },
+  {
     title: "Para qué se usan",
     paragraphs: [
       "Para anotar tu turno y para que el negocio pueda confirmarlo, cambiarlo, recordártelo o avisarte por WhatsApp.",

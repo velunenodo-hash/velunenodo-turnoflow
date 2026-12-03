@@ -1,35 +1,80 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { getAllServices, type Business } from "../../data/businesses";
+import { toggleFavorite, useFavorites } from "../../lib/favorites";
 import { formatPrice } from "../../lib/format";
 import { buildWhatsAppLink } from "../../lib/whatsapp";
 import { rubroIcon } from "./BusinessCard";
+import type { FirstSlot } from "../../lib/openSlots";
 import DirectionsLink from "./DirectionsLink";
+import ExploreBooking from "./ExploreBooking";
 import ExploreMusic from "./ExploreMusic";
 import ExplorePhotos, { stepPhotos } from "./ExplorePhotos";
+import FirstSlotButton from "./FirstSlotButton";
+import Heart from "./Heart";
 import { ExampleTag } from "./ExampleNotice";
 import Icon from "./Icon";
 
 type ExploreFeedProps = {
   /** Los negocios que se ven en la portada con los filtros activos, en ese orden */
   businesses: Business[];
+  /** En cuál empieza (/explorar/<slug>) */
+  initialIndex?: number;
   onClose: () => void;
 };
 
-const FOCUSABLE = "a[href], button:not([disabled])";
+const FOCUSABLE = "a[href], button:not([disabled]), input:not([tabindex='-1']), select";
 
 /*
   Modo "Explorar": un negocio por pantalla, con la foto de borde a borde, que se desliza hacia arriba o abajo (scroll-snap,
   solo CSS) y, dentro de cada una, sus fotos se deslizan de costado. Se cierra con el botón o con
   Escape. Con "reducir movimiento", las flechas pasan de foto sin animación.
 */
-export default function ExploreFeed({ businesses, onClose }: ExploreFeedProps) {
+export default function ExploreFeed({ businesses, initialIndex = 0, onClose }: ExploreFeedProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const feedRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(initialIndex);
+
+  // Antes de pintar: se salta al negocio del link, sin animación.
+  const startRef = useRef(initialIndex);
+  useLayoutEffect(() => {
+    const feed = feedRef.current;
+    if (feed && startRef.current) feed.scrollTop = startRef.current * feed.clientHeight;
+  }, []);
+
+  // La hoja de reserva: de qué negocio y, si vino de un horario, cuál.
+  const [booking, setBooking] = useState<{ business: Business; preset?: FirstSlot } | null>(null);
+  const bookRef = useRef<HTMLButtonElement>(null);
+  // Después de reservar se vuelven a consultar los primeros horarios libres.
+  const [version, setVersion] = useState(0);
+  const closeBooking = () => {
+    setBooking(null);
+    // Primero se destraba lo de atrás (inert) y recién ahí vuelve el foco.
+    requestAnimationFrame(() => bookRef.current?.focus());
+  };
+
+  // Guardar con el corazón: botón de la barra o doble toque sobre la foto.
+  const favorites = useFavorites();
+  const [burst, setBurst] = useState<{ id: number; saved: boolean } | null>(null);
+  const lastTap = useRef({ time: 0, slug: "" });
+  const toggleSaved = (slug: string) => {
+    toggleFavorite(slug);
+    setBurst((value) => ({ id: (value?.id ?? 0) + 1, saved: !favorites.includes(slug) }));
+  };
+  const onTap = (event: MouseEvent, slug: string) => {
+    if ((event.target as Element).closest("a, button")) return;
+    const double = lastTap.current.slug === slug && event.timeStamp - lastTap.current.time < 350;
+    lastTap.current = double ? { time: 0, slug: "" } : { time: event.timeStamp, slug };
+    if (double) toggleSaved(slug);
+  };
+  useEffect(() => {
+    if (!burst) return;
+    const timer = window.setTimeout(() => setBurst(null), 700);
+    return () => window.clearTimeout(timer);
+  }, [burst]);
 
   // Al abrir: el foco va al botón de cerrar, la página de atrás no se mueve, y al cerrar todo vuelve.
   useEffect(() => {
@@ -70,7 +115,7 @@ export default function ExploreFeed({ businesses, onClose }: ExploreFeedProps) {
     }
 
     // Flechas de costado: fotos del negocio que se está viendo.
-    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    if (!booking && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
       const track = feedRef.current?.children[active]?.querySelector<HTMLElement>("[data-testid=explore-photos]");
       if (track) {
         event.preventDefault();
@@ -81,7 +126,7 @@ export default function ExploreFeed({ businesses, onClose }: ExploreFeedProps) {
 
     // Tab no se escapa a la portada que quedó atrás.
     if (event.key === "Tab") {
-      const items = [...(dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter((el) => el.getClientRects().length > 0);
+      const items = [...(dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter((el) => el.getClientRects().length > 0 && !el.closest("[inert]"));
       const first = items[0];
       const last = items[items.length - 1];
       if (!first || !last) return;
@@ -97,7 +142,7 @@ export default function ExploreFeed({ businesses, onClose }: ExploreFeedProps) {
   };
 
   const current = businesses[active] ?? businesses[0];
-  const tool = "flex min-h-11 items-center justify-center gap-2 rounded-full bg-white/15 px-4 text-sm font-semibold text-white";
+  const round = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 text-white";
 
   return (
     <div
@@ -110,7 +155,7 @@ export default function ExploreFeed({ businesses, onClose }: ExploreFeedProps) {
       className="theme-dark fixed inset-0 z-50 bg-black text-white"
     >
       {/* En compu, una columna angosta al centro y fondo oscuro a los costados */}
-      <div data-testid="explore-column" className="relative mx-auto h-[100dvh] w-full max-w-[480px] overflow-hidden">
+      <div data-testid="explore-column" inert={Boolean(booking)} className="relative mx-auto h-[100dvh] w-full max-w-[480px] overflow-hidden">
         {/* Arriba, discretos sobre la foto: cuántos hay y cómo salir */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 px-3 pt-[calc(0.5rem+env(safe-area-inset-top))]">
           <p
@@ -120,6 +165,12 @@ export default function ExploreFeed({ businesses, onClose }: ExploreFeedProps) {
           >
             {active + 1} de {businesses.length}
           </p>
+          <Link
+            href="/guardados"
+            className="pointer-events-auto ml-auto flex min-h-11 items-center rounded-full bg-black/50 px-4 text-sm font-semibold"
+          >
+            Guardados
+          </Link>
           <button
             ref={closeRef}
             type="button"
@@ -130,6 +181,17 @@ export default function ExploreFeed({ businesses, onClose }: ExploreFeedProps) {
             Cerrar
           </button>
         </div>
+
+        {burst && (
+          <div key={burst.id} data-testid="heart-burst" aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center motion-reduce:hidden">
+            <span className="animate-[ui-heart_0.7s_ease-out_forwards] text-white drop-shadow-lg">
+              <Heart filled={burst.saved} className="h-28 w-28" />
+            </span>
+          </div>
+        )}
+        <p role="status" className="sr-only">
+          {burst ? (burst.saved ? "Guardado" : "Quitado de guardados") : ""}
+        </p>
 
         {/* Puntos de posición (decorativos: el número de arriba ya lo dice) */}
         <div aria-hidden="true" className="pointer-events-none absolute right-2 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-1.5">
@@ -161,7 +223,8 @@ export default function ExploreFeed({ businesses, onClose }: ExploreFeedProps) {
                 data-index={index}
                 data-testid="explore-slide"
                 aria-label={business.name}
-                className="relative h-full snap-start snap-always overflow-hidden"
+                onClick={(event) => onTap(event, business.slug)}
+                className="relative h-full touch-manipulation select-none snap-start snap-always overflow-hidden"
                 style={{ backgroundImage: `linear-gradient(160deg, ${business.accent.main}, ${business.accent.to})` }}
               >
                 <ExplorePhotos items={business.gallery} businessName={business.name} near={Math.abs(index - active) <= 1} />
@@ -186,6 +249,15 @@ export default function ExploreFeed({ businesses, onClose }: ExploreFeedProps) {
                   <h2 className="mt-1 text-3xl font-bold leading-tight">{business.name}</h2>
                   <p className="text-sm">{business.category}</p>
 
+                  <div className="pointer-events-auto mt-2 w-fit">
+                    <FirstSlotButton
+                      business={business}
+                      active={Math.abs(index - active) <= 1}
+                      version={version}
+                      onPick={(preset) => setBooking({ business, preset })}
+                    />
+                  </div>
+
                   {services.length > 0 && (
                     <ul data-testid="explore-services" className="mt-2 text-sm [@media(max-height:600px)]:hidden">
                       {services.map((service) => (
@@ -195,6 +267,13 @@ export default function ExploreFeed({ businesses, onClose }: ExploreFeedProps) {
                       ))}
                     </ul>
                   )}
+
+                  <Link
+                    href={`/site/${business.slug}`}
+                    className="pointer-events-auto mr-4 mt-1 inline-flex min-h-11 items-center text-sm font-semibold underline"
+                  >
+                    Ver su página
+                  </Link>
 
                   {whatsapp && (
                     <a
@@ -220,14 +299,31 @@ export default function ExploreFeed({ businesses, onClose }: ExploreFeedProps) {
             data-testid="explore-toolbar"
             className="absolute inset-x-0 bottom-0 z-20 flex items-center gap-2 bg-black/80 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2.5"
           >
-            <Link href={`/site/${current.slug}`} className="ui-btn ui-btn-sm min-w-0 flex-1 bg-white text-[#1f1f1f] hover:bg-white/90">
-              Ver y reservar
-            </Link>
-            <DirectionsLink business={current} className={tool} />
+            <button
+              ref={bookRef}
+              type="button"
+              onClick={() => setBooking({ business: current })}
+              className="ui-btn ui-btn-sm min-w-0 flex-1 bg-white text-[#1f1f1f] hover:bg-white/90"
+            >
+              Reservar
+            </button>
+            <DirectionsLink business={current} className={round} compact />
+            <button
+              type="button"
+              data-testid="explore-save"
+              aria-pressed={favorites.includes(current.slug)}
+              aria-label={`Guardar ${current.name}`}
+              onClick={() => toggleSaved(current.slug)}
+              className={round}
+            >
+              <Heart filled={favorites.includes(current.slug)} />
+            </button>
             <ExploreMusic businessTrack={current.music} />
           </div>
         )}
       </div>
+
+      {booking && <ExploreBooking business={booking.business} preset={booking.preset} onClose={closeBooking} onBooked={() => setVersion((value) => value + 1)} />}
     </div>
   );
 }
