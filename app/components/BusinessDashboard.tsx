@@ -18,6 +18,7 @@ import { loadFreePlanUsage, type FreePlanUsage } from "../../lib/plans";
 import TodaySummary from "./TodaySummary";
 import CustomersPanel from "./CustomersPanel";
 import OwnerReviews from "./OwnerReviews";
+import MyExplore from "./MyExplore";
 import WeekView from "./WeekView";
 import WeekGrid from "./WeekGrid";
 import PrintAgenda from "./PrintAgenda";
@@ -2039,6 +2040,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
               <SocialImages slug={slug} />
 
               <EditPageCard slug={slug} businessId={businessId} />
+
+              {!loadFailed && <MyExplore businessId={businessId} fallback={site?.music} />}
 
               {!loadFailed && <OwnerReviews businessId={businessId} />}
 

@@ -2584,6 +2584,32 @@ async function scenarioA(browser) {
     { customer: "Semana Dos", date: isoDay(lastMonday + 1), time: "12:00" },
   ] });
 
+  await check(browser, "Mi Explorar: el dueño escucha, guarda la música, queda elegida y suena en el Explorar", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByRole("tab", { name: "Mi negocio" }).click();
+    const section = page.getByTestId("my-explore");
+    await section.getByRole("button", { name: "Escuchar Funk" }).click();
+    await until(() => section.getByTestId("my-explore-audio").getAttribute("src"), "/audio/funk-suave.mp3", "No carga el audio");
+    await section.getByRole("radio", { name: "Funk" }).check();
+    await assertFits(page);
+    await section.getByRole("button", { name: "Guardar música" }).click();
+    await section.getByText("Listo: tu música quedó guardada.").waitFor();
+    await until(async () => (await dbRows("businesses", "?id=eq.1"))[0].music, "funk-suave", "No se guardó");
+    await page.reload({ waitUntil: "load" });
+    await page.getByRole("tab", { name: "Mi negocio" }).click();
+    await until(() => section.getByRole("radio", { name: "Funk" }).isChecked(), true, "Al recargar no quedó elegida");
+
+    // Si la base rechaza el guardado, aviso amable y el panel sigue.
+    await injectFault(page, "businesses", ["PATCH"], { status: 400, body: JSON.stringify({ code: "PGRST204", message: "column music not found" }) });
+    await section.getByRole("radio", { name: "Bossa" }).check();
+    await section.getByRole("button", { name: "Guardar música" }).click();
+    await section.getByText("No pudimos guardar la música").waitFor();
+
+    await go(page, "/explorar/glowesthetic");
+    await page.getByTestId("music-toggle").click();
+    await until(() => page.getByTestId("explore-audio").getAttribute("src"), "/audio/funk-suave.mp3", "El Explorar no usa la música guardada");
+  }, { expectedErrors: /400/ });
+
   await check(browser, "Errores: si una pantalla se rompe, aviso simple, 'Reintentar' la recupera y hay link al inicio", async (page) => {
     const logged = [];
     page.on("console", (m) => { if (m.type() === "error") logged.push(m.text()); });

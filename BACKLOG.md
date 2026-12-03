@@ -86,11 +86,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** componentes del Explorar, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** un negocio con varias reseñas muestra una por vez rotando, uno sin reseñas no muestra nada, y qa lo prueba.
 
-### [ ] 195. Panel: sección "Mi Explorar" para elegir la música del negocio
-- **Qué hacer:** El SQL ya está aplicado (3/12 14:05): `businesses.music` existe y el dueño puede editarla. En el panel, una sección "Mi Explorar" con un selector de los 6 temas (nombres simples: Suave=`lofi-suave`, Bossa=`bossa-nova`, Movido=`deep-house`, Ambiental=`ambiental`, Alegre=`pop-acustico`, Funk=`funk-suave`), un botón "Escuchar" en cada uno (los audios están en `public/audio/`) y un botón Guardar. Se guarda en `music`. Sin valor, el Explorar usa `lofi-suave`. El Explorar debe leer `music` desde la base y, si no hay, desde `data/businesses.ts`. Ver `docs/explorar-musica-del-negocio.md`. Si la columna falla al leer o guardar, mostrar un aviso amable, sin romper el panel. NO ejecutar SQL.
-- **Archivos permitidos:** panel (`app/dashboard/**`), lectura de `music` en `lib/*`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el dueño elige un tema, lo escucha, lo guarda, y al recargar sigue elegido; con la base simulada la qa lo prueba.
-
 ### [ ] 136. BLOQUEADA (decisión del planificador). Rendimiento: peso por ruta y carga diferida
 - **Qué hacer:** Medir el tamaño de cada ruta (salida de build o análisis local), cargar de forma diferida lo pesado (visor, gráficos, calendario), y dejar en `docs/rendimiento.md` los números antes y después. Si el build falla por Google Fonts, medir con `next dev` y decirlo.
 - **Archivos permitidos:** componentes, `docs/rendimiento.md`, `BACKLOG.md`, `BACKLOG.md`.
@@ -107,6 +102,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 195. Panel: «Mi Explorar» para elegir la música (carril panel)
+- En «Mi negocio» el dueño escucha los 6 temas, elige y guarda en `businesses.music`; el Explorar y su página leen ese valor y, si no hay, el de `data/businesses.ts`.
 
 ### [x] 173. Panel: turnos por cerrar y resumen semanal (carril panel)
 - Arriba del panel avisa cuántos turnos faltan cerrar y lleva a ellos; la primera vez de cada semana muestra el resumen de la anterior.
