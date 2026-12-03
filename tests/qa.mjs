@@ -6442,6 +6442,54 @@ async function scenarioStories(browser) {
     await assertFits(page);
   }, { session: null });
 
+  await check(browser, "Antes y después: el dueño carga un par y se compara en el Explorar y en su página", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await openTab(page, "Mi negocio");
+    const card = page.getByTestId("before-after-card");
+    await card.getByTestId("pairs-count").waitFor();
+    await card.getByRole("button", { name: "Publicar trabajo" }).click();
+    await card.getByText("Faltan datos").waitFor();
+    await card.getByTestId("before-file").setInputFiles("public/demo/hero.jpg");
+    await card.getByTestId("after-file").setInputFiles("public/demo/facial1.jpg");
+    await card.getByTestId("pair-title").fill("Lifting de prueba");
+    await card.getByLabel("Tengo permiso").check();
+    await card.getByRole("button", { name: "Publicar trabajo" }).click();
+    await card.getByText("Trabajo publicado.").waitFor();
+    await until(() => card.getByTestId("own-pair").count(), 1, "No aparece en la lista");
+    await assertFits(page);
+
+    await go(page, "/explorar/glowesthetic");
+    const slide = page.locator('[data-testid=explore-slide][aria-label="Glow Esthetic"]');
+    await slide.getByRole("button", { name: "Antes y después" }).click();
+    const viewer = page.getByTestId("before-after-viewer");
+    await viewer.getByAltText("Antes: Lifting de prueba").waitFor();
+    await viewer.getByAltText("Después: Lifting de prueba").waitFor();
+    const range = viewer.getByRole("slider", { name: /Comparar antes y después/ });
+    await range.focus();
+    await page.keyboard.press("ArrowRight");
+    await until(() => range.inputValue(), "55", "El teclado no mueve la línea");
+    const box = await viewer.getByTestId("before-photo").boundingBox();
+    await page.mouse.move(box.x + box.width * 0.5, box.y + 80);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.2, box.y + 80);
+    await page.mouse.up();
+    await until(() => range.inputValue(), "20", "Arrastrar no mueve la línea");
+    await assertFits(page);
+    await page.keyboard.press("Escape");
+    await viewer.waitFor({ state: "detached" });
+    await page.getByTestId("explore").waitFor();
+
+    await go(page, "/site/glowesthetic");
+    await page.getByTestId("before-after").getByAltText("Después: Lifting de prueba").waitFor();
+    await assertFits(page);
+
+    await go(page, "/dashboard/glowesthetic");
+    await openTab(page, "Mi negocio");
+    await card.getByRole("button", { name: "Borrar" }).click();
+    await card.getByRole("button", { name: "Sí, borrar" }).click();
+    await card.getByText("Trabajo borrado.").waitFor();
+  });
+
   await check(browser, "Historias: anillo en el Explorar, visor a pantalla completa, pausa y cierre", async (page) => {
     await addStories([story(1, 1, "Primera historia"), story(2, 1, "Segunda historia"), story(3, 2, "Ya vencida", -1)]);
     await go(page, "/explorar/glowesthetic");

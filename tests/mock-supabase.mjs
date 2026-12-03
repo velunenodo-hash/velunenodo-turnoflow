@@ -52,6 +52,7 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
     review_reports: [],
     // Historias (las pruebas las cargan o las suben desde el panel)
     stories: [],
+    before_after: [],
     businesses: [
       { id: 1, slug: "glowesthetic", owner_id: QA_USERS.glowesthetic.id },
       { id: 2, slug: "manos-de-seda", owner_id: QA_USERS["manos-de-seda"].id },
@@ -402,6 +403,10 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
             }
             row.created_at = new Date().toISOString();
             row.expires_at ??= new Date(Date.now() + 86_400_000).toISOString();
+          }
+          if (match[1] === "before_after" && table.filter((p) => p.business_id === row.business_id).length >= 6) {
+            res.writeHead(400, { "content-type": "application/json" });
+            return res.end(JSON.stringify({ code: "P0001", message: "limite_antes_despues" }));
           }
           // Igual que el índice único de la base: un profesional no puede tener dos turnos activos a la misma hora
           const duplicated =

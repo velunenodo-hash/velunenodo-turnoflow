@@ -9,6 +9,7 @@ import ShareCard from "./ShareCard";
 import SocialImages from "./SocialImages";
 import EditPageCard from "./EditPageCard";
 import StoriesCard from "./StoriesCard";
+import BeforeAfterCard from "./BeforeAfterCard";
 import Icon, { type IconName } from "./Icon";
 import { StaffDot, StaffLegend } from "./StaffColors";
 import MessageTemplates, { type MessagePrefs } from "./MessageTemplates";
@@ -2045,6 +2046,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
               {!loadFailed && <MyExplore businessId={businessId} fallback={site?.music} />}
 
               <StoriesCard businessId={businessId} />
+
+              <BeforeAfterCard businessId={businessId} />
 
               {!loadFailed && <OwnerReviews businessId={businessId} />}
 
