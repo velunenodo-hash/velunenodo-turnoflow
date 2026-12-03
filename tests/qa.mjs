@@ -8,6 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright-core";
+import { AxeBuilder } from "@axe-core/playwright";
 import { startMockSupabase, QA_USERS, QA_PASSWORD, qaSession } from "./mock-supabase.mjs";
 import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
 import { businesses, getFeaturedBusinesses } from "../data/businesses.ts";
@@ -3413,6 +3414,15 @@ async function scenarioA(browser) {
       // Un dibujo de botón dentro de un link (las tarjetas): lo que se toca es el link entero.
       && !(el.parentElement.closest("a[href]")?.offsetHeight >= 40))
     .map((el) => `botón de ${el.offsetHeight}px de alto: "${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 30)}"`));
+  // axe-core: lo grave y crítico hace fallar; lo moderado y leve se avisa al final.
+  const axeMinor = new Map();
+  const axeProblems = async (page) => {
+    await settle(page);
+    const { violations } = await new AxeBuilder({ page }).exclude("nextjs-portal").analyze();
+    const serious = (v) => v.impact === "serious" || v.impact === "critical";
+    violations.filter((v) => !serious(v)).forEach((v) => axeMinor.set(v.id, v.help));
+    return violations.filter(serious).map((v) => `axe ${v.id} (${v.nodes.length}): ${v.nodes[0].target.join(" ")}`);
+  };
   const sweep = async (page, routes) => {
     const found = [];
     for (const route of routes) {
@@ -3421,10 +3431,12 @@ async function scenarioA(browser) {
       await page.waitForFunction(() => !document.querySelector('[data-testid$="skeleton"]'));
       await noOverflow(page, found, route);
       found.push(...[...new Set(await shortButtons(page))].map((problem) => `${route}: ${problem}`));
+      found.push(...(await axeProblems(page)).map((problem) => `${route}: ${problem}`));
     }
+    if (axeMinor.size) console.log(`      · axe, moderado o leve: ${[...axeMinor.keys()].join(", ")}`);
     reportOverflow(found);
   };
-  await check(browser, "Barrido en 390px: todas las pantallas públicas sin scroll horizontal y con botones de 40px o más", async (page) => {
+  await check(browser, "Barrido en 390px: todas las pantallas públicas sin scroll horizontal y con botones de 40px o más, sin fallas graves de axe", async (page) => {
     const sitemap = await (await fetch(`${BASE}/sitemap.xml`)).text();
     const listed = [...sitemap.matchAll(/<loc>https?:\/\/[^/<]+([^<]*)<\/loc>/g)].map((m) => m[1] || "/");
     const { slug, categories } = businesses[0];
@@ -3433,11 +3445,21 @@ async function scenarioA(browser) {
     await sweep(page, [...new Set([...listed, "/privacidad", "/terminos", "/estado", "/guardados", "/mis-turnos", "/ingresar", "/no-existe",
       ...businesses.map((b) => `/site/${b.slug}`), `/site/${slug}/services`, `/site/${slug}/booking?${query}`,
       `/site/${slug}/booking/confirmation?${query}&date=${isoDay(3)}&time=10:00`])]);
-  }, { session: null });
-  await check(browser, "Barrido en 390px: todas las pantallas del panel sin scroll horizontal y con botones de 40px o más", async (page) => {
+  // Sin animaciones: axe mide los colores ya quietos (no a mitad de la aparición al bajar).
+  }, { session: null, reducedMotion: "reduce" });
+  await check(browser, "Barrido en 390px: todas las pantallas del panel sin scroll horizontal y con botones de 40px o más, sin fallas graves de axe", async (page) => {
     await sweep(page, ["", "/new-appointment", "/edit-appointment/1", "/settings", "/settings/services", "/settings/staff", "/settings/account"]
       .map((route) => `/dashboard/glowesthetic${route}`));
-  });
+    // Las otras dos pestañas del panel no tienen dirección propia: se abren y se revisan aparte.
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    const found = [];
+    for (const tab of PANEL_TABS.slice(1)) {
+      await openTab(page, tab);
+      found.push(...(await axeProblems(page)).map((problem) => `panel (${tab}): ${problem}`));
+    }
+    reportOverflow(found);
+  }, { reducedMotion: "reduce" });
 
   // Como puede venir de la base: hora con segundos
   for (const viewport of VIEWPORTS) {

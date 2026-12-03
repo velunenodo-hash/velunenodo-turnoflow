@@ -97,11 +97,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Listo cuando:** hay un informe con números y las rutas principales pesan menos que antes.
 - **Avance (3/12, carril panel):** medido en `docs/rendimiento.md`. Las pantallas públicas ya están cerca del piso de React y Next; cargar el panel por partes ganaba solo 8 KB y empeoraba el uso, así que no se aplicó. Decidir si se cierra así.
 
-### [ ] 139. QA: revisión automática de accesibilidad con axe-core
-- **Qué hacer:** Esta tarea SÍ autoriza instalar `@axe-core/playwright` como dependencia de desarrollo. Correrlo sobre cada pantalla en qa; arreglar lo grave y crítico y listar en el PR lo moderado que quede.
-- **Archivos permitidos:** `package.json`, `tests/qa.mjs`, componentes, `BACKLOG.md`.
-- **Listo cuando:** qa pasa con cero problemas graves o críticos.
-
 ### [ ] 140. Textos legales al día con las funciones actuales
 - **Qué hacer:** Revisar `/privacidad` y `/terminos` contra lo que la página guarda hoy (favoritos, mis turnos, datos recordados, cookies/almacenamiento, WhatsApp, Supabase) y actualizarlos en español simple. Dejar una nota visible de que son borradores a revisar con un profesional antes de lanzar.
 - **Archivos permitidos:** `app/privacidad/*`, `app/terminos/*`, `docs/textos.md`, `BACKLOG.md`.
@@ -223,6 +218,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 139. QA: revisión automática de accesibilidad con axe-core (carril panel)
+- axe-core corre en el barrido de pantallas y qa falla ante problemas graves o críticos. Arreglo: la fila de fotos del Explorar se alcanza con el teclado. Queda como aviso menor `image-redundant-alt` (texto de imagen repetido).
 
 ### [x] 138. QA: sin scroll horizontal a 390px en cada pantalla (carril panel)
 - qa recorre todas las pantallas públicas y del panel a 390px (sin scroll horizontal, botones de 40px o más). Arreglo: botones "Editar" de Servicios y Personal, de 36 a 44px.
