@@ -217,6 +217,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ### [x] 148. Reseñas: página /resena/<código> (carril explorar)
 - Ingreso con email y código de 8 números, estrellas y comentario, y pantallas de gracias, ya enviada, vencido y no se puede. Usa una sesión aparte de la del dueño. La vista previa del nombre usa el que se recordó al reservar en ese navegador; si no hay, muestra un ejemplo (la base no permite leer el turno desde el link).
 
+### [x] 196. Menos versiones de prueba en Vercel (planificador)
+- Vercel avisó (3/12) que el almacenamiento de funciones va por el 75% del gratis, por la cantidad de versiones (114 en un día). `vercel.json` ahora no construye versión para las ramas `plan/*` ni para los commits que empiezan con "Corrida en curso". Matias además configura en Vercel que las versiones de prueba se borren solas a los 7 días. Si algún integrador no ve estado de Vercel en un commit "Corrida en curso", mirar el siguiente commit de la rama.
+
 ### [x] 194. Explorar: el color de cada negocio tiñe la pantalla (carril explorar)
 - El Explorar toma el color de cada negocio (degradé, barra de abajo, botones y puntitos) con cambio suave; las mezclas aseguran que el texto se lea con cualquier color. El "anillo de historias" queda para la tarea 188, que todavía no existe.
 
