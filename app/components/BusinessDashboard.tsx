@@ -19,6 +19,7 @@ import { loadFreePlanUsage, type FreePlanUsage } from "../../lib/plans";
 import TodaySummary from "./TodaySummary";
 import CustomersPanel from "./CustomersPanel";
 import OwnerReviews from "./OwnerReviews";
+import MyExplore from "./MyExplore";
 import WeekView from "./WeekView";
 import WeekGrid from "./WeekGrid";
 import PrintAgenda from "./PrintAgenda";
@@ -35,7 +36,7 @@ import { getExampleDashboardData } from "../../lib/exampleData";
 import { staffColor } from "../../lib/staffColors";
 import { estimatedIncome, freeGaps } from "../../lib/todaySummary";
 import { confirmationTemplateKey, rescheduleTemplateKey } from "../../lib/panelPrefs";
-import { readPref, reminderDayKey, reminderTemplateKey, sharedKey, staffFilterKey, statusFilterKey, writePref } from "../../lib/panelPrefs";
+import { readPref, reminderDayKey, reminderTemplateKey, sharedKey, staffFilterKey, statusFilterKey, weeklySummaryKey, writePref } from "../../lib/panelPrefs";
 import {
   appointmentMessage,
   reviewMessage,
@@ -59,7 +60,7 @@ import {
 } from "../../lib/storage";
 import { logWarning } from "../../lib/log";
 import { hasEnded, isReviewable } from "../../lib/visits";
-import { closingState, tracksClosing, type ClosingState } from "../../lib/closing";
+import { closingState, mondayOf, tracksClosing, type ClosingState } from "../../lib/closing";
 import ClosingTotals from "./ClosingTotals";
 
 function timeToMinutes(time: string) {
@@ -194,6 +195,9 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   // "Cerrar el día": la lista para confirmar y lo último cerrado (para deshacer).
   const [isClosingDay, setIsClosingDay] = useState(false);
   const [closedDay, setClosedDay] = useState<number[]>([]);
+  // Resumen semanal: lo que se había visto al abrir el panel, y si se cerró el aviso.
+  const [weekSeen] = useState(() => readPref(weeklySummaryKey(slug)));
+  const [weekDismissed, setWeekDismissed] = useState(false);
   // Turno con el menú "Más" abierto (uno solo a la vez).
   const [openMenuId, setOpenMenuId] = useState<number | null>(null);
   // Turnos con un cambio en camino y, por turno, el motivo si no se pudo guardar.
@@ -647,6 +651,16 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
   const todayRevenue = revenueOf(billed(todayAppointments));
 
+  // Turnos sin cerrar de cualquier día, el más reciente primero.
+  const toClose = closing ? inState(dashboardAppointments, "unclosed").sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`)) : [];
+  const thisMonday = mondayOf(getTodayDate());
+  const lastWeek = dashboardAppointments.filter(
+    (appointment) => appointment.date >= addDays(thisMonday, -7) && appointment.date < thisMonday
+  );
+  const weekDone = closing ? inState(lastWeek, "done") : [];
+  const weekUnclosed = closing ? inState(lastWeek, "unclosed").length : 0;
+  const showWeek = closing && weekSeen !== thisMonday && !weekDismissed && weekDone.length + weekUnclosed > 0;
+
   // Comparación real con el día anterior al que se mira. Si ese día no facturó, no se muestra.
   const previousDate = addDays(selectedDate, -1);
   const previousRevenue = revenueOf(
@@ -804,6 +818,10 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
       </button>
     </div>
   );
+
+  useEffect(() => {
+    if (showWeek) writePref(weeklySummaryKey(slug), thisMonday);
+  }, [showWeek, slug, thisMonday]);
 
   if (!isLoaded) {
     return (
@@ -1057,6 +1075,42 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
         )}
 
         {freePlan && !loadFailed && <PlanUsageBar {...freePlan} />}
+
+        {showWeek && (
+          <div data-testid="week-summary" role="status" className="panel-card mt-4 flex flex-wrap items-center justify-between gap-3 p-4">
+            <p className="min-w-0">
+              La semana pasada: {weekDone.length === 1 ? "1 turno realizado" : `${weekDone.length} turnos realizados`},{" "}
+              {formatPrice(revenueOf(weekDone))} facturados, {weekUnclosed} sin cerrar.
+            </p>
+            <button type="button" onClick={() => setWeekDismissed(true)} className="ui-btn ui-btn-sm ui-btn-outline">
+              Entendido
+            </button>
+          </div>
+        )}
+
+        {toClose.length > 0 && (
+          <div data-testid="to-close" className="theme-panel mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/40 bg-amber-300/10 p-4">
+            <p className="min-w-0 text-amber-200">
+              Tenés {countAppointments(toClose.length)} por cerrar. Cerralos para que tus estadísticas sean reales.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                chooseTab("today");
+                showDay(toClose[0].date);
+                // Cuando ya está dibujado ese día.
+                setTimeout(() => {
+                  const target = document.querySelector<HTMLElement>('[data-testid="close-day"] button');
+                  target?.focus({ preventScroll: true });
+                  target?.scrollIntoView({ block: "center" });
+                });
+              }}
+              className="ui-btn ui-btn-sm ui-btn-primary"
+            >
+              Cerrar turnos
+            </button>
+          </div>
+        )}
 
         {message && (
           <div className="ui-appear mt-4 rounded-2xl border border-emerald-300/30 bg-emerald-400/10 p-4 text-emerald-300">
@@ -1987,6 +2041,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
               <SocialImages slug={slug} />
 
               <EditPageCard slug={slug} businessId={businessId} />
+
+              {!loadFailed && <MyExplore businessId={businessId} fallback={site?.music} />}
 
               <StoriesCard businessId={businessId} />
 

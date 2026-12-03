@@ -102,11 +102,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/limites-gratis.md`, `BACKLOG.md`.
 - **Listo cuando:** Matias sabe de un vistazo qué mirar cada semana y qué hacer si algo pasa del 80%.
 
-### [ ] 195. Panel: sección "Mi Explorar" para elegir la música del negocio
-- **Qué hacer:** El SQL ya está aplicado (3/12 14:05): `businesses.music` existe y el dueño puede editarla. En el panel, una sección "Mi Explorar" con un selector de los 6 temas (nombres simples: Suave=`lofi-suave`, Bossa=`bossa-nova`, Movido=`deep-house`, Ambiental=`ambiental`, Alegre=`pop-acustico`, Funk=`funk-suave`), un botón "Escuchar" en cada uno (los audios están en `public/audio/`) y un botón Guardar. Se guarda en `music`. Sin valor, el Explorar usa `lofi-suave`. El Explorar debe leer `music` desde la base y, si no hay, desde `data/businesses.ts`. Ver `docs/explorar-musica-del-negocio.md`. Si la columna falla al leer o guardar, mostrar un aviso amable, sin romper el panel. NO ejecutar SQL.
-- **Archivos permitidos:** panel (`app/dashboard/**`), lectura de `music` en `lib/*`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el dueño elige un tema, lo escucha, lo guarda, y al recargar sigue elegido; con la base simulada la qa lo prueba.
-
 ### [ ] 136. BLOQUEADA (decisión del planificador). Rendimiento: peso por ruta y carga diferida
 - **Qué hacer:** Medir el tamaño de cada ruta (salida de build o análisis local), cargar de forma diferida lo pesado (visor, gráficos, calendario), y dejar en `docs/rendimiento.md` los números antes y después. Si el build falla por Google Fonts, medir con `next dev` y decirlo.
 - **Archivos permitidos:** componentes, `docs/rendimiento.md`, `BACKLOG.md`, `BACKLOG.md`.
@@ -120,14 +115,15 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Listo cuando:** el documento tiene capturas descritas, observaciones priorizadas y tareas nuevas creadas.
 
 
-### [ ] 173. Panel: aviso "Tenés N turnos por cerrar" y resumen semanal
-- **Qué hacer:** Arriba del panel, una franja amable "Tenés 4 turnos por cerrar. Cerralos para que tus estadísticas sean reales" con botón que lleva a esos turnos (y al "Cerrar el día"). Una vez por semana (al abrir el panel por primera vez en la semana) mostrar un resumen "La semana pasada: 18 turnos realizados, $240.000 facturados, 3 sin cerrar". Sin notificaciones externas todavía.
-- **Archivos permitidos:** panel, `lib/panelPrefs.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el aviso aparece solo si hay turnos sin cerrar, desaparece al cerrarlos y el resumen semanal sale una vez por semana.
-
 ---
 
 ## Tareas terminadas
+
+### [x] 195. Panel: «Mi Explorar» para elegir la música (carril panel)
+- En «Mi negocio» el dueño escucha los 6 temas, elige y guarda en `businesses.music`; el Explorar y su página leen ese valor y, si no hay, el de `data/businesses.ts`.
+
+### [x] 173. Panel: turnos por cerrar y resumen semanal (carril panel)
+- Arriba del panel avisa cuántos turnos faltan cerrar y lleva a ellos; la primera vez de cada semana muestra el resumen de la anterior.
 
 ### [x] 172. Panel: cerrar turnos y facturación con lo realizado (carril panel)
 - Cada turno pasado se marca «Realizado» o «No asistió» (con deshacer) y «Cerrar el día» marca todos juntos. Facturación, estadísticas y visitas cuentan solo lo realizado; lo previsto y lo sin cerrar va en gris con trama y leyenda. Sin la columna `completed_at`, el panel sigue como antes.

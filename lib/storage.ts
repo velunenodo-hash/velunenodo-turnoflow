@@ -276,6 +276,31 @@ export async function updateBusinessPageInSupabase(businessId: number, fields: B
   return { data, error: error ?? (data?.length ? null : NO_ROWS) };
 }
 
+// Música del Explorar (docs/explorar-musica-del-negocio.md). Lanza si no se pudo leer.
+export async function getBusinessMusicFromSupabase(businessId: number): Promise<string | null> {
+  if (!isSupabaseConfigured) {
+    throw NOT_CONFIGURED;
+  }
+
+  const { data, error } = await supabase.from("businesses").select("music").eq("id", businessId).limit(1);
+
+  if (error) {
+    throw new Error(`Supabase respondió con error en "businesses": ${error.message}`);
+  }
+
+  return (data?.[0] as { music?: string | null } | undefined)?.music ?? null;
+}
+
+export async function updateBusinessMusicInSupabase(businessId: number, music: string) {
+  if (!isSupabaseConfigured) {
+    return { data: null, error: NOT_CONFIGURED };
+  }
+
+  const { data, error } = await supabase.from("businesses").update({ music }).eq("id", businessId).select("id");
+
+  return { data, error: error ?? (data?.length ? null : NO_ROWS) };
+}
+
 export async function deleteAppointmentInSupabase(appointmentId: number) {
   if (!isSupabaseConfigured) {
     return { data: null, error: NOT_CONFIGURED };
