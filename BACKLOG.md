@@ -69,23 +69,8 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Problema (visto el 2/12 en el PR #74):** las corridas completas de `npm run qa` fallan a veces en "Supabase colgado", "Panel con la base fallando" y alguna 404 transitoria del servidor de desarrollo, y esas pruebas pasan al correrlas solas. Eso dejó un PR esperando horas y frenó las corridas siguientes.
 - **Qué hacer:** investigar la causa (esperas fijas, tiempos de compilación de `next dev` en la primera visita, puertos o estado compartido entre pruebas) y arreglarla: precalentar las rutas antes de medir, reemplazar esperas fijas por esperas a condiciones, aislar el estado, subir tiempos solo donde corresponda, y reintentar una vez automáticamente una prueba que falla por tiempo mostrando un aviso en el resumen. Correr la suite completa 3 veces seguidas y dejar el resultado en el PR.
 - **Archivos permitidos:** `tests/*`, `package.json` (solo scripts), `BACKLOG.md`.
-- **Avance (PR #86, falta confirmar el "Listo cuando"):** reintento de las fallas de tiempo con aviso en el resumen, precalentado de más rutas y `next dev` compilando de cero en cada escenario (causa probable del 404 transitorio). Antes de este último arreglo hubo una corrida 300/300 y otra 299/300. Falta correr 3 veces seguidas y ver que todas den verde.
+- **Avance (PR #86, falta confirmar el "Listo cuando"):** reintento de las fallas de tiempo con aviso en el resumen, precalentado de más rutas y `next dev` compilando de cero en cada escenario (causa probable del 404 transitorio). Antes de este último arreglo hubo una corrida 300/300 y otra 299/300. Falta correr 3 veces seguidas y ver que todas den verde. (3/12: arreglada además la prueba de la barra de reserva a 390px, que medía antes de que llegaran los horarios y fallaba en `main`.)
 - **Listo cuando:** 3 corridas completas seguidas de `npm run qa` terminan 100% verdes.
-
-### [ ] 124. Reserva: calendario mensual con días sin lugar
-- **Qué hacer:** En el paso de día, mostrar un mes completo con los días sin disponibilidad deshabilitados y una marca en los que tienen pocos lugares. Navegación por mes y con teclado.
-- **Archivos permitidos:** flujo de reserva, `lib/availability.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** un día completo no se puede elegir y se entiende por qué.
-
-### [ ] 125. Panel: vista semana
-- **Qué hacer:** Además de la vista día, una grilla de 7 días con los turnos por franja, colores por estado y por profesional, y navegación semana anterior/siguiente. En celular, se desliza horizontalmente sin romper el resto.
-- **Archivos permitidos:** panel, `lib/calendar.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** alternar día/semana funciona y los turnos aparecen en su franja.
-
-### [ ] 126. Panel: búsqueda y ficha de cliente
-- **Qué hacer:** Buscador de clientes por nombre o teléfono y una ficha con historial de turnos, total de visitas y ausencias, usando los datos que el panel ya carga (`lib/customers.ts`). Sin tablas nuevas.
-- **Archivos permitidos:** panel, `lib/customers.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** buscar un cliente muestra su historial correcto.
 
 ### [ ] 127. Panel: resumen "Hoy"
 - **Qué hacer:** Tablero al entrar: próximos 3 turnos, huecos libres de hoy, cantidad pendiente de confirmar e ingreso estimado del día. Cada dato lleva a su pantalla.
@@ -320,6 +305,22 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 126. Panel: búsqueda y ficha de cliente (PR #89)
+- **Qué hacer:** Buscador de clientes por nombre o teléfono y una ficha con historial de turnos, total de visitas y ausencias, usando los datos que el panel ya carga (`lib/customers.ts`). Sin tablas nuevas.
+- **Archivos permitidos:** panel, `lib/customers.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** buscar un cliente muestra su historial correcto.
+- **Nota:** la ficha muestra historial, visitas y cancelaciones. Las ausencias ("No asistió") todavía no existen en el panel: se suman con las tareas 147 / 172.
+
+### [x] 125. Panel: vista semana (PR #89)
+- **Qué hacer:** Además de la vista día, una grilla de 7 días con los turnos por franja, colores por estado y por profesional, y navegación semana anterior/siguiente. En celular, se desliza horizontalmente sin romper el resto.
+- **Archivos permitidos:** panel, `lib/calendar.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** alternar día/semana funciona y los turnos aparecen en su franja.
+
+### [x] 124. Reserva: calendario mensual con días sin lugar (PR #89)
+- **Qué hacer:** En el paso de día, mostrar un mes completo con los días sin disponibilidad deshabilitados y una marca en los que tienen pocos lugares. Navegación por mes y con teclado.
+- **Archivos permitidos:** flujo de reserva, `lib/availability.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** un día completo no se puede elegir y se entiende por qué.
 
 ### [x] 179. Avisar en todos lados que los negocios son de ejemplo (ficticios) (PR #86)
 - **Pedido de Matias (2/12):** dejar claro que los negocios actuales son ficticios, de ejemplo, solo para mostrar cómo se ve el producto.
