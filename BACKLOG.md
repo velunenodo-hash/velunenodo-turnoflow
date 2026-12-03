@@ -225,11 +225,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** sitio del negocio, `lib/plans.ts`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** aparece solo en plan gratis y no tapa nada a 390px.
 
-### [ ] 168. Visibilidad: cartel imprimible con QR para el mostrador
-- **Qué hacer:** Mejorar el cartel imprimible (tarea del QR): A5 y A4, con "Reservá tu turno escaneando", nombre, logo o inicial, color de acento y el QR. Probar la impresión en blanco y negro.
-- **Archivos permitidos:** panel, `lib/qr.ts`, estilos de impresión, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el cartel se imprime bien en A4 y A5 y el QR se decodifica en la prueba.
-
 ### [ ] 172. Panel: cerrar turnos ("Realizado" / "No asistió") y estadísticas con lo cerrado en sólido
 - **Qué hacer:** DECISIÓN DE MATIAS (2/12): para que el dueño QUIERA cerrar sus turnos, las estadísticas de facturación solo cuentan turnos "Realizados". Estados visibles: pendiente de confirmar (gris, no cuenta), confirmado futuro (azul claro, "previsto"), pasó la hora sin cerrar (gris, "falta cerrar", no cuenta), realizado (azul sólido, cuenta), no asistió o cancelado (no cuenta ni se muestra). En cada turno cuya hora pasó: botones "Realizado" (guarda `appointments.completed_at`) y "No asistió" (guarda `appointments.no_show_at`, de la tarea 147), con deshacer. Botón "Cerrar el día": marca como realizados todos los turnos confirmados y pasados de ese día en un toque (con confirmación y listando los que se marcarán), para que después el dueño solo toque "No asistió" en los que no vinieron. Los gráficos y números de facturación y clientes usan solo los realizados y muestran en gris, con leyenda clara, lo previsto y lo sin cerrar. Las reseñas NO dependen de "Realizado" (se habilitan solas, ver `docs/resenas.md`). Contrastes accesibles (no depender solo del color: usar también trama o etiqueta). Si la columna `completed_at` no existe (vista previa sin base), mantener el comportamiento actual.
 - **Archivos permitidos:** panel, estadísticas, `lib/bookings.ts`, `lib/stats*`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -248,6 +243,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 168. Visibilidad: cartel imprimible con QR para el mostrador (carril docs)
+- **Qué hacer:** Mejorar el cartel imprimible (tarea del QR): A5 y A4, con "Reservá tu turno escaneando", nombre, logo o inicial, color de acento y el QR. Probar la impresión en blanco y negro.
+- **Archivos permitidos:** panel, `lib/qr.ts`, estilos de impresión, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el cartel se imprime bien en A4 y A5 y el QR se decodifica en la prueba.
+- **Hecho:** el cartel del QR se imprime en A5 o A4, con la inicial y el color del negocio; qa comprueba que sale en una sola hoja y que el QR se lee.
 
 ### [x] 135. Instalable como app (PWA) y página sin conexión (carril panel)
 - **Qué hacer:** Completar el manifest (nombre, colores, íconos, atajos), un service worker mínimo que solo cachee lo estático, y una página "Sin conexión" clara. Leer antes la guía de Next 16 en `node_modules/next/dist/docs/`. No cachear nunca respuestas de turnos.

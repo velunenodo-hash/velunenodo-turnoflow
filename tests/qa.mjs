@@ -3302,6 +3302,22 @@ async function scenarioA(browser) {
       if (!(await poster.isVisible()) || (await page.getByTestId("print-agenda").isVisible())) throw new Error("Al imprimir no sale solo el cartel");
       if (!(await poster.innerText()).includes(glow.name)) throw new Error("El cartel no tiene el nombre del negocio");
       if ((await scanQr(poster.locator("svg"))) !== link) throw new Error("El QR del cartel es distinto");
+      if ((await poster.getByTestId("poster-initial").innerText()) !== glow.name.charAt(0)) throw new Error("El cartel no tiene la inicial");
+      // En A5 y en A4 el cartel entra en una sola hoja de ese tamaño (medidas del PDF en puntos).
+      for (const [paper, width] of [["a5", 420], ["a4", 595]]) {
+        await page.emulateMedia({ media: "screen" });
+        await qr.getByLabel("Tamaño del cartel").selectOption(paper);
+        await qr.getByRole("button", { name: "Imprimir cartel" }).click();
+        await until(() => page.evaluate(() => document.body.dataset.paper), paper, "No quedó elegido el tamaño");
+        await page.emulateMedia({ media: "print" });
+        const file = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+        if (process.env.QA_PDF_DIR) fs.writeFileSync(`${process.env.QA_PDF_DIR}/cartel-${paper}.pdf`, file);
+        const pdf = file.toString("latin1");
+        const pages = pdf.match(/\/Type\s*\/Page(?!s)/g)?.length;
+        if (pages !== 1) throw new Error(`El cartel ${paper} sale en ${pages} hojas`);
+        const box = Number(pdf.match(/\/MediaBox\s*\[\s*0 0 ([\d.]+)/)?.[1]);
+        if (Math.abs(box - width) > 3) throw new Error(`La hoja de ${paper} mide ${box} puntos de ancho`);
+      }
     }, { viewport });
   }
 
