@@ -326,6 +326,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `public/demo/**`, `scripts/*`, `data/businesses.ts`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** los 9 negocios tienen 6 o más imágenes distintas que se ven bien a 390px, ninguna imagen se repite dentro de un negocio y qa lo verifica.
 
+### [ ] 179. Avisar en todos lados que los negocios son de ejemplo (ficticios)
+- **Pedido de Matias (2/12):** dejar claro que los negocios actuales son ficticios, de ejemplo, solo para mostrar cómo se ve el producto.
+- **Qué hacer:** (1) campo `example: true` en cada negocio de `data/businesses.ts` (y en la base simulada); un solo lugar para sacar la marca cuando haya negocios reales. (2) Portada: franja o sección visible, amable y no alarmante: \"Estos negocios son ficticios y están de ejemplo para mostrar cómo funciona Velune Nodo. Los turnos que pidas acá no se atienden de verdad\". (3) Etiqueta chica \"Ejemplo\" en cada tarjeta, en el sitio de cada negocio (cerca del nombre), en la lista de `/negocios` y en el Explorar. (4) En la reserva, antes de confirmar y en la pantalla de \"Reserva confirmada\": aviso de que es una reserva de prueba y que el negocio no existe; NO ofrecer botones de WhatsApp reales hacia números de ejemplo (esos números son inventados y podrían ser de una persona real): para negocios de ejemplo ocultar o desactivar \"Escribinos por WhatsApp\" y \"Pedir por WhatsApp\" con la leyenda \"No disponible en negocios de ejemplo\". (5) Metadatos: `noindex` en las páginas de los negocios de ejemplo y que no entren al sitemap, para que Google no los muestre como negocios reales (la portada sigue indexable). (6) El panel de los negocios de ejemplo muestra la leyenda \"Negocio de ejemplo\" arriba. (7) Pruebas en qa: la marca aparece en portada, tarjetas, sitio, reserva y panel, y desaparece si `example` es falso.
+- **Archivos permitidos:** `data/businesses.ts`, portada, sitio del negocio, reserva, panel, `app/sitemap.ts`, `lib/*`, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en los 9 negocios se ve que son de ejemplo en todas las pantallas, no hay botones de WhatsApp hacia sus números inventados, las páginas llevan `noindex` y qa lo prueba.
+
 ---
 
 ## Tareas terminadas
