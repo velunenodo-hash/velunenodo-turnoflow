@@ -1918,6 +1918,39 @@ async function scenarioA(browser) {
     if (!/10:30/.test(await page.getByTestId("booking-summary").innerText())) throw new Error("El resumen no muestra 10:30");
   });
 
+  await check(browser, "Reserva: calendario mensual con el día completo sin enlace, marca de pocos lugares, flechas y cambio de mes", async (page) => {
+    // Día 13 completo y día 14 con pocos lugares (turnos de Sofía)
+    await addAppointments([
+      ...["09:00", "10:30", "12:00", "13:30", "15:00", "16:30"].map((time) => ({ customer: "Día lleno", date: isoDay(13), time })),
+      ...["09:00", "10:30", "12:00", "13:30", "15:00"].map((time) => ({ customer: "Casi lleno", date: isoDay(14), time })),
+    ]);
+    await go(page, `/site/glowesthetic/booking?serviceId=101&staffId=1&mes=${isoDay(13).slice(0, 7)}`);
+    const calendar = page.getByTestId("booking-calendar");
+    const full = calendar.locator(`[data-date="${isoDay(13)}"]`);
+    await full.waitFor();
+    if ((await full.getAttribute("data-state")) !== "full" || (await full.evaluate((el) => el.tagName)) !== "SPAN") throw new Error("El día completo se puede elegir");
+    if (!(await full.textContent()).includes("completo")) throw new Error("No se entiende por qué no se puede elegir");
+    await calendar.getByText("Tachado: el día está completo").waitFor();
+    await assertFits(page);
+    await go(page, `/site/glowesthetic/booking?serviceId=101&staffId=1&mes=${isoDay(14).slice(0, 7)}`);
+    await until(() => calendar.locator(`[data-date="${isoDay(14)}"]`).getAttribute("data-state"), "few", "El día 14 no se marca con pocos lugares");
+    await go(page, `/site/glowesthetic/booking?serviceId=101&staffId=1&mes=${isoDay(0).slice(0, 7)}`);
+    const days = calendar.locator("a[data-day]");
+    await days.first().focus();
+    await page.waitForLoadState("networkidle");
+    if ((await days.count()) > 1) {
+      await page.keyboard.press("ArrowRight");
+      await until(() => page.evaluate(() => document.activeElement?.getAttribute("data-date")), await days.nth(1).getAttribute("data-date"), "La flecha no avanza un día");
+    }
+    await calendar.getByRole("link", { name: "Mes siguiente" }).click();
+    await page.waitForURL("**mes=*");
+    await calendar.getByRole("link", { name: "Mes anterior" }).waitFor();
+    await calendar.locator("a[data-day]").first().click();
+    await page.waitForURL("**date=*");
+    await page.locator('a[href*="time="]').first().waitFor();
+    await assertFits(page);
+  }, { session: null });
+
   await check(browser, "Reserva: si el horario elegido se ocupó mientras tanto, la pantalla de horarios avisa 'Ese horario ya no está' con los 3 más cercanos", async (page) => {
     await go(page, `/site/glowesthetic/booking?serviceId=101&staffId=1&date=${isoDay(8)}&time=09:00`);
     const alert = page.getByTestId("slot-gone");
