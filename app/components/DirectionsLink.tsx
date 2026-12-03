@@ -11,9 +11,11 @@ export function directionsUrl({ name, address, zona, city }: Business) {
 type DirectionsLinkProps = {
   business: Business;
   className?: string;
+  /** Solo el ícono (el nombre accesible no cambia) */
+  compact?: boolean;
 };
 
-export default function DirectionsLink({ business, className = "" }: DirectionsLinkProps) {
+export default function DirectionsLink({ business, className = "", compact = false }: DirectionsLinkProps) {
   return (
     <a
       href={directionsUrl(business)}
@@ -24,7 +26,7 @@ export default function DirectionsLink({ business, className = "" }: DirectionsL
       className={className}
     >
       <Icon name="pin" className="h-4 w-4" />
-      Cómo llegar
+      <span className={compact ? "sr-only" : undefined}>Cómo llegar</span>
     </a>
   );
 }

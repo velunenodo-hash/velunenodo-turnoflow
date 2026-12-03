@@ -1,44 +1,23 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Business } from "../../data/businesses";
 import BusinessCard, { rubroIcon } from "./BusinessCard";
 import BusinessCarousel from "./BusinessCarousel";
-import ExploreFeed from "./ExploreFeed";
+import Heart from "./Heart";
 import Icon from "./Icon";
 import { rememberDirectoryQuery } from "./DirectoryLink";
 import { useFavorites } from "../../lib/favorites";
+import { ALL, ALL_ZONES, SORTS, filterDirectory, toParam } from "./directory";
+import { takeExploreFocus } from "./exploreReturn";
 
 type BusinessDirectoryProps = {
   businesses: Business[];
   /** Los destacados de hoy, en el orden en que se muestran */
   featured: Business[];
 };
-
-const ALL = "Todos";
-const ALL_ZONES = "Todas las zonas";
-
-const SORTS = [
-  { value: "destacados", label: "Destacados" },
-  { value: "nombre", label: "Nombre (A a Z)" },
-  { value: "nuevos", label: "Más nuevos" },
-] as const;
-
-type Sort = (typeof SORTS)[number]["value"];
-
-// Para que "depilacion" encuentre "Depilación"
-const normalize = (text: string) =>
-  text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-
-// Cómo se escribe un rubro o una zona en la dirección: "Manicura y pedicura" → "manicura-y-pedicura"
-const toParam = (value: string) => normalize(value).replace(/[^a-z0-9]+/g, "-");
-
-const zoneOf = (business: Business) => business.zona ?? business.city;
-
-// La opción que pide la dirección; si no existe (o no pide ninguna), la de "todos".
-const fromParam = (param: string | null, options: string[]) =>
-  (param && options.slice(1).find((option) => toParam(option) === toParam(param))) || options[0];
 
 /*
   El rubro, la zona y el orden viven en la dirección (?rubro=masajes&zona=palermo&orden=nombre):
@@ -75,13 +54,10 @@ export default function BusinessDirectory({
   featured,
 }: BusinessDirectoryProps) {
   const [query, setQuery] = useState("");
-  const params = new URLSearchParams(query);
-  const orden = params.get("orden");
-  const sort: Sort = orden === "nombre" || orden === "nuevos" ? orden : "destacados";
   const [searchTerm, setSearchTerm] = useState("");
   // Lo último que escribió esta persona: sirve para no pisar el campo con la dirección que ella misma armó.
   const typedRef = useRef("");
-  const urlSearch = params.get("q") ?? "";
+  const urlSearch = new URLSearchParams(query).get("q") ?? "";
   useEffect(() => {
     if (urlSearch !== typedRef.current) {
       typedRef.current = urlSearch;
@@ -95,8 +71,11 @@ export default function BusinessDirectory({
   };
   // Solo en el celular: ver todo en una lista en lugar del carrusel.
   const [showList, setShowList] = useState(false);
-  // Modo "Explorar": una tarjeta grande por pantalla, con los filtros de ahora.
-  const [exploring, setExploring] = useState(false);
+  // Al volver de Explorar con "Cerrar", el foco vuelve al botón que lo abrió.
+  const exploreRef = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    if (takeExploreFocus()) exploreRef.current?.focus();
+  }, []);
 
   const favoriteSlugs = useFavorites();
   const featuredSlugs = useMemo(() => new Set(featured.map((item) => item.slug)), [featured]);
@@ -104,19 +83,21 @@ export default function BusinessDirectory({
     () => businesses.filter((item) => !featuredSlugs.has(item.slug)),
     [businesses, featuredSlugs],
   );
-  // Primero los destacados, después el resto.
-  const ordered = useMemo(() => [...featured, ...others], [featured, others]);
-  const rubros = useMemo(
-    () => [ALL, ...Array.from(new Set(businesses.map((item) => item.rubro)))],
-    [businesses],
-  );
-  const zones = useMemo(
-    () => [ALL_ZONES, ...Array.from(new Set(businesses.map(zoneOf)))],
-    [businesses],
-  );
-  // Un rubro o una zona que no existen en la dirección se ignoran: se ven todos.
-  const selectedRubro = fromParam(params.get("rubro"), rubros);
-  const selectedZone = fromParam(params.get("zona"), zones);
+  // La búsqueda se toma del campo (se ve al instante, antes de que llegue la dirección).
+  const directoryQuery = useMemo(() => {
+    const next = new URLSearchParams(query);
+    if (searchTerm.trim()) next.set("q", searchTerm.trim());
+    else next.delete("q");
+    return next.toString();
+  }, [query, searchTerm]);
+  const {
+    matches: visibleBusinesses,
+    sort,
+    rubros,
+    zones,
+    rubro: selectedRubro,
+    zone: selectedZone,
+  } = useMemo(() => filterDirectory(businesses, featured, directoryQuery), [businesses, featured, directoryQuery]);
   const isFiltering =
     selectedRubro !== ALL || selectedZone !== ALL_ZONES || searchTerm.trim().length > 0;
   // Ordenando por nombre o por antigüedad se ve la lista: el carrusel tiene el orden de los destacados.
@@ -139,39 +120,6 @@ export default function BusinessDirectory({
     const chip = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (row && chip) row.scrollLeft = chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2;
   }, [selectedRubro]);
-
-  const visibleBusinesses = useMemo(() => {
-    const search = normalize(searchTerm.trim());
-
-    const matches = ordered.filter((item) => {
-      const matchesRubro = selectedRubro === ALL || item.rubro === selectedRubro;
-
-      const matchesZone = selectedZone === ALL_ZONES || zoneOf(item) === selectedZone;
-
-      const matchesSearch =
-        search.length === 0 ||
-        normalize(
-          [
-            item.name,
-            item.city,
-            zoneOf(item),
-            item.rubro,
-            item.category,
-            ...item.categories.flatMap((group) => group.services.map((service) => service.name)),
-          ].join(" "),
-        ).includes(search);
-
-      return matchesRubro && matchesZone && matchesSearch;
-    });
-
-    if (sort === "nombre") return matches.sort((a, b) => a.name.localeCompare(b.name, "es"));
-    // "Más nuevos": los de ejemplo no tienen fecha de alta; el último de la lista de datos es el más nuevo.
-    if (sort === "nuevos") {
-      const position = (item: Business) => businesses.findIndex((other) => other.slug === item.slug);
-      return matches.sort((a, b) => position(b) - position(a));
-    }
-    return matches;
-  }, [ordered, businesses, selectedRubro, selectedZone, searchTerm, sort]);
 
   const favoriteBusinesses = useMemo(
     () => favoriteSlugs.flatMap((slug) => businesses.filter((item) => item.slug === slug)),
@@ -284,16 +232,21 @@ export default function BusinessDirectory({
 
         <div className="flex gap-2 md:contents">
           {visibleBusinesses.length > 0 && (
-            <button
-              type="button"
+            <Link
+              ref={exploreRef}
+              href={directoryQuery ? `/explorar?${directoryQuery}` : "/explorar"}
               data-testid="explore-open"
-              onClick={() => setExploring(true)}
               className="ui-btn ui-btn-primary ui-btn-sm max-md:flex-1"
             >
               <Icon name="sparkles" className="h-4 w-4" />
               Explorar
-            </button>
+            </Link>
           )}
+
+          <Link href="/guardados" title="Guardados" className="ui-btn ui-btn-outline ui-btn-sm shrink-0">
+            <Heart filled={false} className="h-5 w-5" />
+            <span className="max-md:sr-only">Guardados</span>
+          </Link>
 
           {!showAsList && featured.length > 0 && (
             <button
@@ -365,10 +318,6 @@ export default function BusinessDirectory({
             </section>
           )}
         </>
-      )}
-
-      {exploring && visibleBusinesses.length > 0 && (
-        <ExploreFeed businesses={visibleBusinesses} onClose={() => setExploring(false)} />
       )}
     </section>
   );

@@ -1,0 +1,44 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import ExploreScreen from "../../components/ExploreScreen";
+import { businesses, getBusinessBySlug, getFeaturedBusinesses } from "../../../data/businesses";
+import { getSiteBusiness } from "../../../lib/siteBusiness";
+
+type ExplorePageProps = { params: Promise<{ slug?: string[] }> };
+
+const title = "Explorar negocios | Velune Nodo";
+const description = "Mirá fotos de negocios de cuidado personal, uno por pantalla, y reservá tu turno online.";
+
+// /explorar o /explorar/<slug>; cualquier otra cosa no existe.
+async function startBusiness(params: ExplorePageProps["params"]) {
+  const { slug } = await params;
+  if (!slug) return undefined;
+  const business = slug.length === 1 ? getBusinessBySlug(slug[0]) : undefined;
+  if (!business) notFound();
+  return business;
+}
+
+export async function generateMetadata({ params }: ExplorePageProps): Promise<Metadata> {
+  const business = await startBusiness(params);
+  if (!business) return { title, description, openGraph: { title, description, type: "website", locale: "es_AR" } };
+
+  const own = `${business.name} | Explorar en Velune Nodo`;
+  return {
+    title: own,
+    description: business.description,
+    openGraph: { title: business.name, description: business.description, type: "website", locale: "es_AR" },
+    // Google no tiene que mostrar los negocios de ejemplo como si fueran reales.
+    ...(business.example ? { robots: { index: false, follow: true } } : {}),
+  };
+}
+
+export default async function ExplorePage({ params }: ExplorePageProps) {
+  const start = await startBusiness(params);
+  // Los destacados cambian con el día y los horarios del equipo pueden cambiar: se arma en cada visita.
+  await connection();
+  // Con lo que cargó cada dueño (horarios del equipo, WhatsApp, color), igual que su sitio.
+  const list = await Promise.all(businesses.map(async (item) => (await getSiteBusiness(item.slug)) ?? item));
+
+  return <ExploreScreen businesses={list} featured={getFeaturedBusinesses(new Date(), list)} startSlug={start?.slug} />;
+}

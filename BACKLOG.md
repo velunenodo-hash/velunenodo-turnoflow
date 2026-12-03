@@ -65,29 +65,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 183. Explorar con dirección propia (/explorar) para poder compartirlo
-- **Pedido de Matias (3/12):** hoy el Explorar es un modo que se abre con un botón en la portada, y entrar a `/explorar` da 404. Debe tener su propia dirección.
-- **Qué hacer:** que `/explorar` abra directamente el modo Explorar (con los mismos filtros por parámetros que la portada, por ejemplo `/explorar?rubro=estetica`), que "Cerrar" vuelva a la portada y que el botón "Explorar" de la portada lleve a esa dirección. Que `/explorar/<slug>` empiece en ese negocio (para compartir un negocio puntual). Agregar `/explorar` al sitemap y a las pruebas de qa (incluido el 404 de un slug que no existe).
-- **Archivos permitidos:** `app/explorar/**`, componentes del Explorar y de la portada, `app/sitemap.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** `/explorar` y `/explorar/<slug>` abren el Explorar, "Cerrar" vuelve a la portada y qa lo comprueba.
-
-### [ ] 184. Explorar: reservar sin salir (panel de horarios libres)
-- **Contexto:** Pedido de Matias (3/12). Hoy "Ver y reservar" saca a la persona del Explorar.
-- **Qué hacer:** En cada negocio del Explorar, un toque en "Reservar" sube desde abajo un panel (hoja inferior que se cierra deslizando hacia abajo) con: servicio, profesional (si hay), día (hoy, mañana y los próximos) y horarios libres. SOLO se muestran horarios realmente libres: los ya ocupados, confirmados, pendientes o fuera del horario del negocio NO aparecen, usando la misma lógica de disponibilidad de la reserva actual (no duplicarla: reutilizarla). Al elegir, pedir nombre y teléfono y confirmar con el mismo flujo y las mismas validaciones de la reserva normal (incluida la confirmación y "Mis turnos"), sin salir del Explorar; al terminar mostrar la confirmación dentro del panel y volver al Explorar. Teclado del celular sin tapar el botón de confirmar.
-- **Archivos permitidos:** componentes del Explorar y de la reserva, `lib/*`, `app/globals.css`, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se puede reservar un turno completo sin salir del Explorar, un horario ya tomado no aparece, y qa lo prueba a 390px.
-
-### [ ] 185. Explorar: primer horario libre visible en cada negocio
-- **Contexto:** Pedido de Matias (3/12).
-- **Qué hacer:** En la información de cada negocio del Explorar, una etiqueta bien visible con el primer horario libre real, por ejemplo "Hoy 17:30 libre" o "Mañana 10:00 libre" (o "Sin lugar esta semana" si no hay). Se calcula con la misma lógica de disponibilidad que la reserva, para el servicio más corto del negocio. Tocarla abre el panel de la tarea 184 con ese horario ya elegido (si 184 todavía no está hecha, llevar a la reserva normal). Mostrarla también en las tarjetas de la portada y /negocios si entra sin sobrecargar.
-- **Archivos permitidos:** componentes del Explorar y de la portada, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** cada negocio del Explorar muestra su primer horario libre correcto y qa lo comprueba con un horario ocupado.
-
-### [ ] 186. Explorar: corazón para guardar negocios y pestaña "Guardados"
-- **Contexto:** Pedido de Matias (3/12): que el cliente guarde los negocios que le gustan y después vea su día a día (las historias, tarea 188, van a aparecer ahí).
-- **Qué hacer:** Doble toque sobre la foto y botón de corazón en la barra: guarda o quita el negocio (animación breve de corazón en el centro, sin animación si hay `prefers-reduced-motion`). Por ahora se guarda en el navegador de la persona (sin cuenta). Pestaña/pantalla "Guardados" accesible desde la portada y desde el Explorar con la lista de negocios guardados (foto, nombre, primer horario libre cuando exista la 185, y botón de reservar), con un lugar reservado arriba para "Historias de tus guardados" (vacío por ahora, con texto "Acá vas a ver lo nuevo de los negocios que guardaste"). Dejar la estructura lista para pasar los guardados a la cuenta del cliente más adelante. Aclarar en privacidad que los guardados quedan en el dispositivo.
-- **Archivos permitidos:** componentes del Explorar y de la portada, `app/guardados/**`, `app/privacidad/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se puede guardar y quitar un negocio con doble toque y con el botón, la lista de Guardados los muestra aunque se recargue la página, y qa lo prueba.
 
 ### [ ] 188. BLOQUEADA hasta aplicar `docs/fotos-historias-antes-despues.md`. Historias de 24 horas en el Explorar y en Guardados
 - **Contexto:** Pedido de Matias (3/12). Okey de Matias ya dado (3/12) para el SQL del documento 187: Claude lo revisa y lo aplica; el agente nunca toca Supabase.
@@ -108,9 +85,10 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Listo cuando:** un negocio con varias reseñas muestra una por vez rotando, uno sin reseñas no muestra nada, y qa lo prueba.
 
 ### [ ] 191. Explorar: orden "Cerca tuyo" con ubicación opcional
+- **Desbloqueada (Matias dio el okey el 3/12 08:21):** la cabecera `Permissions-Policy` de `next.config.ts` ya se cambió a `geolocation=(self)` (y su prueba en `tests/qa.mjs`) en esta rama. Falta aplicar el resto: el código ya programado está en el proyecto de Claude "Velunenodo", documento `claude/tarea-191-pendiente.patch.txt` (leelo con la herramienta Projects, guardalo en un archivo y aplicalo con `git apply`; si no podés leerlo, reprogramalo desde cero según "Qué hacer"). Verificá con qa que "Cerca tuyo" funciona con ubicación aceptada y rechazada.
 - **Contexto:** Pedido de Matias (3/12).
 - **Qué hacer:** Agregar al orden de la portada y del Explorar la opción "Cerca tuyo". Al elegirla se pide la ubicación del navegador (solo en ese momento, con un texto claro de para qué se usa y que no se guarda en ningún servidor). Si la persona acepta, se ordenan los negocios por distancia y se muestra "a 1,2 km" en cada uno; si rechaza o falla, volver al orden anterior con un aviso amable. Si los negocios no tienen latitud y longitud en `data/businesses.ts`, agregarlas (aproximadas para los de ejemplo, de la zona que ya tienen). Mencionarlo en privacidad.
-- **Archivos permitidos:** componentes de portada y Explorar, `data/businesses.ts`, `lib/*`, `app/privacidad/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Archivos permitidos:** componentes de portada y Explorar, `data/businesses.ts`, `lib/*`, `app/privacidad/**`, `next.config.ts` (solo la cabecera de ubicación, ya cambiada), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** con ubicación aceptada los negocios se ordenan por distancia, con ubicación rechazada no se rompe nada, y qa lo prueba simulando ambas.
 
 ### [ ] 192. Explorar: compartir un negocio con un toque
@@ -357,6 +335,18 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/planes-sql.md`, `BACKLOG.md`.
 - **Listo cuando:** el documento existe, es entendible sin saber programar y el SQL no deja que un dueño se cambie el plan.
 - **Hecho (carril docs):** `docs/planes-sql.md` con el SQL propuesto; falta que Claude lo revise y aplique.
+
+### [x] 186. Explorar: corazón para guardar negocios y pestaña "Guardados" (carril explorar)
+- Corazón en la barra del Explorar y doble toque sobre la foto; pantalla /guardados (desde la portada y el Explorar) con foto, primer horario libre y reservar; usa los mismos favoritos que ya existían (quedan en el dispositivo, aclarado en privacidad).
+
+### [x] 185. Explorar: primer horario libre visible en cada negocio (carril explorar)
+- Cada negocio del Explorar muestra su primer horario libre real y al tocarlo abre la reserva con ese horario. No se sumó a las tarjetas de portada ni /negocios (pedía muchas consultas a la base); sí aparece en Guardados (tarea 186).
+
+### [x] 184. Explorar: reservar sin salir (panel de horarios libres) (carril explorar)
+- Botón "Reservar" en el Explorar abre una hoja inferior con servicio, profesional, día y horarios libres; usa la misma disponibilidad y los mismos pasos de confirmación que la reserva normal (lib/submitBooking.ts). De hoy no ofrece horas pasadas. Aviso: la reserva normal del sitio todavía sí muestra horas ya pasadas de hoy (no se tocó).
+
+### [x] 183. Explorar con dirección propia (/explorar) para poder compartirlo (carril explorar)
+- /explorar abre el Explorar (con los mismos filtros), /explorar/<slug> empieza en ese negocio, "Cerrar" vuelve a la portada, está en el sitemap y en qa.
 
 ### [x] 132. Panel: plantillas de WhatsApp editables (PR #91)
 - **Qué hacer:** Permitir editar los mensajes (confirmación, recordatorio, reprogramación) con variables como {nombre}, {servicio}, {fecha}, {hora}. Vista previa en vivo y botón "Restaurar original". Se guardan en el navegador por ahora (anotar en el PR qué haría falta en la base).
