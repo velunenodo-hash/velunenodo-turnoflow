@@ -13,6 +13,8 @@ import { StaffDot, StaffLegend } from "./StaffColors";
 import MessageTemplates, { type MessagePrefs } from "./MessageTemplates";
 import ReminderSettings, { type ReminderPrefs } from "./ReminderSettings";
 import StatsPanel from "./StatsPanel";
+import { PaidFeatureCard, PlanUsageBar } from "./PlanCards";
+import { loadFreePlanUsage, type FreePlanUsage } from "../../lib/plans";
 import TodaySummary from "./TodaySummary";
 import CustomersPanel from "./CustomersPanel";
 import WeekView from "./WeekView";
@@ -156,6 +158,9 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
   const [isLoaded, setIsLoaded] = useState(false);
   const [loadFailed, setLoadFailed] = useState<string | false>(false);
+  // null: plan pago (o no se sabe): no se limita nada.
+  const [freePlan, setFreePlan] = useState<FreePlanUsage | null>(null);
+  const [showCsvLocked, setShowCsvLocked] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(
     () => STATUS_FILTERS.find((filter) => filter.value === readPref(statusFilterKey(slug)))?.value ?? "all"
@@ -206,6 +211,10 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
   const [dashboardStaff, setDashboardStaff] =
     useState(example.staff);
+
+  useEffect(() => {
+    void loadFreePlanUsage(businessId).then(setFreePlan);
+  }, [businessId]);
 
   useEffect(() => {
     queueMicrotask(async () => {
@@ -983,6 +992,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
           </span>
         )}
 
+        {freePlan && !loadFailed && <PlanUsageBar {...freePlan} />}
+
         {message && (
           <div className="ui-appear mt-4 rounded-2xl border border-emerald-300/30 bg-emerald-400/10 p-4 text-emerald-300">
             {message}
@@ -1152,7 +1163,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
                     <button
                       type="button"
-                      onClick={handleDownloadCsv}
+                      onClick={freePlan ? () => setShowCsvLocked((open) => !open) : handleDownloadCsv}
                       disabled={rangeAppointments.length === 0}
                       aria-label="Descargar CSV"
                       className="ui-btn ui-btn-sm ui-btn-outline !px-3 font-medium sm:!px-4 disabled:cursor-not-allowed disabled:opacity-60"
@@ -1165,6 +1176,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                 </div>
 
                 {isHelpOpen && <ShortcutsHelp />}
+
+                {freePlan && showCsvLocked && <PaidFeatureCard title="Descargar turnos (CSV)" />}
 
                 {(rangeOpen || rangeActive) && (
                   <div id="range-filter" data-testid="range-filter" className="panel-item mt-3 p-3 sm:p-4">
@@ -1730,7 +1743,9 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
             </>
           )}
 
-          {tab === "week" && (
+          {tab === "week" && freePlan && <PaidFeatureCard title="Semana y estadísticas" />}
+
+          {tab === "week" && !freePlan && (
             <div className="[&>section:first-child]:mt-0">
               <WeekView
                 appointments={dashboardAppointments}

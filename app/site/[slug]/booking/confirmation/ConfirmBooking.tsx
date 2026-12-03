@@ -49,6 +49,8 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
   const [customer, setCustomer] = useState("");
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
+  // El negocio no toma más reservas online ese mes: se ofrece escribirle.
+  const [atLimit, setAtLimit] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   // "Recordar mis datos": solo en este navegador. `stored` dice si ya hay datos guardados.
@@ -101,6 +103,13 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
       )
     : null;
 
+  const limitLink = atLimit
+    ? buildWhatsAppLink(
+        props.whatsapp ?? "",
+        `Hola ${props.businessName}, soy ${customer.trim()}. Quiero un turno de ${serviceName} con ${staffName} el ${dateLabel.toLowerCase()} a las ${time}.`
+      )
+    : null;
+
   // El turno guardado, para llevarlo al calendario o compartirlo.
   const appointment = {
     business: props.businessName,
@@ -121,6 +130,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setAtLimit(false);
 
     // Primero lo que la persona puede corregir, sin esperas.
     const formError = checkBookingForm(customer, phone, String(new FormData(event.currentTarget).get(HONEYPOT_FIELD) ?? ""));
@@ -154,6 +164,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
       window.scrollTo(0, 0);
     } else {
       setError(result.message);
+      setAtLimit(result.reason === "limit");
       if (result.reason === "taken") void loadSuggestions();
     }
   }
@@ -353,6 +364,12 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
               <p role="alert" id="booking-error" data-testid="booking-error" className="ui-appear rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">
                 {error}
               </p>
+            )}
+
+            {limitLink && (
+              <a data-testid="limit-whatsapp" href={limitLink} target="_blank" rel="noopener noreferrer" className="ui-btn ui-btn-outline w-full bg-white">
+                Escribile por WhatsApp
+              </a>
             )}
 
             <button

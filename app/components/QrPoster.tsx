@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { getAllServices, getBusinessBySlug } from "../../data/businesses";
+import { accentFromKey } from "../../lib/accents";
 import { qrPath } from "../../lib/qr";
+import { isSupabaseConfigured, supabase } from "../../lib/supabase";
 
 const noSubscribe = () => () => {};
 
@@ -17,11 +19,33 @@ function QrCode({ link, label }: { link: string; label: string }) {
   );
 }
 
-// El código QR del link del negocio (o de un servicio o persona puntual) y su cartel A5 para imprimir.
+// El color que el negocio guardó en "Editar mi página"; sin dato (o si la base falla) no devuelve nada.
+function useSavedAccent(slug: string) {
+  const [accent, setAccent] = useState<string>();
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    let active = true;
+    Promise.resolve(supabase.from("businesses").select("accent").eq("slug", slug).limit(1))
+      .then(({ data }) => {
+        if (active) setAccent(accentFromKey(data?.[0]?.accent)?.main);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [slug]);
+
+  return accent;
+}
+
+// El código QR del link del negocio (o de un servicio o persona puntual) y su cartel para imprimir (A5 o A4).
 export default function QrPoster({ slug, businessName, link }: { slug: string; businessName: string; link: string }) {
   const isClient = useSyncExternalStore(noSubscribe, () => true, () => false);
   const [serviceId, setServiceId] = useState("");
   const [staffId, setStaffId] = useState("");
+  const [paper, setPaper] = useState<"a5" | "a4">("a5");
+  const savedAccent = useSavedAccent(slug);
   const business = getBusinessBySlug(slug);
   if (!business || !isClient) return null;
 
@@ -66,17 +90,33 @@ export default function QrPoster({ slug, businessName, link }: { slug: string; b
           </select>
         </label>
 
+        <label className="text-sm font-semibold">
+          Tamaño del cartel
+          <select value={paper} onChange={(event) => setPaper(event.target.value === "a4" ? "a4" : "a5")} className="ui-field mt-1 w-full">
+            <option value="a5">A5 (media hoja, para el mostrador)</option>
+            <option value="a4">A4 (hoja entera, para la pared o la vidriera)</option>
+          </select>
+        </label>
+
         <p data-testid="qr-link" className="select-all break-all text-sm text-[var(--ui-muted)]">{target}</p>
 
-        <button type="button" onClick={() => printPoster()} className="ui-btn ui-btn-sm ui-btn-outline">
+        <button type="button" onClick={() => printPoster(paper)} className="ui-btn ui-btn-sm ui-btn-outline">
           Imprimir cartel
         </button>
       </div>
 
       {createPortal(
-        <div className="print-poster" data-testid="print-poster" aria-hidden="true">
+        <div
+          className="print-poster"
+          data-testid="print-poster"
+          aria-hidden="true"
+          style={{ "--poster-accent": savedAccent ?? business.accent.main } as CSSProperties}
+        >
+          <span className="print-poster-initial" data-testid="poster-initial">
+            {businessName.trim().charAt(0).toUpperCase()}
+          </span>
           <h1>{businessName}</h1>
-          <p>Reservá tu turno escaneando</p>
+          <p className="print-poster-call">Reservá tu turno escaneando</p>
           {detail && <p>{detail}</p>}
           <QrCode link={target} label={label} />
           <small>{target}</small>
@@ -88,8 +128,16 @@ export default function QrPoster({ slug, businessName, link }: { slug: string; b
 }
 
 // Marca el <body> mientras se imprime, para que salga el cartel y no la agenda del día.
-function printPoster() {
+function printPoster(paper: "a5" | "a4") {
   document.body.dataset.print = "poster";
-  window.addEventListener("afterprint", () => delete document.body.dataset.print, { once: true });
+  document.body.dataset.paper = paper;
+  window.addEventListener(
+    "afterprint",
+    () => {
+      delete document.body.dataset.print;
+      delete document.body.dataset.paper;
+    },
+    { once: true },
+  );
   window.print();
 }

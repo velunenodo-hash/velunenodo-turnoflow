@@ -1132,7 +1132,11 @@ body {
   }
 }
 
-/* Cartel del QR (app/components/QrPoster.tsx): solo sale al imprimir con "Imprimir cartel", en A5. */
+/*
+  Cartel del QR (app/components/QrPoster.tsx): solo sale al imprimir con "Imprimir cartel", en A5 o A4.
+  El color del negocio va en la inicial y en la línea; el texto y el QR son negros sobre blanco para que
+  también salga bien en blanco y negro.
+*/
 .print-poster {
   display: none;
 }
@@ -1144,35 +1148,69 @@ body {
 
   body[data-print="poster"] {
     page: poster;
+    min-height: 0;
   }
 
+  body[data-print="poster"][data-paper="a4"] {
+    page: poster-a4;
+  }
+
+  /* --u es la unidad del cartel: en A4 todo crece en la misma proporción que la hoja. */
   body[data-print="poster"] > .print-poster {
+    --u: 1mm;
     display: flex !important;
     flex-direction: column;
     align-items: center;
-    gap: 5mm;
+    gap: calc(4 * var(--u));
     text-align: center;
     font-family: Arial, Helvetica, sans-serif;
     color: #000;
+    break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body[data-print="poster"][data-paper="a4"] > .print-poster {
+    --u: 1.414mm;
+  }
+
+  .print-poster-initial {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(22 * var(--u));
+    height: calc(22 * var(--u));
+    border-radius: 50%;
+    background: var(--poster-accent);
+    color: #fff;
+    font-size: calc(12 * var(--u));
+    font-weight: 700;
   }
 
   .print-poster h1 {
-    font-size: 28pt;
+    font-size: calc(9 * var(--u));
+    line-height: 1.15;
     font-weight: 700;
     overflow-wrap: anywhere;
   }
 
   .print-poster p {
-    font-size: 15pt;
+    font-size: calc(5 * var(--u));
+  }
+
+  .print-poster .print-poster-call {
+    border-top: calc(1.2 * var(--u)) solid var(--poster-accent);
+    padding-top: calc(3 * var(--u));
+    font-weight: 700;
   }
 
   .print-poster svg {
-    width: 100mm;
-    height: 100mm;
+    width: calc(90 * var(--u));
+    height: calc(90 * var(--u));
   }
 
   .print-poster small {
-    font-size: 9pt;
+    font-size: calc(3.2 * var(--u));
     overflow-wrap: anywhere;
   }
 }
@@ -1180,6 +1218,11 @@ body {
 @page poster {
   size: A5;
   margin: 12mm;
+}
+
+@page poster-a4 {
+  size: A4;
+  margin: 17mm;
 }
 
 /*

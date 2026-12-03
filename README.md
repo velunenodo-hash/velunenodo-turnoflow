@@ -4,24 +4,14 @@ Sistema de turnos para negocios de cuidado personal (estética, uñas, masajes, 
 
 La plataforma que reúne a los negocios se llama provisoriamente **Velune Nodo** (así aparece hoy en el encabezado del sitio). **TurnoFlow** es el sistema de turnos que usa cada negocio.
 
-## Qué se quiere construir
-
-Tres piezas:
-
-1. **Directorio** (portada): muestra varios negocios y lleva al sitio de cada uno.
-2. **Sitio de cada negocio** (`/site/[slug]`): el cliente final ve servicios y pide turno.
-3. **Dashboard** (`/dashboard`): lo usa el dueño del negocio para ver y editar turnos, servicios y personal.
-
-El orden de trabajo está en [`BACKLOG.md`](./BACKLOG.md).
-
 ## Qué hay hoy
 
-- **Portada** (`/`): directorio con los negocios de ejemplo, buscador y filtro por rubro. Cada tarjeta lleva al sitio del negocio. El botón "Soy un negocio" lleva a `/ingresar` (pantalla provisoria en modo demo).
-- **5 negocios de ejemplo** (ficticios), cada uno en `/site/<slug>`: `glowesthetic`, `manos-de-seda`, `calma-masajes`, `piel-suave` y `brisa-spa`. Cada sitio tiene inicio, servicios, elección de profesional, fecha y hora, y pantalla de confirmación.
-- Dashboard: lista de turnos, nuevo turno, editar turno, y configuración de servicios y personal. Lee y escribe en Supabase.
-- La página de venta de TurnoFlow para negocios está en `/negocios`.
+- **Portada** (`/`): directorio con buscador, filtros y orden. Además hay un modo para mirar negocios a pantalla completa (`/explorar`), guardados con corazón (`/guardados`), «Mis turnos» (`/mis-turnos`) y páginas por rubro y barrio.
+- **9 negocios de ejemplo** (ficticios), cada uno en `/site/<slug>`: `glowesthetic`, `manos-de-seda`, `calma-masajes`, `piel-suave`, `brisa-spa`, `barberia-don-ciro`, `tijera-viva`, `estudio-lima` y `centro-raiz`. Cada sitio tiene inicio, servicios y reserva. Las reservas **se guardan** en Supabase como turnos pendientes.
+- **Panel del dueño** (`/dashboard/<slug>`, ingreso en `/ingresar`): turnos de hoy y de la semana, clientes, estadísticas, servicios y personal, link y cartel con QR, imágenes para redes y mensajes de WhatsApp.
+- **Páginas informativas:** `/negocios` y `/para-negocios` (para dueños), `/planes` (borrador), `/para-clientes`, `/terminos` y `/privacidad` (borradores a revisar).
 
-Pendiente (ver `BACKLOG.md`): ingreso del dueño y dashboard por negocio, estadísticas, y que las reservas del sitio público se guarden (hoy no se guardan).
+El nombre de la plataforma es provisorio. Lo que falta está en [`BACKLOG.md`](./BACKLOG.md).
 
 ## Tecnologías
 
@@ -34,13 +24,34 @@ Pendiente (ver `BACKLOG.md`): ingreso del dueño y dashboard por negocio, estad�
 
 ## Cómo correrlo en tu compu
 
+Hace falta [Node.js](https://nodejs.org) 22.18 o más nuevo y Git.
+
 ```bash
+git clone https://github.com/velunenodo-hash/velunenodo-turnoflow
+cd velunenodo-turnoflow
 npm install
-cp .env.example .env.local   # y completar los valores
+cp .env.example .env.local   # completar con los datos de Supabase (se puede dejar vacío)
 npm run dev
 ```
 
-Abrir <http://localhost:3000>. Otros comandos: `npm run lint`, `npm run build` y `npm run qa` (prueba automática de todas las pantallas con un navegador; usa una base de datos simulada en `tests/`, no toca Supabase real).
+Abrir <http://localhost:3000>. **Sin las variables de Supabase** la página funciona con datos de ejemplo, pero no se puede ingresar al panel como dueño ni guardar reservas. Los valores y las cuentas de dueños los da quien administra el proyecto.
+
+## Cómo probar los cambios
+
+```bash
+npx tsc --noEmit   # tipos
+npm run lint       # estilo y errores comunes
+npm run qa         # prueba automática en un navegador
+npm run build      # compilación como en Vercel (necesita internet para las tipografías)
+```
+
+`npm run qa` levanta la aplicación y una base **simulada** (`tests/mock-supabase.mjs`): no necesita claves ni toca Supabase. La primera vez hay que bajar el navegador con `npx playwright-core install chromium` (o indicar uno ya instalado con `CHROMIUM_PATH`). La corrida completa tarda bastante; para correr solo algunas pruebas, por nombre:
+
+```bash
+QA_ONLY="Reserva|Panel en 390px" npm run qa
+```
+
+Usa los puertos 3199 y 4399 (se cambian con `QA_APP_PORT` y `QA_MOCK_PORT`). No correrla a la vez que `npm run dev` en la misma carpeta.
 
 ## Variables de entorno
 
@@ -61,19 +72,17 @@ El proyecto gratis de Supabase se pausa tras 7 días sin actividad. Para evitarl
 
 | Carpeta | Qué hay |
 |---|---|
-| `app/page.tsx` | Portada: directorio de negocios |
-| `app/negocios/` | Página de venta de TurnoFlow para negocios |
-| `app/ingresar/` | Ingreso de negocios (provisorio, modo demo) |
-| `app/components/` | Componentes compartidos (directorio con filtro) |
-| `app/site/[slug]/` | Sitio público de un negocio: inicio, servicios, reserva y confirmación |
-| `app/dashboard/` | Panel del dueño: turnos, nuevo y editar turno, configuración |
-| `data/` | Datos de ejemplo: `businesses.ts` (los 5 negocios del sitio público), `business.ts` (negocio del dashboard) y turnos |
-| `lib/` | Conexión a Supabase (`supabase.ts`) y funciones de lectura/escritura (`storage.ts`) |
-| `public/demo/` | Fotos de Glow Esthetic y, en `public/demo/<slug>/`, ilustraciones de ejemplo de los otros negocios. Se reemplazan por fotos reales con el mismo nombre de archivo (o cambiando la ruta en `data/businesses.ts`) |
+| `app/` | Las pantallas (cada carpeta con `page.tsx` es una dirección) y `app/components/` |
+| `data/` | Datos de ejemplo: `businesses.ts` (los negocios del sitio público) y los del panel |
+| `lib/` | La lógica: Supabase, reservas, horarios, WhatsApp, QR, formatos |
+| `public/` | Imágenes, música, íconos y la pantalla sin conexión |
+| `tests/` | La prueba automática y la base simulada |
+| `docs/` | Diseños, SQL propuesto y guías. Empezar por [`docs/arquitectura.md`](./docs/arquitectura.md) |
 
 ## Cómo se trabaja
 
-- Cada cambio va en una **rama** y se mergea a `main` con un **Pull Request**. Nadie hace push directo a `main`.
+- Cada cambio va en una **rama** y llega a `main` con un **Pull Request**. Nadie hace push directo a `main`.
 - Cada PR empieza con un resumen simple de qué puede hacer ahora la página y el link de Vercel para probarlo.
 - Todo cambio actualiza `BACKLOG.md` en el mismo PR.
-- Las reglas para los agentes automáticos están en [`AGENTS.md`](./AGENTS.md).
+- Hay agentes programados organizados en **carriles** (explorar, panel y docs), cada uno con su rama `carril/<nombre>`, y un **integrador** que es el único que mergea. Ver [`docs/carriles.md`](./docs/carriles.md).
+- La base de datos la modifica solo el planificador, a partir del SQL escrito en `docs/`. Las reglas para los agentes están en [`AGENTS.md`](./AGENTS.md).

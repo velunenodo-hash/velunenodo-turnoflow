@@ -2729,13 +2729,38 @@ async function scenarioA(browser) {
       if ((await page.getByTestId("para-negocios-benefits").locator("li").count()) !== 4) throw new Error("Faltan beneficios");
       if ((await page.getByTestId("alta-steps").locator("li").count()) !== 4) throw new Error("Faltan los 4 pasos del alta");
       if ((await page.locator("details").count()) < 5) throw new Error("Faltan preguntas frecuentes");
-      const text = await page.locator("main").evaluate((el) => el.textContent);
+      // La calculadora muestra números que pone el dueño: se deja fuera del control de precios inventados.
+      const text = await page.locator("main").evaluate((el) => {
+        const copy = el.cloneNode(true);
+        copy.querySelector('[data-testid="calculator"]').remove();
+        return copy.textContent;
+      });
       if (/\$ ?\d|\d ?%|USD/i.test(text)) throw new Error("Muestra precios o porcentajes");
       if (!/consultanos/i.test(text)) throw new Error("Falta el 'consultá' en precios");
       for (const link of await page.getByRole("link", { name: "Hablar por WhatsApp" }).all()) {
         const { number, text: message } = readWhatsApp(await link.getAttribute("href"));
         if (number !== "5491157501801" || message !== "Hola, quiero sumar mi negocio a Velune Nodo") throw new Error(`WhatsApp: ${number} "${message}"`);
       }
+      await assertFits(page);
+    }, { viewport, session: null });
+  }
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `/para-negocios en ${viewport.width}px: la calculadora de turnos perdidos cambia al mover los controles y aclara que es una estimación`, async (page) => {
+      await go(page, "/para-negocios");
+      const calc = page.getByTestId("calculator");
+      const read = async (id) => (await calc.getByTestId(`calc-${id}`).innerText()).trim();
+      // 40 turnos x 52/12 semanas x 10% = 17 turnos; x $15.000 = $260.000; 30% = $78.000.
+      await until(() => read("lost"), "$260.000", "Cuenta inicial");
+      await until(() => read("recovered"), "$78.000 por mes", "Recupero inicial");
+      // Se usa el teclado, que además prueba que los controles se manejan sin mouse.
+      await calc.getByTestId("calc-turns").press("End");
+      await until(() => read("lost"), "$1.300.000", "No cambió con los turnos por semana");
+      await until(() => read("missed"), "87", "Turnos perdidos");
+      await calc.getByTestId("calc-absence").press("Home");
+      await until(() => read("lost"), "$0", "Sin ausencias no se pierde nada");
+      const text = await calc.innerText();
+      if (!/estimación/i.test(text) || !/no una promesa/i.test(text)) throw new Error("Falta aclarar que es una estimación");
       await assertFits(page);
     }, { viewport, session: null });
   }
@@ -3576,6 +3601,22 @@ async function scenarioA(browser) {
       if (!(await poster.isVisible()) || (await page.getByTestId("print-agenda").isVisible())) throw new Error("Al imprimir no sale solo el cartel");
       if (!(await poster.innerText()).includes(glow.name)) throw new Error("El cartel no tiene el nombre del negocio");
       if ((await scanQr(poster.locator("svg"))) !== link) throw new Error("El QR del cartel es distinto");
+      if ((await poster.getByTestId("poster-initial").innerText()) !== glow.name.charAt(0)) throw new Error("El cartel no tiene la inicial");
+      // En A5 y en A4 el cartel entra en una sola hoja de ese tamaño (medidas del PDF en puntos).
+      for (const [paper, width] of [["a5", 420], ["a4", 595]]) {
+        await page.emulateMedia({ media: "screen" });
+        await qr.getByLabel("Tamaño del cartel").selectOption(paper);
+        await qr.getByRole("button", { name: "Imprimir cartel" }).click();
+        await until(() => page.evaluate(() => document.body.dataset.paper), paper, "No quedó elegido el tamaño");
+        await page.emulateMedia({ media: "print" });
+        const file = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+        if (process.env.QA_PDF_DIR) fs.writeFileSync(`${process.env.QA_PDF_DIR}/cartel-${paper}.pdf`, file);
+        const pdf = file.toString("latin1");
+        const pages = pdf.match(/\/Type\s*\/Page(?!s)/g)?.length;
+        if (pages !== 1) throw new Error(`El cartel ${paper} sale en ${pages} hojas`);
+        const box = Number(pdf.match(/\/MediaBox\s*\[\s*0 0 ([\d.]+)/)?.[1]);
+        if (Math.abs(box - width) > 3) throw new Error(`La hoja de ${paper} mide ${box} puntos de ancho`);
+      }
     }, { viewport });
   }
 
@@ -6152,6 +6193,66 @@ async function scenarioExample(browser) {
   });
 }
 
+// Plan gratis y plan pago (tareas 162 a 164). Se llama al final del escenario A.
+async function scenarioPlans(browser) {
+  section("Planes");
+  const month = (count) => Array.from({ length: count }, (_, i) => ({ customer: `Clienta ${i}`, date: isoDay(0), time: `${String(i % 24).padStart(2, "0")}:0${5 + Math.floor(i / 24)}` }));
+
+  await check(browser, "Plan pago: sin barra de uso y con semana y estadísticas", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByRole("tab", { name: "Semana" }).click();
+    await page.getByTestId("week-view").waitFor();
+    if (await page.getByTestId("plan-usage").count()) throw new Error("El plan pago muestra la barra de uso");
+    if (await page.getByTestId("paid-feature").count()) throw new Error("El plan pago bloquea algo");
+  });
+
+  await check(browser, "Plan gratis: muestra el uso del mes y bloquea CSV, semana y estadísticas", async (page) => {
+    await patchMock("businesses", 1, { plan: "gratis" });
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByTestId("plan-usage").waitFor();
+    if (!/\d+ de 50 turnos este mes/.test(await page.getByTestId("plan-usage").innerText())) throw new Error("Falta el uso del mes");
+    if (await page.getByTestId("plan-warning").count()) throw new Error("Avisa antes del 80%");
+    await page.getByRole("button", { name: "Descargar CSV" }).click();
+    await page.getByTestId("paid-feature").waitFor();
+    await page.getByRole("tab", { name: "Semana" }).click();
+    await page.getByRole("heading", { name: "Semana y estadísticas" }).waitFor();
+    if (await page.getByTestId("week-view").count()) throw new Error("La semana no quedó bloqueada");
+    await assertFits(page);
+  });
+
+  await check(browser, "Plan gratis: reserva con el tope alcanzado avisa y ofrece WhatsApp sin perder lo escrito", async (page) => {
+    await injectFault(page, "appointments", ["POST"], { status: 400, body: JSON.stringify({ code: "P0001", message: "limite_mensual_alcanzado" }) });
+    await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(2), time: "10:00", name: "Ana Prueba", phone: "11 2345 6789" });
+    await page.getByTestId("booking-error").filter({ hasText: "ya completó sus reservas online" }).waitFor();
+    const link = await page.getByTestId("limit-whatsapp").getAttribute("href");
+    if (!link?.startsWith("https://wa.me/")) throw new Error(`Link de WhatsApp: ${link}`);
+    if ((await page.locator('input[name="customer"]').inputValue()) !== "Ana Prueba") throw new Error("Se perdió el nombre");
+    await assertFits(page);
+  }, { session: null });
+
+  await check(browser, "Plan: la marca Hecho con Velune Nodo aparece solo en el sitio del plan gratis", async (page) => {
+    // El sitio se rearma cada 30 s: se prueban dos negocios distintos y se recarga hasta ver el cambio.
+    await go(page, "/site/glowesthetic");
+    if (await page.getByTestId("made-with").count()) throw new Error("Aparece sin plan gratis");
+    await patchMock("businesses", 6, { plan: "gratis" });
+    await until(async () => {
+      await go(page, "/site/barberia-don-ciro");
+      return page.getByTestId("made-with").count();
+    }, 1, "No aparece en el plan gratis");
+    const href = await page.getByRole("link", { name: "Hecho con Velune Nodo" }).getAttribute("href");
+    if (href !== "/para-negocios") throw new Error(`La marca lleva a ${href}`);
+    await assertFits(page);
+  }, { session: null });
+
+  for (const [count, text] of [[40, "pocas reservas"], [50, "Llegaste al tope"]]) {
+    await check(browser, `Plan gratis: aviso con ${count} turnos en el mes`, async (page) => {
+      await patchMock("businesses", 1, { plan: "gratis" });
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByTestId("plan-warning").filter({ hasText: text }).waitFor();
+    }, { data: month(count) });
+  }
+}
+
 async function scenarioDarkMode(browser) {
   const routes = ["/site/glowesthetic", "/site/glowesthetic/services", "/site/glowesthetic/booking?serviceId=101&staffId=1",
     `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${isoDay(3)}&time=10:00`, "/ingresar"];
@@ -6233,6 +6334,7 @@ async function main() {
   });
   try {
     await scenarioA(browser);
+    await scenarioPlans(browser);
     await scenarioDarkMode(browser);
     await scenarioPwa(browser);
   } finally { await stop(); }

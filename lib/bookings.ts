@@ -16,7 +16,8 @@ export type BookingInput = {
 };
 
 // `reason: "taken"`: el horario ya lo ocupó otra persona (la pantalla ofrece horarios cercanos).
-export type BookingResult = { ok: true } | { ok: false; message: string; reason?: "taken" };
+// `reason: "limit"`: el negocio llegó al tope de reservas del mes (la pantalla ofrece WhatsApp).
+export type BookingResult = { ok: true } | { ok: false; message: string; reason?: "taken" | "limit" };
 
 export function validateBookingDetails(customer: string, phone: string): string | null {
   return validatePersonName(customer) ?? validatePhoneNumber(phone);
@@ -57,6 +58,11 @@ export async function createPublicBooking(input: BookingInput): Promise<BookingR
       // 23505 = el índice único de la base: ese profesional ya tiene un turno en ese horario
       if (error.code === "23505") {
         return { ok: false, message: "Ese horario ya no está: lo reservó otra persona.", reason: "taken" };
+      }
+      // La base rechaza con este código cuando el plan gratis llegó a su tope (docs/planes-sql.md).
+      if (error.message?.includes("limite_mensual_alcanzado")) {
+        const month = input.date.slice(0, 7) === today.slice(0, 7) ? "este" : "ese";
+        return { ok: false, message: `Este negocio ya completó sus reservas online de ${month} mes.`, reason: "limit" };
       }
       logWarning("No se pudo guardar la reserva", error);
       return { ok: false, message: "No pudimos guardar tu reserva. Probá de nuevo en unos minutos." };
