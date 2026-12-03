@@ -243,7 +243,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
     return () => clearTimeout(timer);
   }, [highlightId]);
 
-  // Solo lo que se elige a mano se recuerda (no los "ver todo" de los atajos).
+  // Se recuerda lo que se ve: también cuando un atajo vuelve a mostrar todo.
   function chooseStatus(next: StatusFilter) {
     writePref(statusFilterKey(slug), next === "all" ? null : next);
     setStatusFilter(next);
@@ -463,8 +463,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   function showDay(date: string) {
     setSelectedDate(date);
     setSearchTerm("");
-    setStatusFilter("all");
-    setStaffFilter(0);
+    chooseStatus("all");
+    chooseStaff(0);
   }
 
   // Cada turno se guarda por separado: si alguno falla, los demás quedan confirmados.
@@ -1279,7 +1279,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                   </div>
                 )}
 
-                <div className="mt-4 flex gap-2">
+                <div className="mt-4 flex flex-wrap gap-2">
                 <input
                   ref={searchInput}
                   type="text"
@@ -1289,14 +1289,14 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                   onChange={(event) =>
                     setSearchTerm(event.target.value)
                   }
-                  className="ui-field panel-field min-w-0 flex-1"
+                  className="ui-field panel-field min-w-[10.5rem] flex-1"
                 />
 
                   <select
                     aria-label="Filtrar por profesional"
                     value={activeStaffFilter}
                     onChange={(event) => chooseStaff(Number(event.target.value))}
-                    className="ui-field panel-field !w-36 shrink-0 sm:!w-52"
+                    className="ui-field panel-field !w-32 grow sm:!w-52 sm:grow-0"
                   >
                     <option value={0}>Todo el equipo</option>
                     {dashboardStaff.map((member) => (
