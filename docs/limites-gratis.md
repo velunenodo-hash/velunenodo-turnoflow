@@ -45,7 +45,7 @@ Fuentes: [plan Hobby](https://vercel.com/docs/plans/hobby), [Deployment Storage]
 1. **Retención:** en el proyecto, *Settings → Build and Deployment → Deployment Retention Policy*. Poner el plazo más corto que ofrezca para vistas previas, canceladas y con error. Vercel igual conserva la publicada y las últimas 3. Lo borrado se puede restaurar por un tiempo.
 2. **Borrar a mano** vistas previas viejas. El número de Usage **no baja de golpe**: se mide por día.
 3. **Cerrar PR y borrar ramas ya mergeadas:** la última vista previa de una rama con PR abierto se conserva.
-4. **Menos versiones:** desde el 3/12, `vercel.json` (`ignoreCommand`) hace que **solo `main` genere versiones**. No volver a activar las vistas previas por rama sin mirar el uso.
+4. **Menos versiones:** desde el 3/12, `vercel.json` hace que las ramas `carril/*` y `plan/*` **no generen versiones** (además de saltear los commits "Corrida en curso"). No volver a activarlas sin mirar el uso.
 5. **Archivos más livianos:** hoy `public/` pesa unos 3,8 MB (seis audios de 240 a 385 KB y algunas fotos; `public/demo/team3.jpg` pesa unos 800 KB y es la primera candidata a comprimir).
 
 ## Supabase (plan Free)
