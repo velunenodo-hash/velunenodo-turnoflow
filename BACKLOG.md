@@ -77,6 +77,17 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/components/Explore*`, `docs/rendimiento.md`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el peso inicial baja respecto del anterior (con números), los gestos andan y qa no pierde cobertura.
 
+### [ ] 237. Documento de SQL: código por email para reservar sin cuenta y límites anti-abuso (solo documento, sin aplicar)
+- **Contexto:** `docs/reservas-falsas.md` propone el código de 6 dígitos por email y límites por teléfono y email. Falta el diseño exacto para que el planificador lo revise y, con okey de Matias, lo aplique.
+- **Qué hacer:** Escribir `docs/reservas-verificacion-sql.md` con: tablas nuevas (por ejemplo códigos de verificación con hash, vencimiento a 10 minutos, intentos máximos y límite de envíos por email y por hora), funciones `SECURITY DEFINER` para pedir y validar el código, cambios en la creación del turno para exigir verificación según una opción por negocio ("pedir código" sí o no), políticas RLS, índices y limpieza de códigos vencidos. Incluir el SQL completo listo para revisar, cómo probarlo y cómo deshacerlo. NO ejecutar nada en Supabase. Aclarar qué requiere configurar el envío de emails (plantilla de Auth o servicio aparte) y qué decide Matias.
+- **Archivos permitidos:** `docs/reservas-verificacion-sql.md`, `BACKLOG.md`.
+- **Listo cuando:** el SQL está completo, con prueba y reversa, y las decisiones de Matias quedan listadas al final.
+
+### [ ] 238. Ayuda: "Armá tu página en 5 minutos" paso a paso para dueños
+- **Qué hacer:** Crear `/ayuda/primeros-pasos` con una guía visual simple (pasos numerados con ilustraciones SVG propias, sin capturas de terceros): crear el negocio, cargar logo y descripción, agregar servicios con precio y seña, cargar horarios y profesionales, compartir el enlace y el cartel QR. Enlazarla desde `/ayuda`, desde "Completá tu página" del panel y desde `/negocios`. Sin prometer funciones que todavía no existen.
+- **Archivos permitidos:** `app/ayuda/**`, enlaces en `app/dashboard/**` (solo agregar el enlace) y `app/negocios/**` (solo agregar el enlace), `app/sitemap.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la página carga, los enlaces desde las tres pantallas funcionan y qa lo prueba.
+
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
