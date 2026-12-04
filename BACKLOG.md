@@ -66,13 +66,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 189. Antes y después: lo suben los negocios y se ve deslizando una línea
-- **SQL aplicado (3/12 12:25):** ver la tarea 188; la tabla `before_after` ya existe.
-- **Contexto:** Pedido de Matias (3/12). Aclaración: lo suben los emprendimientos, no los clientes. Requiere okey de Matias.
-- **Qué hacer:** Panel del dueño, sección "Mis trabajos": cargar un par de fotos (antes y después) con título y servicio opcional. En el Explorar y en el sitio del negocio, el par se muestra como una pieza con una línea vertical que se desliza con el dedo para comparar (accesible con teclado y con texto alternativo). Los negocios de ejemplo tienen al menos un par de ejemplo con ilustraciones.
-- **Archivos permitidos:** panel, componentes del Explorar y del sitio del negocio, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el dueño carga un par, se ve en el Explorar con la línea deslizable y qa lo prueba.
-
 
 ### [ ] 201. Sitio del negocio: datos para Google (JSON-LD) y vista previa al compartir
 - **Qué hacer:** En la página pública de cada negocio, agregar datos estructurados `LocalBusiness` en JSON-LD (nombre, descripción, dirección, teléfono/WhatsApp si hay, rubro, imagen, y `aggregateRating` solo si el negocio tiene reseñas reales), y revisar que el título, la descripción y la imagen de vista previa (Open Graph) sean propios de cada negocio. Nunca inventar datos: si falta uno, se omite. Leer antes la guía de metadatos de Next 16 en `node_modules/next/dist/docs/`.
@@ -146,6 +139,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 189. Antes y después: lo suben los negocios y se ve deslizando una línea (carril explorar)
+- El dueño carga pares en «Mi negocio → Mis trabajos» (con título, servicio opcional y permiso); se comparan deslizando una línea en el Explorar (botón «Antes y después») y en su página. Los negocios de ejemplo muestran un par dibujado. Okey de Matias dado el 3/12 para las tareas 187 a 189 (el SQL ya está aplicado).
 
 ### [x] 190. Reseñas flotando sobre la foto en el Explorar (carril explorar)
 - En el Explorar flota una reseña real a la vez (estrellas, primer nombre y hasta 120 caracteres) y se turnan cada 5 s. Salen las de 4 y 5 estrellas con comentario, nunca las ocultas. Las reportadas siguen saliendo mientras estén publicadas: los reportes no se pueden leer desde la página (para sacar una, ocultarla en Supabase). En pantallas muy bajas no se muestra.

@@ -14,6 +14,8 @@ import { buildWhatsAppLink } from "../../../lib/whatsapp";
 import BookBar from "./BookBar";
 import BusinessInfo from "./BusinessInfo";
 import Gallery from "./Gallery";
+import BeforeAfter from "../../components/BeforeAfter";
+import { getBeforeAfter } from "../../../lib/beforeAfter";
 import Reviews from "./Reviews";
 import ShareButton from "./ShareButton";
 import StaffAvatar from "./StaffAvatar";
@@ -56,6 +58,8 @@ export default async function PublicBusinessPage({
   const freePlan = await isFreePlan(slug);
 
   const allServices = getAllServices(business);
+
+  const pairs = (await getBeforeAfter([business]))[slug] ?? [];
 
   const featuredServices = business.featuredServiceIds.flatMap((id) => {
     const service = allServices.find((item) => item.id === id);
@@ -198,6 +202,19 @@ export default async function PublicBusinessPage({
 
         <Gallery items={business.gallery} />
       </section>
+
+      {pairs.length > 0 && (
+        <section aria-labelledby="antes-despues" className="ui-container ui-reveal py-10 md:py-16">
+          <h2 id="antes-despues" className="ui-serif-title text-3xl md:text-5xl">Antes y después</h2>
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 md:grid-cols-3">
+            {pairs.map((pair) => (
+              <div key={pair.id} className="w-full max-w-[360px]">
+                <BeforeAfter pair={pair} />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="ui-container ui-reveal py-10 md:py-16">
         <p className="ui-accent-eyebrow">Equipo</p>

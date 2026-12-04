@@ -6,6 +6,7 @@ import { businesses, getBusinessBySlug, getFeaturedBusinesses } from "../../../d
 import { getSiteBusiness } from "../../../lib/siteBusiness";
 import { getRatings } from "../../../lib/ratings";
 import { getStories } from "../../../lib/stories";
+import { getBeforeAfter } from "../../../lib/beforeAfter";
 import { getExploreReviews } from "../../../lib/exploreReviews";
 
 type ExplorePageProps = { params: Promise<{ slug?: string[] }> };
@@ -51,7 +52,7 @@ export default async function ExplorePage({ params }: ExplorePageProps) {
   // Con lo que cargó cada dueño (horarios del equipo, WhatsApp, color), igual que su sitio.
   const list = await Promise.all(businesses.map(async (item) => (await getSiteBusiness(item.slug)) ?? item));
 
-  const [ratings, stories, reviews] = await Promise.all([getRatings(), getStories(list), getExploreReviews()]);
+  const [ratings, stories, reviews, pairs] = await Promise.all([getRatings(), getStories(list), getExploreReviews(), getBeforeAfter(list)]);
 
-  return <ExploreScreen businesses={list} featured={getFeaturedBusinesses(new Date(), list, ratings)} ratings={ratings} stories={stories} reviews={reviews} startSlug={start?.slug} />;
+  return <ExploreScreen businesses={list} featured={getFeaturedBusinesses(new Date(), list, ratings)} ratings={ratings} stories={stories} reviews={reviews} pairs={pairs} startSlug={start?.slug} />;
 }
