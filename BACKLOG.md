@@ -92,11 +92,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/components/Explore*`, `docs/rendimiento.md`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el peso inicial baja respecto del anterior (con números), los gestos andan y qa no pierde cobertura.
 
-### [ ] 236. Documento: lanzamiento por etapas y qué falta antes del primer negocio real
-- **Qué hacer:** Actualizar `docs/lanzamiento.md` con una lista de verificación sobre lo ya construido: qué está listo, qué falta (login real del cliente, reseñas reales, cobros, términos, dominio, planes de pago), qué decisiones son de Matias y en qué orden conviene hacerlas. Incluir el costo mensual real según `docs/costos-y-hosting.md` y un cronograma sugerido en semanas.
-- **Archivos permitidos:** `docs/lanzamiento.md`, `BACKLOG.md`.
-- **Listo cuando:** Matias ve en una página qué falta para el primer negocio real y en qué orden.
-
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
@@ -119,6 +114,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 236. Documento: lanzamiento por etapas y qué falta antes del primer negocio real (carril docs)
+- **Qué hacer:** Actualizar `docs/lanzamiento.md` con una lista de verificación sobre lo ya construido: qué está listo, qué falta (login real del cliente, reseñas reales, cobros, términos, dominio, planes de pago), qué decisiones son de Matias y en qué orden conviene hacerlas. Incluir el costo mensual real según `docs/costos-y-hosting.md` y un cronograma sugerido en semanas.
+- **Archivos permitidos:** `docs/lanzamiento.md`, `BACKLOG.md`.
+- **Listo cuando:** Matias ve en una página qué falta para el primer negocio real y en qué orden.
+- **Hecho:** `docs/lanzamiento.md` rehecho en una página: listo, falta (en orden), costo mensual, cronograma y decisiones de Matias.
 
 ### [x] 233. Páginas por rubro y por ciudad para que Google las encuentre (carril docs)
 - **Qué hacer:** Crear rutas estáticas `/rubro/[rubro]` y `/ciudad/[ciudad]` (por ejemplo "Estética en Quilmes") generadas a partir de los negocios existentes, con título y descripción propios, listado de negocios con el mismo estilo de tarjeta, y entradas en `app/sitemap.ts`. Sin contenido inventado: si no hay negocios, la página no se genera.
