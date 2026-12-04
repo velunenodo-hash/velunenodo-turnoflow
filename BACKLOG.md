@@ -103,12 +103,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
 - **Listo cuando:** hay observaciones priorizadas y tareas chicas nuevas.
 
-### [ ] 214. Documento: costos de lanzar con negocios reales y alternativas de hosting
-- **Contexto:** Matias preguntó (4/12) cuánto cuesta mantener la página con dominio propio y si Vercel se puede reemplazar. Se habló de Vercel Pro (USD 20/mes; el plan gratis es solo para uso no comercial), Supabase Pro (USD 25/mes; el gratis se pausa por inactividad), dominio (a verificar) y que el dominio solo no aloja la página.
-- **Qué hacer:** Escribir `docs/costos-y-hosting.md`: tabla de costos mensuales y anuales al lanzar (verificar precios actuales en las páginas oficiales y citar la fecha), qué sigue gratis hasta cuándo, cuándo conviene pasar a pago, alternativas de hosting para Next.js con ventajas y riesgos (sin mudar nada), cómo apuntar un dominio propio a Vercel paso a paso, y un cálculo de cuántos negocios en plan pago cubren los costos con tres precios de ejemplo.
-- **Archivos permitidos:** `docs/costos-y-hosting.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento deja claro qué se paga, cuándo y cómo se cubre.
-
 ### [ ] 136. BLOQUEADA (decisión del planificador). Rendimiento: peso por ruta y carga diferida
 - **Qué hacer:** Medir el tamaño de cada ruta (salida de build o análisis local), cargar de forma diferida lo pesado (visor, gráficos, calendario), y dejar en `docs/rendimiento.md` los números antes y después. Si el build falla por Google Fonts, medir con `next dev` y decirlo.
 - **Archivos permitidos:** componentes, `docs/rendimiento.md`, `BACKLOG.md`, `BACKLOG.md`.
@@ -125,6 +119,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 214. Documento: costos de lanzar con negocios reales y alternativas de hosting (carril docs)
+- Documento `docs/costos-y-hosting.md`: costos (4/12), alternativas, dominio y cuántos negocios cubren los gastos. Falta verificar el precio en NIC y la regla de uso no comercial de Vercel.
 
 ### [x] 213. Documento: cómo evitar reservas falsas sin pedir cuenta (carril docs)
 - Documento `docs/reservas-falsas.md`: opciones, recomendación, tareas listas y decisiones para Matias. Sin código ni SQL.
