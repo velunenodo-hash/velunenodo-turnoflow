@@ -93,7 +93,7 @@ async function startApp(env) {
     "/dashboard/glowesthetic/settings", "/dashboard/glowesthetic/settings/services", "/dashboard/glowesthetic/settings/staff",
     "/dashboard/glowesthetic/new-appointment", "/dashboard/glowesthetic/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes", "/api/keepalive",
     "/dashboard/glowesthetic/settings/account", "/dashboard/manos-de-seda/new-appointment", "/dashboard/manos-de-seda/edit-appointment/1",
-    "/mis-turnos", "/para-negocios", "/planes", "/para-clientes", "/estado", "/explorar", "/explorar/glowesthetic", "/guardados", "/sitemap.xml", "/no-existe", "/site/no-existe",
+    "/mis-turnos", "/para-negocios", "/planes", "/para-clientes", "/ayuda", "/estado", "/explorar", "/explorar/glowesthetic", "/guardados", "/sitemap.xml", "/no-existe", "/site/no-existe",
     ...businesses.map((business) => `/site/${business.slug}`)]) {
     // Con la base colgada una página puede tardar: no se espera para siempre.
     // `next dev` a veces responde 404 mientras compila una pantalla que existe: se vuelve a pedir.
@@ -3015,11 +3015,40 @@ async function scenarioA(browser) {
     }, { viewport, session: null });
   }
 
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `/ayuda en ${viewport.width}px: se llega por el pie, el buscador filtra y los acordeones se abren con teclado`, async (page) => {
+      await go(page, "/");
+      await page.locator('footer a[href="/ayuda"]').click();
+      await page.waitForURL("**/ayuda");
+      for (const name of ["Soy cliente", "Tengo un negocio"]) await page.getByRole("heading", { level: 2, name }).waitFor();
+      const items = page.locator("main details");
+      const all = await items.count();
+      const first = items.first();
+      await first.locator("summary").focus();
+      await page.keyboard.press("Enter");
+      if ((await first.getAttribute("open")) === null) throw new Error("Enter no abre la pregunta");
+      await page.keyboard.press("Space");
+      if ((await first.getAttribute("open")) !== null) throw new Error("Espacio no la cierra");
+      const search = page.getByLabel("Buscar en las preguntas");
+      await search.fill("SENA");
+      const found = await items.count();
+      if (found < 1 || found >= all) throw new Error(`El buscador dejó ${found} de ${all}`);
+      await search.fill("zzzz");
+      await page.getByText("No encontramos nada con esas palabras.").waitFor();
+      if ((await items.count()) !== 0) throw new Error("Quedaron preguntas sin coincidir");
+      await search.fill("");
+      if ((await items.count()) !== all) throw new Error("No vuelven todas");
+      const whatsapp = await page.getByRole("link", { name: "Escribirnos por WhatsApp" }).getAttribute("href");
+      if (!whatsapp.startsWith("https://wa.me/")) throw new Error("Sin WhatsApp");
+      await assertFits(page);
+    }, { viewport, session: null });
+  }
+
   await check(browser, "SEO: sitemap.xml lista los negocios y robots.txt oculta el panel y el ingreso", async (page) => {
     const sitemap = await (await page.request.get(`${BASE}/sitemap.xml`)).text();
     if (/\/estado/.test(sitemap)) throw new Error("/estado aparece en el sitemap");
     const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => new URL(m[1]).pathname).sort();
-    const wanted = ["/", "/explorar", "/negocios", "/para-negocios", "/planes", "/para-clientes", ...businesses.map((b) => `/site/${b.slug}`),
+    const wanted = ["/", "/explorar", "/negocios", "/para-negocios", "/planes", "/para-clientes", "/ayuda", ...businesses.map((b) => `/site/${b.slug}`),
       ...new Set(businesses.flatMap((b) => [`/rubro/${pathPart(b.rubro)}`, `/zona/${pathPart(b.zona ?? b.city)}`, `/${pathPart(b.rubro)}/${pathPart(b.zona ?? b.city)}`]))].sort();
     if (businesses.length !== 9 || paths.join() !== wanted.join()) throw new Error(`sitemap: ${paths.join(", ")}`);
     const robots = await (await page.request.get(`${BASE}/robots.txt`)).text();
