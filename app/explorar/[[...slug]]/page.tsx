@@ -8,6 +8,7 @@ import { getRatings } from "../../../lib/ratings";
 import { getStories } from "../../../lib/stories";
 import { getBeforeAfter } from "../../../lib/beforeAfter";
 import { getExploreReviews } from "../../../lib/exploreReviews";
+import { antesYDespuesDeEjemplo, historiasDeEjemplo, resenasDeExplorar, tieneDatosDeEjemplo } from "../../../lib/demo";
 
 type ExplorePageProps = { params: Promise<{ slug?: string[] }> };
 
@@ -53,6 +54,15 @@ export default async function ExplorePage({ params }: ExplorePageProps) {
   const list = await Promise.all(businesses.map(async (item) => (await getSiteBusiness(item.slug)) ?? item));
 
   const [ratings, stories, reviews, pairs] = await Promise.all([getRatings(), getStories(list), getExploreReviews(), getBeforeAfter(list)]);
+
+  // Datos de ejemplo en los negocios de muestra: solo donde no hay nada real (mismo criterio que su sitio).
+  for (const business of list.filter(tieneDatosDeEjemplo)) {
+    const { slug } = business;
+    reviews[slug] ??= resenasDeExplorar(business);
+    // Las historias y el par que ya venían en el código (ids "ejemplo-") no cuentan como reales.
+    if (!stories[slug]?.some((story) => !story.id.startsWith("ejemplo-"))) stories[slug] = historiasDeEjemplo(business);
+    if (!pairs[slug]?.some((pair) => !pair.id.startsWith("ejemplo-"))) pairs[slug] = antesYDespuesDeEjemplo(business);
+  }
 
   return <ExploreScreen businesses={list} featured={getFeaturedBusinesses(new Date(), list, ratings)} ratings={ratings} stories={stories} reviews={reviews} pairs={pairs} startSlug={start?.slug} />;
 }

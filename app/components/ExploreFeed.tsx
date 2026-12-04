@@ -19,6 +19,7 @@ import BeforeAfterViewer from "./BeforeAfterViewer";
 import type { BeforeAfterPairs } from "../../lib/beforeAfter";
 import ExploreShare from "./ExploreShare";
 import ExploreSlot from "./ExploreSlot";
+import ExploreStoriesBar from "./ExploreStoriesBar";
 import Heart from "./Heart";
 import { ExampleTag } from "./ExampleNotice";
 import Icon from "./Icon";
@@ -178,6 +179,8 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
   };
 
   const current = businesses[active] ?? businesses[0];
+  const isDemo = (business: Business) => Boolean(stories[business.slug]?.[0]?.id.startsWith("demo-"));
+  const demoStories = businesses.filter(isDemo);
   const round = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/25 bg-[color-mix(in_srgb,var(--explore-accent)_75%,transparent)] text-white";
 
   return (
@@ -223,6 +226,15 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
             Cerrar
           </button>
         </div>
+
+        {demoStories.length > 0 && location.status === "idle" && (
+          <ExploreStoriesBar
+            businesses={demoStories}
+            stories={stories}
+            onPick={setWatching}
+            className={`top-[calc(3.75rem+env(safe-area-inset-top))] ${vibration === null ? "right-5" : "right-28"}`}
+          />
+        )}
 
         {vibration !== null && (
           <button
@@ -426,7 +438,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
       )}
 
       {watching && stories[watching.slug] && (
-        <StoryViewer businessName={watching.name} stories={stories[watching.slug]} onClose={() => setWatching(null)} />
+        <StoryViewer businessName={isDemo(watching) ? `${watching.name} (Ejemplo)` : watching.name} stories={stories[watching.slug]} onClose={() => setWatching(null)} />
       )}
 
       {booking && <ExploreBooking business={booking.business} preset={booking.preset} onClose={closeBooking} onBooked={() => {
