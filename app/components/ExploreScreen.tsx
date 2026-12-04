@@ -10,6 +10,7 @@ import ExploreFeed from "./ExploreFeed";
 import type { Ratings } from "../../lib/ratings";
 import { askExploreFocus } from "./exploreReturn";
 import type { Stories } from "../../lib/stories";
+import type { ExploreReviews } from "../../lib/exploreReviews";
 
 type ExploreScreenProps = {
   businesses: Business[];
@@ -18,10 +19,11 @@ type ExploreScreenProps = {
   startSlug?: string;
   ratings?: Ratings;
   stories?: Stories;
+  reviews?: ExploreReviews;
 };
 
 // La pantalla de /explorar: los mismos filtros de la portada, leídos de la dirección.
-export default function ExploreScreen({ businesses, featured, startSlug, ratings, stories }: ExploreScreenProps) {
+export default function ExploreScreen({ businesses, featured, startSlug, ratings, stories, reviews }: ExploreScreenProps) {
   const router = useRouter();
   const query = useSearchParams().toString();
 
@@ -63,6 +65,7 @@ export default function ExploreScreen({ businesses, featured, startSlug, ratings
         businesses={list}
         distances={distances}
         stories={stories}
+        reviews={reviews}
         initialIndex={coords ? 0 : Math.max(0, list.findIndex((item) => item.slug === startSlug))}
         onClose={close}
       />
