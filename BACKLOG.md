@@ -67,11 +67,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 208. Sitio del negocio: botones flotantes de Inicio y WhatsApp
-- **Qué hacer:** En todas las pantallas del negocio (inicio, servicios, reserva), una barra flotante chica abajo con "Inicio" y "WhatsApp" (si el negocio tiene número). No debe tapar el contenido ni el botón "Continuar" de la reserva (ajustar el margen inferior). Respetar el safe-area del celular.
-- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la barra se ve en las tres pantallas, WhatsApp abre el número correcto y no tapa ningún botón principal (qa en 390px).
-
 ### [ ] 209. Sitio del negocio: menú lateral con Principal, Servicios y Reservar
 - **Qué hacer:** Un ícono de menú arriba a la derecha que abre un panel lateral con el logo y nombre del negocio, tres enlaces (Principal, Servicios, Reservar un turno) y abajo "Ingresar como: Cliente / Negocio" (enlaces a Mis turnos y al panel). Cierra con la X, con Escape y al tocar afuera.
 - **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -120,6 +115,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 208. Botones de Inicio y WhatsApp siempre a mano (carril panel)
+- Barra chica abajo en inicio, servicios y reserva (en compu flota a la derecha); las barras de reservar quedan encima. Los negocios de ejemplo solo ven «Inicio».
 
 ### [x] 207. «Ver ubicación» con mapa en la misma página (carril panel)
 - Solo aparece si el negocio cargó su dirección (los de ejemplo no tienen, así que muestran dos botones). Mapa de Google sin claves, que se pide recién al abrirlo, y «Abrir en Maps». Para revisar: ¿mostrar el botón también solo con el barrio?

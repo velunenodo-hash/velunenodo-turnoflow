@@ -2009,6 +2009,27 @@ async function scenarioA(browser) {
     }
   }, { session: null });
 
+  await check(browser, "Sitio en 390px, barra fija: Inicio y WhatsApp en inicio, servicios y reserva sin tapar botones", async (page) => {
+    const service = businesses[0].categories[0].services[0];
+    for (const route of ["", "/services", `/booking?serviceId=${service.id}`]) {
+      await go(page, `/site/glowesthetic${route}`);
+      const nav = page.getByTestId("site-nav");
+      if ((await nav.getByRole("link", { name: "Inicio" }).getAttribute("href")) !== "/site/glowesthetic") throw new Error(`${route}: "Inicio" no lleva al negocio`);
+      // En la prueba los negocios cuentan como reales (NEXT_PUBLIC_QA_REAL_BUSINESSES).
+      const { number } = readWhatsApp(await nav.getByRole("link", { name: "WhatsApp" }).getAttribute("href"));
+      if (number !== BUSINESS_WHATSAPP.glowesthetic) throw new Error(`${route}: WhatsApp ${number}`);
+      await page.evaluate(() => window.scrollTo({ top: 100000, behavior: "instant" }));
+      await page.waitForTimeout(400);
+      const navBox = await nav.boundingBox();
+      if (Math.abs(navBox.y + navBox.height - 844) > 1) throw new Error(`${route}: la barra no está pegada abajo`);
+      for (const bar of await page.locator('[data-testid="booking-bar"], [data-testid="book-bar"][data-hidden="false"]').all()) {
+        const box = await bar.boundingBox();
+        if (box.y + box.height > navBox.y + 1) throw new Error(`${route}: la barra de Inicio tapa el botón de reservar`);
+      }
+    }
+    await assertFits(page);
+  });
+
   for (const viewport of VIEWPORTS) {
     await check(browser, `Sitio en ${viewport.width}px, profesionales: cada uno con foto o iniciales al lado del nombre, sin recuadros vacíos (5 negocios)`, async (page) => {
       for (const business of businesses) {
@@ -2163,7 +2184,8 @@ async function scenarioA(browser) {
       for (const y of [0, 100000]) {
         await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
         const box = await bar.boundingBox();
-        if (Math.abs(box.y + box.height - height) > 1 || box.height > height * 0.35) throw new Error(`Paso ${number}: la barra no está fija abajo (${Math.round(box.y)}+${Math.round(box.height)} de ${height})`);
+        const navTop = (await page.getByTestId("site-nav").boundingBox()).y; // debajo está Inicio y WhatsApp
+        if (Math.abs(box.y + box.height - navTop) > 1 || box.height > height * 0.35) throw new Error(`Paso ${number}: la barra no está fija abajo (${Math.round(box.y)}+${Math.round(box.height)} de ${height})`);
       }
       // Al final de la pantalla la barra no tapa nada de lo anterior
       const covered = await page.evaluate(() => {

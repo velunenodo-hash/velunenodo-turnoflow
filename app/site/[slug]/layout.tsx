@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import type { CSSProperties, ReactNode } from "react";
 import ThemeToggle from "../../components/ThemeToggle";
 import { getSiteBusiness } from "../../../lib/siteBusiness";
+import { buildWhatsAppLink } from "../../../lib/whatsapp";
+import SiteNav from "./SiteNav";
 
 // Los cambios del dueño se ven en el sitio en menos de un minuto (la página se rearma cada 30 s).
 export const revalidate = 30;
@@ -20,7 +22,11 @@ export async function generateMetadata({ params }: BusinessLayoutProps): Promise
 // Todo el sitio de un negocio (inicio, servicios y reserva) usa su color propio.
 export default async function BusinessLayout({ children, params }: BusinessLayoutProps) {
   const { slug } = await params;
-  const accent = (await getSiteBusiness(slug))?.accent;
+  const business = await getSiteBusiness(slug);
+  const accent = business?.accent;
+  // El número de un negocio de ejemplo es inventado: no se publica.
+  const whatsapp =
+    business && !business.example ? buildWhatsAppLink(business.whatsapp ?? "", `Hola ${business.name}, vi su página y quiero hacer una consulta.`) : null;
 
   const colors = accent
     ? ({
@@ -31,9 +37,10 @@ export default async function BusinessLayout({ children, params }: BusinessLayou
     : undefined;
 
   return (
-    <div data-testid="business-theme" className="theme-light flex flex-1 flex-col bg-[var(--biz-bg)] text-[var(--biz-text)]" style={colors}>
+    <div data-testid="business-theme" className="site-frame theme-light flex flex-1 flex-col bg-[var(--biz-bg)] text-[var(--biz-text)]" style={colors}>
       <ThemeToggle />
       {children}
+      {business && <SiteNav slug={slug} whatsapp={whatsapp} />}
     </div>
   );
 }

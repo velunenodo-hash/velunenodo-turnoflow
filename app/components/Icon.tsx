@@ -17,6 +17,7 @@ const paths = {
   feather: <><path d="M20 4c-7-1-13 4-13 11v2h4c6 0 9-6 9-13z" /><path d="M4 20l11-11M8 16h6" /></>,
   pin: <><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></>,
   users: <><circle cx="9" cy="8.5" r="3.5" /><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5" /><path d="M16 5.3a3.4 3.4 0 010 6.4M18 14.8c1.9.6 3.1 2.2 3.5 5.2" /></>,
+  home: <><path d="M4 11l8-7 8 7" /><path d="M6 10v10h12V10" /></>,
   camera: <><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M17 7h.01" /></>,
   drop: <><path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 01-13 0C5.5 10 12 3 12 3z" /><path d="M9 15a3 3 0 003 3" /></>,
 } satisfies Record<string, ReactNode>;
