@@ -1878,16 +1878,16 @@ async function scenarioA(browser) {
       await page.getByRole("link", { name: "Ver servicios" }).first().click();
       await page.waitForURL("**/services");
       const currentStep = (label) => page.locator('[aria-current="step"]', { hasText: label }).waitFor();
-      await currentStep("1. Servicio");
+      await currentStep("1. Servicios");
       await expectAccent(page.locator('[aria-current="step"]'), slug, "El paso actual");
       await assertFits(page);
       await page.locator("article").first().click();
       await page.waitForURL("**/booking?serviceId=*");
-      await currentStep("2. Profesional");
+      await currentStep("2. Día y hora");
       const serviceName = (await page.locator("h2").first().innerText()).trim();
       await page.locator('a[href*="staffId="]').first().click();
       await page.waitForURL("**staffId=*");
-      await currentStep("3. Día y hora");
+      await currentStep("2. Día y hora");
       await page.locator('input[type="date"]').fill(isoDay(3));
       await page.getByRole("button", { name: "Continuar" }).click(); // en el celular, el de la barra de abajo
       await page.waitForURL("**date=*");
@@ -1897,7 +1897,7 @@ async function scenarioA(browser) {
       await assertFits(page);
       await page.getByRole("link", { name: /Confirmar reserva/ }).click();
       await page.waitForURL("**/confirmation*");
-      await currentStep("4. Tus datos");
+      await currentStep("3. Tus datos");
       await assertFits(page);
       const time = new URL(page.url()).searchParams.get("time");
       await page.locator('input[name="customer"]').fill("Cliente QA");
@@ -2201,10 +2201,12 @@ async function scenarioA(browser) {
       const progress = page.getByRole("progressbar", { name: "Avance de la reserva" });
       if ((await progress.getAttribute("aria-valuenow")) !== String(number)) throw new Error(`La barra de progreso no marca el paso ${number}`);
       const filled = await progress.evaluate((el) => el.firstElementChild.getBoundingClientRect().width / el.getBoundingClientRect().width);
-      if (Math.abs(filled - number / 4) > 0.02) throw new Error(`Paso ${number}: la barra está llena al ${Math.round(filled * 100)}%`);
+      if (Math.abs(filled - number / 3) > 0.02) throw new Error(`Paso ${number}: la barra está llena al ${Math.round(filled * 100)}%`);
       await bar.getByRole(button.role, { name: button.name }).waitFor();
       const text = await bar.innerText();
-      for (const expected of [service.name, formatPrice(service.price), detail]) {
+      const minutes = Number(service.duration.match(/(\d+)\s*h/)?.[1] ?? 0) * 60 + Number(service.duration.match(/(\d+)\s*min/)?.[1] ?? 0);
+      if ((await page.getByTestId("step-count").innerText()).trim() !== `${number}/3`) throw new Error(`Falta el indicador ${number}/3`);
+      for (const expected of [service.name, formatPrice(service.price), `1 servicio · ${minutes} min`, detail]) {
         if (!text.includes(expected)) throw new Error(`Paso ${number}: el resumen no dice "${expected}": ${text}`);
       }
       // El calendario y los horarios llegan después: se mide con la pantalla completa
@@ -2232,22 +2234,22 @@ async function scenarioA(browser) {
       await assertFits(page);
     };
     await go(page, `/site/glowesthetic/booking?serviceId=${service.id}`);
-    await step(2, "Profesional", { role: "link", name: "Elegir profesional" }, "Falta elegir profesional");
+    await step(2, "Día y hora", { role: "link", name: "Elegir profesional" }, "Falta elegir profesional");
     await page.locator('a[href*="staffId="]').first().click();
     await page.waitForURL("**staffId=*");
-    await step(3, "Día y hora", { role: "button", name: "Continuar" }, "falta el día");
+    await step(2, "Día y hora", { role: "button", name: "Continuar" }, "falta el día");
     if ((await page.getByRole("button", { name: "Continuar" }).count()) !== 1) throw new Error("Hay dos botones 'Continuar' a la vista");
     await page.locator('input[type="date"]').fill(isoDay(4));
     await bar.getByRole("button", { name: "Continuar" }).click();
     await page.waitForURL("**date=*");
-    await step(3, "Día y hora", { role: "link", name: "Elegir horario" }, "falta el horario");
+    await step(2, "Día y hora", { role: "link", name: "Elegir horario" }, "falta el horario");
     await page.locator('a[href*="time="]').first().click();
     await page.waitForURL("**time=*");
     const time = new URL(page.url()).searchParams.get("time");
-    await step(3, "Día y hora", { role: "link", name: "Confirmar reserva" }, `${formatDateShort(isoDay(4))} · ${time}`);
+    await step(2, "Día y hora", { role: "link", name: "Confirmar reserva" }, `${formatDateShort(isoDay(4))} · ${time}`);
     await bar.getByRole("link", { name: "Confirmar reserva" }).click();
     await page.waitForURL("**/confirmation*");
-    await step(4, "Tus datos", { role: "button", name: "Confirmar reserva" }, `${formatDateShort(isoDay(4))} · ${time}`);
+    await step(3, "Tus datos", { role: "button", name: "Confirmar reserva" }, `${formatDateShort(isoDay(4))} · ${time}`);
     // El aviso de error aparece en la barra, a la vista
     await bar.getByRole("button", { name: "Confirmar reserva" }).click();
     await bar.getByTestId("booking-error").waitFor();
@@ -5370,18 +5372,15 @@ async function scenarioA(browser) {
       const date = isoDay(5);
       await go(page, `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${date}&time=10:30`);
       const steps = page.getByTestId("booking-steps").getByTestId("step-link");
-      await until(() => steps.count(), 3, "Faltan los links de los pasos hechos");
+      await until(() => steps.count(), 2, "Faltan los links de los pasos hechos");
       if (await page.locator('[aria-current="step"] a').count()) throw new Error("El paso actual no debería ser un link");
       await assertFits(page);
-      // Volver al paso 3 conserva profesional, día y horario
-      await steps.nth(2).click();
+      // Volver al paso 2 conserva profesional, día y horario
+      await steps.nth(1).click();
       await page.waitForURL(`**/booking?serviceId=101&staffId=1&date=${date}&time=10:30`);
-      await page.locator('[aria-current="step"]', { hasText: "3. Día y hora" }).waitFor();
+      await page.locator('[aria-current="step"]', { hasText: "2. Día y hora" }).waitFor();
       await page.locator('a[aria-current="true"][href*="time=10:30"]').waitFor();
-      // Y de ahí, al paso 2: queda el servicio y se vuelve a elegir profesional
-      await page.getByTestId("booking-steps").getByTestId("step-link").nth(1).click();
-      await page.waitForURL("**/booking?serviceId=101");
-      await page.locator('[aria-current="step"]', { hasText: "2. Profesional" }).waitFor();
+      // Y de ahí, al paso 1
       await page.getByTestId("booking-steps").getByTestId("step-link").nth(0).click();
       await page.waitForURL("**/services");
     }, { viewport, session: null });

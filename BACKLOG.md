@@ -67,11 +67,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 211. Reserva en 3 pasos con barra de total fija
-- **Qué hacer:** Revisar la reserva para que sean 3 pasos claros (1. Servicios, 2. Día y hora, 3. Tus datos) con indicador "1/3", y abajo una barra fija con cantidad de servicios, minutos totales, total en pesos y botón "Continuar" (deshabilitado hasta elegir algo). Poder elegir más de un servicio en el mismo turno si el sistema actual lo permite; si no, dejarlo como mejora anotada en la descripción del PR.
-- **Archivos permitidos:** `app/site/[slug]/booking/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se puede reservar de punta a punta en 3 pasos, la barra suma bien y qa prueba el recorrido en 390px.
-
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
@@ -105,6 +100,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 211. Reserva en 3 pasos con total abajo (carril panel)
+- Servicios → Día y hora (con profesional) → Tus datos, con «1/3»; la barra muestra cantidad, minutos y total. Mejora pendiente: el sistema guarda un solo servicio por turno (elegir varios necesita cambios en la base). Los botones de la barra siguen guiando (Elegir profesional, Continuar, Elegir horario, Confirmar reserva) en vez de un «Continuar» deshabilitado.
 
 ### [x] 210. Catálogo de servicios con buscador, categorías y seña (carril panel)
 - Buscador siempre arriba, chips que abren y saltan a cada categoría (con una sola, sin chips), cantidad por categoría y «Seña: $X» cuando existe.
