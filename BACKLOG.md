@@ -67,11 +67,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 231. `/negocios` (página para dueños): simple, con demostración y un solo llamado a la acción
-- **Qué hacer:** Rehacer la página de venta para dueños con la misma simpleza: una frase, tres beneficios con ícono, una demostración (enlace al sitio y al panel de ejemplo), el plan gratis y el plan pago explicados en dos líneas cada uno según `docs/planes-y-precios.md`, preguntas frecuentes cortas y un único botón "Quiero mi página". Sin prometer cosas que no existen todavía.
-- **Archivos permitidos:** `app/negocios/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la página se entiende en 30 segundos en 390px, los enlaces de demostración funcionan y qa la recorre.
-
 ### [ ] 234. Explorar: atajos arriba (Libre hoy, Mejor puntuados, Cerca tuyo) y buscador
 - **Qué hacer:** En Explorar, una fila de chips: "Libre hoy" (usa el cálculo de turno libre), "Mejor puntuados" (reseñas), "Cerca tuyo" (si ya existe ubicación) y rubros, más un buscador por nombre o servicio. Los filtros se combinan, se ven activos y se limpian con un toque; el resultado conserva el estilo inmersivo.
 - **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -104,6 +99,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 231. `/negocios` (página para dueños): simple, con demostración y un solo llamado a la acción (carril panel)
+- **Qué hacer:** Rehacer la página de venta para dueños con la misma simpleza: una frase, tres beneficios con ícono, una demostración (enlace al sitio y al panel de ejemplo), el plan gratis y el plan pago explicados en dos líneas cada uno según `docs/planes-y-precios.md`, preguntas frecuentes cortas y un único botón "Quiero mi página". Sin prometer cosas que no existen todavía.
+- **Archivos permitidos:** `app/negocios/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la página se entiende en 30 segundos en 390px, los enlaces de demostración funcionan y qa la recorre.
+- **Hecho (4/12, carril panel):** Página rehecha: una frase, tres beneficios, demostración, planes Gratis y Pago, preguntas cortas y un solo botón "Quiero mi página" (abre WhatsApp). Como el panel de verdad pide clave, "Ver el panel de ejemplo" lleva a una vista ilustrada nueva (`/negocios/panel-de-ejemplo`). El precio del plan pago figura como "consultanos".
 
 ### [x] 230. Páginas 404, de error y "sin conexión" con la identidad de la plataforma (carril panel)
 - **Qué hacer:** Revisar `not-found` y `error` globales y de cada ruta: mensaje claro, ilustración SVG simple, botón para volver al inicio o a Explorar, y botón "Reintentar" en los errores. Lenguaje cálido, sin términos técnicos.

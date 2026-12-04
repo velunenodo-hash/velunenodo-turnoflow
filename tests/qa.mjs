@@ -88,7 +88,7 @@ async function startApp(env) {
   });
   await waitForServer(`${BASE}/`);
   // calienta las rutas principales para que la primera compilación no frene las pruebas
-  for (const route of ["/", "/negocios", "/terminos", "/privacidad", "/ingresar", "/site/glowesthetic", "/site/glowesthetic/services",
+  for (const route of ["/", "/negocios", "/negocios/panel-de-ejemplo", "/terminos", "/privacidad", "/ingresar", "/site/glowesthetic", "/site/glowesthetic/services",
     "/site/glowesthetic/booking", "/site/glowesthetic/booking/confirmation", "/dashboard",
     "/dashboard/glowesthetic/settings", "/dashboard/glowesthetic/settings/services", "/dashboard/glowesthetic/settings/staff",
     "/dashboard/glowesthetic/new-appointment", "/dashboard/glowesthetic/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes", "/api/keepalive",
@@ -2887,30 +2887,38 @@ async function scenarioA(browser) {
 
   section("Para negocios, términos, SEO y accesibilidad");
   for (const viewport of VIEWPORTS) {
-    await check(browser, `/negocios en ${viewport.width}px: 6 secciones, maqueta a la vista, WhatsApp correcto y sin cortes`, async (page) => {
+    await check(browser, `/negocios en ${viewport.width}px: frase, 3 beneficios, demostración, 2 planes, preguntas y un solo botón`, async (page) => {
       await go(page, "/negocios");
       await page.getByText("TurnoFlow").first().waitFor();
       const h1 = page.getByRole("heading", { level: 1 });
-      if ((await h1.count()) !== 1 || !(await h1.innerText()).includes("Tu agenda llena")) throw new Error("Falta el título principal");
-      for (const title of ["Cómo funciona", "Menos mensajes, más orden", "Todo el día de un vistazo", "Preguntas frecuentes", "¿Lo probamos en tu negocio?"]) {
+      if ((await h1.count()) !== 1 || !(await h1.innerText()).includes("Tus turnos se reservan")) throw new Error("Falta el título principal");
+      for (const title of ["Miralo funcionando", "Dos planes", "Preguntas frecuentes"]) {
         await page.getByRole("heading", { level: 2, name: title }).waitFor();
       }
-      if ((await page.locator("main section").count()) !== 6) throw new Error("No hay 6 secciones");
-      if ((await page.locator("#como-funciona li svg").count()) !== 3) throw new Error("Faltan los 3 pasos con ícono");
-      // La maqueta del panel asoma en la primera pantalla
-      const mock = await page.getByTestId("hero-mockup").boundingBox();
-      if (!mock || mock.y > viewport.height - 100) throw new Error(`La maqueta no se ve al abrir (empieza en ${Math.round(mock?.y)}px)`);
-      const whatsapp = page.getByRole("link", { name: "Hablar por WhatsApp" });
-      const hrefs = await whatsapp.evaluateAll((els) => els.map((e) => e.getAttribute("href")));
-      if (hrefs.length !== 2 || hrefs.some((h) => h !== "https://wa.me/5491157501801?text=Hola%2C%20quiero%20probar%20TurnoFlow")) throw new Error(`Link de WhatsApp incorrecto: ${hrefs.join(", ")}`);
+      if ((await page.getByTestId("owner-benefits").locator("li svg").count()) !== 3) throw new Error("Faltan los 3 beneficios con ícono");
+      if ((await page.locator("#planes li").count()) !== 2) throw new Error("Faltan los 2 planes");
+      // Un solo llamado a la acción, a la vista al abrir
+      const cta = page.getByRole("link", { name: "Quiero mi página", exact: true });
+      if ((await cta.count()) !== 1) throw new Error("Debe haber un solo 'Quiero mi página'");
+      const box = await cta.boundingBox();
+      if (!box || box.y + box.height > viewport.height) throw new Error("El botón no se ve al abrir");
+      const href = await cta.getAttribute("href");
+      if (href !== "https://wa.me/5491157501801?text=Hola%2C%20quiero%20mi%20p%C3%A1gina%20en%20TurnoFlow") throw new Error(`Link de WhatsApp incorrecto: ${href}`);
+      if ((await page.locator("main .ui-btn-primary").count()) !== 1) throw new Error("Hay más de un botón principal");
       if ((await page.getByText(/\$\s?\d/).count()) > 0) throw new Error("Muestra precios o montos inventados");
       const questions = page.locator("#preguntas details");
       if ((await questions.count()) < 4) throw new Error("Faltan preguntas frecuentes");
       await page.waitForLoadState("networkidle");
       for (let i = 0; i < (await questions.count()); i++) await questions.nth(i).locator("summary").click();
-      await page.getByText("Solo dejan su nombre y su teléfono").waitFor();
+      await page.getByText("solo dejan su nombre y su teléfono").waitFor();
       await assertFits(page);
-      await page.getByRole("link", { name: "Ver un negocio de ejemplo" }).click();
+      await page.getByRole("link", { name: "Ver el panel de ejemplo" }).click();
+      await page.waitForURL("**/negocios/panel-de-ejemplo");
+      await page.getByRole("heading", { level: 1, name: "Panel de ejemplo" }).waitFor();
+      await assertFits(page);
+      await go(page, "/negocios");
+      await page.waitForLoadState("networkidle");
+      await page.getByRole("link", { name: "Ver la página de ejemplo" }).click();
       await page.waitForURL("**/site/glowesthetic");
     }, { viewport, session: null });
   }
