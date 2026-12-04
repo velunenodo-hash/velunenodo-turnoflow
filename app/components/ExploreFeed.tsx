@@ -18,12 +18,13 @@ import ExploreReview from "./ExploreReview";
 import BeforeAfterViewer from "./BeforeAfterViewer";
 import type { BeforeAfterPairs } from "../../lib/beforeAfter";
 import ExploreShare from "./ExploreShare";
-import FirstSlotButton from "./FirstSlotButton";
+import ExploreSlot from "./ExploreSlot";
 import Heart from "./Heart";
 import { ExampleTag } from "./ExampleNotice";
 import Icon from "./Icon";
 import StoryRing from "./StoryRing";
 import StoryViewer from "./StoryViewer";
+import { initials } from "../site/[slug]/initials";
 import { useSeenStories } from "../../lib/seenStories";
 import type { Stories } from "../../lib/stories";
 import type { ExploreReviews } from "../../lib/exploreReviews";
@@ -309,6 +310,15 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
                   </p>
 
                   <div className="mt-1 flex items-center gap-3">
+                    {!stories[business.slug] && (
+                      <span
+                        aria-hidden="true"
+                        data-testid="explore-logo"
+                        className="ui-serif-title flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-4 border-white bg-[var(--slide-accent)] text-lg [text-shadow:none]"
+                      >
+                        {initials(business.name)}
+                      </span>
+                    )}
                     {stories[business.slug] && (
                       <button
                         type="button"
@@ -320,13 +330,13 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
                       </button>
                     )}
                     <div className="min-w-0">
-                      <h2 className="text-3xl font-bold leading-tight">{business.name}</h2>
+                      <h2 className="ui-serif-title text-3xl leading-tight break-words">{business.name}</h2>
                       <p className="text-sm">{business.category}</p>
                     </div>
                   </div>
 
-                  <div className="pointer-events-auto mt-2 w-fit">
-                    <FirstSlotButton
+                  <div className="mt-2 w-fit">
+                    <ExploreSlot
                       business={business}
                       active={Math.abs(index - active) <= 1}
                       version={version}

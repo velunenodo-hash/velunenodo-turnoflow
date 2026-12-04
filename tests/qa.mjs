@@ -1365,6 +1365,9 @@ async function scenarioA(browser) {
     const covers = await page.getByTestId("business-cover").evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundImage));
     if (covers.length !== 9 || covers.some((c) => !c.includes("linear-gradient")) || new Set(covers).size !== 9) throw new Error("Las portadas no tienen cada una su gradiente");
     if ((await page.locator("main img").count()) > 0) throw new Error("La portada del directorio usa fotos");
+    // Como el sitio del negocio: logo redondo y un solo botón principal (relleno con su color, en compu)
+    const logos = await page.getByTestId("card-logo").allInnerTexts();
+    if (logos.length !== 9 || logos.some((text) => !text.trim())) throw new Error("Falta el logo en alguna tarjeta");
     if ((await page.locator('a[href^="/site/"]').getByText("Ver y reservar").count()) !== 9) throw new Error("Falta 'Ver y reservar' en las tarjetas");
     const chips = page.locator("#negocios button[aria-pressed]");
     if ((await chips.locator("svg").count()) !== (await chips.count())) throw new Error("Hay un rubro sin ícono");
@@ -1586,10 +1589,19 @@ async function scenarioA(browser) {
     await go(page, "/explorar/glowesthetic");
     const badge = page.getByTestId("explore-slide").filter({ has: page.getByRole("heading", { name: "Glow Esthetic" }) }).getByTestId("first-slot");
     // El servicio más corto es de 45 minutos y lo hace Camila (desde las 10:00): ocupada hasta las 11:00
-    await until(() => badge.innerText(), "Hoy 11:00 libre", "El primer horario libre no es el correcto");
+    await until(() => badge.innerText(), "Libre hoy 11:00", "El primer horario libre no es el correcto");
     await badge.click();
     const sheet = page.getByRole("dialog", { name: "Reservar en Glow Esthetic" });
     await sheet.getByTestId("sheet-summary").getByText("Hoy 11:00 con Camila").waitFor();
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "detached" });
+    const card = page.getByTestId("explore-slide").filter({ has: page.getByRole("heading", { name: "Glow Esthetic" }) });
+    await card.getByTestId("explore-slot").getByText("Reservar").waitFor();
+    // Sin lugar en 14 días: no se muestra ni el horario ni su botón
+    await fetch(`http://localhost:${MOCK_PORT}/__fault?match=taken_slots&body=${encodeURIComponent('[{"slot_time":"00:00","duration":1440}]')}`);
+    await go(page, "/explorar/glowesthetic");
+    await page.waitForLoadState("networkidle");
+    await until(() => card.locator('[data-testid="explore-slot"], span.min-h-11').count(), 0, "Sin lugar igual muestra algo");
   }, { viewport: VIEWPORTS[0], session: null, data: [{ customer: "Ocupa Camila", service_id: 103, staff_id: 2, date: isoDay(0), time: "09:00" }] });
 
   await check(browser, "Explorar: guardar con el botón y con doble toque, y Guardados lo recuerda", async (page) => {
