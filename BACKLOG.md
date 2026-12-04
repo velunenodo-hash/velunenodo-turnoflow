@@ -67,6 +67,46 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
+### [ ] 229. Instalar como app (PWA): ícono, nombre y pantalla de inicio
+- **Qué hacer:** Agregar `manifest` con nombre, íconos propios (SVG a PNG generados en el repo, sin imágenes de terceros), color de tema y `display: standalone`, para que el cliente y el dueño puedan "Agregar a la pantalla de inicio". Sin service worker ni funciones sin conexión por ahora. En el panel y en `/mis-turnos`, un aviso discreto "Instalá la app" solo donde el navegador lo permita.
+- **Archivos permitidos:** `app/manifest.*`, `public/*`, `app/layout.tsx`, `app/dashboard/**` (solo el aviso), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el manifest carga sin errores con íconos válidos y qa lo comprueba.
+
+### [ ] 230. Páginas 404, de error y "sin conexión" con la identidad de la plataforma
+- **Qué hacer:** Revisar `not-found` y `error` globales y de cada ruta: mensaje claro, ilustración SVG simple, botón para volver al inicio o a Explorar, y botón "Reintentar" en los errores. Lenguaje cálido, sin términos técnicos.
+- **Archivos permitidos:** `app/not-found.tsx`, `app/error.tsx`, `app/global-error.tsx`, `app/**/error.tsx`, `app/**/not-found.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** una dirección inexistente y un error forzado en pruebas muestran las pantallas nuevas con salida clara.
+
+### [ ] 231. `/negocios` (página para dueños): simple, con demostración y un solo llamado a la acción
+- **Qué hacer:** Rehacer la página de venta para dueños con la misma simpleza: una frase, tres beneficios con ícono, una demostración (enlace al sitio y al panel de ejemplo), el plan gratis y el plan pago explicados en dos líneas cada uno según `docs/planes-y-precios.md`, preguntas frecuentes cortas y un único botón "Quiero mi página". Sin prometer cosas que no existen todavía.
+- **Archivos permitidos:** `app/negocios/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la página se entiende en 30 segundos en 390px, los enlaces de demostración funcionan y qa la recorre.
+
+### [ ] 232. Términos y condiciones y política de privacidad (borradores en lenguaje simple)
+- **Qué hacer:** Crear `/terminos` y `/privacidad` con borradores claros y marcados "Borrador, pendiente de revisión legal": qué hace la plataforma, qué datos se guardan (nombre, teléfono, turnos), quién los ve, cuánto se guardan, cancelaciones y señas (según `docs/pagos-mercadopago.md`), contacto. Enlazarlos desde el pie y desde la reserva ("Al reservar aceptás..."). Dejar en `docs/legal-pendiente.md` la lista de puntos que debe revisar un abogado (Ley 25.326 de datos personales en Argentina, defensa del consumidor).
+- **Archivos permitidos:** `app/terminos/**`, `app/privacidad/**`, pie de página, flujo de reserva (solo el aviso), `docs/legal-pendiente.md`, `app/sitemap.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** ambas páginas cargan, están enlazadas y el documento lista lo que falta revisar.
+
+### [ ] 233. Páginas por rubro y por ciudad para que Google las encuentre
+- **Qué hacer:** Crear rutas estáticas `/rubro/[rubro]` y `/ciudad/[ciudad]` (por ejemplo "Estética en Quilmes") generadas a partir de los negocios existentes, con título y descripción propios, listado de negocios con el mismo estilo de tarjeta, y entradas en `app/sitemap.ts`. Sin contenido inventado: si no hay negocios, la página no se genera.
+- **Archivos permitidos:** `app/rubro/**`, `app/ciudad/**`, `app/sitemap.ts`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** cada rubro y ciudad con negocios tiene su página, aparece en el sitemap y qa verifica títulos distintos.
+
+### [ ] 234. Explorar: atajos arriba (Libre hoy, Mejor puntuados, Cerca tuyo) y buscador
+- **Qué hacer:** En Explorar, una fila de chips: "Libre hoy" (usa el cálculo de turno libre), "Mejor puntuados" (reseñas), "Cerca tuyo" (si ya existe ubicación) y rubros, más un buscador por nombre o servicio. Los filtros se combinan, se ven activos y se limpian con un toque; el resultado conserva el estilo inmersivo.
+- **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los chips filtran correctamente, se combinan y qa los prueba en celular.
+
+### [ ] 235. Explorar: carga rápida y gestos (precarga del siguiente, sin gastar datos de más)
+- **Qué hacer:** Precargar solo la siguiente pieza (imagen o video corto), pausar y liberar lo que queda fuera de pantalla, respetar "ahorro de datos" y movimiento reducido, y revisar los gestos (deslizar, doble toque para guardar, mantener para pausar). Medir y anotar en `docs/rendimiento.md` el peso inicial y el consumo tras 10 piezas.
+- **Archivos permitidos:** `app/components/Explore*`, `docs/rendimiento.md`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el peso inicial baja respecto del anterior (con números), los gestos andan y qa no pierde cobertura.
+
+### [ ] 236. Documento: lanzamiento por etapas y qué falta antes del primer negocio real
+- **Qué hacer:** Actualizar `docs/lanzamiento.md` con una lista de verificación sobre lo ya construido: qué está listo, qué falta (login real del cliente, reseñas reales, cobros, términos, dominio, planes de pago), qué decisiones son de Matias y en qué orden conviene hacerlas. Incluir el costo mensual real según `docs/costos-y-hosting.md` y un cronograma sugerido en semanas.
+- **Archivos permitidos:** `docs/lanzamiento.md`, `BACKLOG.md`.
+- **Listo cuando:** Matias ve en una página qué falta para el primer negocio real y en qué orden.
+
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
