@@ -92,12 +92,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/components/Explore*`, `docs/rendimiento.md`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el peso inicial baja respecto del anterior (con números), los gestos andan y qa no pierde cobertura.
 
-### [ ] 237. Documento de SQL: código por email para reservar sin cuenta y límites anti-abuso (solo documento, sin aplicar)
-- **Contexto:** `docs/reservas-falsas.md` propone el código de 6 dígitos por email y límites por teléfono y email. Falta el diseño exacto para que el planificador lo revise y, con okey de Matias, lo aplique.
-- **Qué hacer:** Escribir `docs/reservas-verificacion-sql.md` con: tablas nuevas (por ejemplo códigos de verificación con hash, vencimiento a 10 minutos, intentos máximos y límite de envíos por email y por hora), funciones `SECURITY DEFINER` para pedir y validar el código, cambios en la creación del turno para exigir verificación según una opción por negocio ("pedir código" sí o no), políticas RLS, índices y limpieza de códigos vencidos. Incluir el SQL completo listo para revisar, cómo probarlo y cómo deshacerlo. NO ejecutar nada en Supabase. Aclarar qué requiere configurar el envío de emails (plantilla de Auth o servicio aparte) y qué decide Matias.
-- **Archivos permitidos:** `docs/reservas-verificacion-sql.md`, `BACKLOG.md`.
-- **Listo cuando:** el SQL está completo, con prueba y reversa, y las decisiones de Matias quedan listadas al final.
-
 ### [ ] 238. Ayuda: "Armá tu página en 5 minutos" paso a paso para dueños
 - **Qué hacer:** Crear `/ayuda/primeros-pasos` con una guía visual simple (pasos numerados con ilustraciones SVG propias, sin capturas de terceros): crear el negocio, cargar logo y descripción, agregar servicios con precio y seña, cargar horarios y profesionales, compartir el enlace y el cartel QR. Enlazarla desde `/ayuda`, desde "Completá tu página" del panel y desde `/negocios`. Sin prometer funciones que todavía no existen.
 - **Archivos permitidos:** `app/ayuda/**`, enlaces en `app/dashboard/**` (solo agregar el enlace) y `app/negocios/**` (solo agregar el enlace), `app/sitemap.ts`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -155,6 +149,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 237. Documento de SQL: código por email para reservar sin cuenta y límites anti-abuso (solo documento, sin aplicar) (carril docs)
+- **Contexto:** `docs/reservas-falsas.md` propone el código de 6 dígitos por email y límites por teléfono y email. Falta el diseño exacto para que el planificador lo revise y, con okey de Matias, lo aplique.
+- **Qué hacer:** Escribir `docs/reservas-verificacion-sql.md` con: tablas nuevas (por ejemplo códigos de verificación con hash, vencimiento a 10 minutos, intentos máximos y límite de envíos por email y por hora), funciones `SECURITY DEFINER` para pedir y validar el código, cambios en la creación del turno para exigir verificación según una opción por negocio ("pedir código" sí o no), políticas RLS, índices y limpieza de códigos vencidos. Incluir el SQL completo listo para revisar, cómo probarlo y cómo deshacerlo. NO ejecutar nada en Supabase. Aclarar qué requiere configurar el envío de emails (plantilla de Auth o servicio aparte) y qué decide Matias.
+- **Archivos permitidos:** `docs/reservas-verificacion-sql.md`, `BACKLOG.md`.
+- **Listo cuando:** el SQL está completo, con prueba y reversa, y las decisiones de Matias quedan listadas al final.
+- **Hecho (4/12):** `docs/reservas-verificacion-sql.md`. No se ejecutó nada; las decisiones de Matias están al final.
 
 ### [x] 236. Documento: lanzamiento por etapas y qué falta antes del primer negocio real (carril docs)
 - **Qué hacer:** Actualizar `docs/lanzamiento.md` con una lista de verificación sobre lo ya construido: qué está listo, qué falta (login real del cliente, reseñas reales, cobros, términos, dominio, planes de pago), qué decisiones son de Matias y en qué orden conviene hacerlas. Incluir el costo mensual real según `docs/costos-y-hosting.md` y un cronograma sugerido en semanas.
