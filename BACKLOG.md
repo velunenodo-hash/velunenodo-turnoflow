@@ -73,12 +73,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** panel, componentes del Explorar y del sitio del negocio, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el dueño carga un par, se ve en el Explorar con la línea deslizable y qa lo prueba.
 
-### [ ] 190. Reseñas flotando sobre la foto en el Explorar
-- **Desbloqueada (3/12):** las reseñas (147 a 151) ya están publicadas.
-- **Contexto:** Pedido de Matias (3/12): que las reseñas aparezcan flotando y cuando son muchas vayan cambiando y desapareciendo para dar paso a otra.
-- **Qué hacer:** En cada negocio del Explorar, una reseña real a la vez sobre la foto (estrellas, texto corto de hasta 120 caracteres con puntos suspensivos y primer nombre), que aparece con un fundido suave, queda unos 5 segundos y es reemplazada por otra, rotando entre las mejores y más recientes aprobadas (nunca las ocultas ni reportadas). Si hay una sola, queda fija; si no hay ninguna, no se muestra nada. No tapar la barra inferior ni los botones. Sin animaciones con `prefers-reduced-motion`.
-- **Archivos permitidos:** componentes del Explorar, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** un negocio con varias reseñas muestra una por vez rotando, uno sin reseñas no muestra nada, y qa lo prueba.
 
 ### [ ] 201. Sitio del negocio: datos para Google (JSON-LD) y vista previa al compartir
 - **Qué hacer:** En la página pública de cada negocio, agregar datos estructurados `LocalBusiness` en JSON-LD (nombre, descripción, dirección, teléfono/WhatsApp si hay, rubro, imagen, y `aggregateRating` solo si el negocio tiene reseñas reales), y revisar que el título, la descripción y la imagen de vista previa (Open Graph) sean propios de cada negocio. Nunca inventar datos: si falta uno, se omite. Leer antes la guía de metadatos de Next 16 en `node_modules/next/dist/docs/`.
@@ -99,6 +93,42 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Qué hacer:** En el inicio del panel, una tarjeta con una lista de pasos con barra de progreso: descripción cargada, WhatsApp, dirección, al menos un servicio, al menos un profesional, horarios definidos, primera foto o historia, cartel QR descargado. Cada paso lleva al lugar del panel donde se completa y se tilda solo según los datos reales. Cuando está todo completo, la tarjeta se reemplaza por un "¡Listo!" que se puede ocultar. Solo lee datos que el panel ya tiene.
 - **Archivos permitidos:** `app/dashboard/**`, `lib/*`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** un negocio con datos incompletos ve los pasos pendientes con su enlace, uno completo ve "¡Listo!", y qa prueba ambos casos.
+
+### [ ] 206. Sitio del negocio: portada simple con tres botones (Servicios, Reservar, Ver ubicación)
+- **Contexto:** Matias (3/12) pidió pausar un poco Explorar y enfocarse en la página propia de cada negocio, con la simpleza de agora.red: logo, nombre, una frase, íconos de redes y tres botones grandes. Todo lo demás (galería, reseñas, equipo, historias) va debajo, plegado o más abajo, sin competir con los botones.
+- **Qué hacer:** Rediseñar la parte de arriba de `/site/[slug]`: portada con banner y logo, nombre, descripción corta, íconos de redes (si existen) y tres botones grandes: "Servicios", "Reservar un turno" y "Ver ubicación" (este último se despliega en la misma página con el mapa, ver 207). Un solo botón principal por pantalla, mucho aire, y el contenido extra después de los botones. Mantener los colores del negocio (acento).
+- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390px lo primero que se ve son logo, nombre, frase y los tres botones sin scroll; qa verifica los tres botones en los 9 negocios y que "Reservar" lleva a la reserva.
+
+### [ ] 207. Sitio del negocio: "Ver ubicación" que despliega el mapa sin salir de la página
+- **Qué hacer:** El botón "Ver ubicación" abre un panel en la misma página con un mapa incrustado (OpenStreetMap o enlace de Google Maps incrustable, sin claves) y un botón "Abrir en Maps". Si el negocio no tiene dirección, el botón no aparece. Accesible por teclado, con `aria-expanded`.
+- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el panel se abre y cierra, "Abrir en Maps" tiene el enlace correcto, y un negocio sin dirección no muestra el botón (qa lo prueba).
+
+### [ ] 208. Sitio del negocio: botones flotantes de Inicio y WhatsApp
+- **Qué hacer:** En todas las pantallas del negocio (inicio, servicios, reserva), una barra flotante chica abajo con "Inicio" y "WhatsApp" (si el negocio tiene número). No debe tapar el contenido ni el botón "Continuar" de la reserva (ajustar el margen inferior). Respetar el safe-area del celular.
+- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la barra se ve en las tres pantallas, WhatsApp abre el número correcto y no tapa ningún botón principal (qa en 390px).
+
+### [ ] 209. Sitio del negocio: menú lateral con Principal, Servicios y Reservar
+- **Qué hacer:** Un ícono de menú arriba a la derecha que abre un panel lateral con el logo y nombre del negocio, tres enlaces (Principal, Servicios, Reservar un turno) y abajo "Ingresar como: Cliente / Negocio" (enlaces a Mis turnos y al panel). Cierra con la X, con Escape y al tocar afuera.
+- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el menú abre y cierra de las tres formas, los enlaces llevan al lugar correcto y el foco queda atrapado mientras está abierto.
+
+### [ ] 210. Servicios: catálogo con buscador, categorías plegables y seña a la vista
+- **Qué hacer:** En `/site/[slug]/services`: buscador arriba, chips de categorías que saltan a cada sección, secciones plegables con la cantidad de servicios, y en cada servicio duración, precio y "Seña: $X" cuando exista. Cada tarjeta lleva a reservar ese servicio. Si el negocio tiene un solo rubro, sin chips.
+- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** buscar filtra, las secciones se pliegan, se ve la seña, y tocar un servicio inicia la reserva con ese servicio elegido.
+
+### [ ] 211. Reserva en 3 pasos con barra de total fija
+- **Qué hacer:** Revisar la reserva para que sean 3 pasos claros (1. Servicios, 2. Día y hora, 3. Tus datos) con indicador "1/3", y abajo una barra fija con cantidad de servicios, minutos totales, total en pesos y botón "Continuar" (deshabilitado hasta elegir algo). Poder elegir más de un servicio en el mismo turno si el sistema actual lo permite; si no, dejarlo como mejora anotada en la descripción del PR.
+- **Archivos permitidos:** `app/site/[slug]/booking/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se puede reservar de punta a punta en 3 pasos, la barra suma bien y qa prueba el recorrido en 390px.
+
+### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
+- **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
+- **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
+- **Listo cuando:** hay observaciones priorizadas y tareas chicas nuevas.
 
 ### [ ] 136. BLOQUEADA (decisión del planificador). Rendimiento: peso por ruta y carga diferida
 - **Qué hacer:** Medir el tamaño de cada ruta (salida de build o análisis local), cargar de forma diferida lo pesado (visor, gráficos, calendario), y dejar en `docs/rendimiento.md` los números antes y después. Si el build falla por Google Fonts, medir con `next dev` y decirlo.
@@ -128,6 +158,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ### [x] 200. Documento: límites del plan gratis de Vercel y Supabase y qué hacer al acercarse (carril docs)
 - `docs/limites-gratis.md`: límites gratis de Vercel y Supabase, qué mirar cada semana y SQL de limpieza propuesto sin ejecutar. Aviso: el correo incluido de Supabase solo llega a direcciones del equipo; revisar antes de lanzar.
+
+### [x] 190. Reseñas flotando sobre la foto en el Explorar (carril explorar)
+- En el Explorar flota una reseña real a la vez (estrellas, primer nombre y hasta 120 caracteres) y se turnan cada 5 s. Salen las de 4 y 5 estrellas con comentario, nunca las ocultas. Las reportadas siguen saliendo mientras estén publicadas: los reportes no se pueden leer desde la página (para sacar una, ocultarla en Supabase). En pantallas muy bajas no se muestra.
 
 ### [x] 195. Panel: «Mi Explorar» para elegir la música (carril panel)
 - En «Mi negocio» el dueño escucha los 6 temas, elige y guarda en `businesses.music`; el Explorar y su página leen ese valor y, si no hay, el de `data/businesses.ts`.
