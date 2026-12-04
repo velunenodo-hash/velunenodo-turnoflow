@@ -1,0 +1,95 @@
+// Datos de ejemplo (ficticios) para los negocios de muestra: reseñas, historias y antes y después.
+// Viven solo en el código: no se cargan en la base, no van a Google ni a las estadísticas, y si un
+// negocio tiene datos reales se muestran solo esos.
+// PARA APAGARLOS: cambiar DATOS_EJEMPLO_ACTIVADOS a `false`. (La variable de entorno solo la usa la
+// prueba automática, para revisar los dos estados.)
+import { getAllServices, type Business } from "../data/businesses";
+import type { BeforeAfterPair } from "./beforeAfter";
+import type { Review } from "./reviews";
+import type { Story } from "./stories";
+
+export const DATOS_EJEMPLO_ACTIVADOS: boolean = true && process.env.NEXT_PUBLIC_DATOS_EJEMPLO !== "off";
+
+export const SLUGS_DE_MUESTRA = [
+  "glowesthetic",
+  "manos-de-seda",
+  "calma-masajes",
+  "piel-suave",
+  "brisa-spa",
+  "barberia-don-ciro",
+  "tijera-viva",
+  "estudio-lima",
+  "centro-raiz",
+];
+
+export const tieneDatosDeEjemplo = (business: Business) =>
+  DATOS_EJEMPLO_ACTIVADOS && business.example && SLUGS_DE_MUESTRA.includes(business.slug);
+
+// [puntaje, nombre inventado, comentario, respuesta del negocio]
+const OPINIONES: [number, string, string, string?][] = [
+  [5, "Lucía M.", "Me encantó cómo quedó. Puntuales y re amables.", "¡Gracias, Lucía! Te esperamos pronto."],
+  [5, "Martín R.", "Reservé desde el celu en dos minutos y me atendieron a horario."],
+  [4, "Carla S.", "Muy buena atención. Tuve que esperar un ratito, pero valió la pena."],
+  [5, "Julieta P.", "El lugar está impecable y te explican todo con paciencia.", "Qué lindo leerte, Julieta. ¡Gracias!"],
+  [3, "Nicolás F.", "El resultado bien, aunque el turno arrancó bastante tarde.", "Tenés razón, Nicolás. Ya ajustamos los horarios para que no vuelva a pasar."],
+  [5, "Florencia D.", "Ya fui tres veces y siempre salgo feliz. Súper recomendable."],
+  [4, "Diego A.", "Buen precio y buen trabajo. Volvería."],
+  [5, "Agustina V.", "Me asesoraron re bien con lo que me convenía."],
+  [4, "Romina L.", "Todo prolijo. Me hubiera gustado un poco más de música tranqui."],
+  [5, "Sebastián G.", "Un diez. Se nota que les gusta lo que hacen.", "¡Gracias por la buena onda!"],
+];
+
+const DIA = 86_400_000;
+
+/** De 4 a 10 reseñas por negocio, siempre las mismas, de los últimos 3 meses (de la más nueva a la más vieja). */
+export function resenasDeEjemplo(business: Business, now = Date.now()): Review[] {
+  if (!tieneDatosDeEjemplo(business)) return [];
+  const position = SLUGS_DE_MUESTRA.indexOf(business.slug);
+  const services = getAllServices(business);
+  const total = 4 + ((position * 3) % 7);
+  return Array.from({ length: total }, (_, index) => {
+    const [rating, displayName, comment, reply] = OPINIONES[(position + index) % OPINIONES.length];
+    return {
+      // Negativos: no chocan nunca con los de la base.
+      id: -(position * 100 + index + 1),
+      displayName,
+      serviceName: services.length ? services[(index * 2 + position) % services.length].name : null,
+      rating,
+      comment,
+      reply: reply ?? null,
+      createdAt: new Date(now - (3 + index * 8) * DIA).toISOString(),
+    };
+  });
+}
+
+// Dibujos propios armados acá mismo: nada de fotos de terceros ni de personas.
+function dibujo(color: string, other: string, title: string, shapes: number) {
+  const circles = Array.from(
+    { length: shapes },
+    (_, i) => `<circle cx="${80 + ((i * 137) % 240)}" cy="${110 + ((i * 89) % 260)}" r="${26 + ((i * 17) % 40)}" fill="#fff" opacity="${0.18 + (i % 3) * 0.14}"/>`,
+  ).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" width="400" height="500"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${color}"/><stop offset="1" stop-color="${other}"/></linearGradient></defs><rect width="400" height="500" fill="url(#g)"/>${circles}<text x="200" y="440" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="700" fill="#fff">${title}</text><text x="200" y="472" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#fff">Ejemplo</text></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+export function historiasDeEjemplo(business: Business, now = Date.now()): Story[] {
+  if (!tieneDatosDeEjemplo(business)) return [];
+  const { main, to } = business.accent;
+  return ["Así quedó el trabajo de hoy", "Quedan turnos para esta semana", "Novedades del mes"].map((caption, index) => ({
+    id: `demo-${business.slug}-${index}`,
+    url: dibujo(index % 2 ? to : main, index % 2 ? main : to, business.rubro, 4 + index * 3),
+    caption: `Ejemplo: ${caption}`,
+    expiresAt: now + DIA,
+  }));
+}
+
+export function antesYDespuesDeEjemplo(business: Business): BeforeAfterPair[] {
+  if (!tieneDatosDeEjemplo(business)) return [];
+  const { main, to } = business.accent;
+  return ["Primer trabajo", "Segundo trabajo"].map((name, index) => ({
+    id: `demo-${business.slug}-${index}`,
+    before: dibujo("#6b7280", "#374151", "Antes", 3 + index),
+    after: dibujo(index ? to : main, index ? main : to, "Después", 9 + index),
+    title: `Ejemplo: ${name.toLowerCase()} (dibujo)`,
+  }));
+}

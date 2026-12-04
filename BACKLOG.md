@@ -72,12 +72,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
 - **Listo cuando:** hay observaciones priorizadas y tareas chicas nuevas.
 
-### [ ] 226. Datos de ejemplo: reseñas, historias y antes y después ficticios para los 9 negocios de muestra
-- **Contexto:** Matias (4/12) pidió ver cómo queda todo con datos, sin esperar negocios reales. La tabla `reviews` exige turno y usuario reales, así que NO se cargan filas falsas en Supabase: los datos de ejemplo viven en el código, se ven solo en los 9 negocios de muestra y se pueden apagar con un solo interruptor.
-- **Qué hacer:** (1) Crear `lib/demo.ts` con `DATOS_EJEMPLO_ACTIVADOS = true` (un solo lugar para apagarlo) y una lista de los slugs de muestra. (2) Reseñas ficticias por negocio: de 4 a 10, con puntajes variados (mayoría 5 y 4, alguna de 3), comentarios cortos y naturales en español rioplatense, nombres inventados con inicial ("Lucía M."), servicio del propio catálogo, fechas de los últimos 3 meses y respuestas del negocio en algunas. (3) Historias y pares de antes y después ficticios con ilustraciones SVG propias (sin fotos de terceros ni de personas). (4) Mostrar todo en el sitio del negocio con una etiqueta chica "Ejemplo" en cada reseña y en cada pieza, y un cartel único "Datos de ejemplo" en el pie del sitio. (5) Los datos de ejemplo NO entran en los datos para Google (JSON-LD, tarea 201), ni en estadísticas reales del panel, ni se mezclan con reseñas reales: si un negocio tiene reseñas reales, solo se muestran esas. (6) Actualizar `docs/guia-de-prueba.md` si existe.
-- **Archivos permitidos:** `lib/demo.ts`, `app/site/**`, `data/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** cada negocio de muestra muestra reseñas, historias y antes y después con la etiqueta "Ejemplo"; poniendo el interruptor en `false` desaparecen sin romper nada; el JSON-LD no incluye `aggregateRating` de ejemplo; qa prueba ambos estados.
-
 ### [ ] 227. Explorar con los datos de ejemplo (reseñas flotando, historias, antes y después)
 - **Qué hacer:** Después de que la 226 esté en `main` (si todavía no está, saltar a la 220 y volver), hacer que Explorar use `lib/demo.ts`: reseñas flotando sobre las fotos, historias en la parte de arriba y piezas de antes y después deslizables, todo con la etiqueta "Ejemplo". Los destacados por reseñas pueden usar los datos de ejemplo mientras el interruptor esté activo.
 - **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `lib/demo.ts` (solo agregar), `tests/qa.mjs`, `BACKLOG.md`.
@@ -131,6 +125,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 226. Datos de ejemplo en los 9 negocios de muestra (carril panel)
+- `lib/demo.ts`: reseñas, historias y antes y después ficticios, marcados "Ejemplo", solo si el negocio no tiene reales. Se apagan con `DATOS_EJEMPLO_ACTIVADOS = false` (apagado queda el dibujo de antes y después que ya había). `docs/guia-de-prueba.md` todavía no existe.
 
 ### [x] 222. Panel del negocio en celular: más simple (carril panel)
 - Cinco secciones: Hoy, Turnos, Servicios, Mi página y Más (clientes, mensajes y recordatorios). La agenda por personal pasó a Turnos. En cada turno con teléfono hay un botón "Llamar".

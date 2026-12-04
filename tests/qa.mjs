@@ -82,7 +82,7 @@ async function startApp(env) {
   // El servidor anterior puede estar terminando de escribir: se reintenta para no cortar toda la corrida.
   fs.rmSync(".next/dev", { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
   const child = spawn("npx", ["next", "dev", "-p", String(APP_PORT)], {
-    env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_QA_REAL_BUSINESSES: "all", ...env },
+    env: { ...process.env, NEXT_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_QA_REAL_BUSINESSES: "all", NEXT_PUBLIC_DATOS_EJEMPLO: "off", ...env },
     detached: true,
     stdio: "ignore",
   });
@@ -6656,6 +6656,31 @@ async function scenarioExample(browser) {
 }
 
 // Plan gratis y plan pago (tareas 162 a 164). Se llama al final del escenario A.
+// Datos de ejemplo encendidos (el resto de las pruebas corre con ellos apagados).
+async function scenarioDemo(browser) {
+  section("Datos de ejemplo");
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Datos de ejemplo en ${viewport.width}px: cada negocio de muestra enseña reseñas, historias y antes y después marcados`, async (page) => {
+      for (const business of businesses) {
+        await go(page, `/site/${business.slug}`);
+        await page.getByTestId("demo-data-notice").waitFor();
+        const reviews = page.getByTestId("reviews");
+        await reviews.getByTestId("review").first().waitFor();
+        await reviews.getByText(/reseñas de ejemplo/).waitFor();
+        const shown = await reviews.getByTestId("review").count();
+        if ((await reviews.getByTestId("example-tag").count()) !== shown) throw new Error(`${business.slug}: hay reseñas sin la etiqueta`);
+        if (await reviews.getByRole("button", { name: /Reportar/ }).count()) throw new Error("Una reseña de ejemplo no se reporta");
+        if ((await page.getByTestId("before-after").count()) !== 2) throw new Error(`${business.slug}: faltan los antes y después`);
+        if ((await page.content()).includes("aggregateRating")) throw new Error(`${business.slug}: el puntaje de ejemplo llegó a los datos para Google`);
+        await assertFits(page);
+      }
+      await page.getByTestId("site-stories").getByRole("button", { name: /Ver historias/ }).click();
+      await page.getByTestId("story-viewer").getByText(/^Ejemplo: /).waitFor();
+      await page.keyboard.press("Escape");
+    }, { viewport });
+  }
+}
+
 async function scenarioPlans(browser) {
   section("Planes");
   const month = (count) => Array.from({ length: count }, (_, i) => ({ customer: `Clienta ${i}`, date: isoDay(0), time: `${String(i % 24).padStart(2, "0")}:0${5 + Math.floor(i / 24)}` }));
@@ -6991,6 +7016,15 @@ async function main() {
     NEXT_PUBLIC_SUPABASE_ANON_KEY: "qa",
   });
   try { await scenarioD(browser); } finally { await stop(); }
+
+  await resetMock();
+  stop = await startApp({
+    NEXT_PUBLIC_SUPABASE_URL: `http://localhost:${MOCK_PORT}`,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: "qa",
+    NEXT_PUBLIC_DATOS_EJEMPLO: "",
+    NEXT_PUBLIC_QA_REAL_BUSINESSES: "",
+  });
+  try { await scenarioDemo(browser); } finally { await stop(); }
 
   await browser.close();
   failing.server.close();
