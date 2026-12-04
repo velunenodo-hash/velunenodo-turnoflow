@@ -229,6 +229,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ### [x] 148. Reseñas: página /resena/<código> (carril explorar)
 - Ingreso con email y código de 8 números, estrellas y comentario, y pantallas de gracias, ya enviada, vencido y no se puede. Usa una sesión aparte de la del dueño. La vista previa del nombre usa el que se recordó al reservar en ese navegador; si no hay, muestra un ejemplo (la base no permite leer el turno desde el link).
 
+### [x] 205. Vercel: tope de 100 versiones por día alcanzado, solo se publica main (planificador)
+- El 3/12 a las 20:13 (hora de Argentina) Vercel respondió "Deployment rate limited — retry in 24 hours": el plan gratis permite 100 versiones por día y ese día llevábamos más de 114. La página pública sigue funcionando con la última versión publicada; lo nuevo se publica cuando se levante el tope. Para que no vuelva a pasar, `vercel.json` desactiva las versiones de las ramas `carril/*` y `plan/*`: solo `main` genera versión. Los integradores verifican con tipos, lint y qa, y después del merge miran Vercel en main; si dice "rate limited" no es una falla del código.
+
 ### [x] 196. Menos versiones de prueba en Vercel (planificador)
 - Vercel avisó (3/12) que el almacenamiento de funciones va por el 75% del gratis, por la cantidad de versiones (114 en un día). `vercel.json` ahora no construye versión para las ramas `plan/*` ni para los commits que empiezan con "Corrida en curso". Matias además configura en Vercel que las versiones de prueba se borren solas a los 7 días. Si algún integrador no ve estado de Vercel en un commit "Corrida en curso", mirar el siguiente commit de la rama.
 
