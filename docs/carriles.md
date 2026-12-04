@@ -21,7 +21,7 @@ Tareas, en este orden: 180, 133, 134, 135 (hechas); ahora: 137, 138, 139, 141, 1
 
 ## Carril `docs` (documentos de diseño, SQL y páginas nuevas)
 Zona: `docs/**` y páginas nuevas (`app/planes/**`, `app/para-clientes/**`, rutas por rubro y barrio).
-Tareas, en este orden: 160, 187, 169, 171, 174, 177, 161, 165, 166, 167, 170 (hechas); ahora: 168, 140, 142, 143, 153; 162, 163, 164 (hechas); ahora: 197, 198, 199, 200; después, si el carril panel se llena, tomar 210 y 211 (avisar en el PR).
+Tareas, en este orden: 160, 187, 169, 171, 174, 177, 161, 165, 166, 167, 170 (hechas); ahora: 168, 140, 142, 143, 153; 162, 163, 164 (hechas); 197, 198, 199, 200 (hechas); ahora: 213, 214 (documentos, no tocan código).
 
 ## Tareas del planificador (ningún agente las toma)
 146 (revisión estética con capturas) y cualquier tarea que diga "planificador".
