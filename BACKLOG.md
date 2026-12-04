@@ -102,11 +102,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/limites-gratis.md`, `BACKLOG.md`.
 - **Listo cuando:** Matias sabe de un vistazo qué mirar cada semana y qué hacer si algo pasa del 80%.
 
-### [ ] 202. Reserva y Mis turnos: botón "Agregar a mi calendario" (.ics)
-- **Qué hacer:** En la pantalla de reserva confirmada y en Mis turnos, un botón que descargue un archivo `.ics` del turno (nombre del negocio y del servicio, fecha y hora en horario de Argentina, duración del servicio, dirección si existe, recordatorio 1 hora antes). Se genera en el navegador, sin guardar nada nuevo ni agregar dependencias. Solo para turnos futuros y no cancelados. Probar el contenido del archivo en qa.
-- **Archivos permitidos:** flujo de reserva, `app/mis-turnos/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el botón descarga un `.ics` correcto (zona horaria Buenos Aires, duración y recordatorio) y no aparece en turnos cancelados o pasados.
-
 ### [ ] 203. Panel: buscador y filtros de turnos
 - **Qué hacer:** En la lista de turnos del panel, un buscador por nombre o teléfono del cliente y filtros por estado (pendiente, confirmado, realizado, cancelado, no asistió), por profesional y por rango de fechas, con chips visibles de los filtros activos y botón "Limpiar". Que funcione bien a 390px y se pueda usar con teclado. Sin cambios en la base: se filtra sobre los datos que ya carga el panel.
 - **Archivos permitidos:** `app/dashboard/**`, `lib/*`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -133,6 +128,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 202. "Agregar a mi calendario" con zona horaria y dirección (carril panel)
+- El botón ya existía en la reserva confirmada y en Mis turnos (solo en próximos); se sumaron la zona horaria de Buenos Aires y la dirección. Mis turnos vive en el navegador y no sabe si el negocio canceló un turno: ahí no se puede ocultar el botón por cancelación.
 
 ### [x] 201. Sitio del negocio: datos para Google y vista previa al compartir (carril panel)
 - Cada negocio ya tenía datos `LocalBusiness` y vista previa propia; se sumaron la foto, el rubro (`keywords`) y el promedio de reseñas (solo desde 3, igual que en la página).

@@ -2068,7 +2068,8 @@ async function scenarioA(browser) {
     const minutes = Number(service.duration.match(/(\d+)\s*min/)?.[1] ?? 0);
     const end = 10 * 60 + hours * 60 + minutes;
     const hhmm = `${String(Math.floor(end / 60)).padStart(2, "0")}${String(end % 60).padStart(2, "0")}`;
-    for (const line of ["BEGIN:VCALENDAR", "BEGIN:VEVENT", `DTSTART:${compact}T100000`, `DTEND:${compact}T${hhmm}00`,
+    for (const line of ["BEGIN:VCALENDAR", "BEGIN:VEVENT", "TZID:America/Argentina/Buenos_Aires", "TRIGGER:-PT1H",
+      `DTSTART;TZID=America/Argentina/Buenos_Aires:${compact}T100000`, `DTEND;TZID=America/Argentina/Buenos_Aires:${compact}T${hhmm}00`,
       `SUMMARY:${service.name} en ${business.name}`, `LOCATION:${business.name}\\, ${business.city}`,
       "BEGIN:VALARM", "TRIGGER:-PT1H", "END:VALARM", "END:VEVENT", "END:VCALENDAR"]) {
       if (!ics.split("\r\n").includes(line)) throw new Error(`Al .ics le falta "${line}":\n${ics}`);
@@ -2088,9 +2089,11 @@ async function scenarioA(browser) {
 
     // Un turno que pasa la medianoche y un texto con comas, punto y coma y barra
     const late = buildIcs({ business: "A; B, C \\ D", city: "X", service: "S", staff: "P", date: "2026-12-31", time: "23:30", duration: "1 h 15 min" }, "u");
-    for (const line of ["DTSTART:20261231T233000", "DTEND:20270101T004500", "LOCATION:A\\; B\\, C \\\\ D\\, X"]) {
+    for (const line of ["DTSTART;TZID=America/Argentina/Buenos_Aires:20261231T233000", "DTEND;TZID=America/Argentina/Buenos_Aires:20270101T004500", "LOCATION:A\\; B\\, C \\\\ D\\, X"]) {
       if (!late.includes(`${line}\r\n`)) throw new Error(`buildIcs: falta "${line}":\n${late}`);
     }
+    const placed = buildIcs({ business: "A", city: "X", address: "Calle 1", service: "S", staff: "P", date: "2026-12-31", time: "10:00", duration: "45 min" }, "u");
+    if (!placed.includes("LOCATION:A\\, Calle 1\\, X\r\n")) throw new Error(`buildIcs sin dirección:\n${placed}`);
     await assertFits(page);
   }, { timezoneId: "Asia/Tokyo" });
 

@@ -24,6 +24,7 @@ type ConfirmBookingProps = {
   slug: string;
   businessName: string;
   city: string;
+  address?: string;
   mapsQuery: string;
   whatsapp?: string;
   /** Negocio ficticio: la reserva es de prueba */
@@ -114,6 +115,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
   const appointment = {
     business: props.businessName,
     city: props.city,
+    address: props.address,
     service: serviceName,
     staff: staffName,
     date,
@@ -149,6 +151,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
       details: {
         business: props.businessName,
         city: props.city,
+        address: props.address,
         whatsapp: props.whatsapp,
         mapsQuery: props.mapsQuery,
         service: serviceName,

@@ -140,6 +140,7 @@ export default function ExploreBooking({ business, preset, onClose, onBooked }: 
       details: {
         business: business.name,
         city: business.city,
+        address: business.address,
         whatsapp: business.example ? undefined : business.whatsapp,
         mapsQuery: `${business.address || business.name}, ${business.zona ?? business.city}`,
         service: service.name,

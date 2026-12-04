@@ -5,6 +5,7 @@
 export type BookedAppointment = {
   business: string;
   city: string; // barrio del negocio
+  address?: string; // calle y número, si el negocio los cargó
   service: string;
   staff: string;
   date: string; // AAAA-MM-DD
@@ -21,8 +22,22 @@ function durationToMinutes(duration: string) {
   return hours * 60 + minutes || 60;
 }
 
-// "2026-12-04" + "10:00" + 90 → "20261204T113000". Es la hora del reloj del negocio, sin zona
-// horaria (sin "Z"): el calendario la muestra tal cual. Las cuentas se hacen en UTC solo para que
+const ZONE = "America/Argentina/Buenos_Aires";
+// Argentina no cambia la hora: una sola regla, siempre -03:00.
+const ZONE_BLOCK = [
+  "BEGIN:VTIMEZONE",
+  `TZID:${ZONE}`,
+  "BEGIN:STANDARD",
+  "DTSTART:19700101T000000",
+  "TZOFFSETFROM:-0300",
+  "TZOFFSETTO:-0300",
+  "TZNAME:-03",
+  "END:STANDARD",
+  "END:VTIMEZONE",
+];
+
+// "2026-12-04" + "10:00" + 90 → "20261204T113000". Es la hora del reloj del negocio (la zona se
+// indica aparte, con TZID). Las cuentas se hacen en UTC solo para que
 // la zona del navegador (o un cambio de horario) no las corra.
 function localStamp(date: string, time: string, addMinutes = 0) {
   const [year, month, day] = date.split("-").map(Number);
@@ -57,7 +72,7 @@ function foldLine(line: string) {
 
 /** Contenido del archivo .ics: el turno, con un aviso 1 hora antes. */
 export function buildIcs(appointment: BookedAppointment, uid: string, now: Date = new Date()) {
-  const { business, city, service, staff, date, time, duration } = appointment;
+  const { business, city, address, service, staff, date, time, duration } = appointment;
   const title = `${service} en ${business}`;
   // El momento en que se creó el archivo; el formato pide que este dato (y solo este) vaya en UTC.
   const createdAt = `${now.toISOString().slice(0, 19).replace(/[-:]/g, "")}Z`;
@@ -67,13 +82,14 @@ export function buildIcs(appointment: BookedAppointment, uid: string, now: Date 
     "VERSION:2.0",
     "PRODID:-//TurnoFlow//Reservas//ES",
     "CALSCALE:GREGORIAN",
+    ...ZONE_BLOCK,
     "BEGIN:VEVENT",
     `UID:${uid}`,
     `DTSTAMP:${createdAt}`,
-    `DTSTART:${localStamp(date, time)}`,
-    `DTEND:${localStamp(date, time, durationToMinutes(duration))}`,
+    `DTSTART;TZID=${ZONE}:${localStamp(date, time)}`,
+    `DTEND;TZID=${ZONE}:${localStamp(date, time, durationToMinutes(duration))}`,
     `SUMMARY:${escapeText(title)}`,
-    `LOCATION:${escapeText(`${business}, ${city}`)}`,
+    `LOCATION:${escapeText([business, address, city].filter(Boolean).join(", "))}`,
     `DESCRIPTION:${escapeText(`${title}, con ${staff}.\n${PENDING}`)}`,
     "BEGIN:VALARM",
     "ACTION:DISPLAY",
