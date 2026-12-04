@@ -5320,7 +5320,7 @@ async function scenarioA(browser) {
 
   section("Sitio de negocio: servicios por categoría");
   for (const viewport of VIEWPORTS) {
-    await check(browser, `Servicios en ${viewport.width}px: por categoría, precios alineados, buscador solo si hay más de 8 y cada servicio abre la reserva con él elegido`, async (page) => {
+    await check(browser, `Servicios en ${viewport.width}px: por categoría, precios alineados, buscador, chips, secciones plegables, seña y cada servicio abre la reserva con él elegido`, async (page) => {
       for (const business of businesses) {
         const total = business.categories.reduce((n, c) => n + c.services.length, 0);
         await go(page, `/site/${business.slug}/services`);
@@ -5328,7 +5328,10 @@ async function scenarioA(browser) {
         const headings = await page.getByRole("heading", { level: 2 }).allInnerTexts();
         if (headings.join("|") !== business.categories.map((c) => c.name).join("|")) throw new Error(`${business.slug}: categorías "${headings.join(", ")}"`);
         const search = await page.getByRole("searchbox", { name: "Buscar servicio" }).count();
-        if ((total > 8) !== (search === 1)) throw new Error(`${business.slug}: ${total} servicios y buscador=${search}`);
+        if (search !== 1) throw new Error(`${business.slug}: ${total} servicios y buscador=${search}`);
+        const chips = await page.getByTestId("category-chips").getByRole("button").allInnerTexts();
+        const wantedChips = business.categories.length > 1 ? business.categories.map((c) => c.name) : [];
+        if (chips.join("|") !== wantedChips.join("|")) throw new Error(`${business.slug}: chips "${chips.join(", ")}"`);
         await assertFits(page);
       }
       // Glow tiene muchos servicios: se abre una categoría y los precios quedan alineados a la derecha
@@ -5337,7 +5340,21 @@ async function scenarioA(browser) {
       await prices.first().waitFor();
       const rights = await prices.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().right)));
       if (new Set(rights).size !== 1) throw new Error(`Los precios no quedan alineados: ${rights.join(", ")}`);
-      const first = business0(businesses, "glowesthetic").categories[0].services[0];
+      const glowBusiness = business0(businesses, "glowesthetic");
+      const first = glowBusiness.categories[0].services[0];
+      await page.waitForLoadState("networkidle");
+      const header = page.getByRole("button", { name: new RegExp(`^${glowBusiness.categories[0].name}`) }).filter({ has: page.locator("h2") });
+      if (first.deposit > 0) await page.locator("article").first().getByText(`Seña: ${formatPrice(first.deposit)}`).waitFor();
+      await header.click();
+      await until(() => page.locator("article").count(), 0, "La categoría no se pliega");
+      await header.click();
+      // El chip de otra categoría la abre
+      const last = glowBusiness.categories.at(-1);
+      await page.getByTestId("category-chips").getByRole("button", { name: last.name }).click();
+      await page.getByRole("heading", { level: 3, name: last.services[0].name, exact: true }).waitFor();
+      await page.getByRole("searchbox", { name: "Buscar servicio" }).fill(first.name);
+      await until(() => page.locator("article h3").first().innerText(), first.name, "Buscar no filtra");
+      await page.getByRole("searchbox", { name: "Buscar servicio" }).fill("");
       const link = page.locator("article a").first();
       const href = await link.getAttribute("href");
       if (href !== `/site/glowesthetic/booking?serviceId=${first.id}`) throw new Error(`El primer servicio lleva a "${href}"`);

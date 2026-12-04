@@ -67,11 +67,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 210. Servicios: catálogo con buscador, categorías plegables y seña a la vista
-- **Qué hacer:** En `/site/[slug]/services`: buscador arriba, chips de categorías que saltan a cada sección, secciones plegables con la cantidad de servicios, y en cada servicio duración, precio y "Seña: $X" cuando exista. Cada tarjeta lleva a reservar ese servicio. Si el negocio tiene un solo rubro, sin chips.
-- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** buscar filtra, las secciones se pliegan, se ve la seña, y tocar un servicio inicia la reserva con ese servicio elegido.
-
 ### [ ] 211. Reserva en 3 pasos con barra de total fija
 - **Qué hacer:** Revisar la reserva para que sean 3 pasos claros (1. Servicios, 2. Día y hora, 3. Tus datos) con indicador "1/3", y abajo una barra fija con cantidad de servicios, minutos totales, total en pesos y botón "Continuar" (deshabilitado hasta elegir algo). Poder elegir más de un servicio en el mismo turno si el sistema actual lo permite; si no, dejarlo como mejora anotada en la descripción del PR.
 - **Archivos permitidos:** `app/site/[slug]/booking/**`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -110,6 +105,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 210. Catálogo de servicios con buscador, categorías y seña (carril panel)
+- Buscador siempre arriba, chips que abren y saltan a cada categoría (con una sola, sin chips), cantidad por categoría y «Seña: $X» cuando existe.
 
 ### [x] 209. Menú lateral del negocio (carril panel)
 - Ícono arriba a la derecha en inicio, servicios y reserva: Principal, Servicios, Reservar un turno e ingreso como cliente o negocio. Cierra con la X, Escape o tocando afuera.
