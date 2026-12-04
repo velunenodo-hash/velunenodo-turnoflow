@@ -96,7 +96,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ## Tareas terminadas
 
 ### [x] 226. Datos de ejemplo en los 9 negocios de muestra (carril panel)
-- `lib/demo.ts`: reseñas, historias y antes y después ficticios, marcados "Ejemplo", solo si el negocio no tiene reales. Se apagan con `DATOS_EJEMPLO_ACTIVADOS = false` (apagado queda el dibujo de antes y después que ya había). `docs/guia-de-prueba.md` todavía no existe.
+- `lib/demo.ts`: reseñas, historias y antes y después ficticios, marcados "Ejemplo", solo si el negocio no tiene reales. Se apagan con `DATOS_EJEMPLO_ACTIVADOS = false` (apagado queda el dibujo de antes y después que ya había). `docs/guia-de-prueba.md` actualizada (carril panel).
 
 ### [x] 228. Panel de ejemplo con movimiento: turnos, estadísticas y reseñas ficticias (carril panel)
 - **Qué hacer:** En el "Modo ejemplo" del panel (cuando no hay base), cargar datos ficticios ricos con `lib/demo.ts`: turnos de hoy y de la semana en distintos estados, 30 días de estadísticas con altibajos creíbles, reseñas para responder y el avance de "Completá tu página". Cartel visible "Modo ejemplo". No tocar el panel con datos reales de Supabase.
