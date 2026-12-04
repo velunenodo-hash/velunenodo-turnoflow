@@ -88,11 +88,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/components/Explore*`, `BusinessDirectory`, portada, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** las tarjetas se ven consistentes con el sitio del negocio a 390px y 1280px y qa pasa.
 
-### [ ] 223. Mis turnos del cliente: mismo estilo simple y acciones claras
-- **Qué hacer:** Llevar `/mis-turnos` al estilo de la portada simple: lista de próximos turnos con negocio, servicio, fecha y hora, y botones claros "Agregar al calendario", "Cómo llegar" (mapa) y "Cancelar" (con confirmación). Turnos pasados plegados abajo. Estado vacío con enlace a Explorar.
-- **Archivos permitidos:** `app/mis-turnos/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se ven próximos y pasados, las tres acciones funcionan y qa prueba el estado vacío.
-
 ### [ ] 136. BLOQUEADA (decisión del planificador). Rendimiento: peso por ruta y carga diferida
 - **Qué hacer:** Medir el tamaño de cada ruta (salida de build o análisis local), cargar de forma diferida lo pesado (visor, gráficos, calendario), y dejar en `docs/rendimiento.md` los números antes y después. Si el build falla por Google Fonts, medir con `next dev` y decirlo.
 - **Archivos permitidos:** componentes, `docs/rendimiento.md`, `BACKLOG.md`, `BACKLOG.md`.
@@ -118,6 +113,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/dashboard/**`, `lib/demo.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el panel en Modo ejemplo muestra turnos, gráficos y reseñas con aspecto real y qa lo recorre; con datos reales no cambia nada.
 - **Hecho:** con la base caída, los negocios de muestra llenan el panel con turnos inventados (30 días y la semana que viene), un gráfico del mes, reseñas para responder y el avance de "Completá tu página". Se apaga con el mismo interruptor de la 226. Con datos reales no cambia nada.
+
+### [x] 223. Mis turnos del cliente: mismo estilo simple y acciones claras (carril panel)
+- **Qué hacer:** Llevar `/mis-turnos` al estilo de la portada simple: lista de próximos turnos con negocio, servicio, fecha y hora, y botones claros "Agregar al calendario", "Cómo llegar" (mapa) y "Cancelar" (con confirmación). Turnos pasados plegados abajo. Estado vacío con enlace a Explorar.
+- **Archivos permitidos:** `app/mis-turnos/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se ven próximos y pasados, las tres acciones funcionan y qa prueba el estado vacío.
+- **Hecho:** próximos turnos con "Agregar al calendario", "Cómo llegar" y "Cancelar" con confirmación (avisa al negocio por WhatsApp y lo quita de la lista; no se anula solo en la agenda), pasados plegados y estado vacío con enlace a Explorar.
 
 ### [x] 222. Panel del negocio en celular: más simple (carril panel)
 - Cinco secciones: Hoy, Turnos, Servicios, Mi página y Más (clientes, mensajes y recordatorios). La agenda por personal pasó a Turnos. En cada turno con teléfono hay un botón "Llamar".
