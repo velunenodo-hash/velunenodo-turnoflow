@@ -135,13 +135,15 @@ function matchesSearch(appointment: Appointment, term: string) {
   return onlyPhone && digits.length >= 3 && (appointment.customerPhone ?? "").replace(/\D/g, "").includes(digits);
 }
 
-type Tab = "today" | "week" | "customers" | "business";
+type Tab = "today" | "week" | "services" | "business" | "more";
 
 const TABS: { value: Tab; label: string; icon: IconName }[] = [
   { value: "today", label: "Hoy", icon: "clock" },
-  { value: "week", label: "Semana", icon: "calendar" },
-  { value: "customers", label: "Clientes", icon: "users" },
-  { value: "business", label: "Mi negocio", icon: "panel" },
+  { value: "week", label: "Turnos", icon: "calendar" },
+  { value: "services", label: "Servicios", icon: "scissors" },
+  { value: "business", label: "Mi página", icon: "panel" },
+  // Lo que se usa menos: clientes, mensajes y recordatorios.
+  { value: "more", label: "Más", icon: "grid" },
 ];
 
 // La pestaña elegida de cada negocio se recuerda mientras la página esté abierta
@@ -1114,7 +1116,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
           role="tablist"
           aria-label="Vistas del panel"
           onKeyDown={handleTabKey}
-          data-testid="panel-tabbar" className="panel-card mt-6 grid grid-cols-4 gap-1 !rounded-full p-1 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:mt-0 max-sm:!rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:bg-[var(--tf-surface)] max-sm:px-2 max-sm:pb-[calc(0.25rem+env(safe-area-inset-bottom))] sm:mt-8 sm:inline-grid sm:min-w-[32rem]"
+          data-testid="panel-tabbar" className="panel-card mt-6 grid grid-cols-5 gap-1 !rounded-full p-1 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:mt-0 max-sm:!rounded-none max-sm:border-x-0 max-sm:border-b-0 max-sm:bg-[var(--tf-surface)] max-sm:px-2 max-sm:pb-[calc(0.25rem+env(safe-area-inset-bottom))] sm:mt-8 sm:inline-grid sm:min-w-[38rem]"
         >
           {TABS.map((item) => (
             <button
@@ -1132,7 +1134,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
               aria-describedby={
                 item.value === "today" && todayPending.length > 0 ? "today-pending-description" : undefined
               }
-              className={`relative flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-full px-1 py-2 text-sm font-semibold transition max-sm:min-h-14 max-sm:flex-col max-sm:gap-0.5 sm:gap-2 sm:px-2 sm:text-sm ${
+              className={`relative flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-full px-1 py-2 text-sm font-semibold transition max-sm:min-h-14 max-sm:flex-col max-sm:gap-0.5 max-[360px]:text-xs sm:gap-2 sm:px-2 sm:text-sm ${
                 tab === item.value
                   ? "panel-selected"
                   : "text-[var(--ui-muted)] hover:bg-white/10"
@@ -1845,9 +1847,19 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                                 href={whatsappLink}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="ui-btn ui-btn-sm ui-btn-outline col-span-2"
+                                className={`ui-btn ui-btn-sm ui-btn-outline ${appointment.customerPhone ? "" : "col-span-2"}`}
                               >
                                 Avisar por WhatsApp
+                              </a>
+                            )}
+
+                            {appointment.customerPhone && (
+                              <a
+                                href={`tel:${appointment.customerPhone.replace(/[^\d+]/g, "")}`}
+                                aria-label={`Llamar a ${appointment.customer}`}
+                                className={`ui-btn ui-btn-sm ui-btn-outline ${whatsappLink ? "" : "col-span-2"}`}
+                              >
+                                Llamar
                               </a>
                             )}
                           </div>
@@ -2118,20 +2130,71 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                 </div>
               )}
             </div>
-            </div>
-          )}
 
-          {tab === "customers" && (
-            <CustomersPanel
-              appointments={
-                // Con cierre de turnos, "Visitas" cuenta solo los realizados.
-                closing
-                  ? dashboardAppointments.map((appointment) => ({ ...appointment, done: stateOf(appointment) === "done" }))
-                  : dashboardAppointments
-              }
-              services={dashboardServices}
-              businessName={site?.name ?? "tu negocio"}
-            />
+              <section className="panel-card mt-6 p-4 sm:mt-8 sm:p-6">
+                <h2 className="panel-title">Agenda por personal</h2>
+
+                <div className="mt-4">{dateNav}</div>
+
+                <div className="mt-4">
+                  <StaffLegend staff={dashboardStaff} />
+                </div>
+
+                <div className="panel-fill mt-5">
+                  {dashboardStaff.map((employee) => {
+                    const employeeAppointments = dashboardAppointments
+                      .filter(
+                        (appointment) =>
+                          appointment.staffId === employee.id &&
+                          appointment.date === selectedDate
+                      );
+
+                    return (
+                      <div key={employee.id} className="panel-item min-w-0 p-4">
+                        <h3 className="flex items-center gap-2 font-semibold">
+                          <StaffDot staffId={employee.id} />
+                          {employee.name}
+                        </h3>
+
+                        <p className="mt-1 text-sm text-[var(--ui-muted)]">
+                          Horario: {formatTime(employee.workingHours.start)} -{" "}
+                          {formatTime(employee.workingHours.end)}
+                        </p>
+
+                        <div className="mt-4 space-y-3">
+                          {employeeAppointments.length === 0 && (
+                            <p className="panel-empty !p-3 text-sm">Sin turnos ese día</p>
+                          )}
+
+                          {employeeAppointments.map((appointment) => {
+                            const service = dashboardServices.find(
+                              (service) => service.id === appointment.serviceId
+                            );
+
+                            return (
+                              <div
+                                key={appointment.id}
+                                className="staff-stripe min-w-0 rounded-xl bg-black/25 p-3"
+                                style={{ borderLeftColor: staffColor(employee.id) }}
+                              >
+                                <p className="break-words font-medium">
+                                  {formatTime(appointment.time)} -{" "}
+                                  {appointment.customer}
+                                </p>
+
+                                <p className="text-sm text-[var(--ui-muted)]">
+                                  {service?.name}
+                                </p>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            </div>
           )}
 
           {tab === "business" && (
@@ -2155,25 +2218,19 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
               {!loadFailed && <OwnerReviews businessId={businessId} />}
 
-              <MessageTemplates
-                prefs={messages}
-                onChange={changeMessages}
-                example={{
-                  business: site?.name ?? "tu negocio",
-                  service: dashboardServices[0]?.name ?? "tu servicio",
-                  date: dateForMessage(addDays(getTodayDate(), 1)),
-                }}
-              />
+            </>
+          )}
 
-              <ReminderSettings
-                prefs={reminder}
-                onChange={changeReminder}
-                example={{
-                  business: site?.name ?? "tu negocio",
-                  service: dashboardServices[0]?.name ?? "tu servicio",
-                  date: dateForMessage(reminder.day === "hoy" ? getTodayDate() : addDays(getTodayDate(), 1)),
-                }}
-              />
+          {tab === "services" && (
+            <div className="[&>section:first-child]:mt-0">
+              <div className="mb-4 flex flex-wrap gap-2">
+                <Link href={`/dashboard/${slug}/settings/services`} className="ui-btn ui-btn-sm ui-btn-primary">
+                  Editar servicios
+                </Link>
+                <Link href={`/dashboard/${slug}/settings/staff`} className="ui-btn ui-btn-sm ui-btn-outline">
+                  Editar personal
+                </Link>
+              </div>
 
               <section className="panel-card mt-6 p-4 sm:mt-8 sm:p-6">
                 <h2 className="panel-title">Servicios configurados</h2>
@@ -2250,70 +2307,41 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                   </div>
                 )}
               </section>
+            </div>
+          )}
 
-              <section className="panel-card mt-6 p-4 sm:mt-8 sm:p-6">
-                <h2 className="panel-title">Agenda por personal</h2>
+          {tab === "more" && (
+            <>
+            <CustomersPanel
+              appointments={
+                // Con cierre de turnos, "Visitas" cuenta solo los realizados.
+                closing
+                  ? dashboardAppointments.map((appointment) => ({ ...appointment, done: stateOf(appointment) === "done" }))
+                  : dashboardAppointments
+              }
+              services={dashboardServices}
+              businessName={site?.name ?? "tu negocio"}
+            />
 
-                <div className="mt-4">{dateNav}</div>
+              <MessageTemplates
+                prefs={messages}
+                onChange={changeMessages}
+                example={{
+                  business: site?.name ?? "tu negocio",
+                  service: dashboardServices[0]?.name ?? "tu servicio",
+                  date: dateForMessage(addDays(getTodayDate(), 1)),
+                }}
+              />
 
-                <div className="mt-4">
-                  <StaffLegend staff={dashboardStaff} />
-                </div>
-
-                <div className="panel-fill mt-5">
-                  {dashboardStaff.map((employee) => {
-                    const employeeAppointments = dashboardAppointments
-                      .filter(
-                        (appointment) =>
-                          appointment.staffId === employee.id &&
-                          appointment.date === selectedDate
-                      );
-
-                    return (
-                      <div key={employee.id} className="panel-item min-w-0 p-4">
-                        <h3 className="flex items-center gap-2 font-semibold">
-                          <StaffDot staffId={employee.id} />
-                          {employee.name}
-                        </h3>
-
-                        <p className="mt-1 text-sm text-[var(--ui-muted)]">
-                          Horario: {formatTime(employee.workingHours.start)} -{" "}
-                          {formatTime(employee.workingHours.end)}
-                        </p>
-
-                        <div className="mt-4 space-y-3">
-                          {employeeAppointments.length === 0 && (
-                            <p className="panel-empty !p-3 text-sm">Sin turnos ese día</p>
-                          )}
-
-                          {employeeAppointments.map((appointment) => {
-                            const service = dashboardServices.find(
-                              (service) => service.id === appointment.serviceId
-                            );
-
-                            return (
-                              <div
-                                key={appointment.id}
-                                className="staff-stripe min-w-0 rounded-xl bg-black/25 p-3"
-                                style={{ borderLeftColor: staffColor(employee.id) }}
-                              >
-                                <p className="break-words font-medium">
-                                  {formatTime(appointment.time)} -{" "}
-                                  {appointment.customer}
-                                </p>
-
-                                <p className="text-sm text-[var(--ui-muted)]">
-                                  {service?.name}
-                                </p>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
+              <ReminderSettings
+                prefs={reminder}
+                onChange={changeReminder}
+                example={{
+                  business: site?.name ?? "tu negocio",
+                  service: dashboardServices[0]?.name ?? "tu servicio",
+                  date: dateForMessage(reminder.day === "hoy" ? getTodayDate() : addDays(getTodayDate(), 1)),
+                }}
+              />
             </>
           )}
         </div>

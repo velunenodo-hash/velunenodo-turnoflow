@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { ExampleTag } from "../../components/ExampleNotice";
 import ReviewerSignIn from "../../components/ReviewerSignIn";
+import { getBusinessBySlug } from "../../../data/businesses";
+import { resenasDeEjemplo } from "../../../lib/demo";
 import { businessDbId } from "../../../lib/dbIds";
 import { readPref, writePref } from "../../../lib/panelPrefs";
 import { formatAverage } from "../../../lib/ratings";
@@ -126,7 +129,14 @@ export default function Reviews({ slug }: { slug: string }) {
   }, [slug]);
 
   if (!data) return null;
-  const { reviews, rating } = data;
+  // Sin ninguna reseña real, un negocio de muestra enseña las ficticias (no se mezclan).
+  const business = getBusinessBySlug(slug);
+  const examples = data.reviews.length === 0 && !data.rating && business ? resenasDeEjemplo(business) : [];
+  const demo = examples.length > 0;
+  const reviews = demo ? examples : data.reviews;
+  const rating = demo
+    ? { average: examples.reduce((sum, review) => sum + review.rating, 0) / examples.length, total: examples.length }
+    : data.rating;
   const shown = all ? reviews : reviews.slice(0, FIRST);
 
   return (
@@ -139,7 +149,7 @@ export default function Reviews({ slug }: { slug: string }) {
       {rating ? (
         <p data-testid="reviews-average" className="mt-4 text-lg font-semibold">
           <span aria-hidden="true">★ {formatAverage(rating.average)}</span>
-          <span className="sr-only">{formatAverage(rating.average)} de 5</span> · {rating.total} reseñas
+          <span className="sr-only">{formatAverage(rating.average)} de 5</span> · {rating.total} reseñas{demo && " de ejemplo"}
         </p>
       ) : (
         <p className="mt-4 text-[var(--ui-muted)]">{reviews.length ? "Primeras opiniones" : "Todavía sin reseñas"}</p>
@@ -149,6 +159,7 @@ export default function Reviews({ slug }: { slug: string }) {
         <ul className="mt-6 grid gap-4">
           {shown.map((review) => (
             <li key={review.id} data-testid="review" className="ui-card flex min-w-0 flex-col break-words p-5">
+              {demo && <ExampleTag className="mb-2 self-start" />}
               <Stars rating={review.rating} />
               <p className="mt-1 font-bold">{review.displayName}</p>
               <p className="text-sm text-[var(--ui-muted)]">
@@ -161,7 +172,7 @@ export default function Reviews({ slug }: { slug: string }) {
                   <p className="mt-1 text-sm leading-6">{review.reply}</p>
                 </div>
               )}
-              <Report review={review} />
+              {!demo && <Report review={review} />}
             </li>
           ))}
         </ul>

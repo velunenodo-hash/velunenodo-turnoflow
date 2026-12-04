@@ -72,12 +72,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
 - **Listo cuando:** hay observaciones priorizadas y tareas chicas nuevas.
 
-### [ ] 226. Datos de ejemplo: reseñas, historias y antes y después ficticios para los 9 negocios de muestra
-- **Contexto:** Matias (4/12) pidió ver cómo queda todo con datos, sin esperar negocios reales. La tabla `reviews` exige turno y usuario reales, así que NO se cargan filas falsas en Supabase: los datos de ejemplo viven en el código, se ven solo en los 9 negocios de muestra y se pueden apagar con un solo interruptor.
-- **Qué hacer:** (1) Crear `lib/demo.ts` con `DATOS_EJEMPLO_ACTIVADOS = true` (un solo lugar para apagarlo) y una lista de los slugs de muestra. (2) Reseñas ficticias por negocio: de 4 a 10, con puntajes variados (mayoría 5 y 4, alguna de 3), comentarios cortos y naturales en español rioplatense, nombres inventados con inicial ("Lucía M."), servicio del propio catálogo, fechas de los últimos 3 meses y respuestas del negocio en algunas. (3) Historias y pares de antes y después ficticios con ilustraciones SVG propias (sin fotos de terceros ni de personas). (4) Mostrar todo en el sitio del negocio con una etiqueta chica "Ejemplo" en cada reseña y en cada pieza, y un cartel único "Datos de ejemplo" en el pie del sitio. (5) Los datos de ejemplo NO entran en los datos para Google (JSON-LD, tarea 201), ni en estadísticas reales del panel, ni se mezclan con reseñas reales: si un negocio tiene reseñas reales, solo se muestran esas. (6) Actualizar `docs/guia-de-prueba.md` si existe.
-- **Archivos permitidos:** `lib/demo.ts`, `app/site/**`, `data/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** cada negocio de muestra muestra reseñas, historias y antes y después con la etiqueta "Ejemplo"; poniendo el interruptor en `false` desaparecen sin romper nada; el JSON-LD no incluye `aggregateRating` de ejemplo; qa prueba ambos estados.
-
 ### [ ] 227. Explorar con los datos de ejemplo (reseñas flotando, historias, antes y después)
 - **Qué hacer:** Después de que la 226 esté en `main` (si todavía no está, saltar a la 220 y volver), hacer que Explorar use `lib/demo.ts`: reseñas flotando sobre las fotos, historias en la parte de arriba y piezas de antes y después deslizables, todo con la etiqueta "Ejemplo". Los destacados por reseñas pueden usar los datos de ejemplo mientras el interruptor esté activo.
 - **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `lib/demo.ts` (solo agregar), `tests/qa.mjs`, `BACKLOG.md`.
@@ -98,11 +92,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Qué hacer:** Revisar las tarjetas del directorio y de Explorar para que usen el mismo lenguaje que la portada del negocio (logo redondo, nombre, frase, color de acento, botón principal único). Sacar elementos que compiten (más de un botón por tarjeta, textos largos). Mantener las reseñas y la música como detalle chico.
 - **Archivos permitidos:** `app/components/Explore*`, `BusinessDirectory`, portada, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** las tarjetas se ven consistentes con el sitio del negocio a 390px y 1280px y qa pasa.
-
-### [ ] 222. Panel del negocio en celular: más simple, una cosa por pantalla
-- **Qué hacer:** Revisar el panel en 390px: menú inferior con 4 o 5 secciones (Hoy, Turnos, Servicios, Mi página, Más), tarjetas grandes y tocables, acciones frecuentes a un toque (confirmar, cancelar, llamar o escribir al cliente por WhatsApp), y esconder lo avanzado bajo "Más". Sin quitar funciones, solo ordenarlas.
-- **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390px las acciones del día se hacen sin scroll horizontal y con a lo sumo dos toques, y qa recorre las secciones.
 
 ### [ ] 223. Mis turnos del cliente: mismo estilo simple y acciones claras
 - **Qué hacer:** Llevar `/mis-turnos` al estilo de la portada simple: lista de próximos turnos con negocio, servicio, fecha y hora, y botones claros "Agregar al calendario", "Cómo llegar" (mapa) y "Cancelar" (con confirmación). Turnos pasados plegados abajo. Estado vacío con enlace a Explorar.
@@ -125,6 +114,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 226. Datos de ejemplo en los 9 negocios de muestra (carril panel)
+- `lib/demo.ts`: reseñas, historias y antes y después ficticios, marcados "Ejemplo", solo si el negocio no tiene reales. Se apagan con `DATOS_EJEMPLO_ACTIVADOS = false` (apagado queda el dibujo de antes y después que ya había). `docs/guia-de-prueba.md` todavía no existe.
+
+### [x] 222. Panel del negocio en celular: más simple (carril panel)
+- Cinco secciones: Hoy, Turnos, Servicios, Mi página y Más (clientes, mensajes y recordatorios). La agenda por personal pasó a Turnos. En cada turno con teléfono hay un botón "Llamar".
 
 ### [x] 225. Documento: nombre y dominio de la plataforma (opciones y criterios) (carril docs)
 - **Contexto:** Matias todavía no decidió el nombre ni el dominio.
