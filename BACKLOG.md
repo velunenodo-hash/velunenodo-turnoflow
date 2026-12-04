@@ -72,6 +72,22 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
 - **Listo cuando:** hay observaciones priorizadas y tareas chicas nuevas.
 
+### [ ] 226. Datos de ejemplo: reseñas, historias y antes y después ficticios para los 9 negocios de muestra
+- **Contexto:** Matias (4/12) pidió ver cómo queda todo con datos, sin esperar negocios reales. La tabla `reviews` exige turno y usuario reales, así que NO se cargan filas falsas en Supabase: los datos de ejemplo viven en el código, se ven solo en los 9 negocios de muestra y se pueden apagar con un solo interruptor.
+- **Qué hacer:** (1) Crear `lib/demo.ts` con `DATOS_EJEMPLO_ACTIVADOS = true` (un solo lugar para apagarlo) y una lista de los slugs de muestra. (2) Reseñas ficticias por negocio: de 4 a 10, con puntajes variados (mayoría 5 y 4, alguna de 3), comentarios cortos y naturales en español rioplatense, nombres inventados con inicial ("Lucía M."), servicio del propio catálogo, fechas de los últimos 3 meses y respuestas del negocio en algunas. (3) Historias y pares de antes y después ficticios con ilustraciones SVG propias (sin fotos de terceros ni de personas). (4) Mostrar todo en el sitio del negocio con una etiqueta chica "Ejemplo" en cada reseña y en cada pieza, y un cartel único "Datos de ejemplo" en el pie del sitio. (5) Los datos de ejemplo NO entran en los datos para Google (JSON-LD, tarea 201), ni en estadísticas reales del panel, ni se mezclan con reseñas reales: si un negocio tiene reseñas reales, solo se muestran esas. (6) Actualizar `docs/guia-de-prueba.md` si existe.
+- **Archivos permitidos:** `lib/demo.ts`, `app/site/**`, `data/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** cada negocio de muestra muestra reseñas, historias y antes y después con la etiqueta "Ejemplo"; poniendo el interruptor en `false` desaparecen sin romper nada; el JSON-LD no incluye `aggregateRating` de ejemplo; qa prueba ambos estados.
+
+### [ ] 227. Explorar con los datos de ejemplo (reseñas flotando, historias, antes y después)
+- **Qué hacer:** Después de que la 226 esté en `main` (si todavía no está, saltar a la 220 y volver), hacer que Explorar use `lib/demo.ts`: reseñas flotando sobre las fotos, historias en la parte de arriba y piezas de antes y después deslizables, todo con la etiqueta "Ejemplo". Los destacados por reseñas pueden usar los datos de ejemplo mientras el interruptor esté activo.
+- **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `lib/demo.ts` (solo agregar), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** Explorar muestra reseñas, historias y antes y después de ejemplo, apagando el interruptor vuelve a lo real, y qa lo prueba.
+
+### [ ] 228. Panel de ejemplo con movimiento: turnos, estadísticas y reseñas ficticias
+- **Qué hacer:** En el "Modo ejemplo" del panel (cuando no hay base), cargar datos ficticios ricos con `lib/demo.ts`: turnos de hoy y de la semana en distintos estados, 30 días de estadísticas con altibajos creíbles, reseñas para responder y el avance de "Completá tu página". Cartel visible "Modo ejemplo". No tocar el panel con datos reales de Supabase.
+- **Archivos permitidos:** `app/dashboard/**`, `lib/demo.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el panel en Modo ejemplo muestra turnos, gráficos y reseñas con aspecto real y qa lo recorre; con datos reales no cambia nada.
+
 ### [ ] 220. Explorar: "Próximo turno libre" y botón Reservar en cada tarjeta
 - **Contexto:** la portada simple del negocio ya está publicada (206 a 219). Matias pidió retomar Explorar cuando terminaran las tareas armadas.
 - **Qué hacer:** Reusar el cálculo de la 215 para mostrar en cada tarjeta de Explorar "Libre hoy 17:30" (o "mañana 10:00") y un botón "Reservar" que lleva a la reserva con ese horario elegido, sin salir del flujo. Si no hay lugar en 14 días, no se muestra. Sin consultas nuevas ni SQL: si hace falta cargar disponibilidad de muchos negocios, hacerlo de a pocos y solo para las tarjetas visibles.
