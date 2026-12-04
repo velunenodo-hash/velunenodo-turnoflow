@@ -18,7 +18,7 @@ import ExploreReview from "./ExploreReview";
 import BeforeAfterViewer from "./BeforeAfterViewer";
 import type { BeforeAfterPairs } from "../../lib/beforeAfter";
 import ExploreShare from "./ExploreShare";
-import FirstSlotButton from "./FirstSlotButton";
+import ExploreSlot from "./ExploreSlot";
 import Heart from "./Heart";
 import { ExampleTag } from "./ExampleNotice";
 import Icon from "./Icon";
@@ -325,8 +325,8 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
                     </div>
                   </div>
 
-                  <div className="pointer-events-auto mt-2 w-fit">
-                    <FirstSlotButton
+                  <div className="mt-2 w-fit">
+                    <ExploreSlot
                       business={business}
                       active={Math.abs(index - active) <= 1}
                       version={version}
