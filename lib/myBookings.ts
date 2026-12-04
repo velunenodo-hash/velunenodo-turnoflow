@@ -11,6 +11,7 @@ export type SavedBooking = {
   slug: string;
   business: string;
   city: string;
+  address?: string;
   whatsapp?: string;
   /** Texto para buscar el lugar en el mapa: la calle si está cargada, si no el nombre */
   mapsQuery: string;
@@ -41,7 +42,8 @@ function parseOne(raw: unknown): SavedBooking | null {
   if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !time || !/^\d{2}:\d{2}$/.test(time)) return null;
 
   const whatsapp = text(item.whatsapp, 40) ?? undefined;
-  return { code, slug, business, city, whatsapp, mapsQuery, service, staff, date, time, duration };
+  const address = text(item.address) ?? undefined;
+  return { code, slug, business, city, address, whatsapp, mapsQuery, service, staff, date, time, duration };
 }
 
 /** Código corto y estable del turno, por ejemplo "T-4K9QZ2" (se calcula en el navegador). */

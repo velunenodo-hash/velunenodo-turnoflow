@@ -2068,7 +2068,8 @@ async function scenarioA(browser) {
     const minutes = Number(service.duration.match(/(\d+)\s*min/)?.[1] ?? 0);
     const end = 10 * 60 + hours * 60 + minutes;
     const hhmm = `${String(Math.floor(end / 60)).padStart(2, "0")}${String(end % 60).padStart(2, "0")}`;
-    for (const line of ["BEGIN:VCALENDAR", "BEGIN:VEVENT", `DTSTART:${compact}T100000`, `DTEND:${compact}T${hhmm}00`,
+    for (const line of ["BEGIN:VCALENDAR", "BEGIN:VEVENT", "TZID:America/Argentina/Buenos_Aires", "TRIGGER:-PT1H",
+      `DTSTART;TZID=America/Argentina/Buenos_Aires:${compact}T100000`, `DTEND;TZID=America/Argentina/Buenos_Aires:${compact}T${hhmm}00`,
       `SUMMARY:${service.name} en ${business.name}`, `LOCATION:${business.name}\\, ${business.city}`,
       "BEGIN:VALARM", "TRIGGER:-PT1H", "END:VALARM", "END:VEVENT", "END:VCALENDAR"]) {
       if (!ics.split("\r\n").includes(line)) throw new Error(`Al .ics le falta "${line}":\n${ics}`);
@@ -2088,9 +2089,11 @@ async function scenarioA(browser) {
 
     // Un turno que pasa la medianoche y un texto con comas, punto y coma y barra
     const late = buildIcs({ business: "A; B, C \\ D", city: "X", service: "S", staff: "P", date: "2026-12-31", time: "23:30", duration: "1 h 15 min" }, "u");
-    for (const line of ["DTSTART:20261231T233000", "DTEND:20270101T004500", "LOCATION:A\\; B\\, C \\\\ D\\, X"]) {
+    for (const line of ["DTSTART;TZID=America/Argentina/Buenos_Aires:20261231T233000", "DTEND;TZID=America/Argentina/Buenos_Aires:20270101T004500", "LOCATION:A\\; B\\, C \\\\ D\\, X"]) {
       if (!late.includes(`${line}\r\n`)) throw new Error(`buildIcs: falta "${line}":\n${late}`);
     }
+    const placed = buildIcs({ business: "A", city: "X", address: "Calle 1", service: "S", staff: "P", date: "2026-12-31", time: "10:00", duration: "45 min" }, "u");
+    if (!placed.includes("LOCATION:A\\, Calle 1\\, X\r\n")) throw new Error(`buildIcs sin dirección:\n${placed}`);
     await assertFits(page);
   }, { timezoneId: "Asia/Tokyo" });
 
@@ -2820,6 +2823,26 @@ async function scenarioA(browser) {
       if (offers.length !== wantedServices.length) throw new Error(`${business.slug}: ${offers.length} servicios y se esperaban ${wantedServices.length}`);
       if (offers.some((o, i) => o.itemOffered.name !== wantedServices[i].name || o.price !== String(wantedServices[i].price) || o.priceCurrency !== "ARS")) throw new Error(`${business.slug}: servicios con datos distintos`);
     }
+  }, { session: null });
+
+  await check(browser, "SEO: foto, rubro y vista previa propios de cada negocio; el promedio solo con reseñas suficientes", async (page) => {
+    const [business] = businesses;
+    const read = async () => {
+      await go(page, `/site/${business.slug}`);
+      return JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}");
+    };
+    const without = await read();
+    if ("aggregateRating" in without) throw new Error("Sin reseñas no debe haber aggregateRating");
+    if (without.keywords !== business.rubro || new URL(without.image).pathname !== business.heroImage) throw new Error(`Rubro o foto: ${without.keywords} ${without.image}`);
+    const meta = (property) => page.locator(`meta[property="${property}"]`).getAttribute("content");
+    if (!(await meta("og:title")).includes(business.name)) throw new Error("La vista previa no nombra al negocio");
+    if (!(await meta("og:description")).includes(business.name)) throw new Error("Descripción de vista previa genérica");
+    if (!(await meta("og:image")).includes(`/site/${business.slug}/opengraph-image`)) throw new Error("Imagen de vista previa genérica");
+    const rated = buildLocalBusinessJsonLd({ ...business }, "https://ejemplo.test", null, { average: 4.5, total: 6 }).aggregateRating;
+    if (rated?.ratingValue !== 4.5 || rated.reviewCount !== 6) throw new Error(`Promedio: ${JSON.stringify(rated)}`);
+    await addReviews(1, [5, 5, 4]);
+    const live = (await read()).aggregateRating;
+    if (live?.reviewCount !== 3 || live.ratingValue !== 4.7) throw new Error(`En la página: ${JSON.stringify(live)}`);
   }, { session: null });
 
   await check(browser, "SEO: el JSON-LD publica teléfono real, omite el de relleno y se escapa sin poder cerrar el script", async (page) => {
@@ -3840,6 +3863,41 @@ async function scenarioA(browser) {
     }, { viewport, session: "calma-masajes" });
   }
 
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en ${viewport.width}px: 'Completá tu página' muestra pendientes con enlace y, completa, '¡Listo!' que se oculta`, async (page) => {
+      await go(page, "/dashboard/calma-masajes");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      const card = page.getByTestId("page-checklist");
+      const done = (id) => card.getByTestId(`page-step-${id}`).getAttribute("data-done");
+      await card.getByText("Completá tu página").click();
+      for (const id of ["services", "staff", "photo", "qr"]) {
+        if ((await done(id)) !== "false") throw new Error(`'${id}' debería estar pendiente`);
+      }
+      const href = await card.getByRole("link", { name: "Completar: Al menos un servicio" }).getAttribute("href");
+      if (href !== "/dashboard/calma-masajes/settings/services") throw new Error(`Servicios lleva a ${href}`);
+      await assertFits(page);
+      await card.getByRole("button", { name: "Completar: Primera foto o historia" }).click();
+      await page.waitForFunction(() => document.activeElement?.getAttribute("data-testid") === "stories-card");
+
+      // Con todo cargado
+      const post = (table, rows) => fetch(`http://localhost:${MOCK_PORT}/rest/v1/${table}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(rows) });
+      await post("services", [{ id: 3999, name: "Masaje QA", duration: 60, price: 1000, business_id: 3 }]);
+      await post("staff", [{ id: 399, name: "Ana", start_hour: "10:00", end_hour: "19:00", business_id: 3 }]);
+      await post("stories", [{ business_id: 3, media_url: `${BASE}/demo/nails1.jpg`, media_type: "image" }]);
+      await fetch(`http://localhost:${MOCK_PORT}/rest/v1/businesses?id=eq.3`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ description: "Masajes", whatsapp: "11 5750-1801", address: "Calle 123" }) });
+      await page.evaluate(() => localStorage.setItem("tf-cartel-qr-calma-masajes", "1"));
+      await page.reload();
+      await openTab(page, "Hoy");
+      await card.getByText("¡Listo! Tu página está completa.").waitFor();
+      await card.getByRole("button", { name: "Ocultar" }).click();
+      await card.waitFor({ state: "detached" });
+      await page.reload();
+      await page.getByText("Datos reales de Supabase").waitFor();
+      await openTab(page, "Hoy");
+      if (await card.count()) throw new Error("El aviso ocultado volvió");
+    }, { viewport, session: "calma-masajes" });
+  }
+
   await check(browser, "Panel: 'Primeros pasos' no aparece con todo cargado", async (page) => {
     await go(page, "/dashboard/glowesthetic");
     await page.getByText("Datos reales de Supabase").waitFor();
@@ -4538,6 +4596,50 @@ async function scenarioA(browser) {
     for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Día siguiente →" }).click();
     await page.getByText("No hay turnos para esta fecha").waitFor();
   });
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en ${viewport.width}px: buscar por teléfono, filtrar por realizados, ausentes y fechas, chips y 'Limpiar'`, async (page) => {
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      const cards = page.getByTestId("appointment-card");
+      const mine = cards.filter({ hasText: "Filtro" }); // la base simulada ya trae otros turnos
+      const chips = page.getByTestId("active-filters");
+      const button = (name) => page.getByRole("button", { name, exact: true });
+      const only = async (name, what) => {
+        await until(async () => (await cards.allInnerTexts()).map((text) => text.includes(name)).join(), "true", what);
+      };
+      await until(() => mine.count(), 2, "Al entrar van los 2 de hoy");
+      const today = await cards.count();
+      if (await chips.count()) throw new Error("Sin filtros no van chips");
+      await page.getByPlaceholder("Buscar cliente...").fill("5000-0002");
+      await only("Filtro Hoy Dos", "Buscar por teléfono");
+      await chips.getByRole("button", { name: /Quitar filtro. Búsqueda/ }).click();
+      await until(() => cards.count(), today, "El chip no quita la búsqueda");
+      await button("Realizados").click();
+      await only("Filtro Hoy Uno", "Realizados");
+      await button("No asistieron").click();
+      await only("Filtro Hoy Dos", "No asistieron");
+      await button("Todos").click();
+      await page.getByRole("button", { name: /^Fechas/ }).click();
+      await page.locator('input[name="range-from"]').fill(isoDay(0));
+      await page.locator('input[name="range-to"]').fill(isoDay(5));
+      await until(() => mine.count(), 3, "El rango no muestra los 3 turnos");
+      if (!(await mine.last().innerText()).includes(formatDateShort(isoDay(5)))) throw new Error("Con rango falta la fecha en el turno");
+      await page.getByLabel("Filtrar por profesional").selectOption({ label: "Camila" });
+      await until(() => mine.count(), 2, "Profesional más rango");
+      await chips.getByRole("button", { name: /Quitar filtro. Profesional/ }).waitFor();
+      await assertFits(page);
+      // Con teclado
+      await chips.getByRole("button", { name: "Limpiar" }).focus();
+      await page.keyboard.press("Enter");
+      await until(() => cards.count(), today, "'Limpiar' no restaura el día");
+      if (await chips.count()) throw new Error("'Limpiar' dejó filtros");
+    }, { viewport, data: [
+      { customer: "Filtro Hoy Uno", customer_phone: "11 5000-0001", service_id: 1, staff_id: 1, date: isoDay(0), time: "00:00", status: "confirmed", completed_at: new Date().toISOString() },
+      { customer: "Filtro Hoy Dos", customer_phone: "11 5000-0002", service_id: 2, staff_id: 2, date: isoDay(0), time: "00:30", status: "confirmed", no_show_at: new Date().toISOString(), completed_at: null },
+      { customer: "Filtro Después", customer_phone: "11 5000-0003", service_id: 2, staff_id: 2, date: isoDay(5), time: "10:00", status: "pending", completed_at: null },
+    ] });
+  }
 
   // Los 7 días (lunes a domingo) de la semana de hoy
   const weekOffset = -((new Date().getDay() + 6) % 7);
