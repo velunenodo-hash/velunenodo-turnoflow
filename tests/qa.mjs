@@ -2832,12 +2832,27 @@ async function scenarioA(browser) {
     const ours = await until(() => logged.find((text) => text.startsWith("[/dashboard/glowesthetic] mostrar el panel:")), Boolean, "El error no quedó anotado");
     if (ours.includes("Dato Roto")) throw new Error(`El registro copia datos de la persona: ${ours}`);
     if ((await page.getByRole("link", { name: "Volver al inicio" }).getAttribute("href")) !== "/") throw new Error("No hay link al inicio");
+    if ((await page.getByRole("link", { name: "Explorar negocios" }).getAttribute("href")) !== "/explorar") throw new Error("No hay link a Explorar");
+    await page.getByTestId("status-drawing").waitFor();
     await assertFits(page);
     await page.unroute("**/rest/v1/appointments*");
     await page.getByRole("button", { name: "Reintentar" }).click();
     await page.getByText("Datos reales de Supabase").waitFor();
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
   }, { expectedErrors: /split|Cannot read properties of null|error boundary|ErrorBoundary/i });
+
+  await check(browser, "Páginas 404: la general y la de un negocio tienen dibujo y salida al inicio y a Explorar", async (page) => {
+    for (const [route, title] of [["/no-existe", "No encontramos esa página"], ["/site/no-existe", "Negocio no encontrado"]]) {
+      const res = await go(page, route);
+      if (res.status() !== 404) throw new Error(`${route} respondió ${res.status()}`);
+      await page.getByRole("heading", { level: 1, name: title }).waitFor();
+      await page.getByTestId("status-drawing").waitFor();
+      for (const [name, href] of [["Volver al inicio", "/"], ["Explorar negocios", "/explorar"]]) {
+        if ((await page.getByRole("link", { name }).getAttribute("href")) !== href) throw new Error(`${route}: falta "${name}"`);
+      }
+      await assertFits(page);
+    }
+  }, { session: null, expectedErrors: /404/ });
 
   await checkKeepalive("Keepalive: responde ok con la base disponible", { ok: true });
   await checkEstado("Estado: /estado muestra versión, base (OK con ms) y hora, con noindex", { supabase: /OK: Responde \(\d+ ms\)/ });

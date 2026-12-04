@@ -67,11 +67,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 230. Páginas 404, de error y "sin conexión" con la identidad de la plataforma
-- **Qué hacer:** Revisar `not-found` y `error` globales y de cada ruta: mensaje claro, ilustración SVG simple, botón para volver al inicio o a Explorar, y botón "Reintentar" en los errores. Lenguaje cálido, sin términos técnicos.
-- **Archivos permitidos:** `app/not-found.tsx`, `app/error.tsx`, `app/global-error.tsx`, `app/**/error.tsx`, `app/**/not-found.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** una dirección inexistente y un error forzado en pruebas muestran las pantallas nuevas con salida clara.
-
 ### [ ] 231. `/negocios` (página para dueños): simple, con demostración y un solo llamado a la acción
 - **Qué hacer:** Rehacer la página de venta para dueños con la misma simpleza: una frase, tres beneficios con ícono, una demostración (enlace al sitio y al panel de ejemplo), el plan gratis y el plan pago explicados en dos líneas cada uno según `docs/planes-y-precios.md`, preguntas frecuentes cortas y un único botón "Quiero mi página". Sin prometer cosas que no existen todavía.
 - **Archivos permitidos:** `app/negocios/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -109,6 +104,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 230. Páginas 404, de error y "sin conexión" con la identidad de la plataforma (carril panel)
+- **Qué hacer:** Revisar `not-found` y `error` globales y de cada ruta: mensaje claro, ilustración SVG simple, botón para volver al inicio o a Explorar, y botón "Reintentar" en los errores. Lenguaje cálido, sin términos técnicos.
+- **Archivos permitidos:** `app/not-found.tsx`, `app/error.tsx`, `app/global-error.tsx`, `app/**/error.tsx`, `app/**/not-found.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** una dirección inexistente y un error forzado en pruebas muestran las pantallas nuevas con salida clara.
+- **Hecho (4/12, carril panel):** La dirección inexistente, el negocio inexistente y las pantallas de error comparten un diseño con dibujo, mensaje simple y salida al inicio y a Explorar ("Reintentar" en los errores). Se agregó `app/global-error.tsx` y el componente `app/StatusScreen.tsx`. El aviso sin conexión (`public/offline.html`) ya tenía identidad y "Reintentar"; no estaba entre los archivos permitidos y no se tocó. `global-error` no se puede forzar en las pruebas.
 
 ### [x] 229. Instalar como app (PWA): ícono, nombre y pantalla de inicio (carril panel)
 - **Qué hacer:** Agregar `manifest` con nombre, íconos propios (SVG a PNG generados en el repo, sin imágenes de terceros), color de tema y `display: standalone`, para que el cliente y el dueño puedan "Agregar a la pantalla de inicio". Sin service worker ni funciones sin conexión por ahora. En el panel y en `/mis-turnos`, un aviso discreto "Instalá la app" solo donde el navegador lo permita.
