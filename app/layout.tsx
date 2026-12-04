@@ -26,9 +26,8 @@ export const metadata: Metadata = {
   title: "Velune Nodo | Reservá tu turno online",
   description:
     "Encontrá negocios de cuidado personal y reservá tu turno online: estética, masajes, manicura, depilación y más.",
-  // Ícono y nombre al agregar a la pantalla de inicio en iPhone (que no usa los del manifest).
+  // Nombre al agregar a la pantalla de inicio en iPhone.
   appleWebApp: { title: "Velune Nodo" },
-  icons: { apple: "/icons/maskable-512.png" },
 };
 
 // Color de la barra del navegador en el celular (el mismo fondo oscuro de la portada y el panel)
@@ -50,6 +49,8 @@ export default function RootLayout({
     >
       <head>
         <InlineScript html={THEME_SCRIPT} />
+        {/* Ícono para iPhone. Va acá porque metadata.icons reemplazaría al ícono de app/icon.tsx. */}
+        <link rel="apple-touch-icon" href="/icons/maskable-512.png" />
       </head>
       <body className="min-h-full flex flex-col">
         {children}
