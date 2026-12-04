@@ -851,6 +851,17 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   // En modo ejemplo no se muestra: los datos no son los del negocio.
   const showFirstSteps = !loadFailed && firstSteps.some((step) => !step.done);
 
+  const pageChecklist = isLoaded && !loadFailed && (
+    <PageChecklist
+      slug={slug}
+      businessId={businessId}
+      hasServices={dashboardServices.length > 0}
+      hasStaff={dashboardStaff.length > 0}
+      hasHours={dashboardStaff.length > 0 && dashboardStaff.every((member) => member.workingHours.start && member.workingHours.end)}
+      onGoTo={goToCard}
+    />
+  );
+
   const dateNav = (
     <div
       data-testid="date-nav"
@@ -1197,16 +1208,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
           {tab === "today" && (
             <>
               {showFirstSteps && <FirstSteps steps={firstSteps} />}
-              {isLoaded && !loadFailed && (
-                <PageChecklist
-                  slug={slug}
-                  businessId={businessId}
-                  hasServices={dashboardServices.length > 0}
-                  hasStaff={dashboardStaff.length > 0}
-                  hasHours={dashboardStaff.length > 0 && dashboardStaff.every((member) => member.workingHours.start && member.workingHours.end)}
-                  onGoTo={goToCard}
-                />
-              )}
+              {showFirstSteps && pageChecklist}
 
               <TodaySummary
                 shownOnPhone={isSummaryOpen}
@@ -2035,6 +2037,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                   </ul>
                 )}
               </section>
+              {/* Un negocio en marcha la ve al final: arriba van los turnos del día. */}
+              {!showFirstSteps && <div className="mt-4 sm:mt-6">{pageChecklist}</div>}
             </>
           )}
 
