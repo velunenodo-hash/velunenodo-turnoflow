@@ -126,7 +126,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ## Tareas terminadas
 
 ### [x] 189. Antes y después: lo suben los negocios y se ve deslizando una línea (carril explorar)
-- El dueño carga pares en «Mi negocio → Mis trabajos» (con título, servicio opcional y permiso); se comparan deslizando una línea en el Explorar (botón «Antes y después») y en su página. Los negocios de ejemplo muestran un par dibujado. **Requiere okey de Matias** (datos reales).
+- El dueño carga pares en «Mi negocio → Mis trabajos» (con título, servicio opcional y permiso); se comparan deslizando una línea en el Explorar (botón «Antes y después») y en su página. Los negocios de ejemplo muestran un par dibujado. Okey de Matias dado el 3/12 para las tareas 187 a 189 (el SQL ya está aplicado).
 
 ### [x] 190. Reseñas flotando sobre la foto en el Explorar (carril explorar)
 - En el Explorar flota una reseña real a la vez (estrellas, primer nombre y hasta 120 caracteres) y se turnan cada 5 s. Salen las de 4 y 5 estrellas con comentario, nunca las ocultas. Las reportadas siguen saliendo mientras estén publicadas: los reportes no se pueden leer desde la página (para sacar una, ocultarla en Supabase). En pantallas muy bajas no se muestra.
