@@ -3834,6 +3834,41 @@ async function scenarioA(browser) {
     }, { viewport, session: "calma-masajes" });
   }
 
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en ${viewport.width}px: 'Completá tu página' muestra pendientes con enlace y, completa, '¡Listo!' que se oculta`, async (page) => {
+      await go(page, "/dashboard/calma-masajes");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      const card = page.getByTestId("page-checklist");
+      const done = (id) => card.getByTestId(`page-step-${id}`).getAttribute("data-done");
+      await card.getByText("Completá tu página").click();
+      for (const id of ["services", "staff", "photo", "qr"]) {
+        if ((await done(id)) !== "false") throw new Error(`'${id}' debería estar pendiente`);
+      }
+      const href = await card.getByRole("link", { name: "Completar: Al menos un servicio" }).getAttribute("href");
+      if (href !== "/dashboard/calma-masajes/settings/services") throw new Error(`Servicios lleva a ${href}`);
+      await assertFits(page);
+      await card.getByRole("button", { name: "Completar: Primera foto o historia" }).click();
+      await page.waitForFunction(() => document.activeElement?.getAttribute("data-testid") === "stories-card");
+
+      // Con todo cargado
+      const post = (table, rows) => fetch(`http://localhost:${MOCK_PORT}/rest/v1/${table}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(rows) });
+      await post("services", [{ id: 3999, name: "Masaje QA", duration: 60, price: 1000, business_id: 3 }]);
+      await post("staff", [{ id: 399, name: "Ana", start_hour: "10:00", end_hour: "19:00", business_id: 3 }]);
+      await post("stories", [{ business_id: 3, media_url: `${BASE}/demo/nails1.jpg`, media_type: "image" }]);
+      await fetch(`http://localhost:${MOCK_PORT}/rest/v1/businesses?id=eq.3`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ description: "Masajes", whatsapp: "11 5750-1801", address: "Calle 123" }) });
+      await page.evaluate(() => localStorage.setItem("tf-cartel-qr-calma-masajes", "1"));
+      await page.reload();
+      await openTab(page, "Hoy");
+      await card.getByText("¡Listo! Tu página está completa.").waitFor();
+      await card.getByRole("button", { name: "Ocultar" }).click();
+      await card.waitFor({ state: "detached" });
+      await page.reload();
+      await page.getByText("Datos reales de Supabase").waitFor();
+      await openTab(page, "Hoy");
+      if (await card.count()) throw new Error("El aviso ocultado volvió");
+    }, { viewport, session: "calma-masajes" });
+  }
+
   await check(browser, "Panel: 'Primeros pasos' no aparece con todo cargado", async (page) => {
     await go(page, "/dashboard/glowesthetic");
     await page.getByText("Datos reales de Supabase").waitFor();

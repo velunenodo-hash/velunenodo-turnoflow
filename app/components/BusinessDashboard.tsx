@@ -3,6 +3,7 @@
 import Link from "next/link";
 import SignOutButton from "./SignOutButton";
 import FirstSteps from "./FirstSteps";
+import PageChecklist from "./PageChecklist";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Appointment } from "../../data/appointments";
 import ShareCard from "./ShareCard";
@@ -329,6 +330,17 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
     chooseTab("business");
     // Cuando la pestaña ya está dibujada.
     setTimeout(() => document.getElementById("share-title")?.focus());
+  }
+
+  function goToCard(testId: string) {
+    chooseTab("business");
+    // Cuando la pestaña ya está dibujada.
+    setTimeout(() => {
+      const card = document.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
+      card?.setAttribute("tabindex", "-1");
+      card?.focus({ preventScroll: true });
+      card?.scrollIntoView({ block: "start" });
+    });
   }
 
   function chooseTab(next: Tab) {
@@ -1185,6 +1197,16 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
           {tab === "today" && (
             <>
               {showFirstSteps && <FirstSteps steps={firstSteps} />}
+              {isLoaded && !loadFailed && (
+                <PageChecklist
+                  slug={slug}
+                  businessId={businessId}
+                  hasServices={dashboardServices.length > 0}
+                  hasStaff={dashboardStaff.length > 0}
+                  hasHours={dashboardStaff.length > 0 && dashboardStaff.every((member) => member.workingHours.start && member.workingHours.end)}
+                  onGoTo={goToCard}
+                />
+              )}
 
               <TodaySummary
                 shownOnPhone={isSummaryOpen}

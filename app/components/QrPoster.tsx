@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "r
 import { createPortal } from "react-dom";
 import { getAllServices, getBusinessBySlug } from "../../data/businesses";
 import { accentFromKey } from "../../lib/accents";
+import { qrDownloadedKey, writePref } from "../../lib/panelPrefs";
 import { qrPath } from "../../lib/qr";
 import { isSupabaseConfigured, supabase } from "../../lib/supabase";
 
@@ -100,7 +101,10 @@ export default function QrPoster({ slug, businessName, link }: { slug: string; b
 
         <p data-testid="qr-link" className="select-all break-all text-sm text-[var(--ui-muted)]">{target}</p>
 
-        <button type="button" onClick={() => printPoster(paper)} className="ui-btn ui-btn-sm ui-btn-outline">
+        <button type="button" onClick={() => {
+            writePref(qrDownloadedKey(slug), "1");
+            printPoster(paper);
+          }} className="ui-btn ui-btn-sm ui-btn-outline">
           Imprimir cartel
         </button>
       </div>

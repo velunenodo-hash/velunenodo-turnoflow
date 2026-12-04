@@ -38,3 +38,8 @@ export const staffFilterKey = (slug: string) => `tf-filtro-profesional-${slug}`;
 
 // Nombre y teléfono de quien reserva, si pidió recordarlos en este dispositivo (nunca se envían a ningún servidor).
 export const bookingMemoryKey = "tf-reserva-datos";
+
+// "Completá tu página": cartel QR impreso, foto ya vista alguna vez y aviso "¡Listo!" ocultado.
+export const qrDownloadedKey = (slug: string) => `tf-cartel-qr-${slug}`;
+export const photoSeenKey = (slug: string) => `tf-primera-foto-${slug}`;
+export const listoHiddenKey = (slug: string) => `tf-pagina-lista-oculta-${slug}`;

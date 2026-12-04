@@ -102,11 +102,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/limites-gratis.md`, `BACKLOG.md`.
 - **Listo cuando:** Matias sabe de un vistazo qué mirar cada semana y qué hacer si algo pasa del 80%.
 
-### [ ] 204. Panel: lista "Completá tu página" para negocios nuevos
-- **Qué hacer:** En el inicio del panel, una tarjeta con una lista de pasos con barra de progreso: descripción cargada, WhatsApp, dirección, al menos un servicio, al menos un profesional, horarios definidos, primera foto o historia, cartel QR descargado. Cada paso lleva al lugar del panel donde se completa y se tilda solo según los datos reales. Cuando está todo completo, la tarjeta se reemplaza por un "¡Listo!" que se puede ocultar. Solo lee datos que el panel ya tiene.
-- **Archivos permitidos:** `app/dashboard/**`, `lib/*`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** un negocio con datos incompletos ve los pasos pendientes con su enlace, uno completo ve "¡Listo!", y qa prueba ambos casos.
-
 ### [ ] 136. BLOQUEADA (decisión del planificador). Rendimiento: peso por ruta y carga diferida
 - **Qué hacer:** Medir el tamaño de cada ruta (salida de build o análisis local), cargar de forma diferida lo pesado (visor, gráficos, calendario), y dejar en `docs/rendimiento.md` los números antes y después. Si el build falla por Google Fonts, medir con `next dev` y decirlo.
 - **Archivos permitidos:** componentes, `docs/rendimiento.md`, `BACKLOG.md`, `BACKLOG.md`.
@@ -123,6 +118,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 204. Panel: lista "Completá tu página" (carril panel)
+- Tarjeta plegada debajo de "Primeros pasos" (comparten servicios y personal: el planificador puede decidir si unirlas). El cartel QR y el aviso ocultado se recuerdan solo en el navegador (claves `tf-cartel-qr-*`, `tf-primera-foto-*`, `tf-pagina-lista-oculta-*`).
 
 ### [x] 203. Panel: buscador y filtros de turnos (carril panel)
 - Búsqueda por nombre o teléfono, filtros "Realizados" y "No asistieron" (si la base guarda esas marcas), el rango de "Fechas" ahora también filtra la lista, chips de filtros activos y "Limpiar".
