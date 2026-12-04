@@ -64,6 +64,8 @@ import { logWarning } from "../../lib/log";
 import { hasEnded, isReviewable } from "../../lib/visits";
 import { closingState, mondayOf, tracksClosing, type ClosingState } from "../../lib/closing";
 import ClosingTotals from "./ClosingTotals";
+import ExampleMonth from "./ExampleMonth";
+import { resenasDeEjemplo, tieneDatosDeEjemplo, turnosDeEjemplo } from "../../lib/demo";
 
 function timeToMinutes(time: string) {
   const [hours, minutes] = time.split(":").map(Number);
@@ -269,6 +271,11 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
         setDashboardStaff(data.staff);
       } catch (error) {
         logWarning("No se pudieron cargar los datos del panel", error);
+        // Negocios de muestra: el modo ejemplo se llena para ver cómo queda con actividad.
+        const sample = getBusinessBySlug(slug);
+        if (sample && tieneDatosDeEjemplo(sample)) {
+          setDashboardAppointments(turnosDeEjemplo(example.appointments, example.services, example.staff));
+        }
         setLoadFailed(
           error instanceof Error ? error.message : "Error desconocido"
         );
@@ -276,7 +283,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
         setIsLoaded(true);
       }
     });
-  }, [businessId]);
+  }, [businessId, slug, example]);
 
   useEffect(() => {
     if (!message) {
@@ -854,8 +861,12 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   // En modo ejemplo no se muestra: los datos no son los del negocio.
   const showFirstSteps = !loadFailed && firstSteps.some((step) => !step.done);
 
-  const pageChecklist = isLoaded && !loadFailed && (
+  // Modo ejemplo de un negocio de muestra: turnos, mes, reseñas y avance inventados.
+  const showSample = Boolean(loadFailed) && site !== undefined && tieneDatosDeEjemplo(site);
+
+  const pageChecklist = isLoaded && (!loadFailed || showSample) && (
     <PageChecklist
+      example={showSample}
       slug={slug}
       businessId={businessId}
       hasServices={dashboardServices.length > 0}
@@ -2073,6 +2084,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                 onSelectDate={openDay}
               />
 
+              {showSample && <ExampleMonth appointments={dashboardAppointments} services={dashboardServices} />}
+
               <StatsPanel
                 newAppointmentHref={`/dashboard/${slug}/new-appointment`}
                 staff={dashboardStaff.map((member) => ({ id: member.id, name: member.name }))}
@@ -2217,6 +2230,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
               <BeforeAfterCard businessId={businessId} />
 
               {!loadFailed && <OwnerReviews businessId={businessId} />}
+              {showSample && site && <OwnerReviews businessId={businessId} examples={resenasDeEjemplo(site)} />}
 
             </>
           )}

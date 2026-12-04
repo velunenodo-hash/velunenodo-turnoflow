@@ -4,7 +4,9 @@
 // PARA APAGARLOS: cambiar DATOS_EJEMPLO_ACTIVADOS a `false`. (La variable de entorno solo la usa la
 // prueba automática, para revisar los dos estados.)
 import { getAllServices, type Business } from "../data/businesses";
+import type { Appointment } from "../data/appointments";
 import type { BeforeAfterPair } from "./beforeAfter";
+import { toLocalISODate } from "./dates";
 import type { Review } from "./reviews";
 import type { Story } from "./stories";
 
@@ -92,4 +94,65 @@ export function antesYDespuesDeEjemplo(business: Business): BeforeAfterPair[] {
     after: dibujo(index ? to : main, index ? main : to, "Después", 9 + index),
     title: `Ejemplo: ${name.toLowerCase()} (dibujo)`,
   }));
+}
+
+// ── Panel en "Modo ejemplo" (cuando no se puede usar la base) ──
+const CLIENTES = ["Sofía Rey", "Julián Costa", "Marina Ledo", "Pablo Ibáñez", "Abril Soto", "Nahuel Prieto", "Celeste Arias", "Iván Molina", "Lara Quiroga", "Bruno Funes", "Olivia Paz", "Gonzalo Riera"];
+
+// Turnos por día: sube los viernes y sábados y baja los lunes, para que el gráfico tenga altibajos.
+const POR_DIA_SEMANA = [0, 2, 3, 4, 4, 6, 7];
+
+const minutos = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+
+/**
+ * Turnos inventados de los últimos 30 días, de hoy y de la semana que viene, en distintos estados.
+ * Respeta los que ya había (`base`): no pisa horarios de la misma persona.
+ */
+export function turnosDeEjemplo(
+  base: Appointment[],
+  services: { id: number; duration: number }[],
+  staff: { id: number; services: number[]; workingHours: { start: string; end: string } }[],
+  now = new Date(),
+): Appointment[] {
+  if (!services.length || !staff.length) return base;
+  const durationOf = (id: number) => services.find((service) => service.id === id)?.duration || 60;
+  const list = [...base];
+  let id = Math.max(0, ...base.map((item) => item.id));
+  let turn = 0;
+
+  for (let offset = -30; offset <= 7; offset++) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+    const date = toLocalISODate(day);
+    const wanted = offset === 0 ? 5 : Math.max(0, POR_DIA_SEMANA[day.getDay()] + (((offset + 30) * 7) % 3) - 1);
+
+    for (let index = 0, added = 0; index < wanted * 4 && added < wanted; index++) {
+      const member = staff[(index + offset + 30) % staff.length];
+      const offered = services.filter((service) => member.services.includes(service.id));
+      const service = (offered.length ? offered : services)[(index + turn) % (offered.length || services.length)];
+      const start = minutos(member.workingHours.start || "09:00") + ((index * 3) % 8) * 60;
+      const end = start + durationOf(service.id);
+      const busy = list.some(
+        (item) =>
+          item.date === date &&
+          item.staffId === member.id &&
+          start < minutos(item.time) + durationOf(item.serviceId) &&
+          end > minutos(item.time),
+      );
+      if (busy || end > minutos(member.workingHours.end || "19:00")) continue;
+
+      turn++;
+      added++;
+      list.push({
+        id: ++id,
+        customer: CLIENTES[turn % CLIENTES.length],
+        customerPhone: `+54 9 11 0000-${String(1000 + turn).slice(-4)}`,
+        serviceId: service.id,
+        staffId: member.id,
+        date,
+        time: `${String(Math.floor(start / 60)).padStart(2, "0")}:${String(start % 60).padStart(2, "0")}`,
+        status: turn % 9 === 0 ? "cancelled" : offset >= 0 && turn % 4 === 0 ? "pending" : "confirmed",
+      });
+    }
+  }
+  return list;
 }

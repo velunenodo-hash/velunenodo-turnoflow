@@ -6975,6 +6975,35 @@ async function scenarioPwa(browser) {
   }, { session: null, expectedErrors: /Failed to|fetch|WebSocket/i });
 }
 
+async function scenarioDemoPanel(browser) {
+  section("Panel de ejemplo con movimiento");
+  console.log("\nEscenario G: modo ejemplo del panel con datos ficticios");
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en modo ejemplo en ${viewport.width}px: turnos, mes, reseñas para responder y avance`, async (page) => {
+      await go(page, "/dashboard/manos-de-seda");
+      await page.getByText(/MODO EJEMPLO/).waitFor();
+      await until(async () => (await page.getByTestId("appointment-card").count()) >= 5, true, "Hoy no tiene al menos 5 turnos");
+      await page.getByTestId("page-checklist").getByText(/de 8 listos/).waitFor();
+      await assertFits(page);
+      await openTab(page, "Turnos");
+      await page.getByTestId("example-month").waitFor();
+      if ((await page.getByTestId("example-month-day").count()) !== 30) throw new Error("El mes no tiene 30 barras");
+      if (Number(await page.getByTestId("stat-week").innerText()) < 10) throw new Error("La semana tiene muy pocos turnos");
+      await assertFits(page);
+      await openTab(page, "Mi página");
+      const reviews = page.getByTestId("owner-reviews");
+      await reviews.getByRole("button", { name: /Sin responder/ }).click();
+      const first = reviews.getByTestId("owner-review").first();
+      await first.getByRole("button", { name: "Responder" }).click();
+      await first.getByLabel(/Tu respuesta/).fill("Gracias por venir");
+      await reviews.getByRole("button", { name: "Publicar respuesta" }).click();
+      await reviews.getByRole("button", { name: /Todas/ }).click();
+      await reviews.getByText("Gracias por venir").first().waitFor();
+      await assertFits(page);
+    }, { viewport });
+  }
+}
+
 async function main() {
   const executablePath = findChromium();
   const browser = await chromium.launch({ executablePath, args: ["--no-sandbox"] });
@@ -7025,6 +7054,9 @@ async function main() {
     NEXT_PUBLIC_QA_REAL_BUSINESSES: "",
   });
   try { await scenarioDemo(browser); } finally { await stop(); }
+
+  stop = await startApp({ NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_ANON_KEY: "", NEXT_PUBLIC_DATOS_EJEMPLO: "", NEXT_PUBLIC_QA_REAL_BUSINESSES: "" });
+  try { await scenarioDemoPanel(browser); } finally { await stop(); }
 
   await browser.close();
   failing.server.close();

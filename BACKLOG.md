@@ -77,11 +77,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `lib/demo.ts` (solo agregar), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** Explorar muestra reseñas, historias y antes y después de ejemplo, apagando el interruptor vuelve a lo real, y qa lo prueba.
 
-### [ ] 228. Panel de ejemplo con movimiento: turnos, estadísticas y reseñas ficticias
-- **Qué hacer:** En el "Modo ejemplo" del panel (cuando no hay base), cargar datos ficticios ricos con `lib/demo.ts`: turnos de hoy y de la semana en distintos estados, 30 días de estadísticas con altibajos creíbles, reseñas para responder y el avance de "Completá tu página". Cartel visible "Modo ejemplo". No tocar el panel con datos reales de Supabase.
-- **Archivos permitidos:** `app/dashboard/**`, `lib/demo.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el panel en Modo ejemplo muestra turnos, gráficos y reseñas con aspecto real y qa lo recorre; con datos reales no cambia nada.
-
 ### [ ] 220. Explorar: "Próximo turno libre" y botón Reservar en cada tarjeta
 - **Contexto:** la portada simple del negocio ya está publicada (206 a 219). Matias pidió retomar Explorar cuando terminaran las tareas armadas.
 - **Qué hacer:** Reusar el cálculo de la 215 para mostrar en cada tarjeta de Explorar "Libre hoy 17:30" (o "mañana 10:00") y un botón "Reservar" que lleva a la reserva con ese horario elegido, sin salir del flujo. Si no hay lugar en 14 días, no se muestra. Sin consultas nuevas ni SQL: si hace falta cargar disponibilidad de muchos negocios, hacerlo de a pocos y solo para las tarjetas visibles.
@@ -117,6 +112,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ### [x] 226. Datos de ejemplo en los 9 negocios de muestra (carril panel)
 - `lib/demo.ts`: reseñas, historias y antes y después ficticios, marcados "Ejemplo", solo si el negocio no tiene reales. Se apagan con `DATOS_EJEMPLO_ACTIVADOS = false` (apagado queda el dibujo de antes y después que ya había). `docs/guia-de-prueba.md` todavía no existe.
+
+### [x] 228. Panel de ejemplo con movimiento: turnos, estadísticas y reseñas ficticias (carril panel)
+- **Qué hacer:** En el "Modo ejemplo" del panel (cuando no hay base), cargar datos ficticios ricos con `lib/demo.ts`: turnos de hoy y de la semana en distintos estados, 30 días de estadísticas con altibajos creíbles, reseñas para responder y el avance de "Completá tu página". Cartel visible "Modo ejemplo". No tocar el panel con datos reales de Supabase.
+- **Archivos permitidos:** `app/dashboard/**`, `lib/demo.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el panel en Modo ejemplo muestra turnos, gráficos y reseñas con aspecto real y qa lo recorre; con datos reales no cambia nada.
+- **Hecho:** con la base caída, los negocios de muestra llenan el panel con turnos inventados (30 días y la semana que viene), un gráfico del mes, reseñas para responder y el avance de "Completá tu página". Se apaga con el mismo interruptor de la 226. Con datos reales no cambia nada.
 
 ### [x] 222. Panel del negocio en celular: más simple (carril panel)
 - Cinco secciones: Hoy, Turnos, Servicios, Mi página y Más (clientes, mensajes y recordatorios). La agenda por personal pasó a Turnos. En cada turno con teléfono hay un botón "Llamar".

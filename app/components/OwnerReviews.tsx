@@ -16,14 +16,17 @@ import {
   Sección "Reseñas" del panel (docs/resenas.md): el negocio lee, responde y reporta.
   A propósito no hay forma de borrar, editar ni ocultar una reseña.
 */
-export default function OwnerReviews({ businessId }: { businessId: number }) {
+export default function OwnerReviews({ businessId, examples }: { businessId: number; examples?: Review[] }) {
   // undefined: cargando. null: no se pudieron leer.
-  const [reviews, setReviews] = useState<Review[] | null | undefined>(undefined);
+  const [reviews, setReviews] = useState<Review[] | null | undefined>(examples);
   const [onlyPending, setOnlyPending] = useState(false);
 
+  // Con reseñas de ejemplo no se consulta ni se guarda nada.
+  const isExample = examples !== undefined;
   const load = useCallback(() => {
+    if (isExample) return;
     void getOwnerReviews(businessId).then(setReviews);
-  }, [businessId]);
+  }, [businessId, isExample]);
 
   useEffect(load, [load]);
 
@@ -35,6 +38,7 @@ export default function OwnerReviews({ businessId }: { businessId: number }) {
       <h2 id="owner-reviews-title" className="panel-title">Reseñas</h2>
       <p className="mt-1 text-sm text-[var(--ui-muted)]">
         Podés responder y reportar. No se pueden borrar ni editar, y no se piden a cambio de nada.
+        {isExample && " Estas son de ejemplo: lo que escribas no se guarda."}
       </p>
 
       {reviews === undefined ? (
@@ -80,6 +84,7 @@ export default function OwnerReviews({ businessId }: { businessId: number }) {
                 <ReviewItem
                   key={review.id}
                   review={review}
+                  isExample={isExample}
                   onReplied={(reply) => setReviews((list) => list?.map((item) => (item.id === review.id ? { ...item, reply } : item)))}
                 />
               ))}
@@ -91,7 +96,7 @@ export default function OwnerReviews({ businessId }: { businessId: number }) {
   );
 }
 
-function ReviewItem({ review, onReplied }: { review: Review; onReplied: (reply: string) => void }) {
+function ReviewItem({ review, isExample, onReplied }: { review: Review; isExample: boolean; onReplied: (reply: string) => void }) {
   const [form, setForm] = useState<"reply" | "report" | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -110,8 +115,14 @@ function ReviewItem({ review, onReplied }: { review: Review; onReplied: (reply: 
   }
 
   async function send() {
-    setBusy(true);
     setError("");
+    if (isExample) {
+      if (isReply) onReplied(text.trim());
+      setDone("Es un ejemplo: no se guarda ni se publica.");
+      setForm(null);
+      return;
+    }
+    setBusy(true);
     const result = isReply ? await replyToReview(review.id, text) : await reportReviewAsOwner(review.id, text);
     setBusy(false);
     if (!result.ok) return setError(result.message);
