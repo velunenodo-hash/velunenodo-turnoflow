@@ -106,14 +106,32 @@ const CLOSING_BADGES: Record<ClosingState, { label: string; className: string }>
   excluded: { label: "No asistió", className: "bg-white/10 text-[var(--ui-muted)]" },
 };
 
-type StatusFilter = "all" | Appointment["status"];
+// "done" y "noShow" salen de las marcas del turno, no de su estado.
+type StatusFilter = "all" | Appointment["status"] | "done" | "noShow";
 
 const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: "all", label: "Todos" },
   { value: "pending", label: "Pendientes" },
   { value: "confirmed", label: "Confirmados" },
   { value: "cancelled", label: "Cancelados" },
+  { value: "done", label: "Realizados" },
+  { value: "noShow", label: "No asistieron" },
 ];
+
+function matchesStatus(appointment: Appointment, filter: StatusFilter) {
+  if (filter === "all") return true;
+  if (filter === "done") return Boolean(appointment.completedAt) && appointment.status !== "cancelled";
+  if (filter === "noShow") return Boolean(appointment.noShowAt) && appointment.status !== "cancelled";
+  return appointment.status === filter;
+}
+
+// Por nombre (sin tildes) o por teléfono (solo los números, desde 3).
+function matchesSearch(appointment: Appointment, term: string) {
+  if (normalizeText(appointment.customer).includes(normalizeText(term))) return true;
+  const digits = term.replace(/\D/g, "");
+  const onlyPhone = /^[\d\s()+.-]+$/.test(term.trim());
+  return onlyPhone && digits.length >= 3 && (appointment.customerPhone ?? "").replace(/\D/g, "").includes(digits);
+}
 
 type Tab = "today" | "week" | "customers" | "business";
 
@@ -544,9 +562,19 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   // Deja a la vista los turnos de ese día, sin búsqueda ni filtro que escondan alguno.
   function showDay(date: string) {
     setSelectedDate(date);
+    clearFilters();
+  }
+
+  function clearRange() {
+    setRangeFrom("");
+    setRangeTo("");
+  }
+
+  function clearFilters() {
     setSearchTerm("");
     chooseStatus("all");
     chooseStaff(0);
+    clearRange();
   }
 
   // Cada turno se guarda por separado: si alguno falla, los demás quedan confirmados.
@@ -693,12 +721,41 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   // Un profesional recordado que ya no está no filtra nada.
   const activeStaffFilter = dashboardStaff.some((member) => member.id === staffFilter) ? staffFilter : 0;
 
-  const filteredAppointments = dayAppointments.filter(
-    (appointment) =>
-      (statusFilter === "all" || appointment.status === statusFilter) &&
-      (!activeStaffFilter || appointment.staffId === activeStaffFilter) &&
-      normalizeText(appointment.customer).includes(normalizeText(searchTerm))
+  // "Realizados" y "No asistieron" solo si la base guarda esas marcas.
+  const statusChoices = STATUS_FILTERS.filter(
+    (filter) =>
+      (filter.value !== "done" || closing) &&
+      (filter.value !== "noShow" || dashboardAppointments.some((appointment) => appointment.noShowAt !== undefined))
   );
+  const activeStatus = statusChoices.some((filter) => filter.value === statusFilter) ? statusFilter : "all";
+
+  // Con un rango de fechas la lista muestra todos esos días; sin rango, el día que se está mirando.
+  const listBase = rangeActive ? rangeAppointments : dayAppointments;
+  const filteredAppointments = listBase.filter(
+    (appointment) =>
+      matchesStatus(appointment, activeStatus) &&
+      (!activeStaffFilter || appointment.staffId === activeStaffFilter) &&
+      matchesSearch(appointment, searchTerm)
+  );
+
+  const activeFilters = [
+    searchTerm.trim() && { key: "search", label: `Búsqueda: ${searchTerm.trim()}`, remove: () => setSearchTerm("") },
+    activeStatus !== "all" && {
+      key: "status",
+      label: `Estado: ${statusChoices.find((filter) => filter.value === activeStatus)?.label}`,
+      remove: () => chooseStatus("all"),
+    },
+    activeStaffFilter !== 0 && {
+      key: "staff",
+      label: `Profesional: ${dashboardStaff.find((member) => member.id === activeStaffFilter)?.name}`,
+      remove: () => chooseStaff(0),
+    },
+    rangeActive && {
+      key: "range",
+      label: `Fechas: ${rangeFrom ? formatDateShort(rangeFrom) : "inicio"} al ${rangeTo ? formatDateShort(rangeTo) : "final"}`,
+      remove: clearRange,
+    },
+  ].filter((chip) => !!chip);
 
   const sortedAppointments = [...filteredAppointments].sort((a, b) => {
     const dateA = new Date(`${a.date}T${a.time}`);
@@ -1481,7 +1538,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                   ref={searchInput}
                   type="text"
                   placeholder="Buscar cliente..."
-                  aria-label="Buscar turnos por nombre de la clienta"
+                  aria-label="Buscar turnos por nombre de la clienta o teléfono"
                   value={searchTerm}
                   onChange={(event) =>
                     setSearchTerm(event.target.value)
@@ -1510,14 +1567,14 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                   data-testid="status-chips"
                   className="mt-3 flex gap-2 max-sm:-mx-1 max-sm:overflow-x-auto max-sm:px-1 max-sm:pb-1 max-sm:[&>button]:shrink-0 sm:flex-wrap"
                 >
-                  {STATUS_FILTERS.map((filter) => (
+                  {statusChoices.map((filter) => (
                     <button
                       key={filter.value}
                       type="button"
-                      aria-pressed={statusFilter === filter.value}
+                      aria-pressed={activeStatus === filter.value}
                       onClick={() => chooseStatus(filter.value)}
                       className={`${actionClass} border ${
-                        statusFilter === filter.value
+                        activeStatus === filter.value
                           ? "panel-filter-selected font-semibold"
                           : "border-[var(--ui-border)] text-[var(--ui-muted)] hover:bg-white/10"
                       }`}
@@ -1526,6 +1583,30 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                     </button>
                   ))}
                 </div>
+
+                {activeFilters.length > 0 && (
+                  <div data-testid="active-filters" className="mt-3 flex flex-wrap items-center gap-2">
+                    {activeFilters.map((chip) => (
+                      <button
+                        key={chip.key}
+                        type="button"
+                        onClick={chip.remove}
+                        aria-label={`Quitar filtro. ${chip.label}`}
+                        className="ui-btn ui-btn-sm ui-btn-outline max-w-full !px-3 font-medium"
+                      >
+                        <span className="truncate">{chip.label}</span>
+                        <span aria-hidden="true">✕</span>
+                      </button>
+                    ))}
+                    <button type="button" onClick={clearFilters} className="min-h-11 px-2 text-sm font-semibold underline underline-offset-4">
+                      Limpiar
+                    </button>
+                    <p role="status" className="w-full text-sm text-[var(--ui-muted)]">
+                      {countAppointments(sortedAppointments.length)}
+                      {rangeActive ? " en esas fechas" : ` el ${formatDateShort(selectedDate)}`}
+                    </p>
+                  </div>
+                )}
 
                 {sortedAppointments.length > 0 && (
                   <div className="mt-3">
@@ -1537,25 +1618,21 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                   {sortedAppointments.length === 0 ? (
                     <div className="panel-empty">
                       <p className="font-semibold text-[var(--ui-text)]">
-                        {dayAppointments.length > 0
+                        {listBase.length > 0 || rangeActive
                           ? "No hay turnos con ese filtro"
                           : selectedDate === getTodayDate()
                             ? "Todavía no hay turnos hoy"
                             : "No hay turnos para esta fecha"}
                       </p>
                       <p className="mt-1 text-sm">
-                        {dayAppointments.length > 0
+                        {listBase.length > 0 || rangeActive
                           ? "Probá con otro nombre o tocá “Todos”."
                           : "Los que reserven desde tu página van a aparecer acá."}
                       </p>
-                      {dayAppointments.length > 0 ? (
+                      {listBase.length > 0 || rangeActive ? (
                         <button
                           type="button"
-                          onClick={() => {
-                            setSearchTerm("");
-                            chooseStatus("all");
-                            chooseStaff(0);
-                          }}
+                          onClick={clearFilters}
                           className="ui-btn ui-btn-sm ui-btn-outline mt-4"
                         >
                           Ver todos los turnos
@@ -1657,6 +1734,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <p className="min-w-0 break-words text-lg font-bold">
+                              {rangeActive && `${formatDateShort(appointment.date)} · `}
                               {formatTime(appointment.time)} - {appointment.customer}
                             </p>
 

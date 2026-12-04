@@ -4533,6 +4533,50 @@ async function scenarioA(browser) {
     await page.getByText("No hay turnos para esta fecha").waitFor();
   });
 
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en ${viewport.width}px: buscar por teléfono, filtrar por realizados, ausentes y fechas, chips y 'Limpiar'`, async (page) => {
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      const cards = page.getByTestId("appointment-card");
+      const mine = cards.filter({ hasText: "Filtro" }); // la base simulada ya trae otros turnos
+      const chips = page.getByTestId("active-filters");
+      const button = (name) => page.getByRole("button", { name, exact: true });
+      const only = async (name, what) => {
+        await until(async () => (await cards.allInnerTexts()).map((text) => text.includes(name)).join(), "true", what);
+      };
+      await until(() => mine.count(), 2, "Al entrar van los 2 de hoy");
+      const today = await cards.count();
+      if (await chips.count()) throw new Error("Sin filtros no van chips");
+      await page.getByPlaceholder("Buscar cliente...").fill("5000-0002");
+      await only("Filtro Hoy Dos", "Buscar por teléfono");
+      await chips.getByRole("button", { name: /Quitar filtro. Búsqueda/ }).click();
+      await until(() => cards.count(), today, "El chip no quita la búsqueda");
+      await button("Realizados").click();
+      await only("Filtro Hoy Uno", "Realizados");
+      await button("No asistieron").click();
+      await only("Filtro Hoy Dos", "No asistieron");
+      await button("Todos").click();
+      await page.getByRole("button", { name: /^Fechas/ }).click();
+      await page.locator('input[name="range-from"]').fill(isoDay(0));
+      await page.locator('input[name="range-to"]').fill(isoDay(5));
+      await until(() => mine.count(), 3, "El rango no muestra los 3 turnos");
+      if (!(await mine.last().innerText()).includes(formatDateShort(isoDay(5)))) throw new Error("Con rango falta la fecha en el turno");
+      await page.getByLabel("Filtrar por profesional").selectOption({ label: "Camila" });
+      await until(() => mine.count(), 2, "Profesional más rango");
+      await chips.getByRole("button", { name: /Quitar filtro. Profesional/ }).waitFor();
+      await assertFits(page);
+      // Con teclado
+      await chips.getByRole("button", { name: "Limpiar" }).focus();
+      await page.keyboard.press("Enter");
+      await until(() => cards.count(), today, "'Limpiar' no restaura el día");
+      if (await chips.count()) throw new Error("'Limpiar' dejó filtros");
+    }, { viewport, data: [
+      { customer: "Filtro Hoy Uno", customer_phone: "11 5000-0001", service_id: 1, staff_id: 1, date: isoDay(0), time: "00:00", status: "confirmed", completed_at: new Date().toISOString() },
+      { customer: "Filtro Hoy Dos", customer_phone: "11 5000-0002", service_id: 2, staff_id: 2, date: isoDay(0), time: "00:30", status: "confirmed", no_show_at: new Date().toISOString(), completed_at: null },
+      { customer: "Filtro Después", customer_phone: "11 5000-0003", service_id: 2, staff_id: 2, date: isoDay(5), time: "10:00", status: "pending", completed_at: null },
+    ] });
+  }
+
   // Los 7 días (lunes a domingo) de la semana de hoy
   const weekOffset = -((new Date().getDay() + 6) % 7);
   const week = Array.from({ length: 7 }, (_, i) => isoDay(weekOffset + i));

@@ -102,11 +102,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/limites-gratis.md`, `BACKLOG.md`.
 - **Listo cuando:** Matias sabe de un vistazo qué mirar cada semana y qué hacer si algo pasa del 80%.
 
-### [ ] 203. Panel: buscador y filtros de turnos
-- **Qué hacer:** En la lista de turnos del panel, un buscador por nombre o teléfono del cliente y filtros por estado (pendiente, confirmado, realizado, cancelado, no asistió), por profesional y por rango de fechas, con chips visibles de los filtros activos y botón "Limpiar". Que funcione bien a 390px y se pueda usar con teclado. Sin cambios en la base: se filtra sobre los datos que ya carga el panel.
-- **Archivos permitidos:** `app/dashboard/**`, `lib/*`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** buscar y filtrar reduce la lista como corresponde, "Limpiar" restaura todo y qa lo prueba.
-
 ### [ ] 204. Panel: lista "Completá tu página" para negocios nuevos
 - **Qué hacer:** En el inicio del panel, una tarjeta con una lista de pasos con barra de progreso: descripción cargada, WhatsApp, dirección, al menos un servicio, al menos un profesional, horarios definidos, primera foto o historia, cartel QR descargado. Cada paso lleva al lugar del panel donde se completa y se tilda solo según los datos reales. Cuando está todo completo, la tarjeta se reemplaza por un "¡Listo!" que se puede ocultar. Solo lee datos que el panel ya tiene.
 - **Archivos permitidos:** `app/dashboard/**`, `lib/*`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -128,6 +123,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 203. Panel: buscador y filtros de turnos (carril panel)
+- Búsqueda por nombre o teléfono, filtros "Realizados" y "No asistieron" (si la base guarda esas marcas), el rango de "Fechas" ahora también filtra la lista, chips de filtros activos y "Limpiar".
 
 ### [x] 202. "Agregar a mi calendario" con zona horaria y dirección (carril panel)
 - El botón ya existía en la reserva confirmada y en Mis turnos (solo en próximos); se sumaron la zona horaria de Buenos Aires y la dirección. Mis turnos vive en el navegador y no sabe si el negocio canceló un turno: ahí no se puede ocultar el botón por cancelación.
