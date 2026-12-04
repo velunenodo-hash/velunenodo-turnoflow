@@ -77,16 +77,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/negocios/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** la página se entiende en 30 segundos en 390px, los enlaces de demostración funcionan y qa la recorre.
 
-### [ ] 232. Términos y condiciones y política de privacidad (borradores en lenguaje simple)
-- **Qué hacer:** Crear `/terminos` y `/privacidad` con borradores claros y marcados "Borrador, pendiente de revisión legal": qué hace la plataforma, qué datos se guardan (nombre, teléfono, turnos), quién los ve, cuánto se guardan, cancelaciones y señas (según `docs/pagos-mercadopago.md`), contacto. Enlazarlos desde el pie y desde la reserva ("Al reservar aceptás..."). Dejar en `docs/legal-pendiente.md` la lista de puntos que debe revisar un abogado (Ley 25.326 de datos personales en Argentina, defensa del consumidor).
-- **Archivos permitidos:** `app/terminos/**`, `app/privacidad/**`, pie de página, flujo de reserva (solo el aviso), `docs/legal-pendiente.md`, `app/sitemap.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** ambas páginas cargan, están enlazadas y el documento lista lo que falta revisar.
-
-### [ ] 233. Páginas por rubro y por ciudad para que Google las encuentre
-- **Qué hacer:** Crear rutas estáticas `/rubro/[rubro]` y `/ciudad/[ciudad]` (por ejemplo "Estética en Quilmes") generadas a partir de los negocios existentes, con título y descripción propios, listado de negocios con el mismo estilo de tarjeta, y entradas en `app/sitemap.ts`. Sin contenido inventado: si no hay negocios, la página no se genera.
-- **Archivos permitidos:** `app/rubro/**`, `app/ciudad/**`, `app/sitemap.ts`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** cada rubro y ciudad con negocios tiene su página, aparece en el sitemap y qa verifica títulos distintos.
-
 ### [ ] 234. Explorar: atajos arriba (Libre hoy, Mejor puntuados, Cerca tuyo) y buscador
 - **Qué hacer:** En Explorar, una fila de chips: "Libre hoy" (usa el cálculo de turno libre), "Mejor puntuados" (reseñas), "Cerca tuyo" (si ya existe ubicación) y rubros, más un buscador por nombre o servicio. Los filtros se combinan, se ven activos y se limpian con un toque; el resultado conserva el estilo inmersivo.
 - **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -96,11 +86,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Qué hacer:** Precargar solo la siguiente pieza (imagen o video corto), pausar y liberar lo que queda fuera de pantalla, respetar "ahorro de datos" y movimiento reducido, y revisar los gestos (deslizar, doble toque para guardar, mantener para pausar). Medir y anotar en `docs/rendimiento.md` el peso inicial y el consumo tras 10 piezas.
 - **Archivos permitidos:** `app/components/Explore*`, `docs/rendimiento.md`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el peso inicial baja respecto del anterior (con números), los gestos andan y qa no pierde cobertura.
-
-### [ ] 236. Documento: lanzamiento por etapas y qué falta antes del primer negocio real
-- **Qué hacer:** Actualizar `docs/lanzamiento.md` con una lista de verificación sobre lo ya construido: qué está listo, qué falta (login real del cliente, reseñas reales, cobros, términos, dominio, planes de pago), qué decisiones son de Matias y en qué orden conviene hacerlas. Incluir el costo mensual real según `docs/costos-y-hosting.md` y un cronograma sugerido en semanas.
-- **Archivos permitidos:** `docs/lanzamiento.md`, `BACKLOG.md`.
-- **Listo cuando:** Matias ve en una página qué falta para el primer negocio real y en qué orden.
 
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
@@ -130,6 +115,24 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/manifest.*`, `public/*`, `app/layout.tsx`, `app/dashboard/**` (solo el aviso), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el manifest carga sin errores con íconos válidos y qa lo comprueba.
 - **Hecho (4/12, carril panel):** El manifest y los íconos propios ya existían. Se agregó el aviso "Instalá la app" en el panel y en Mis turnos (solo donde el navegador lo ofrece, con "Ahora no" que lo cierra para siempre) y el ícono y nombre para iPhone. El service worker que ya estaba (aviso sin conexión) no se tocó. Además de lo permitido se tocaron `BusinessDashboard.tsx` y `app/mis-turnos/page.tsx`, solo para mostrar el aviso.
+
+### [x] 236. Documento: lanzamiento por etapas y qué falta antes del primer negocio real (carril docs)
+- **Qué hacer:** Actualizar `docs/lanzamiento.md` con una lista de verificación sobre lo ya construido: qué está listo, qué falta (login real del cliente, reseñas reales, cobros, términos, dominio, planes de pago), qué decisiones son de Matias y en qué orden conviene hacerlas. Incluir el costo mensual real según `docs/costos-y-hosting.md` y un cronograma sugerido en semanas.
+- **Archivos permitidos:** `docs/lanzamiento.md`, `BACKLOG.md`.
+- **Listo cuando:** Matias ve en una página qué falta para el primer negocio real y en qué orden.
+- **Hecho:** `docs/lanzamiento.md` rehecho en una página: listo, falta (en orden), costo mensual, cronograma y decisiones de Matias.
+
+### [x] 233. Páginas por rubro y por ciudad para que Google las encuentre (carril docs)
+- **Qué hacer:** Crear rutas estáticas `/rubro/[rubro]` y `/ciudad/[ciudad]` (por ejemplo "Estética en Quilmes") generadas a partir de los negocios existentes, con título y descripción propios, listado de negocios con el mismo estilo de tarjeta, y entradas en `app/sitemap.ts`. Sin contenido inventado: si no hay negocios, la página no se genera.
+- **Archivos permitidos:** `app/rubro/**`, `app/ciudad/**`, `app/sitemap.ts`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** cada rubro y ciudad con negocios tiene su página, aparece en el sitemap y qa verifica títulos distintos.
+- **Hecho:** ya existían `/rubro/[rubro]`, `/zona/[barrio]` y `/[rubro]/[barrio]` con títulos propios, sitemap (solo negocios reales) y pruebas. En los datos, la ciudad de cada negocio es su barrio: no se creó `/ciudad` para no duplicar `/zona`.
+
+### [x] 232. Términos y condiciones y política de privacidad (borradores en lenguaje simple) (carril docs)
+- **Qué hacer:** Crear `/terminos` y `/privacidad` con borradores claros y marcados "Borrador, pendiente de revisión legal": qué hace la plataforma, qué datos se guardan (nombre, teléfono, turnos), quién los ve, cuánto se guardan, cancelaciones y señas (según `docs/pagos-mercadopago.md`), contacto. Enlazarlos desde el pie y desde la reserva ("Al reservar aceptás..."). Dejar en `docs/legal-pendiente.md` la lista de puntos que debe revisar un abogado (Ley 25.326 de datos personales en Argentina, defensa del consumidor).
+- **Archivos permitidos:** `app/terminos/**`, `app/privacidad/**`, pie de página, flujo de reserva (solo el aviso), `docs/legal-pendiente.md`, `app/sitemap.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** ambas páginas cargan, están enlazadas y el documento lista lo que falta revisar.
+- **Hecho:** las páginas ya existían; se marcaron como borrador, se sumaron cancelaciones, señas y plazos de guardado, enlaces en el pie del sitio del negocio y `docs/legal-pendiente.md`.
 
 ### [x] 227. Explorar con los datos de ejemplo (reseñas flotando, historias, antes y después) (carril explorar)
 - **Qué hacer:** Después de que la 226 esté en `main` (si todavía no está, saltar a la 220 y volver), hacer que Explorar use `lib/demo.ts`: reseñas flotando sobre las fotos, historias en la parte de arriba y piezas de antes y después deslizables, todo con la etiqueta "Ejemplo". Los destacados por reseñas pueden usar los datos de ejemplo mientras el interruptor esté activo.

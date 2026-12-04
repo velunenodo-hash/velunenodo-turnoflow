@@ -4,7 +4,7 @@
 
 ## Antes de salir a buscar (hacelo una vez)
 
-- [ ] Que un profesional revise `/privacidad` y `/terminos` (hoy dicen "texto base").
+- [ ] Que un profesional revise `/privacidad` y `/terminos` (hoy dicen "borrador"; ver `docs/legal-pendiente.md`).
 - [ ] Revisar que Supabase no esté pausado y hacer una reserva de prueba de punta a punta.
 - [ ] Preguntarle a Claude (planificador) si el alta de un negocio nuevo está lista. **Hoy el alta se hace a mano:** dar de alta uno lleva trabajo previo, no se resuelve en la charla.
 - [ ] Tener claro que durante el piloto **no se cobra**.
