@@ -22,6 +22,7 @@ export default function PageChecklist({
   hasStaff,
   hasHours,
   onGoTo,
+  example = false,
 }: {
   slug: string;
   businessId: number;
@@ -30,12 +31,15 @@ export default function PageChecklist({
   hasHours: boolean;
   /** Abre "Mi página" y lleva a esa tarjeta */
   onGoTo: (testId: string) => void;
+  /** Modo ejemplo: un avance inventado, sin consultar la base */
+  example?: boolean;
 }) {
-  const [page, setPage] = useState<Page | null>(null);
+  const [page, setPage] = useState<Page | null>(example ? { description: true, whatsapp: false, address: true, photo: false } : null);
   const [hidden, setHidden] = useState(() => readPref(listoHiddenKey(slug)) === "1");
   const [qrDone] = useState(() => readPref(qrDownloadedKey(slug)) === "1");
 
   useEffect(() => {
+    if (example) return;
     let alive = true;
     const site = getBusinessBySlug(slug);
     void (async () => {
@@ -64,7 +68,7 @@ export default function PageChecklist({
     return () => {
       alive = false;
     };
-  }, [slug, businessId]);
+  }, [slug, businessId, example]);
 
   if (!page) return null;
 

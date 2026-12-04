@@ -18,6 +18,12 @@ function BookingItem({ booking, past, onRemove }: { booking: SavedBooking; past:
     booking.whatsapp ?? "",
     `Hola ${booking.business}, te escribo por mi turno ${booking.code}: ${booking.service} el ${formatDateLong(booking.date).toLowerCase()} a las ${booking.time}.`,
   );
+  const [confirming, setConfirming] = useState(false);
+  // El turno no se anula solo en la agenda del negocio: hay que avisarle.
+  const cancelLink = example ? null : buildWhatsAppLink(
+    booking.whatsapp ?? "",
+    `Hola ${booking.business}, quiero cancelar mi turno ${booking.code}: ${booking.service} el ${formatDateLong(booking.date).toLowerCase()} a las ${booking.time}.`,
+  );
   const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(booking.mapsQuery)}`;
 
   function addToCalendar() {
@@ -76,15 +82,61 @@ function BookingItem({ booking, past, onRemove }: { booking: SavedBooking; past:
             Reservar de nuevo
           </Link>
         )}
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label={`Quitar de la lista: ${booking.service} en ${booking.business}`}
-          className="min-h-11 px-2 text-sm font-semibold text-[var(--ui-muted)] underline underline-offset-4"
-        >
-          Quitar de la lista
-        </button>
+        {past ? (
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label={`Quitar de la lista: ${booking.service} en ${booking.business}`}
+            className="min-h-11 px-2 text-sm font-semibold text-[var(--ui-muted)] underline underline-offset-4"
+          >
+            Quitar de la lista
+          </button>
+        ) : (
+          <button
+            type="button"
+            aria-expanded={confirming}
+            onClick={() => setConfirming(true)}
+            aria-label={`Cancelar: ${booking.service} en ${booking.business}`}
+            className="ui-btn ui-btn-outline ui-btn-sm"
+          >
+            Cancelar
+          </button>
+        )}
       </div>
+
+      {confirming && (
+        <div role="group" aria-label="Confirmar cancelación" data-testid="cancel-confirm" className="mt-4 rounded-2xl border border-[var(--ui-border-strong)] p-4">
+          <p className="font-semibold">¿Cancelar este turno?</p>
+          <p className="mt-1 text-sm text-[var(--ui-muted)]">
+            {cancelLink
+              ? "Se abre WhatsApp para avisarle al negocio (el turno se anula cuando le mandás el mensaje) y se quita de tu lista."
+              : example
+                ? "Es un turno de prueba: solo se quita de tu lista."
+                : "Esto solo lo quita de tu lista: avisale al negocio, porque no tenemos su WhatsApp."}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {cancelLink ? (
+              <a
+                href={cancelLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                // Se quita después de que el navegador abrió el link.
+                onClick={() => setTimeout(onRemove)}
+                className="ui-btn ui-btn-primary ui-btn-sm"
+              >
+                Sí, cancelar y avisar
+              </a>
+            ) : (
+              <button type="button" onClick={onRemove} className="ui-btn ui-btn-primary ui-btn-sm">
+                Sí, cancelar
+              </button>
+            )}
+            <button type="button" onClick={() => setConfirming(false)} className="ui-btn ui-btn-outline ui-btn-sm">
+              No, conservar
+            </button>
+          </div>
+        </div>
+      )}
     </li>
   );
 }
@@ -108,8 +160,8 @@ export default function MyBookings() {
         <p className="mt-2 text-sm text-[var(--ui-muted)]">
           Cuando reserves, tu turno aparece acá con su código y atajos para avisar al negocio.
         </p>
-        <ButtonLink href="/" className="mt-5">
-          Ver negocios
+        <ButtonLink href="/explorar" className="mt-5">
+          Explorar negocios
         </ButtonLink>
       </div>
     );
@@ -139,16 +191,16 @@ export default function MyBookings() {
       </section>
 
       {past.length > 0 && (
-        <section aria-labelledby="pasados" className="mt-10">
-          <h2 id="pasados" className="text-2xl font-bold">
-            Pasados
-          </h2>
+        <details data-testid="past-bookings" className="mt-10">
+          <summary className="min-h-11 cursor-pointer">
+            <h2 className="inline text-2xl font-bold">Pasados ({past.length})</h2>
+          </summary>
           <ul className="mt-3 grid gap-3 md:grid-cols-2">
             {past.map((item) => (
               <BookingItem key={item.code} booking={item} past onRemove={() => remove(item.code)} />
             ))}
           </ul>
-        </section>
+        </details>
       )}
     </>
   );

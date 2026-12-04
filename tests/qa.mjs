@@ -5331,7 +5331,7 @@ async function scenarioA(browser) {
     await check(browser, `Mis turnos en ${viewport.width}px: sin reservas hay estado vacío; al reservar aparece con código y atajos`, async (page) => {
       await go(page, "/mis-turnos");
       await page.getByTestId("my-bookings-empty").waitFor();
-      await page.getByRole("link", { name: "Ver negocios" }).last().waitFor();
+      await page.getByRole("link", { name: "Explorar negocios" }).and(page.locator('[href="/explorar"]')).waitFor();
       await assertFits(page);
       await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(9), time: "09:00", name: "Mis Turnos", phone: "11 5555-0404" });
       await page.getByText("Reserva confirmada").waitFor();
@@ -5352,7 +5352,17 @@ async function scenarioA(browser) {
       await assertFits(page);
       await page.reload({ waitUntil: "load" });
       await until(() => page.getByTestId("my-booking").count(), 1, "Al recargar se perdió el turno");
-      await item.getByRole("button", { name: /Quitar de la lista/ }).click();
+      await item.getByRole("button", { name: /^Cancelar:/ }).click();
+      await item.getByTestId("cancel-confirm").getByRole("button", { name: "No, conservar" }).click();
+      await item.getByTestId("cancel-confirm").waitFor({ state: "detached" });
+      await item.getByRole("button", { name: /^Cancelar:/ }).click();
+      await assertFits(page);
+      const confirm = item.getByTestId("cancel-confirm");
+      const link = confirm.getByRole("link", { name: "Sí, cancelar y avisar" });
+      if (!decodeURIComponent((await link.getAttribute("href")) ?? "").includes("quiero cancelar mi turno")) throw new Error("El aviso por WhatsApp no pide cancelar");
+      // No se sale a WhatsApp en la prueba.
+      await page.context().route("https://wa.me/**", (route) => route.fulfill({ body: "ok" }));
+      await link.click();
       await page.getByTestId("my-bookings-empty").waitFor();
     }, { viewport, session: null });
   }
@@ -5361,8 +5371,11 @@ async function scenarioA(browser) {
     const past = { code: "T-PASADO", slug: "glowesthetic", business: "Glow Esthetic", city: "Palermo", mapsQuery: "Glow Esthetic, Palermo", service: "Limpieza facial", staff: "Ana", date: "2020-01-02", time: "10:00", duration: "1 h" };
     await page.addInitScript((value) => { if (!sessionStorage.getItem("sembrado")) { sessionStorage.setItem("sembrado", "1"); localStorage.setItem("tf-mis-turnos", value); } }, JSON.stringify([past, { code: 5 }, "roto"]));
     await go(page, "/mis-turnos");
-    await page.getByRole("heading", { name: "Pasados" }).waitFor();
+    await page.getByRole("heading", { name: "Pasados (1)" }).waitFor();
     await page.getByText("No tenés turnos próximos.").waitFor();
+    if (await page.getByTestId("my-booking").isVisible()) throw new Error("Los turnos pasados no arrancan plegados");
+    await page.getByTestId("past-bookings").locator("summary").click();
+    await page.getByTestId("my-booking").getByRole("button", { name: /Quitar de la lista/ }).waitFor();
     await until(() => page.getByTestId("my-booking").count(), 1, "Datos inválidos no se ignoraron");
     await page.evaluate(() => localStorage.setItem("tf-mis-turnos", "{no es json"));
     await page.reload({ waitUntil: "load" });
@@ -6987,6 +7000,35 @@ async function scenarioPwa(browser) {
   }, { session: null, expectedErrors: /Failed to|fetch|WebSocket/i });
 }
 
+async function scenarioDemoPanel(browser) {
+  section("Panel de ejemplo con movimiento");
+  console.log("\nEscenario G: modo ejemplo del panel con datos ficticios");
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en modo ejemplo en ${viewport.width}px: turnos, mes, reseñas para responder y avance`, async (page) => {
+      await go(page, "/dashboard/manos-de-seda");
+      await page.getByText(/MODO EJEMPLO/).waitFor();
+      await until(async () => (await page.getByTestId("appointment-card").count()) >= 5, true, "Hoy no tiene al menos 5 turnos");
+      await page.getByTestId("page-checklist").getByText(/de 8 listos/).waitFor();
+      await assertFits(page);
+      await openTab(page, "Turnos");
+      await page.getByTestId("example-month").waitFor();
+      if ((await page.getByTestId("example-month-day").count()) !== 30) throw new Error("El mes no tiene 30 barras");
+      if (Number(await page.getByTestId("stat-week").innerText()) < 10) throw new Error("La semana tiene muy pocos turnos");
+      await assertFits(page);
+      await openTab(page, "Mi página");
+      const reviews = page.getByTestId("owner-reviews");
+      await reviews.getByRole("button", { name: /Sin responder/ }).click();
+      const first = reviews.getByTestId("owner-review").first();
+      await first.getByRole("button", { name: "Responder" }).click();
+      await first.getByLabel(/Tu respuesta/).fill("Gracias por venir");
+      await reviews.getByRole("button", { name: "Publicar respuesta" }).click();
+      await reviews.getByRole("button", { name: /Todas/ }).click();
+      await reviews.getByText("Gracias por venir").first().waitFor();
+      await assertFits(page);
+    }, { viewport });
+  }
+}
+
 async function main() {
   const executablePath = findChromium();
   const browser = await chromium.launch({ executablePath, args: ["--no-sandbox"] });
@@ -7037,6 +7079,9 @@ async function main() {
     NEXT_PUBLIC_QA_REAL_BUSINESSES: "",
   });
   try { await scenarioDemo(browser); } finally { await stop(); }
+
+  stop = await startApp({ NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_ANON_KEY: "", NEXT_PUBLIC_DATOS_EJEMPLO: "", NEXT_PUBLIC_QA_REAL_BUSINESSES: "" });
+  try { await scenarioDemoPanel(browser); } finally { await stop(); }
 
   await browser.close();
   failing.server.close();
