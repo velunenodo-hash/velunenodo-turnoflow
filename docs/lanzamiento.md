@@ -1,88 +1,67 @@
-# Checklist de lanzamiento
+# Qué falta para el primer negocio real
 
-Escrito el 1/12/2026 (tarea 87), según el estado real del `BACKLOG.md` de ese día. Pedido de Matias: que al salir al mercado la página tenga **la mejor aceptación posible** de los negocios y de sus clientes. Está escrito para entenderse sin saber programar.
+Actualizado el 4/12/2026 (tarea 236), según el repo y `BACKLOG.md`; no se miró la base real. Lo marcado **(verificar)** hay que confirmarlo antes de contar con eso. "Listo" es que está hecho, no que lo revisó un profesional o que se probó con un dueño real.
 
-**Cómo leerlo:** cada ítem dice quién lo hace (Matias, Claude = planificador, Agente = el programa que corre solo), si ya está hecho y qué lo bloquea. "Hecho" significa que está en la página publicada, no que esté revisado por un profesional.
+## Listo
 
-La idea de fondo: un negocio acepta la página si **le ahorra trabajo desde el primer día** y sus clientes la aceptan si **reservar es rápido y no da desconfianza**. Por eso lo primero es que lo que ya existe sea sólido, antes de sumar funciones.
+- Sitio del negocio y reserva en el celular, sin cuenta.
+- Panel con ingreso por clave: turnos, clientes, estadísticas, recordatorios por WhatsApp, "No asistió".
+- Editar descripción, WhatsApp, dirección, color y horarios del personal.
+- Cada dueño ve solo lo suyo (aplicado el 29/11).
+- Portada, Explorar, historias y antes y después (base aplicada el 3/12), instalable como app.
+- Pantallas de reseñas, plan gratis y `/planes`. Que su SQL esté aplicado y funcione en la base real: **(verificar)**.
+- Borradores de términos y privacidad.
 
-## 1. Producto: qué tiene que estar sólido
+## Falta, en este orden
 
-| Ítem | Quién | Estado | Qué lo bloquea |
+| # | Qué | Quién | ¿Frena el primer negocio gratis? |
 |---|---|---|---|
-| Reserva en el celular, sin cuenta, con confirmación clara | Agente | Hecho | — |
-| Panel con turnos, semana, clientes y recordatorios por WhatsApp | Agente | Hecho | — |
-| Que el dueño cambie su descripción, WhatsApp, dirección y color | Agente | Hecho (1/12) | Probarlo con un dueño real |
-| Horarios del personal editables, con aviso si falla | Agente | Hecho (1/12) | — |
-| Que el cliente pueda cancelar o pedir cambio sin escribir | Agente | Solo diseño (`docs/cancelar-reserva.md`) | Que Matias responda las preguntas y Claude aplique el SQL |
-| Bloquear feriados y vacaciones | Agente | Solo diseño (`docs/bloqueos-agenda.md`) | Ídem. Sin esto un negocio puede recibir reservas en un feriado |
-| Cargar servicios y personal desde el panel (hoy solo se cambia lo existente) | Agente | Pendiente, sin tarea | Falta crear la tarea; es clave para un negocio real |
-| Alta de un negocio nuevo sin tocar código | Agente | Solo diseño (`docs/alta-de-negocios.md`) | Decisión de Matias y SQL aplicado por Claude. Mientras tanto, el alta es manual |
-| Reseñas y reputación | Agente | Solo diseño pendiente (tarea 47) | Okey de Matias; no es imprescindible para el primer día |
-| Pantallas revisadas en celulares reales (iPhone y Android) | Matias | Pendiente | Las pruebas automáticas cubren tamaños, no aparatos |
+| 1 | Probar de punta a punta en la base real: reserva, panel, reseña, plan | Matias + Claude | Sí |
+| 2 | Contraseñas: activar la protección de Supabase y cambiar las claves de los dueños de ejemplo | Matias | Sí |
+| 3 | Términos y privacidad revisados (`docs/legal-pendiente.md`) | Matias + abogado | Sí: se guardan datos de personas reales |
+| 4 | Alta del negocio. Hoy es a mano, con código y SQL (`docs/alta-de-negocios.md`) | Claude | Sí, lleva trabajo previo |
+| 5 | Apagar los datos de ejemplo (`lib/demo.ts`) y revisar los WhatsApp inventados | Agente + Matias | Sí |
+| 6 | Que el dueño agregue servicios y personal solo (hoy el panel solo cambia los que ya existen) | Tarea por crear | No, si aceptamos hacerlo nosotros |
+| 7 | Correo y WhatsApp de soporte definitivos, y plan "si algo falla" | Matias | Conviene |
+| 8 | Copia de la base (a mano o Supabase Pro) | Matias | Conviene |
+| 9 | Bloqueo de feriados y cancelación que libere el horario (`docs/bloqueos-agenda.md`, `docs/cancelar-reserva.md`) **(verificar el estado)** | Claude + Agente | Conviene |
+| 10 | Nombre definitivo y dominio | Matias | No |
+| 11 | Reseñas reales: activar el código por email y el envío de correos (`docs/resenas.md`) | Claude | No |
+| 12 | Cobros: precio, contador, Mercado Pago, Vercel Pro (`docs/pagos-mercadopago.md`) | Matias | No: sí antes de cobrar |
+| 13 | Cuenta propia para el cliente (hoy "Mis turnos" vive en su navegador) | Por decidir | No |
+| 14 | Estadísticas de visitas (`docs/medicion.md`) | Por decidir | No |
 
-## 2. Confianza: que nadie dude
+## Costo mensual (`docs/costos-y-hosting.md`, precios del 4/12)
 
-| Ítem | Quién | Estado | Qué lo bloquea |
-|---|---|---|---|
-| Términos y privacidad revisados por un abogado (hoy son textos propios) | Matias | **Pendiente** | Contratar a un profesional. Importante: se guardan nombre y teléfono de clientes |
-| Que el sitio no muestre datos inventados (teléfonos, direcciones, cuentas) | Matias + Agente | Parcial | Los 5 negocios de ejemplo tienen WhatsApp inventados; antes de mostrarlos hay que cambiarlos o no promocionarlos |
-| Seguridad: cada dueño ve solo lo suyo | Claude | Hecho (login y permisos aplicados el 29/11) | Revisar de nuevo cada vez que se cambie la base |
-| Activar la protección contra contraseñas filtradas en Supabase (Authentication → Sign In / Providers → Password) | Matias | **Pendiente** | Solo hay que activarla en el panel de Supabase |
-| Cambiar las claves compartidas de los dueños de ejemplo antes de cargar datos reales | Matias | **Pendiente** | Hacerlo antes del primer negocio real |
-| Copias de seguridad de la base | Matias | Pendiente | El plan gratis de Supabase no incluye copias automáticas; decidir si se paga un plan o se exporta a mano cada tanto |
-| Que el proyecto de Supabase no se pause | Agente | Hecho (aviso diario) | Con clientes reales conviene un plan pago |
+| Etapa | Por mes | Aparte |
+|---|---|---|
+| Piloto sin cobrar | USD 0 | Dominio opcional |
+| Al cobrar: Vercel Pro (USD 20) + Supabase Pro (desde USD 25) | desde USD 45 (unos $96.000 al 3/12) | Dominio (`.com` unos USD 11 al año), impuestos y comisiones de cobro |
 
-## 3. Operación: qué pasa cuando hay clientes
+Con datos reales de terceros conviene Supabase Pro aunque todavía no se cobre (copias diarias): desde USD 25.
 
-| Ítem | Quién | Estado | Qué lo bloquea |
-|---|---|---|---|
-| Dirección propia (dominio) para la plataforma | Matias | Pendiente | Elegir el nombre definitivo (hoy "Velune Nodo" es provisorio) y comprar el dominio |
-| Correo de contacto y soporte | Matias | Pendiente | Crear la casilla y mostrarla en la página |
-| WhatsApp de la plataforma (el botón "Quiero sumar mi negocio" usa uno de prueba) | Matias | Pendiente | Tener el número definitivo |
-| Qué hacer si algo falla (la página cae, no llegan reservas) | Matias + Claude | Pendiente | Escribir un plan simple: dónde mirar primero (Vercel y Supabase), cómo volver atrás un cambio y a quién avisar |
-| A quién le avisa un dueño si tiene un problema | Matias | Pendiente | Definir canal y horarios de respuesta, y decirlo en la guía del negocio |
-| Guía simple para dueños | Agente | Hecho (`docs/guia-del-negocio.md`) | Actualizarla: ya se puede editar la página y hay pestaña de clientes |
-| Aviso de turnos nuevos al dueño (hoy solo los ve entrando al panel) | Agente | Pendiente, sin tarea | Decidir cómo: WhatsApp, correo o aviso en el teléfono |
+## Cronograma sugerido
 
-## 4. Primer negocio real
+| Semana | Qué | Pasa a la siguiente si |
+|---|---|---|
+| 1 | Puntos 1 y 2; llevar los textos al abogado; elegir el negocio | La reserva de prueba funciona de punta a punta |
+| 2 | Puntos 3, 4, 5, 7 y 8 | Su página está cargada y revisada por él |
+| 3 y 4 | Piloto gratis con 1 o 2 negocios (`docs/piloto-con-negocios.md`) | Usan el panel y no hay reservas perdidas |
+| 5 y 6 | Arreglar lo que moleste (puntos 6 y 9); sumar hasta 5 | El dueño quiere seguir |
+| 7 en adelante | Dominio, precio, contador y cobros | — |
 
-Apoyarse en `docs/alta-de-negocios.md`. Conviene empezar con **uno o dos negocios amigos**, no con cinco a la vez.
+Son estimaciones: el abogado puede correr las fechas.
 
-1. **Elegir** un negocio cercano que quiera probar y que ya reciba reservas por WhatsApp (Matias).
-2. **Pedirle** nombre, rubro, barrio y dirección, WhatsApp real, Instagram, servicios con precio y duración, profesionales con horarios y 4 a 6 fotos propias (Matias).
-3. **Cargarlo** (Claude y Agente): hoy implica código y SQL, por eso este paso es lento hasta que exista el alta sin código.
-4. **Probar con el dueño** reservas reales de ida y vuelta, en su celular y en el de un cliente (Matias).
-5. **Ajustar** lo que moleste en la primera semana: textos, horarios, mensajes de WhatsApp (Agente, con tareas chicas).
-6. **Pedirle permiso** para mostrarlo como ejemplo y, si quiere, una frase sobre cómo le fue (sin inventar testimonios).
+## Decide Matias
 
-## 5. Promoción
+1. ¿Quién es el primer negocio y para cuándo?
+2. ¿Contratás al abogado antes del piloto?
+3. ¿Pagás Supabase Pro desde el piloto?
+4. ¿Qué nombre y dominio?
+5. ¿Cuánto sale el plan pago y cuánto dura gratis para los primeros?
+6. ¿Las señas entran ahora o después del piloto?
+7. ¿Cómo se entera el dueño de un turno nuevo con el panel cerrado (`docs/notificaciones.md`)?
 
-Sin prometer cifras de reservas ni de usuarios.
+## Cómo saber si va bien (primeros 30 días)
 
-- Mostrarla en persona: llevarles a los dueños el celular con su propia página lista, es lo más convincente.
-- Instagram y WhatsApp de la plataforma y de cada negocio: el panel ya tiene los textos listos para pegar en la bio.
-- Un grupo chico de negocios de una misma zona (el filtro por barrio ya existe) para que el escaparate se vea lleno.
-- Condiciones de lanzamiento para los primeros negocios: **decisión de Matias** (precio, gratis por un tiempo, etc.). La portada hoy no promete nada.
-
-Quién lo hace: Matias. El agente puede preparar material (textos, imágenes para compartir) si se lo pide como tarea.
-
-## 6. Medición: qué mirar los primeros 30 días
-
-Hoy la página **no mide nada** (no hay estadísticas de visitas). Con lo que ya existe, se puede mirar a mano en el panel y en Supabase:
-
-- Negocios que cargaron un primer turno de prueba y los que siguen usando el panel después de la primera semana.
-- Reservas hechas por la página por negocio y cuántas quedan pendientes sin confirmar (si muchas quedan sin atender, el aviso al dueño es urgente).
-- Cuántas reservas se cancelan o no se presentan.
-- Qué le piden los dueños por WhatsApp: esa lista ordena las próximas tareas mejor que cualquier número.
-- Visitas y origen: hace falta sumar una herramienta de estadísticas respetuosa con la privacidad (tarea por crear; ya requiere actualizar la política de privacidad).
-
-## Preguntas abiertas para Matias
-
-1. ¿Cuál es el nombre definitivo y el dominio? Casi todo lo de operación depende de eso.
-2. ¿Qué condiciones de lanzamiento ofrecés a los primeros negocios (gratis un tiempo, precio fijo)?
-3. ¿Quién es el primer negocio real y para cuándo lo querés funcionando?
-4. ¿Contratás a un abogado para términos y privacidad antes de lanzar? Es lo único que no se puede resolver con código.
-5. ¿Cómo querés que le avise el sistema al dueño cuando entra una reserva: WhatsApp, correo o ninguno por ahora?
-6. ¿Pagás un plan de Supabase al sumar clientes reales (copias de seguridad y sin pausas)?
-7. ¿Conviene priorizar "cargar servicios y personal desde el panel" antes que cancelar y bloquear agenda? Para un negocio real, sin eso cada cambio de precio pasa por nosotros.
+El dueño sigue usando el panel después de la primera semana, pocas reservas quedan sin confirmar y cuántas se cancelan o no se presentan. Lo que pida por WhatsApp ordena las próximas tareas.

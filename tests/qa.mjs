@@ -2991,15 +2991,15 @@ async function scenarioA(browser) {
 
   for (const viewport of VIEWPORTS) {
     await check(browser, `Términos y privacidad en ${viewport.width}px: se llega desde la portada y /negocios, con aviso y sin cortes`, async (page) => {
-      for (const from of ["/", "/negocios"]) {
+      for (const from of ["/", "/negocios", "/site/glowesthetic"]) {
         for (const [link, path, title] of [["Términos", "/terminos", "Términos de uso"], ["Privacidad", "/privacidad", "Política de privacidad"]]) {
           await go(page, from);
           // El botón de herramientas de Next (solo en desarrollo) tapa la esquina del pie en el celular.
           await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
-          await page.getByRole("contentinfo").getByRole("link", { name: link }).click();
+          await page.locator("footer").getByRole("link", { name: link }).click();
           await page.waitForURL(`**${path}`);
           await page.getByRole("heading", { level: 1, name: title }).waitFor();
-          await page.getByText("Texto base: revisar con un profesional antes de lanzar").waitFor();
+          await page.getByText("Borrador, pendiente de revisión legal").waitFor();
           await assertFits(page);
         }
       }
