@@ -2088,6 +2088,22 @@ async function scenarioA(browser) {
     }, { viewport });
   }
 
+  await check(browser, "Sitio: 'Próximo turno libre' muestra el primer horario real, abre la reserva con él y desaparece sin lugar", async (page) => {
+    await page.clock.setFixedTime(new Date(`${isoDay(0)}T08:00:00Z`));
+    await go(page, "/site/glowesthetic");
+    const line = page.getByTestId("next-slot");
+    // El servicio más corto (45 min) lo hace Camila desde las 10:00, ocupada hasta las 11:00
+    await until(() => line.innerText(), "Próximo turno libre: hoy 11:00", "El próximo turno libre no es el correcto");
+    await line.click();
+    await page.waitForURL(`**/booking?serviceId=*&staffId=2&date=${isoDay(0)}&time=11:00`);
+    await page.locator('a[aria-current="true"]').getByText("11:00", { exact: true }).waitFor();
+    // Todo ocupado: no se muestra nada
+    await fetch(`http://localhost:${MOCK_PORT}/__fault?match=taken_slots&body=${encodeURIComponent('[{"slot_time":"00:00","duration":1440}]')}`);
+    await go(page, "/site/glowesthetic");
+    await page.waitForLoadState("networkidle");
+    await until(() => page.getByTestId("site-hero").locator("span.min-h-11, [data-testid=next-slot]").count(), 0, "Sin lugar igual muestra algo");
+  }, { session: null, data: [{ customer: "Ocupa Camila", service_id: 103, staff_id: 2, date: isoDay(0), time: "09:00" }] });
+
   await check(browser, "Sitio de un negocio en 1280px: sin cortes y sin barra fija", async (page) => {
     await go(page, "/site/glowesthetic");
     await assertFits(page);

@@ -18,6 +18,7 @@ import BusinessInfo from "./BusinessInfo";
 import Gallery from "./Gallery";
 import { initials } from "./initials";
 import Location from "./Location";
+import NextSlot from "./NextSlot";
 import BeforeAfter from "../../components/BeforeAfter";
 import { getBeforeAfter } from "../../../lib/beforeAfter";
 import Reviews from "./Reviews";
@@ -143,6 +144,8 @@ export default async function PublicBusinessPage({
             <h1 className="ui-serif-title mt-2 text-4xl break-words md:text-6xl">{business.name}</h1>
 
             <p className="mt-1 font-semibold">{business.category}</p>
+
+            <NextSlot business={business} />
 
             {promo && (
               <p data-testid="promo" className="mt-3 inline-block max-w-full rounded-2xl bg-white px-4 py-2 font-bold text-neutral-900">

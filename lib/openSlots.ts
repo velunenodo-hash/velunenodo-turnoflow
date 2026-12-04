@@ -25,8 +25,8 @@ export function argentinaNow(now = new Date()) {
   return { date: `${parts.year}-${parts.month}-${parts.day}`, minutes: Number(parts.hour) * 60 + Number(parts.minute) };
 }
 
-export const bookableDays = (today = argentinaNow().date) =>
-  Array.from({ length: BOOKABLE_DAYS }, (_, index) => addDays(today, index));
+export const bookableDays = (today = argentinaNow().date, days = BOOKABLE_DAYS) =>
+  Array.from({ length: days }, (_, index) => addDays(today, index));
 
 export const staffFor = (business: Business, service: Service) =>
   business.staff.filter((member) => service.staffIds.includes(member.id));
@@ -49,12 +49,12 @@ export async function openSlots(slug: string, staffList: StaffMember[], service:
 
 export type FirstSlot = { serviceId: number; staffId: number; date: string; time: string };
 
-/** Primer horario libre de la semana para el servicio más corto; null si no hay lugar. */
-export async function firstOpenSlot(business: Business): Promise<FirstSlot | null> {
+/** Primer horario libre de los próximos `days` días para el servicio más corto; null si no hay lugar. */
+export async function firstOpenSlot(business: Business, days = BOOKABLE_DAYS): Promise<FirstSlot | null> {
   const service = shortestService(business);
   if (!service) return null;
   // De a un día: casi siempre alcanza con la primera consulta.
-  for (const date of bookableDays()) {
+  for (const date of bookableDays(argentinaNow().date, days)) {
     const [first] = await openSlots(business.slug, staffFor(business, service), service, date);
     if (first) return { serviceId: service.id, staffId: first.staff.id, date, time: first.time };
   }

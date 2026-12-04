@@ -72,11 +72,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
 - **Listo cuando:** hay observaciones priorizadas y tareas chicas nuevas.
 
-### [ ] 215. Sitio del negocio: "Próximo turno libre" en la portada
-- **Qué hacer:** Debajo del nombre y la frase, una línea chica "Próximo turno libre: hoy 17:30" (o "mañana 10:00"), calculada con la misma disponibilidad que ya usa la reserva (sin consultas nuevas ni SQL). Al tocarla lleva a la reserva con ese día y hora preseleccionados. Si no hay horarios en los próximos 14 días, no se muestra nada.
-- **Archivos permitidos:** `app/site/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la línea muestra el primer horario real, lleva a la reserva con ese horario elegido y desaparece si no hay lugar (qa lo prueba).
-
 ### [ ] 216. Sitio del negocio: versión de escritorio centrada y cómoda (1280px)
 - **Qué hacer:** Revisar `/site/[slug]`, servicios y reserva en pantalla ancha: columna central de lectura (unos 480 a 560px) con fondo del color del negocio a los costados, o dos columnas donde tenga sentido (servicios a la izquierda, resumen de la reserva a la derecha). Nada estirado de borde a borde. Mantener el celular igual.
 - **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -114,6 +109,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 215. Sitio del negocio: "Próximo turno libre" en la portada (carril panel)
+- Línea bajo la frase con el primer horario real (14 días, servicio más corto); abre la reserva ya elegida. Si la base no responde, igual que en Explorar, muestra el horario según la agenda y se valida al confirmar.
 
 ### [x] 211. Reserva en 3 pasos con total abajo (carril panel)
 - Servicios → Día y hora (con profesional) → Tus datos, con «1/3»; la barra muestra cantidad, minutos y total. Mejora pendiente: el sistema guarda un solo servicio por turno (elegir varios necesita cambios en la base). Los botones de la barra siguen guiando (Elegir profesional, Continuar, Elegir horario, Confirmar reserva) en vez de un «Continuar» deshabilitado.
