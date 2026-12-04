@@ -88,6 +88,36 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/ayuda/**`, enlaces en `app/dashboard/**` (solo agregar el enlace) y `app/negocios/**` (solo agregar el enlace), `app/sitemap.ts`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** la página carga, los enlaces desde las tres pantallas funcionan y qa lo prueba.
 
+### [ ] 239. Panel "Mi página": vista previa en vivo mientras se edita
+- **Qué hacer:** En la sección de edición de la página del negocio, mostrar al lado (o arriba en celular, plegable) una vista previa de la portada que se actualiza al cambiar descripción, WhatsApp, dirección, color de acento y música, antes de guardar. Con botón "Ver mi página" que abre el sitio real. Usar solo las columnas que ya existen, sin SQL.
+- **Archivos permitidos:** `app/dashboard/**`, `app/site/**` (solo reutilizar componentes), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** al cambiar el color o el texto la vista previa cambia al instante, guardar sigue funcionando y qa lo prueba.
+
+### [ ] 240. Mis turnos: botón "Reservar de nuevo" en turnos pasados
+- **Qué hacer:** En los turnos pasados de `/mis-turnos`, un botón "Reservar de nuevo" que abre la reserva del mismo negocio con el mismo servicio ya elegido. Si el servicio ya no existe, abre el catálogo del negocio.
+- **Archivos permitidos:** `app/mis-turnos/**`, `app/site/**/booking/**` (solo leer parámetros), `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el botón lleva a la reserva con el servicio preseleccionado y qa prueba el caso de servicio inexistente.
+
+### [ ] 241. Panel: agenda del día imprimible
+- **Qué hacer:** Botón "Imprimir agenda de hoy" (y de la semana) que genera una vista limpia para imprimir o guardar como PDF desde el navegador: hora, cliente, teléfono, servicio, profesional y estado, sin menús ni colores de fondo. Solo estilos de impresión y una vista dedicada, sin librerías nuevas.
+- **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la vista de impresión muestra los turnos del día ordenados y qa verifica que carga y que el menú no aparece en ella.
+
+### [ ] 242. Explorar: compartir una pieza por WhatsApp con texto y enlace claros
+- **Qué hacer:** El botón compartir de Explorar arma un mensaje corto ("Mirá este lugar: Glow Esthetic, estética en Quilmes") con el enlace directo al negocio, usando la hoja de compartir del celular y, si no existe, un botón "Copiar enlace" con aviso de copiado. La vista previa del enlace (imagen y título) ya existe por la tarea 201: verificar que se vea bien.
+- **Archivos permitidos:** `app/components/Explore*`, `app/site/**` (solo vista previa), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** compartir arma el mensaje correcto, copiar avisa y qa prueba ambos caminos.
+
+### [ ] 243. Explorar: estados vacíos, errores y poca conexión
+- **Qué hacer:** Cuando no hay resultados con los filtros ("No encontramos nada con esos filtros" más botón "Limpiar"), cuando falla la carga (mensaje con "Reintentar"), con conexión lenta (esqueletos suaves) y cuando no hay negocios guardados. Todo con el mismo tono cálido de las páginas de error.
+- **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `app/guardados/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** cada caso se ve bien y qa prueba filtros sin resultados y guardados vacío.
+
+### [ ] 244. Explorar: accesibilidad y movimiento reducido
+- **Qué hacer:** Revisar Explorar con teclado (flechas para pasar de pieza, Enter para abrir, Escape para cerrar), foco visible, nombres accesibles en todos los botones, anuncio por lector de pantalla al cambiar de pieza, subtítulos o texto alternativo en videos, y respeto de "reducir movimiento" (sin animaciones largas ni autoplay de video). Contraste AA en los textos sobre imágenes (sombra o degradé detrás).
+- **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se puede recorrer Explorar solo con teclado, con movimiento reducido no hay autoplay y qa lo comprueba.
+
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
