@@ -1981,7 +1981,7 @@ async function scenarioA(browser) {
     await page.getByTestId("site-actions").waitFor();
     if ((await page.getByRole("button", { name: "Ver ubicación" }).count()) !== 0) throw new Error("Ofrece ubicación sin tener dirección");
     // Los 9 con dirección (sitio recién armado: se rearma cada 30 s, por eso se insiste)
-    for (const [index, business] of businesses.entries()) await patchMock("businesses", index + 1, { address: `Calle Falsa ${100 + index}` });
+    for (let id = 1; id <= businesses.length; id++) await patchMock("businesses", id, { address: `Calle Falsa ${99 + id}` });
     for (const [index, business] of businesses.entries()) {
       const toggle = page.getByTestId("site-actions").getByRole("button", { name: "Ver ubicación" });
       for (let attempt = 0; ; attempt++) {
@@ -2029,6 +2029,38 @@ async function scenarioA(browser) {
     }
     await assertFits(page);
   });
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Sitio en ${viewport.width}px, menú lateral: abre, cierra de tres formas, atrapa el foco y sus enlaces`, async (page) => {
+      await go(page, "/site/glowesthetic/services");
+      const open = page.getByRole("button", { name: "Abrir menú" });
+      const menu = page.getByRole("dialog", { name: "Menú de Glow Esthetic" });
+      const show = async () => { await open.click(); await menu.waitFor(); };
+      await show();
+      await menu.getByRole("button", { name: "Cerrar menú" }).click();
+      await menu.waitFor({ state: "hidden" });
+      await show();
+      await page.keyboard.press("Escape");
+      await menu.waitFor({ state: "hidden" });
+      await show();
+      await page.mouse.click(10, 400);
+      await menu.waitFor({ state: "hidden" });
+      await show();
+      for (const key of ["Tab", "Shift+Tab"]) {
+        for (let i = 0; i < 8; i++) {
+          await page.keyboard.press(key);
+          if (!(await page.evaluate(() => Boolean(document.activeElement.closest("dialog"))))) throw new Error(`Con ${key} el foco se escapa del menú`);
+        }
+      }
+      const links = await menu.getByRole("link").evaluateAll((els) => els.map((e) => `${e.textContent}=${e.getAttribute("href")}`));
+      const wanted = ["Principal=/site/glowesthetic", "Servicios=/site/glowesthetic#services", "Reservar un turno=/site/glowesthetic/services", "Cliente=/mis-turnos", "Negocio=/ingresar?negocio=glowesthetic"];
+      if (links.join("|") !== wanted.join("|")) throw new Error(`Enlaces: ${links.join(", ")}`);
+      await menu.getByRole("link", { name: "Principal" }).click();
+      await page.waitForURL("**/site/glowesthetic");
+      await menu.waitFor({ state: "hidden" });
+      await assertFits(page);
+    }, { viewport });
+  }
 
   for (const viewport of VIEWPORTS) {
     await check(browser, `Sitio en ${viewport.width}px, profesionales: cada uno con foto o iniciales al lado del nombre, sin recuadros vacíos (5 negocios)`, async (page) => {

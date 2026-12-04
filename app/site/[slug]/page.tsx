@@ -16,6 +16,7 @@ import { buildWhatsAppLink } from "../../../lib/whatsapp";
 import BookBar from "./BookBar";
 import BusinessInfo from "./BusinessInfo";
 import Gallery from "./Gallery";
+import { initials } from "./initials";
 import Location from "./Location";
 import BeforeAfter from "../../components/BeforeAfter";
 import { getBeforeAfter } from "../../../lib/beforeAfter";
@@ -28,10 +29,6 @@ import { activePromo } from "../../../lib/promo";
 export const revalidate = 30;
 
 const SOCIAL_CLASS = "flex h-11 w-11 items-center justify-center rounded-full border border-white/60 hover:bg-black/20";
-
-// "Estudio Lima" → "EL". Es el logo mientras el negocio no tenga uno propio.
-const initials = (name: string) =>
-  name.split(/\s+/).filter((word) => word.length > 2).slice(0, 2).map((word) => word[0].toUpperCase()).join("") || name[0];
 
 type PublicBusinessPageProps = {
   params: Promise<{ slug: string }>;

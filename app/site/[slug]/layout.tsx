@@ -3,6 +3,8 @@ import type { CSSProperties, ReactNode } from "react";
 import ThemeToggle from "../../components/ThemeToggle";
 import { getSiteBusiness } from "../../../lib/siteBusiness";
 import { buildWhatsAppLink } from "../../../lib/whatsapp";
+import { initials } from "./initials";
+import SiteMenu from "./SiteMenu";
 import SiteNav from "./SiteNav";
 
 // Los cambios del dueño se ven en el sitio en menos de un minuto (la página se rearma cada 30 s).
@@ -38,7 +40,13 @@ export default async function BusinessLayout({ children, params }: BusinessLayou
 
   return (
     <div data-testid="business-theme" className="site-frame theme-light flex flex-1 flex-col bg-[var(--biz-bg)] text-[var(--biz-text)]" style={colors}>
-      <ThemeToggle />
+      <div className="ui-container flex items-center gap-3 pt-1">
+        {/* El interruptor trae su propio contenedor: acá se le saca el margen para ponerlo al lado del menú. */}
+        <div className="min-w-0 flex-1 [&>div]:p-0">
+          <ThemeToggle />
+        </div>
+        {business && <SiteMenu slug={slug} name={business.name} initials={initials(business.name)} />}
+      </div>
       {children}
       {business && <SiteNav slug={slug} whatsapp={whatsapp} />}
     </div>

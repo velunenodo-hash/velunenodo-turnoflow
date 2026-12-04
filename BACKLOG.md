@@ -67,11 +67,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 209. Sitio del negocio: menú lateral con Principal, Servicios y Reservar
-- **Qué hacer:** Un ícono de menú arriba a la derecha que abre un panel lateral con el logo y nombre del negocio, tres enlaces (Principal, Servicios, Reservar un turno) y abajo "Ingresar como: Cliente / Negocio" (enlaces a Mis turnos y al panel). Cierra con la X, con Escape y al tocar afuera.
-- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el menú abre y cierra de las tres formas, los enlaces llevan al lugar correcto y el foco queda atrapado mientras está abierto.
-
 ### [ ] 210. Servicios: catálogo con buscador, categorías plegables y seña a la vista
 - **Qué hacer:** En `/site/[slug]/services`: buscador arriba, chips de categorías que saltan a cada sección, secciones plegables con la cantidad de servicios, y en cada servicio duración, precio y "Seña: $X" cuando exista. Cada tarjeta lleva a reservar ese servicio. Si el negocio tiene un solo rubro, sin chips.
 - **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -115,6 +110,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 209. Menú lateral del negocio (carril panel)
+- Ícono arriba a la derecha en inicio, servicios y reserva: Principal, Servicios, Reservar un turno e ingreso como cliente o negocio. Cierra con la X, Escape o tocando afuera.
 
 ### [x] 208. Botones de Inicio y WhatsApp siempre a mano (carril panel)
 - Barra chica abajo en inicio, servicios y reserva (en compu flota a la derecha); las barras de reservar quedan encima. Los negocios de ejemplo solo ven «Inicio».
