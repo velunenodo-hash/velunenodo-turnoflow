@@ -72,6 +72,38 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
 - **Listo cuando:** hay observaciones priorizadas y tareas chicas nuevas.
 
+### [ ] 220. Explorar: "Próximo turno libre" y botón Reservar en cada tarjeta
+- **Contexto:** la portada simple del negocio ya está publicada (206 a 219). Matias pidió retomar Explorar cuando terminaran las tareas armadas.
+- **Qué hacer:** Reusar el cálculo de la 215 para mostrar en cada tarjeta de Explorar "Libre hoy 17:30" (o "mañana 10:00") y un botón "Reservar" que lleva a la reserva con ese horario elegido, sin salir del flujo. Si no hay lugar en 14 días, no se muestra. Sin consultas nuevas ni SQL: si hace falta cargar disponibilidad de muchos negocios, hacerlo de a pocos y solo para las tarjetas visibles.
+- **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la tarjeta muestra el primer horario real, el botón lleva a la reserva con ese horario y qa lo prueba en celular.
+
+### [ ] 221. Explorar y portada: tarjetas de negocio con el mismo estilo que la portada simple
+- **Qué hacer:** Revisar las tarjetas del directorio y de Explorar para que usen el mismo lenguaje que la portada del negocio (logo redondo, nombre, frase, color de acento, botón principal único). Sacar elementos que compiten (más de un botón por tarjeta, textos largos). Mantener las reseñas y la música como detalle chico.
+- **Archivos permitidos:** `app/components/Explore*`, `BusinessDirectory`, portada, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** las tarjetas se ven consistentes con el sitio del negocio a 390px y 1280px y qa pasa.
+
+### [ ] 222. Panel del negocio en celular: más simple, una cosa por pantalla
+- **Qué hacer:** Revisar el panel en 390px: menú inferior con 4 o 5 secciones (Hoy, Turnos, Servicios, Mi página, Más), tarjetas grandes y tocables, acciones frecuentes a un toque (confirmar, cancelar, llamar o escribir al cliente por WhatsApp), y esconder lo avanzado bajo "Más". Sin quitar funciones, solo ordenarlas.
+- **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390px las acciones del día se hacen sin scroll horizontal y con a lo sumo dos toques, y qa recorre las secciones.
+
+### [ ] 223. Mis turnos del cliente: mismo estilo simple y acciones claras
+- **Qué hacer:** Llevar `/mis-turnos` al estilo de la portada simple: lista de próximos turnos con negocio, servicio, fecha y hora, y botones claros "Agregar al calendario", "Cómo llegar" (mapa) y "Cancelar" (con confirmación). Turnos pasados plegados abajo. Estado vacío con enlace a Explorar.
+- **Archivos permitidos:** `app/mis-turnos/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se ven próximos y pasados, las tres acciones funcionan y qa prueba el estado vacío.
+
+### [ ] 224. Documento: guía de prueba para Matias (qué mirar y cómo en 10 minutos)
+- **Qué hacer:** Escribir `docs/guia-de-prueba.md`: lista corta y en lenguaje simple de qué abrir en la página y qué probar para ver lo nuevo (portada y sitio de un negocio, servicios, reserva en 3 pasos, calendario, Explorar, panel de un negocio de ejemplo, ayuda), con el link de producción y qué debería pasar en cada paso. Al final, una tabla para anotar "me gusta / lo cambiaría". Actualizarla cada vez que se publique algo grande.
+- **Archivos permitidos:** `docs/guia-de-prueba.md`, `BACKLOG.md`.
+- **Listo cuando:** Matias puede recorrer todo en 10 minutos con la guía.
+
+### [ ] 225. Documento: nombre y dominio de la plataforma (opciones y criterios)
+- **Contexto:** Matias todavía no decidió el nombre ni el dominio.
+- **Qué hacer:** Escribir `docs/nombre-y-dominio.md`: criterios (corto, fácil de escribir y decir en voz alta, sin parecerse a marcas existentes como Agora, `.com` y `.com.ar`), 10 a 15 ideas de nombres en español con una línea de justificación cada una, cómo chequear disponibilidad de dominio y marca en Argentina (INPI y NIC Argentina) paso a paso, y cuánto cuesta cada camino (verificar precios). No afirmar que un nombre está libre sin comprobarlo.
+- **Archivos permitidos:** `docs/nombre-y-dominio.md`, `BACKLOG.md`.
+- **Listo cuando:** Matias tiene una lista para elegir y sabe cómo verificarla.
+
 ### [ ] 136. BLOQUEADA (decisión del planificador). Rendimiento: peso por ruta y carga diferida
 - **Qué hacer:** Medir el tamaño de cada ruta (salida de build o análisis local), cargar de forma diferida lo pesado (visor, gráficos, calendario), y dejar en `docs/rendimiento.md` los números antes y después. Si el build falla por Google Fonts, medir con `next dev` y decirlo.
 - **Archivos permitidos:** componentes, `docs/rendimiento.md`, `BACKLOG.md`, `BACKLOG.md`.
