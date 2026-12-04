@@ -84,6 +84,32 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/costos-y-hosting.md`, `BACKLOG.md`.
 - **Listo cuando:** el documento deja claro qué se paga, cuándo y cómo se cubre.
 
+### [ ] 215. Sitio del negocio: "Próximo turno libre" en la portada
+- **Qué hacer:** Debajo del nombre y la frase, una línea chica "Próximo turno libre: hoy 17:30" (o "mañana 10:00"), calculada con la misma disponibilidad que ya usa la reserva (sin consultas nuevas ni SQL). Al tocarla lleva a la reserva con ese día y hora preseleccionados. Si no hay horarios en los próximos 14 días, no se muestra nada.
+- **Archivos permitidos:** `app/site/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la línea muestra el primer horario real, lleva a la reserva con ese horario elegido y desaparece si no hay lugar (qa lo prueba).
+
+### [ ] 216. Sitio del negocio: versión de escritorio centrada y cómoda (1280px)
+- **Qué hacer:** Revisar `/site/[slug]`, servicios y reserva en pantalla ancha: columna central de lectura (unos 480 a 560px) con fondo del color del negocio a los costados, o dos columnas donde tenga sentido (servicios a la izquierda, resumen de la reserva a la derecha). Nada estirado de borde a borde. Mantener el celular igual.
+- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** a 1280px las tres pantallas se ven ordenadas sin elementos estirados, a 390px no cambia nada y qa prueba ambos tamaños.
+
+### [ ] 217. Sitio del negocio: estados vacíos, de carga y de error con buen aspecto
+- **Qué hacer:** Revisar portada, servicios y reserva cuando falta algo: negocio sin banner o sin logo (iniciales con el color del negocio), sin servicios ("Pronto habrá servicios"), sin horarios libres ("No hay turnos disponibles estos días, escribinos por WhatsApp"), sin conexión o con error. Cada caso con un mensaje claro y una salida (volver o escribir por WhatsApp). Cargas con esqueletos suaves en vez de pantalla en blanco.
+- **Archivos permitidos:** `app/site/**`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** cada caso se ve bien y qa prueba al menos sin servicios, sin horarios y sin imágenes.
+
+### [ ] 218. Servicios: imagen o ícono por rubro cuando el servicio no tiene foto
+- **Contexto:** hoy los servicios sin foto muestran un degradé genérico igual para todos, que no aporta.
+- **Qué hacer:** Si el servicio tiene foto, mostrarla; si no, un ícono simple según la categoría (pestañas, uñas, depilación, masajes, facial, etc.) sobre el color del negocio. Ícono en SVG propio, sin librerías nuevas y sin imágenes de terceros.
+- **Archivos permitidos:** `app/site/**`, `app/components/*` (solo íconos nuevos), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** ningún servicio muestra el degradé genérico, los íconos tienen texto alternativo vacío si son decorativos y qa lo comprueba.
+
+### [ ] 219. Sitio del negocio: pasada de accesibilidad y velocidad en las tres pantallas
+- **Qué hacer:** Revisar contraste (mínimo AA) con los colores de acento de los 9 negocios, foco visible, orden de tabulación, botones de al menos 44px, `aria-label` en íconos, y que la barra flotante y el menú no tapen contenido. Medir el peso de las tres rutas antes y después y anotarlo en `docs/rendimiento.md`.
+- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `docs/rendimiento.md`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los 9 negocios pasan contraste AA en botones y texto principal, y hay números antes y después.
+
 ### [ ] 136. BLOQUEADA (decisión del planificador). Rendimiento: peso por ruta y carga diferida
 - **Qué hacer:** Medir el tamaño de cada ruta (salida de build o análisis local), cargar de forma diferida lo pesado (visor, gráficos, calendario), y dejar en `docs/rendimiento.md` los números antes y después. Si el build falla por Google Fonts, medir con `next dev` y decirlo.
 - **Archivos permitidos:** componentes, `docs/rendimiento.md`, `BACKLOG.md`, `BACKLOG.md`.
