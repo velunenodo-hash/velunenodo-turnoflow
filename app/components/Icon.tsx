@@ -20,6 +20,8 @@ const paths = {
   home: <><path d="M4 11l8-7 8 7" /><path d="M6 10v10h12V10" /></>,
   camera: <><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M17 7h.01" /></>,
   drop: <><path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 01-13 0C5.5 10 12 3 12 3z" /><path d="M9 15a3 3 0 003 3" /></>,
+  eye: <><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z" /><circle cx="12" cy="12" r="2.8" /></>,
+  scissors: <><circle cx="6" cy="6.5" r="2.5" /><circle cx="6" cy="17.5" r="2.5" /><path d="M8 8l12 10M8 16L20 6" /></>,
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof paths;

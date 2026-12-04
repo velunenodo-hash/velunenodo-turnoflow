@@ -94,7 +94,12 @@ export const getSiteBusiness = cache(async (slug: string): Promise<Business | un
     const row = businessResult.error ? null : ((businessResult.data?.[0] as BusinessRow | undefined) ?? null);
     const staffRows = staffResult.error ? null : ((staffResult.data as StaffRow[] | null) ?? null);
     const music = musicResult.error ? null : (musicResult.data?.[0] as BusinessRow | undefined)?.music;
-    return mergeBusiness(base, row && { ...row, music }, staffRows);
+    const merged = mergeBusiness(base, row && { ...row, music }, staffRows);
+    // Solo para la prueba automática (esa variable no existe en la página publicada): negocio sin servicios.
+    if (process.env.NEXT_PUBLIC_QA_REAL_BUSINESSES && row?.description === "qa:sin-servicios") {
+      return { ...merged, categories: [], featuredServiceIds: [] };
+    }
+    return merged;
   } catch {
     return base;
   }

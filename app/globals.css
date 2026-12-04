@@ -892,6 +892,21 @@ body {
   }
 }
 
+/* En pantallas anchas el sitio de un negocio es una columna de lectura, con su color a los costados. */
+@media (min-width: 48rem) {
+  .site-frame {
+    --width-container: 35rem;
+    background-color: var(--biz-accent-soft);
+  }
+
+  .site-frame > :not(nav, dialog, script) {
+    width: 100%;
+    max-width: 35rem;
+    margin-inline: auto;
+    background-color: var(--biz-bg);
+  }
+}
+
 /*
   Movimiento: todo vive dentro de "no-preference", así que quien pide menos movimiento
   no lo recibe. Son detalles cortos (hasta 0,25 s) que no frenan ningún toque.
