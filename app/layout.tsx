@@ -26,6 +26,9 @@ export const metadata: Metadata = {
   title: "Velune Nodo | Reservá tu turno online",
   description:
     "Encontrá negocios de cuidado personal y reservá tu turno online: estética, masajes, manicura, depilación y más.",
+  // Ícono y nombre al agregar a la pantalla de inicio en iPhone (que no usa los del manifest).
+  appleWebApp: { title: "Velune Nodo" },
+  icons: { apple: "/icons/maskable-512.png" },
 };
 
 // Color de la barra del navegador en el celular (el mismo fondo oscuro de la portada y el panel)

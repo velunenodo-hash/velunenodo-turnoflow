@@ -67,11 +67,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 229. Instalar como app (PWA): ícono, nombre y pantalla de inicio
-- **Qué hacer:** Agregar `manifest` con nombre, íconos propios (SVG a PNG generados en el repo, sin imágenes de terceros), color de tema y `display: standalone`, para que el cliente y el dueño puedan "Agregar a la pantalla de inicio". Sin service worker ni funciones sin conexión por ahora. En el panel y en `/mis-turnos`, un aviso discreto "Instalá la app" solo donde el navegador lo permita.
-- **Archivos permitidos:** `app/manifest.*`, `public/*`, `app/layout.tsx`, `app/dashboard/**` (solo el aviso), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el manifest carga sin errores con íconos válidos y qa lo comprueba.
-
 ### [ ] 230. Páginas 404, de error y "sin conexión" con la identidad de la plataforma
 - **Qué hacer:** Revisar `not-found` y `error` globales y de cada ruta: mensaje claro, ilustración SVG simple, botón para volver al inicio o a Explorar, y botón "Reintentar" en los errores. Lenguaje cálido, sin términos técnicos.
 - **Archivos permitidos:** `app/not-found.tsx`, `app/error.tsx`, `app/global-error.tsx`, `app/**/error.tsx`, `app/**/not-found.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -129,6 +124,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 229. Instalar como app (PWA): ícono, nombre y pantalla de inicio (carril panel)
+- **Qué hacer:** Agregar `manifest` con nombre, íconos propios (SVG a PNG generados en el repo, sin imágenes de terceros), color de tema y `display: standalone`, para que el cliente y el dueño puedan "Agregar a la pantalla de inicio". Sin service worker ni funciones sin conexión por ahora. En el panel y en `/mis-turnos`, un aviso discreto "Instalá la app" solo donde el navegador lo permita.
+- **Archivos permitidos:** `app/manifest.*`, `public/*`, `app/layout.tsx`, `app/dashboard/**` (solo el aviso), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el manifest carga sin errores con íconos válidos y qa lo comprueba.
+- **Hecho (4/12, carril panel):** El manifest y los íconos propios ya existían. Se agregó el aviso "Instalá la app" en el panel y en Mis turnos (solo donde el navegador lo ofrece, con "Ahora no" que lo cierra para siempre) y el ícono y nombre para iPhone. El service worker que ya estaba (aviso sin conexión) no se tocó. Además de lo permitido se tocaron `BusinessDashboard.tsx` y `app/mis-turnos/page.tsx`, solo para mostrar el aviso.
 
 ### [x] 227. Explorar con los datos de ejemplo (reseñas flotando, historias, antes y después) (carril explorar)
 - **Qué hacer:** Después de que la 226 esté en `main` (si todavía no está, saltar a la 220 y volver), hacer que Explorar use `lib/demo.ts`: reseñas flotando sobre las fotos, historias en la parte de arriba y piezas de antes y después deslizables, todo con la etiqueta "Ejemplo". Los destacados por reseñas pueden usar los datos de ejemplo mientras el interruptor esté activo.

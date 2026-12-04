@@ -5625,6 +5625,40 @@ async function scenarioA(browser) {
     }
   }, { session: "glowesthetic" });
 
+  await check(browser, "Instalar la app: el aviso aparece solo si el navegador lo permite, instala y se puede cerrar", async (page) => {
+    const offer = () => page.evaluate(() => {
+      const event = new Event("beforeinstallprompt", { cancelable: true });
+      event.prompt = async () => { window.qaPrompted = true; };
+      window.dispatchEvent(event);
+    });
+    const hint = page.getByTestId("install-hint");
+    // PNG de 192 y 512 de verdad, y el de iPhone declarado
+    for (const [file, size] of [["icon-192", 192], ["icon-512", 512], ["maskable-512", 512]]) {
+      const png = await (await page.request.get(`${BASE}/icons/${file}.png`)).body();
+      if (png.readUInt32BE(16) !== size || png.readUInt32BE(20) !== size) throw new Error(`${file}.png no mide ${size}px`);
+    }
+    for (const route of ["/mis-turnos", "/dashboard/glowesthetic"]) {
+      await go(page, route);
+      await page.waitForLoadState("networkidle");
+      if (route.startsWith("/dashboard")) await page.getByText("Datos reales de Supabase").waitFor();
+      if (!(await page.locator('link[rel="apple-touch-icon"]').count())) throw new Error(`${route}: falta el ícono para iPhone`);
+      if (await hint.count()) throw new Error(`${route}: el aviso aparece sin que el navegador lo ofrezca`);
+      await offer();
+      await hint.waitFor();
+      await assertFits(page);
+      await hint.getByRole("button", { name: "Instalar" }).click();
+      await until(() => page.evaluate(() => window.qaPrompted === true), true, `${route}: no abrió el aviso del navegador`);
+      await hint.waitFor({ state: "detached" });
+    }
+    await offer();
+    await hint.getByRole("button", { name: "Ahora no" }).click();
+    await page.reload({ waitUntil: "load" });
+    await page.getByText("Datos reales de Supabase").waitFor();
+    await offer();
+    await twoFrames(page);
+    if (await hint.count()) throw new Error("El aviso volvió después de 'Ahora no'");
+  }, { session: "glowesthetic" });
+
   section("Panel: barra de navegación");
   await check(browser, "Panel en 390px: barra inferior fija con 5 pestañas con ícono y texto, zonas de 44px y sin tapar el contenido", async (page) => {
     await go(page, "/dashboard/glowesthetic");

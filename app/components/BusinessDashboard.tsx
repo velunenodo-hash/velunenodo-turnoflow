@@ -1,5 +1,6 @@
 "use client";
 
+import InstallHint from "../dashboard/InstallHint";
 import Link from "next/link";
 import SignOutButton from "./SignOutButton";
 import FirstSteps from "./FirstSteps";
@@ -935,6 +936,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
           Negocio de ejemplo: es ficticio y sirve para probar el panel.
         </p>
       )}
+
+      <InstallHint className="relative mx-auto mb-4 max-w-6xl" />
 
       <PrintAgenda
         businessName={site?.name ?? "Agenda"}
