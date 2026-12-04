@@ -82,16 +82,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/dashboard/**`, `lib/demo.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el panel en Modo ejemplo muestra turnos, gráficos y reseñas con aspecto real y qa lo recorre; con datos reales no cambia nada.
 
-### [ ] 220. Explorar: "Próximo turno libre" y botón Reservar en cada tarjeta
-- **Contexto:** la portada simple del negocio ya está publicada (206 a 219). Matias pidió retomar Explorar cuando terminaran las tareas armadas.
-- **Qué hacer:** Reusar el cálculo de la 215 para mostrar en cada tarjeta de Explorar "Libre hoy 17:30" (o "mañana 10:00") y un botón "Reservar" que lleva a la reserva con ese horario elegido, sin salir del flujo. Si no hay lugar en 14 días, no se muestra. Sin consultas nuevas ni SQL: si hace falta cargar disponibilidad de muchos negocios, hacerlo de a pocos y solo para las tarjetas visibles.
-- **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la tarjeta muestra el primer horario real, el botón lleva a la reserva con ese horario y qa lo prueba en celular.
-
-### [ ] 221. Explorar y portada: tarjetas de negocio con el mismo estilo que la portada simple
-- **Qué hacer:** Revisar las tarjetas del directorio y de Explorar para que usen el mismo lenguaje que la portada del negocio (logo redondo, nombre, frase, color de acento, botón principal único). Sacar elementos que compiten (más de un botón por tarjeta, textos largos). Mantener las reseñas y la música como detalle chico.
-- **Archivos permitidos:** `app/components/Explore*`, `BusinessDirectory`, portada, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** las tarjetas se ven consistentes con el sitio del negocio a 390px y 1280px y qa pasa.
 
 ### [ ] 223. Mis turnos del cliente: mismo estilo simple y acciones claras
 - **Qué hacer:** Llevar `/mis-turnos` al estilo de la portada simple: lista de próximos turnos con negocio, servicio, fecha y hora, y botones claros "Agregar al calendario", "Cómo llegar" (mapa) y "Cancelar" (con confirmación). Turnos pasados plegados abajo. Estado vacío con enlace a Explorar.
@@ -120,6 +110,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ### [x] 222. Panel del negocio en celular: más simple (carril panel)
 - Cinco secciones: Hoy, Turnos, Servicios, Mi página y Más (clientes, mensajes y recordatorios). La agenda por personal pasó a Turnos. En cada turno con teléfono hay un botón "Llamar".
+
+### [x] 221. Explorar y portada: tarjetas con el mismo estilo que la portada simple (carril explorar)
+- Las tarjetas tienen franja con el color del negocio, logo redondo con iniciales, nombre, frase y un solo botón principal de su color; «Cómo llegar» quedó como link discreto (no se sacó). En Explorar se sumó el mismo logo y tipografía.
+
+### [x] 220. Explorar: "Próximo turno libre" y botón Reservar en cada tarjeta (carril explorar)
+- Cada negocio del Explorar muestra «Libre hoy 17:30» con su botón «Reservar», que abre la reserva con ese horario elegido (mira 14 días; sin lugar no se muestra). Solo consultan la tarjeta visible y sus vecinas. Guardados sigue como antes.
 
 ### [x] 225. Documento: nombre y dominio de la plataforma (opciones y criterios) (carril docs)
 - **Contexto:** Matias todavía no decidió el nombre ni el dominio.
