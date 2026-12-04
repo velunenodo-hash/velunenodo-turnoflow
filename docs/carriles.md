@@ -13,15 +13,15 @@ Hay 3 agentes desarrolladores, cada uno en su **carril**, y 1 **integrador** que
 
 ## Carril `explorar` (Explorar y portada)
 Zona: `app/components/Explore*`, `BusinessDirectory`, `app/explorar/**`, `app/guardados/**`, portada.
-Tareas, en este orden: 183, 184, 185, 186, 191, 192, 193, 194 (hechas); ahora: 148, 149, 150, 145, 152, 154, 155, 175; ahora también 189 y 190 (desbloqueadas el 3/12; 188 hecha).
+Tareas, en este orden: 183, 184, 185, 186, 191, 192, 193, 194 (hechas); Explorar sale de la pausa el 4/12: ahora 220, 221; ahora: 148, 149, 150, 145, 152, 154, 155, 175; ahora también 189 y 190 (desbloqueadas el 3/12; 188 hecha).
 
 ## Carril `panel` (panel del negocio, sitio del negocio, reseñas, calidad general)
 Zona: `app/dashboard/**`, `app/site/**`, `app/mis-turnos/**`, `app/negocios/**`, `lib/*`, estilos generales y pruebas.
-Tareas, en este orden: 180, 133, 134, 135 (hechas); ahora: 137, 138, 139, 141, 144, 147, 151, 172, 173, 195 (hechas); ahora: 201, 202, 203, 204; 206 a 211 (hechas); ahora: 215, 216, 217, 218, 219 (pedido de Matias el 3/12: pausar Explorar y enfocarse en la página del negocio; 212 es del planificador) (la 136 está BLOQUEADA por decisión del planificador).
+Tareas, en este orden: 180, 133, 134, 135 (hechas); ahora: 137, 138, 139, 141, 144, 147, 151, 172, 173, 195 (hechas); ahora: 201, 202, 203, 204; 206 a 211 (hechas); 215 a 219 (hechas); ahora: 222, 223 (pedido de Matias el 3/12: pausar Explorar y enfocarse en la página del negocio; 212 es del planificador) (la 136 está BLOQUEADA por decisión del planificador).
 
 ## Carril `docs` (documentos de diseño, SQL y páginas nuevas)
 Zona: `docs/**` y páginas nuevas (`app/planes/**`, `app/para-clientes/**`, rutas por rubro y barrio).
-Tareas, en este orden: 160, 187, 169, 171, 174, 177, 161, 165, 166, 167, 170 (hechas); ahora: 168, 140, 142, 143, 153; 162, 163, 164 (hechas); 197, 198, 199, 200 (hechas); ahora: 213, 214 (documentos, no tocan código).
+Tareas, en este orden: 160, 187, 169, 171, 174, 177, 161, 165, 166, 167, 170 (hechas); ahora: 168, 140, 142, 143, 153; 162, 163, 164 (hechas); 197, 198, 199, 200 (hechas); 213, 214 (hechas); ahora: 224, 225 (documentos, no tocan código).
 
 ## Tareas del planificador (ningún agente las toma)
 146 (revisión estética con capturas) y cualquier tarea que diga "planificador".
