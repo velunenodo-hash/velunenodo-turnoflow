@@ -2822,6 +2822,26 @@ async function scenarioA(browser) {
     }
   }, { session: null });
 
+  await check(browser, "SEO: foto, rubro y vista previa propios de cada negocio; el promedio solo con reseñas suficientes", async (page) => {
+    const [business] = businesses;
+    const read = async () => {
+      await go(page, `/site/${business.slug}`);
+      return JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? "{}");
+    };
+    const without = await read();
+    if ("aggregateRating" in without) throw new Error("Sin reseñas no debe haber aggregateRating");
+    if (without.keywords !== business.rubro || new URL(without.image).pathname !== business.heroImage) throw new Error(`Rubro o foto: ${without.keywords} ${without.image}`);
+    const meta = (property) => page.locator(`meta[property="${property}"]`).getAttribute("content");
+    if (!(await meta("og:title")).includes(business.name)) throw new Error("La vista previa no nombra al negocio");
+    if (!(await meta("og:description")).includes(business.name)) throw new Error("Descripción de vista previa genérica");
+    if (!(await meta("og:image")).includes(`/site/${business.slug}/opengraph-image`)) throw new Error("Imagen de vista previa genérica");
+    const rated = buildLocalBusinessJsonLd({ ...business }, "https://ejemplo.test", null, { average: 4.5, total: 6 }).aggregateRating;
+    if (rated?.ratingValue !== 4.5 || rated.reviewCount !== 6) throw new Error(`Promedio: ${JSON.stringify(rated)}`);
+    await addReviews(1, [5, 5, 4]);
+    const live = (await read()).aggregateRating;
+    if (live?.reviewCount !== 3 || live.ratingValue !== 4.7) throw new Error(`En la página: ${JSON.stringify(live)}`);
+  }, { session: null });
+
   await check(browser, "SEO: el JSON-LD publica teléfono real, omite el de relleno y se escapa sin poder cerrar el script", async (page) => {
     await go(page, "/"); // la prueba es de funciones, pero toda prueba abre una pantalla
     const base = { slug: "x", name: "Casa </script><b>&", description: "d\u2028e", city: "Núñez", staff: [{ workingHours: { start: "9:00", end: "18:00" } }], categories: [] };

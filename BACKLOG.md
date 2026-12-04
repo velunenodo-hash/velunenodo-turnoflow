@@ -102,11 +102,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/limites-gratis.md`, `BACKLOG.md`.
 - **Listo cuando:** Matias sabe de un vistazo qué mirar cada semana y qué hacer si algo pasa del 80%.
 
-### [ ] 201. Sitio del negocio: datos para Google (JSON-LD) y vista previa al compartir
-- **Qué hacer:** En la página pública de cada negocio, agregar datos estructurados `LocalBusiness` en JSON-LD (nombre, descripción, dirección, teléfono/WhatsApp si hay, rubro, imagen, y `aggregateRating` solo si el negocio tiene reseñas reales), y revisar que el título, la descripción y la imagen de vista previa (Open Graph) sean propios de cada negocio. Nunca inventar datos: si falta uno, se omite. Leer antes la guía de metadatos de Next 16 en `node_modules/next/dist/docs/`.
-- **Archivos permitidos:** `app/site/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el HTML de un negocio incluye JSON-LD válido (qa lo parsea), un negocio sin reseñas no tiene `aggregateRating`, y la vista previa muestra el nombre del negocio.
-
 ### [ ] 202. Reserva y Mis turnos: botón "Agregar a mi calendario" (.ics)
 - **Qué hacer:** En la pantalla de reserva confirmada y en Mis turnos, un botón que descargue un archivo `.ics` del turno (nombre del negocio y del servicio, fecha y hora en horario de Argentina, duración del servicio, dirección si existe, recordatorio 1 hora antes). Se genera en el navegador, sin guardar nada nuevo ni agregar dependencias. Solo para turnos futuros y no cancelados. Probar el contenido del archivo en qa.
 - **Archivos permitidos:** flujo de reserva, `app/mis-turnos/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -138,6 +133,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 201. Sitio del negocio: datos para Google y vista previa al compartir (carril panel)
+- Cada negocio ya tenía datos `LocalBusiness` y vista previa propia; se sumaron la foto, el rubro (`keywords`) y el promedio de reseñas (solo desde 3, igual que en la página).
 
 ### [x] 195. Panel: «Mi Explorar» para elegir la música (carril panel)
 - En «Mi negocio» el dueño escucha los 6 temas, elige y guarda en `businesses.music`; el Explorar y su página leen ese valor y, si no hay, el de `data/businesses.ts`.
