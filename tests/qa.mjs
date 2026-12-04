@@ -470,8 +470,8 @@ async function focusProblems(page) {
   return found;
 }
 
-// El panel tiene tres pestañas: "Hoy" (la que abre), "Semana" y "Mi negocio".
-const PANEL_TABS = ["Hoy", "Semana", "Mi negocio"];
+// El panel tiene cinco secciones: "Hoy" (la que abre), "Turnos", "Servicios", "Mi página" y "Más".
+const PANEL_TABS = ["Hoy", "Turnos", "Servicios", "Mi página", "Más"];
 const openTab = (page, name) => page.getByRole("tab", { name, exact: true }).click();
 
 // Las acciones secundarias de cada turno están en su menú "Más".
@@ -2693,7 +2693,7 @@ async function scenarioA(browser) {
     await addReviews(1, [5, 2]);
     await patchMock("reviews", 100, { reply: "¡Gracias!" });
     await go(page, "/dashboard/glowesthetic");
-    await page.getByRole("tab", { name: "Mi negocio" }).click();
+    await page.getByRole("tab", { name: "Mi página" }).click();
     const section = page.getByTestId("owner-reviews");
     await section.getByText("No se pueden borrar ni editar").waitFor();
     const items = section.getByTestId("owner-review");
@@ -2750,7 +2750,7 @@ async function scenarioA(browser) {
     await card("Ayer Dos").getByTestId("appointment-status").getByText("No asistió").waitFor();
     await revenue.getByText(`Falta cerrar: ${formatPrice(12000)}`).waitFor();
     await card("Ayer Uno").getByRole("button", { name: "Realizado", exact: true }).click();
-    await page.getByRole("tab", { name: "Semana" }).click();
+    await page.getByRole("tab", { name: "Turnos" }).click();
     await until(() => page.getByTestId("stat-revenue").innerText(), formatPrice(12000), "Las estadísticas no usan lo realizado");
     await page.getByTestId("stat-closing").getByText("Previsto:").waitFor();
     await assertFits(page);
@@ -2783,7 +2783,7 @@ async function scenarioA(browser) {
 
   await check(browser, "Mi Explorar: el dueño escucha, guarda la música, queda elegida y suena en el Explorar", async (page) => {
     await go(page, "/dashboard/glowesthetic");
-    await page.getByRole("tab", { name: "Mi negocio" }).click();
+    await page.getByRole("tab", { name: "Mi página" }).click();
     const section = page.getByTestId("my-explore");
     await section.getByRole("button", { name: "Escuchar Funk" }).click();
     await until(() => section.getByTestId("my-explore-audio").getAttribute("src"), "/audio/funk-suave.mp3", "No carga el audio");
@@ -2793,7 +2793,7 @@ async function scenarioA(browser) {
     await section.getByText("Listo: tu música quedó guardada.").waitFor();
     await until(async () => (await dbRows("businesses", "?id=eq.1"))[0].music, "funk-suave", "No se guardó");
     await page.reload({ waitUntil: "load" });
-    await page.getByRole("tab", { name: "Mi negocio" }).click();
+    await page.getByRole("tab", { name: "Mi página" }).click();
     await until(() => section.getByRole("radio", { name: "Funk" }).isChecked(), true, "Al recargar no quedó elegida");
 
     // Si la base rechaza el guardado, aviso amable y el panel sigue.
@@ -3432,7 +3432,7 @@ async function scenarioA(browser) {
   section("Panel sobre la base: turnos nuevos y edición");
   await check(browser, "Panel, estadísticas de Glow: números correctos y cambian al cancelar un turno", async (page) => {
     await go(page, "/dashboard/glowesthetic");
-    await openTab(page, "Semana");
+    await openTab(page, "Turnos");
     await page.getByTestId("stats-panel").waitFor();
     const txt = (id) => page.getByTestId(id).innerText();
     if ((await txt("stat-week")).trim() !== "3") throw new Error(`Turnos de la semana: se esperaba 3 y hay ${await txt("stat-week")}`);
@@ -3442,7 +3442,7 @@ async function scenarioA(browser) {
     await openTab(page, "Hoy");
     await menuAction(page.getByTestId("appointment-card").first(), "Cancelar turno");
     await page.getByText("Turno cancelado correctamente.").waitFor();
-    await openTab(page, "Semana");
+    await openTab(page, "Turnos");
     await page.waitForFunction(() => document.querySelector('[data-testid="stat-week"]')?.textContent?.trim() === "2");
     await page.waitForFunction(() => document.querySelector('[data-testid="stat-cancelled"]')?.textContent?.trim() === "2");
   });
@@ -3450,7 +3450,7 @@ async function scenarioA(browser) {
   for (const viewport of VIEWPORTS) {
     await check(browser, `Panel en ${viewport.width}px: horarios pico, ocupación por profesional e ingresos por servicio coinciden con los datos`, async (page) => {
       await go(page, "/dashboard/glowesthetic");
-      await openTab(page, "Semana");
+      await openTab(page, "Turnos");
       await page.getByTestId("stats-panel").waitFor();
       const rows = async (id) => (await page.getByTestId(id).getByTestId("stat-row").allInnerTexts()).map((r) => r.replace(/\s+/g, " ").trim());
       const peak = await rows("stat-peak-hours");
@@ -3466,7 +3466,7 @@ async function scenarioA(browser) {
   await check(browser, "Panel sin turnos: las estadísticas nuevas no aparecen y queda el texto amable", async (page) => {
     await go(page, "/dashboard/manos-de-seda");
     await page.getByText("Datos reales de Supabase").waitFor();
-    await openTab(page, "Semana");
+    await openTab(page, "Turnos");
     await page.getByText("Todavía no hay turnos para los próximos días").waitFor();
     if (await page.getByTestId("stat-peak-hours").count()) throw new Error("Muestra horarios pico sin turnos");
   }, { session: "manos-de-seda" });
@@ -3478,7 +3478,7 @@ async function scenarioA(browser) {
     await page.getByText("Datos reales de Supabase").waitFor();
     if ((await page.getByText(/MODO EJEMPLO/).count()) > 0) throw new Error("Muestra 'MODO EJEMPLO' aunque hay base de datos");
     if ((await page.getByText("María López").count()) > 0) throw new Error("Se mezclaron datos de Glow en otro negocio");
-    await openTab(page, "Semana");
+    await openTab(page, "Turnos");
     await until(async () => (await page.getByTestId("stat-week").innerText()).trim(), "0", "Manos de Seda debería empezar sin turnos");
   }, { session: null });
 
@@ -3944,7 +3944,7 @@ async function scenarioA(browser) {
     await check(browser, `Panel en ${viewport.width}px: 'Mi código QR' se lee, cambia con servicio y profesional e imprime el cartel`, async (page) => {
       await go(page, "/dashboard/glowesthetic");
       await page.getByText("Datos reales de Supabase").waitFor();
-      await openTab(page, "Mi negocio");
+      await openTab(page, "Mi página");
       const qr = page.getByTestId("qr-poster");
       const svg = qr.getByRole("img", { name: /Código QR/ });
       await until(() => scanQr(svg), `${BASE}/site/glowesthetic`, "El QR no lleva a la página del negocio");
@@ -4002,7 +4002,7 @@ async function scenarioA(browser) {
       await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
       await go(page, "/dashboard/glowesthetic");
       await page.getByText("Datos reales de Supabase").waitFor();
-      await openTab(page, "Mi negocio");
+      await openTab(page, "Mi página");
       const card = page.getByTestId("share-card");
       const link = `${BASE}/site/glowesthetic`;
       await until(async () => (await card.getByTestId("share-link").innerText()).trim(), link, "El link público no es el del negocio");
@@ -4119,13 +4119,13 @@ async function scenarioA(browser) {
         if ((await colorOf(card.locator(".staff-dot"))) !== colors.get(name)) throw new Error(`El punto de ${name} no tiene su color`);
       }
       await assertFits(page);
-      await openTab(page, "Semana");
-      if (JSON.stringify([...(await legend("Semana"))]) !== JSON.stringify([...colors])) throw new Error("La semana usa otros colores");
+      await openTab(page, "Turnos");
+      if (JSON.stringify([...(await legend("Turnos"))]) !== JSON.stringify([...colors])) throw new Error("La semana usa otros colores");
       // Hoy hay dos turnos activos, uno de cada una
       const today = page.getByTestId("week-view").locator('button[aria-current="date"] .staff-dot');
       await until(() => today.evaluateAll((dots) => dots.map((dot) => getComputedStyle(dot).backgroundColor).join(" ")), `${colors.get("Sofía")} ${colors.get("Camila")}`, "Los puntos de hoy no coinciden");
       await assertFits(page);
-      await openTab(page, "Mi negocio");
+      await openTab(page, "Turnos");
       if (JSON.stringify([...(await legend("la agenda"))]) !== JSON.stringify([...colors])) throw new Error("La agenda usa otros colores");
       const item = page.getByText("12:30 - Camila Pérez").locator("..");
       if ((await colorOf(item, "borderLeftColor")) !== colors.get("Camila")) throw new Error("El turno de la agenda no tiene el color de Camila");
@@ -4224,7 +4224,7 @@ async function scenarioA(browser) {
   for (const width of [390, 1280]) {
     await check(browser, `Estadísticas nuevas en ${width}px: comparación con los 7 días anteriores, cancelación y gráfico con texto`, async (page) => {
       await go(page, "/dashboard/glowesthetic");
-      await openTab(page, "Semana");
+      await openTab(page, "Turnos");
       // 2 activos hoy + 1 mañana; antes, 1 turno. 1 cancelado de 4.
       const rows = page.getByTestId("stat-compare-count").getByTestId("stat-row");
       await until(async () => (await rows.allInnerTexts()).map((text) => text.replace(/\s+/g, " ").trim()).join(" | "), "Próximos 7 días 3 | 7 días anteriores 1", "La comparación no coincide");
@@ -4292,7 +4292,7 @@ async function scenarioA(browser) {
 
   await check(browser, "Plantillas de WhatsApp: la confirmación y el cambio de horario usan el texto propio, con vista previa y restaurar", async (page) => {
     await go(page, "/dashboard/glowesthetic");
-    await openTab(page, "Mi negocio");
+    await openTab(page, "Más");
     const box = page.getByTestId("message-templates");
     await box.getByLabel("Mensaje de confirmación").fill("Confirmado {nombre}: {servicio} a las {hora} en {negocio}");
     await box.getByLabel("Mensaje de cambio de horario").fill("Cambio {nombre} {hora}");
@@ -4308,7 +4308,7 @@ async function scenarioA(browser) {
     await card.getByRole("button", { name: "Más" }).click();
     const change = await text("Avisar cambio de horario");
     if (change !== "Cambio María López 10:00") throw new Error(`Cambio: ${change}`);
-    await openTab(page, "Mi negocio");
+    await openTab(page, "Más");
     await box.getByRole("button", { name: "Restaurar original" }).first().click();
     await box.getByText(/^Hola Ana, te escribimos de/).first().waitFor();
     await assertFits(page);
@@ -4321,8 +4321,9 @@ async function scenarioA(browser) {
     const heading = (name) => page.getByRole("heading", { name, exact: true });
     const content = {
       "Hoy": ["Turnos registrados", "Recordatorios para mañana"],
-      "Semana": ["Esta semana", "Estadísticas de los próximos 7 días", "Servicios más pedidos"],
-      "Mi negocio": ["Servicios configurados", "Personal", "Agenda por personal"],
+      "Turnos": ["Esta semana", "Estadísticas de los próximos 7 días", "Servicios más pedidos", "Agenda por personal"],
+      "Servicios": ["Servicios configurados", "Personal"],
+      "Más": ["Clientes"],
     };
     const expectOnly = async (tab) => {
       for (const [name, headings] of Object.entries(content)) {
@@ -4341,10 +4342,12 @@ async function scenarioA(browser) {
     // El máximo subió de 1850 a 1920 por los dos atajos de arriba de la lista (confirmar pendientes y próximo turno).
     // (Subió a 2020: abajo hay 96px de margen para que la barra fija de pestañas no tape nada.)
     if (height > 2020) throw new Error(`La pestaña "Hoy" mide ${height}px (máximo ~2000)`);
-    await openTab(page, "Semana");
-    await expectOnly("Semana");
-    await openTab(page, "Mi negocio");
-    await expectOnly("Mi negocio");
+    await openTab(page, "Servicios");
+    await expectOnly("Servicios");
+    await openTab(page, "Más");
+    await expectOnly("Más");
+    await openTab(page, "Turnos");
+    await expectOnly("Turnos");
     // La agenda por personal deja cambiar de día desde la misma pestaña
     for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Día siguiente →" }).click();
     await page.getByText("Sin turnos ese día").first().waitFor();
@@ -4353,13 +4356,13 @@ async function scenarioA(browser) {
     await page.waitForURL("**/settings");
     await page.goBack();
     await page.getByRole("heading", { name: "Agenda por personal" }).waitFor();
-    await expectOnly("Mi negocio");
+    await expectOnly("Turnos");
     // Con el teclado, las flechas cambian de pestaña
-    await page.getByRole("tab", { name: "Mi negocio" }).focus();
+    await openTab(page, "Más");
     await page.keyboard.press("ArrowRight");
     await expectOnly("Hoy");
     await page.keyboard.press("ArrowLeft");
-    await expectOnly("Mi negocio");
+    await expectOnly("Más");
   });
 
 
@@ -4453,7 +4456,7 @@ async function scenarioA(browser) {
     await page.getByTestId("reminders").getByText("Cuando haya, vas a poder recordárselos").waitFor();
     await page.getByRole("link", { name: "Anotar un turno para mañana" }).waitFor();
     await assertFits(page);
-    await openTab(page, "Semana");
+    await openTab(page, "Turnos");
     await page.getByText("Todavía no hay turnos para los próximos días").waitFor();
     await page.getByText("Tocá otro día de la semana").waitFor();
     await openTab(page, "Hoy");
@@ -4490,7 +4493,7 @@ async function scenarioA(browser) {
       await assertFits(page);
     }
     await page.getByRole("link", { name: "Volver al panel" }).click();
-    await openTab(page, "Mi negocio");
+    await openTab(page, "Servicios");
     for (const [empty, action] of [["Todavía no hay servicios cargados", "Ir a servicios"], ["Todavía no hay personal cargado", "Ir a personal"]]) {
       await page.getByText(empty).waitFor();
       await page.getByRole("link", { name: action }).waitFor();
@@ -4605,7 +4608,7 @@ async function scenarioA(browser) {
       if ((await confirmAll.innerText()).replace(/\D/g, "") !== "2") throw new Error("Arriba de la lista no se ve la cantidad de pendientes");
       const description = await page.getByRole("tab", { name: "Hoy", exact: true }).getAttribute("aria-describedby");
       if ((await page.locator(`#${description}`).textContent()) !== "2 turnos de hoy sin confirmar") throw new Error("La pestaña no explica la insignia al lector de pantalla");
-      await openTab(page, "Semana");
+      await openTab(page, "Turnos");
       await badge.waitFor();
       await openTab(page, "Hoy");
       await assertFits(page);
@@ -4851,7 +4854,7 @@ async function scenarioA(browser) {
       const weekRows = await (await fetch(`http://localhost:${MOCK_PORT}/rest/v1/appointments?business_id=eq.1`)).json();
       await go(page, "/dashboard/glowesthetic");
       await page.getByText("Datos reales de Supabase").waitFor();
-      await openTab(page, "Semana");
+      await openTab(page, "Turnos");
       const section = page.getByTestId("week-view");
       await section.getByRole("heading", { name: "Esta semana" }).waitFor();
       const days = section.locator("button[data-date]");
@@ -4865,7 +4868,7 @@ async function scenarioA(browser) {
         await page.getByTestId("date-nav").getByText(formatDateShort(date)).waitFor();
         await page.getByTestId("appointment-card").filter({ hasText: name }).waitFor();
         if ((await page.getByRole("tab", { name: "Hoy" }).getAttribute("aria-selected")) !== "true") throw new Error("Tocar un día no abre la pestaña con sus turnos");
-        await openTab(page, "Semana");
+        await openTab(page, "Turnos");
         await until(() => day.getAttribute("aria-pressed"), "true", "El día tocado no queda marcado");
       }
     }, { data: WEEK_ROWS, viewport });
@@ -4874,7 +4877,7 @@ async function scenarioA(browser) {
   await check(browser, 'Panel, "Esta semana" va de lunes a domingo, también un domingo a la noche', async (page) => {
     await page.clock.setFixedTime(new Date("2026-12-07T01:30:00Z")); // domingo 6/12/2026 22:30 en Buenos Aires
     await go(page, "/dashboard/glowesthetic");
-    await openTab(page, "Semana");
+    await openTab(page, "Turnos");
     const days = page.getByTestId("week-view").locator("button[data-date]");
     await days.first().waitFor();
     const dates = await days.evaluateAll((els) => els.map((e) => e.dataset.date));
@@ -4893,6 +4896,9 @@ async function scenarioA(browser) {
     await go(page, "/dashboard/glowesthetic");
     const card = (name) => page.getByTestId("appointment-card").filter({ hasText: name });
     const link = card("Con Telefono QA").getByRole("link", { name: "Avisar por WhatsApp" });
+    // Llamar queda a un toque, al lado de WhatsApp
+    const call = await card("Con Telefono QA").getByRole("link", { name: /^Llamar a / }).getAttribute("href");
+    if (!/^tel:\+?\d{8,}$/.test(call)) throw new Error(`Link para llamar: ${call}`);
     const { number, text } = readWhatsApp(await link.getAttribute("href"));
     if (number !== "5491155550000") throw new Error(`Número incorrecto: ${number}`);
     for (const expected of ["Con Telefono QA", "Uñas semipermanentes", "Glow Esthetic", "09:00", formatDateLong(isoDay(0)).toLowerCase(), "está confirmado"]) {
@@ -4945,7 +4951,7 @@ async function scenarioA(browser) {
     await check(browser, `Panel en ${viewport.width}px: el recordatorio se puede reescribir y elegir hoy o mañana`, async (page) => {
       await go(page, "/dashboard/glowesthetic");
       await page.getByText("Datos reales de Supabase").waitFor();
-      await openTab(page, "Mi negocio");
+      await openTab(page, "Más");
       const settings = page.getByTestId("reminder-settings");
       const preview = async () => (await settings.getByTestId("reminder-preview").innerText()).trim();
       const original = await preview();
@@ -4960,7 +4966,7 @@ async function scenarioA(browser) {
       await until(() => message("Manana Temprano QA"), "Manana Temprano QA: te esperamos mañana 09:00 para Uñas semipermanentes. $& {otra}", "El link no usa el mensaje editado");
       if (!(await message("Manana Tarde QA")).endsWith("Todavía está pendiente de confirmación.")) throw new Error("El mensaje propio no aclara que está pendiente");
       // Avisar los de hoy, y que la elección siga al recargar
-      await openTab(page, "Mi negocio");
+      await openTab(page, "Más");
       await settings.getByLabel("Los de hoy").check();
       await page.reload();
       await openTab(page, "Hoy");
@@ -4968,7 +4974,7 @@ async function scenarioA(browser) {
       await until(() => message("Hoy QA"), "Hoy QA: te esperamos hoy 09:00 para Uñas semipermanentes. $& {otra}", "El recordatorio de hoy no es correcto");
       if ((await section.locator("li", { hasText: "Manana" }).count()) > 0) throw new Error("Mezcla turnos de mañana con los de hoy");
       // Volver al mensaje original
-      await openTab(page, "Mi negocio");
+      await openTab(page, "Más");
       await settings.getByRole("button", { name: "Volver al mensaje original" }).click();
       await openTab(page, "Hoy");
       await until(() => message("Hoy QA"), (text) => text.startsWith("Hola Hoy QA, te recordamos") && text.includes(" hoy, "), "No volvió al mensaje original");
@@ -5556,7 +5562,7 @@ async function scenarioA(browser) {
 
   await check(browser, "Para tus redes: el panel descarga imágenes PNG de 1080x1350 y 1080x1920", async (page) => {
     await go(page, "/dashboard/glowesthetic");
-    await page.getByRole("tab", { name: /Mi negocio/ }).click();
+    await page.getByRole("tab", { name: /Mi página/ }).click();
     const box = page.getByTestId("social-images");
     await box.getByLabel("Estilo").selectOption("servicio");
     for (const [name, height] of [["Publicación (1080×1350)", 1350], ["Historia (1080×1920)", 1920]]) {
@@ -5595,7 +5601,7 @@ async function scenarioA(browser) {
   }, { session: "glowesthetic" });
 
   section("Panel: barra de navegación");
-  await check(browser, "Panel en 390px: barra inferior fija con 4 pestañas con ícono y texto, zonas de 44px y sin tapar el contenido", async (page) => {
+  await check(browser, "Panel en 390px: barra inferior fija con 5 pestañas con ícono y texto, zonas de 44px y sin tapar el contenido", async (page) => {
     await go(page, "/dashboard/glowesthetic");
     await page.getByText("Datos reales de Supabase").waitFor();
     const bar = page.getByTestId("panel-tabbar");
@@ -5605,10 +5611,10 @@ async function scenarioA(browser) {
         tabs: [...el.querySelectorAll('[role="tab"]')].map((tab) => ({ text: tab.textContent.trim().replace(/\d+$/, ""), h: tab.getBoundingClientRect().height, w: tab.getBoundingClientRect().width, icon: !!tab.querySelector("svg") })) };
     });
     if (info.position !== "fixed" || info.bottom !== 844 || info.width !== 390) throw new Error(`La barra no está fija abajo: ${JSON.stringify(info)}`);
-    if (info.tabs.map((tab) => tab.text).join("|") !== "Hoy|Semana|Clientes|Mi negocio") throw new Error(`Pestañas: ${info.tabs.map((tab) => tab.text).join(", ")}`);
+    if (info.tabs.map((tab) => tab.text).join("|") !== PANEL_TABS.join("|")) throw new Error(`Pestañas: ${info.tabs.map((tab) => tab.text).join(", ")}`);
     if (info.tabs.some((tab) => tab.h < 44 || tab.w < 44 || !tab.icon)) throw new Error(`Zona táctil o ícono faltante: ${JSON.stringify(info.tabs)}`);
     // Al llegar al final de cada pestaña, el contenido queda por encima de la barra
-    for (const name of ["Hoy", "Semana", "Clientes", "Mi negocio"]) {
+    for (const name of PANEL_TABS) {
       await openTab(page, name);
       await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
       await twoFrames(page);
@@ -5619,8 +5625,7 @@ async function scenarioA(browser) {
       });
       if (covered) throw new Error(`"${name}": la barra tapa ${covered}px del final del contenido`);
     }
-    await page.getByRole("tab", { name: "Clientes", exact: true }).waitFor();
-    if ((await page.getByRole("tab", { selected: true }).innerText()).trim() !== "Mi negocio") throw new Error("No marca la pestaña elegida");
+    if ((await page.getByRole("tab", { selected: true }).innerText()).trim() !== "Más") throw new Error("No marca la pestaña elegida");
     await assertFits(page);
   });
 
@@ -5637,7 +5642,7 @@ async function scenarioA(browser) {
   const openEditPage = async (page) => {
     await go(page, "/dashboard/glowesthetic");
     await page.getByText("Datos reales de Supabase").waitFor();
-    await openTab(page, "Mi negocio");
+    await openTab(page, "Mi página");
     const card = page.getByTestId("edit-page-card");
     await card.waitFor();
     await until(() => card.getByTestId("edit-page-save").isEnabled(), true, "El formulario no terminó de cargar");
@@ -5777,7 +5782,7 @@ async function scenarioA(browser) {
     await go(page, `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${isoDay(5)}&time=09:00`); await scan("/confirmation");
     await go(page, "/dashboard/glowesthetic");
     await page.getByText("Datos reales de Supabase").waitFor();
-    for (const tab of ["Hoy", "Semana", "Clientes", "Mi negocio"]) { await openTab(page, tab); await scan(`panel ${tab}`); }
+    for (const tab of PANEL_TABS) { await openTab(page, tab); await scan(`panel ${tab}`); }
     if (found.length) { console.log(found.map((f) => `      · ${f}`).join("\n")); throw new Error(`${found.length} problemas: ${found.slice(0, 3).join(" | ")}`); }
   });
 
@@ -5814,7 +5819,7 @@ async function scenarioA(browser) {
     await check(browser, `Panel en ${viewport.width}px: grilla semanal con cada turno en su franja y cambio de semana`, async (page) => {
       await go(page, "/dashboard/glowesthetic");
       await page.getByText("Datos reales de Supabase").waitFor();
-      await openTab(page, "Semana");
+      await openTab(page, "Turnos");
       const grid = page.getByTestId("week-grid");
       await grid.locator(`[data-slot="${isoDay(0)} 07"]`).getByText("Franja Temprana").waitFor();
       const range = await grid.getByTestId("week-range").innerText();
@@ -5836,7 +5841,7 @@ async function scenarioA(browser) {
     await check(browser, `Clientes en ${viewport.width}px: lista única por nombre y teléfono, visitas, último turno, servicio favorito, buscador y WhatsApp`, async (page) => {
       await go(page, "/dashboard/glowesthetic");
       await page.getByText("Datos reales de Supabase").waitFor();
-      await openTab(page, "Clientes");
+      await openTab(page, "Más");
       const rows = page.getByTestId("customer-row");
       await until(() => rows.count(), 6, "Se esperaban 6 clientes (4 de siempre + Ana y Bruno)");
       const names = (await rows.locator("h3").allInnerTexts()).map((text) => text.trim());
@@ -5881,7 +5886,7 @@ async function scenarioA(browser) {
   await check(browser, "Clientes: sin turnos muestra un mensaje amable", async (page) => {
     await go(page, "/dashboard/manos-de-seda");
     await page.getByText("Datos reales de Supabase").waitFor();
-    await openTab(page, "Clientes");
+    await openTab(page, "Más");
     await page.getByText("Todavía no hay clientes").waitFor();
     if (await page.getByTestId("customer-row").count()) throw new Error("No debería haber clientes");
   }, { session: "manos-de-seda" });
@@ -6413,7 +6418,7 @@ async function scenarioB(browser) {
     await page.getByText(/MODO EJEMPLO/).waitFor();
     await page.getByText("Valentina Ríos").first().waitFor();
     if ((await page.getByText("María López").count()) > 0) throw new Error("Se mezclaron datos de Glow en otro negocio");
-    await openTab(page, "Semana");
+    await openTab(page, "Turnos");
     await page.getByTestId("stats-panel").waitFor();
     if ((await page.getByTestId("stat-week").innerText()).trim() !== "4") throw new Error("Turnos de la semana: se esperaba 4");
     if ((await page.getByTestId("stat-cancelled").innerText()).trim() !== "1") throw new Error("Cancelados: se esperaba 1");
@@ -6457,7 +6462,7 @@ async function scenarioB(browser) {
 
   await check(browser, "Editar mi página sin base de datos: avisa que no se pudo guardar", async (page) => {
     await go(page, "/dashboard/glowesthetic");
-    await openTab(page, "Mi negocio");
+    await openTab(page, "Mi página");
     const card = page.getByTestId("edit-page-card");
     await card.getByTestId("edit-page-save").waitFor();
     await until(() => card.getByTestId("edit-page-save").isEnabled(), true, "El formulario no terminó de cargar");
@@ -6568,7 +6573,7 @@ async function scenarioD(browser) {
   });
   await check(browser, "Editar mi página con error de permisos: avisa el problema y no dice que se guardó", async (page) => {
     await go(page, "/dashboard/glowesthetic");
-    await openTab(page, "Mi negocio");
+    await openTab(page, "Mi página");
     const card = page.getByTestId("edit-page-card");
     await until(() => card.getByTestId("edit-page-save").isEnabled(), true, "El formulario no terminó de cargar");
     await card.getByTestId("edit-page-save").click();
@@ -6657,7 +6662,7 @@ async function scenarioPlans(browser) {
 
   await check(browser, "Plan pago: sin barra de uso y con semana y estadísticas", async (page) => {
     await go(page, "/dashboard/glowesthetic");
-    await page.getByRole("tab", { name: "Semana" }).click();
+    await page.getByRole("tab", { name: "Turnos" }).click();
     await page.getByTestId("week-view").waitFor();
     if (await page.getByTestId("plan-usage").count()) throw new Error("El plan pago muestra la barra de uso");
     if (await page.getByTestId("paid-feature").count()) throw new Error("El plan pago bloquea algo");
@@ -6671,7 +6676,7 @@ async function scenarioPlans(browser) {
     if (await page.getByTestId("plan-warning").count()) throw new Error("Avisa antes del 80%");
     await page.getByRole("button", { name: "Descargar CSV" }).click();
     await page.getByTestId("paid-feature").waitFor();
-    await page.getByRole("tab", { name: "Semana" }).click();
+    await page.getByRole("tab", { name: "Turnos" }).click();
     await page.getByRole("heading", { name: "Semana y estadísticas" }).waitFor();
     if (await page.getByTestId("week-view").count()) throw new Error("La semana no quedó bloqueada");
     await assertFits(page);
@@ -6786,7 +6791,7 @@ async function scenarioStories(browser) {
 
   await check(browser, "Antes y después: el dueño carga un par y se compara en el Explorar y en su página", async (page) => {
     await go(page, "/dashboard/glowesthetic");
-    await openTab(page, "Mi negocio");
+    await openTab(page, "Mi página");
     const card = page.getByTestId("before-after-card");
     await card.getByTestId("pairs-count").waitFor();
     await card.getByRole("button", { name: "Publicar trabajo" }).click();
@@ -6826,7 +6831,7 @@ async function scenarioStories(browser) {
     await assertFits(page);
 
     await go(page, "/dashboard/glowesthetic");
-    await openTab(page, "Mi negocio");
+    await openTab(page, "Mi página");
     await card.getByRole("button", { name: "Borrar" }).click();
     await card.getByRole("button", { name: "Sí, borrar" }).click();
     await card.getByText("Trabajo borrado.").waitFor();
@@ -6883,7 +6888,7 @@ async function scenarioStories(browser) {
 
   await check(browser, "Panel, Mis historias: subir, ver el tiempo que queda, tope y borrar", async (page) => {
     await go(page, "/dashboard/glowesthetic");
-    await openTab(page, "Mi negocio");
+    await openTab(page, "Mi página");
     const card = page.getByTestId("stories-card");
     await until(() => card.getByTestId("stories-count").textContent(), "0 de 3 activas", "El contador no arranca en cero");
     const publish = async (text) => {

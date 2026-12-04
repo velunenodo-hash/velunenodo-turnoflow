@@ -83,11 +83,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/components/Explore*`, `BusinessDirectory`, portada, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** las tarjetas se ven consistentes con el sitio del negocio a 390px y 1280px y qa pasa.
 
-### [ ] 222. Panel del negocio en celular: más simple, una cosa por pantalla
-- **Qué hacer:** Revisar el panel en 390px: menú inferior con 4 o 5 secciones (Hoy, Turnos, Servicios, Mi página, Más), tarjetas grandes y tocables, acciones frecuentes a un toque (confirmar, cancelar, llamar o escribir al cliente por WhatsApp), y esconder lo avanzado bajo "Más". Sin quitar funciones, solo ordenarlas.
-- **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390px las acciones del día se hacen sin scroll horizontal y con a lo sumo dos toques, y qa recorre las secciones.
-
 ### [ ] 223. Mis turnos del cliente: mismo estilo simple y acciones claras
 - **Qué hacer:** Llevar `/mis-turnos` al estilo de la portada simple: lista de próximos turnos con negocio, servicio, fecha y hora, y botones claros "Agregar al calendario", "Cómo llegar" (mapa) y "Cancelar" (con confirmación). Turnos pasados plegados abajo. Estado vacío con enlace a Explorar.
 - **Archivos permitidos:** `app/mis-turnos/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -120,6 +115,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 222. Panel del negocio en celular: más simple (carril panel)
+- Cinco secciones: Hoy, Turnos, Servicios, Mi página y Más (clientes, mensajes y recordatorios). La agenda por personal pasó a Turnos. En cada turno con teléfono hay un botón "Llamar".
 
 ### [x] 219. Sitio del negocio: pasada de accesibilidad y velocidad (carril panel)
 - Auditoría de los 9 negocios: solo había texto repetido en las miniaturas de la galería (corregido). Pesos antes y después en docs/rendimiento.md.
