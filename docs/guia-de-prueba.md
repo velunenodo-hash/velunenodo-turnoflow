@@ -55,6 +55,7 @@ Elegí un servicio.
 Desde la portada tocá "Explorar", o abrí [/explorar](https://velunenodo-turnoflow.vercel.app/explorar).
 
 - [ ] Deslizando hacia arriba o abajo pasás de un negocio a otro.
+- [ ] En los negocios de muestra hay reseñas flotando, una fila de historias arriba y antes y después, todo marcado "Ejemplo".
 - [ ] "Reservar" abre la reserva sin salir de Explorar.
 - [ ] "Ver su página" lleva al sitio y el corazón lo suma a [Guardados](https://velunenodo-turnoflow.vercel.app/guardados).
 - [ ] "Cerrar" te devuelve a donde estabas.
@@ -79,10 +80,6 @@ El panel con datos ficticios ("MODO EJEMPLO") solo aparece en los negocios de mu
 Abrí [/ayuda](https://velunenodo-turnoflow.vercel.app/ayuda).
 
 - [ ] Hay preguntas para clientes y para negocios, y las respuestas se entienden.
-
-## Lo que todavía no vas a ver
-
-- Reseñas, historias y antes y después de ejemplo dentro de Explorar (tarea 227).
 
 ## Mis notas
 
