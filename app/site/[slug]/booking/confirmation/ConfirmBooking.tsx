@@ -195,14 +195,13 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
   return (
     <>
       <BookingSteps
-        current={saved ? 5 : 4}
+        current={saved ? 4 : 3}
         // Antes de confirmar se puede volver a cualquier paso; el día y el horario elegidos se conservan.
         links={
           saved
             ? undefined
             : [
                 `/site/${slug}/services`,
-                `/site/${slug}/booking?serviceId=${serviceId}`,
                 `/site/${slug}/booking?serviceId=${serviceId}&staffId=${staffId}&date=${date}&time=${time}`,
               ]
         }
@@ -335,7 +334,7 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
 
           {/* En el celular queda fijo abajo: resumen, aviso si algo falla y el botón. */}
           <div data-testid="booking-bar" className="ui-booking-bar space-y-3 md:space-y-4">
-            <BookingSummaryRow service={serviceName} price={price} detail={`${formatDateShort(date)} · ${time} · ${staffName}`} />
+            <BookingSummaryRow service={serviceName} price={price} minutes={durationToMinutes(props.duration)} detail={`${formatDateShort(date)} · ${time} · ${staffName}`} />
 
             {suggestions && (
               <div data-testid="suggestions" className="rounded-xl bg-[var(--biz-accent-soft)] p-3 text-sm">

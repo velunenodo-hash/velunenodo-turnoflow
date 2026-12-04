@@ -3,6 +3,7 @@ import Link from "next/link";
 import { EXAMPLE_NO_WHATSAPP, ExampleTag } from "../../components/ExampleNotice";
 import DirectoryLink from "../../components/DirectoryLink";
 import FavoriteButton from "../../components/FavoriteButton";
+import Icon from "../../components/Icon";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getAllServices } from "../../../data/businesses";
@@ -15,6 +16,8 @@ import { buildWhatsAppLink } from "../../../lib/whatsapp";
 import BookBar from "./BookBar";
 import BusinessInfo from "./BusinessInfo";
 import Gallery from "./Gallery";
+import { initials } from "./initials";
+import Location from "./Location";
 import BeforeAfter from "../../components/BeforeAfter";
 import { getBeforeAfter } from "../../../lib/beforeAfter";
 import Reviews from "./Reviews";
@@ -24,6 +27,8 @@ import { activePromo } from "../../../lib/promo";
 
 // Se rearma cada 30 s para que un cambio del dueño se vea rápido.
 export const revalidate = 30;
+
+const SOCIAL_CLASS = "flex h-11 w-11 items-center justify-center rounded-full border border-white/60 hover:bg-black/20";
 
 type PublicBusinessPageProps = {
   params: Promise<{ slug: string }>;
@@ -93,7 +98,7 @@ export default async function PublicBusinessPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }}
       />
-      <header className="ui-container flex items-center justify-between gap-3 py-3">
+      <header className="ui-container flex items-center justify-between gap-3 py-2">
         <DirectoryLink className="flex min-h-11 items-center text-sm font-semibold tracking-tight">
           ← Velune Nodo
         </DirectoryLink>
@@ -101,50 +106,78 @@ export default async function PublicBusinessPage({
         <div className="flex items-center gap-2">
           <FavoriteButton slug={slug} name={business.name} />
           <ShareButton slug={slug} businessName={business.name} />
-
-          <Link href={`/site/${slug}/services`} className="ui-btn ui-btn-primary ui-btn-sm max-md:hidden">
-            Reservar turno
-          </Link>
         </div>
       </header>
 
-      {/* Portada con el color propio del negocio */}
-      <section className="ui-container pb-4">
-        <div className="ui-accent-panel grid gap-8 p-5 sm:p-8 md:grid-cols-[1.15fr_0.85fr] md:items-center md:p-12">
-          <span aria-hidden="true" className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/10" />
-          <span aria-hidden="true" className="absolute -bottom-24 -left-16 h-56 w-56 rounded-full border border-white/20" />
+      {/* Portada simple: banner, logo, nombre, una frase, redes y tres botones. Lo demás va debajo. */}
+      <section data-testid="site-hero" className="ui-container pb-4">
+        <div className="ui-accent-panel text-center">
+          <div className="relative h-28 sm:h-48 md:h-60">
+            <Image
+              src={business.heroImage}
+              alt={business.name}
+              fill
+              loading="eager"
+              fetchPriority="high"
+              sizes="(max-width: 767px) 100vw, 1100px"
+              className="object-cover"
+            />
+          </div>
 
-          <div className="relative order-2 min-w-0 md:order-1">
-            <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-              <span className="rounded-full bg-black/30 px-3 py-1">{business.rubro}</span>
-              <span className="rounded-full border border-white/60 px-3 py-1">{business.city}</span>
+          <div className="relative mx-auto flex max-w-xl flex-col items-center px-5 pb-5 sm:pb-10">
+            {/* Sin logo cargado: las iniciales del negocio */}
+            <span
+              aria-hidden="true"
+              data-testid="site-logo"
+              className="ui-serif-title -mt-10 flex h-20 w-20 items-center justify-center rounded-full border-4 border-white bg-[var(--biz-accent)] text-2xl text-white"
+            >
+              {initials(business.name)}
+            </span>
+
+            <p className="mt-2 flex flex-wrap items-center justify-center gap-2 text-sm font-semibold">
+              <span className="rounded-full bg-black/30 px-3 py-0.5">{business.rubro}</span>
+              <span className="rounded-full border border-white/60 px-3 py-0.5">{business.city}</span>
               {business.example && <ExampleTag />}
             </p>
 
-            <h1 className="ui-serif-title mt-4 text-5xl md:text-7xl">{business.name}</h1>
+            <h1 className="ui-serif-title mt-2 text-4xl break-words md:text-6xl">{business.name}</h1>
 
-            <p className="mt-4 text-lg font-semibold">{business.category}</p>
-
-            <p className="mt-3 max-w-xl leading-7">{business.description}</p>
+            <p className="mt-1 font-semibold">{business.category}</p>
 
             {promo && (
-              <p data-testid="promo" className="mt-5 inline-block max-w-full rounded-2xl bg-white px-4 py-2 font-bold text-neutral-900">
+              <p data-testid="promo" className="mt-3 inline-block max-w-full rounded-2xl bg-white px-4 py-2 font-bold text-neutral-900">
                 {promo.text}
                 <span className="block text-sm font-normal">Hasta el {formatDateShort(promo.until)}</span>
               </p>
             )}
 
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <Link id="reservar-principal" href={`/site/${slug}/services`} className="ui-btn ui-btn-light">
-                Ver horarios y reservar
-              </Link>
+            {(whatsappLink || instagramLink) && (
+              <div data-testid="site-social" className="mt-3 flex justify-center gap-3">
+                {whatsappLink && (
+                  <a href={whatsappLink} target="_blank" rel="noopener noreferrer" aria-label="Escribinos por WhatsApp" className={SOCIAL_CLASS}>
+                    <Icon name="chat" className="h-5 w-5" />
+                  </a>
+                )}
+                {instagramLink && (
+                  <a href={instagramLink} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className={SOCIAL_CLASS}>
+                    <Icon name="camera" className="h-5 w-5" />
+                  </a>
+                )}
+              </div>
+            )}
 
-              {whatsappLink && (
-                <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="ui-btn ui-btn-on-accent">
-                  Escribinos por WhatsApp
-                </a>
-              )}
+            <div data-testid="site-actions" className="mt-4 flex w-full flex-col gap-2.5 sm:max-w-sm">
+              <Link id="reservar-principal" href={`/site/${slug}/services`} className="ui-btn ui-btn-light w-full">
+                Reservar un turno
+              </Link>
+              <a href="#services" className="ui-btn ui-btn-on-accent w-full">
+                Servicios
+              </a>
+              {business.address && <Location business={business} />}
             </div>
+
+            {/* Después de los botones: una descripción larga no los empuja fuera de la pantalla. */}
+            <p className="mt-4 max-w-xl leading-7 break-words">{business.description}</p>
 
             {business.example && (
               <p data-testid="example-no-whatsapp" className="mt-3 text-sm">
@@ -152,29 +185,10 @@ export default async function PublicBusinessPage({
               </p>
             )}
           </div>
-
-          <div className="relative order-1 md:order-2">
-            <div className="relative aspect-[16/10] overflow-hidden rounded-3xl border-4 border-white/25 md:aspect-[4/5]">
-              <Image
-                src={business.heroImage}
-                alt={business.name}
-                fill
-                loading="eager"
-                fetchPriority="high"
-                sizes="(max-width: 767px) 100vw, 400px"
-                className="object-cover"
-              />
-
-              <div className="absolute bottom-3 left-3 right-3 w-fit rounded-2xl bg-white/95 px-4 py-3 text-[var(--ui-text)] backdrop-blur">
-                <p className="text-sm font-semibold text-[var(--ui-accent)]">{business.badge.title}</p>
-                <p className="text-xs text-[var(--ui-muted)]">{business.badge.text}</p>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
-      <section id="services" className="ui-container ui-reveal py-10 md:py-16">
+      <section id="services" className="ui-container ui-reveal scroll-mt-4 py-10 md:py-16">
         <p className="ui-accent-eyebrow">Servicios</p>
         <h2 className="ui-serif-title mt-3 text-3xl md:text-5xl">Elegí tu próximo turno</h2>
 
@@ -195,6 +209,10 @@ export default async function PublicBusinessPage({
             </article>
           ))}
         </div>
+
+        <Link href={`/site/${slug}/services`} className="ui-btn ui-btn-outline mt-6 w-full sm:w-auto">
+          Ver todos los servicios
+        </Link>
       </section>
 
       <section className="ui-container ui-reveal py-10 md:py-16">

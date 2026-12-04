@@ -93,8 +93,8 @@ export default async function BookingPage({
 
         <div className="mt-2 md:mt-6">
           <BookingSteps
-            current={staffChosen ? 3 : selectedService ? 2 : 1}
-            links={[`/site/${slug}/services`, selectedService ? `/site/${slug}/booking?serviceId=${selectedService.id}` : undefined]}
+            current={selectedService ? 2 : 1}
+            links={[`/site/${slug}/services`]}
           />
         </div>
 
@@ -335,6 +335,7 @@ export default async function BookingPage({
           <BookingBar
             service={selectedService.name}
             price={selectedService.price}
+            minutes={durationToMinutes(selectedService.duration)}
             detail={
               !staffChosen
                 ? "Falta elegir profesional"

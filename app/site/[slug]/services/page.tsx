@@ -14,14 +14,9 @@ export default function ServicesPage() {
     const slug = params.slug;
     const business = getBusinessBySlug(slug);
     const categories = useMemo(() => business?.categories ?? [], [business]);
-    // El buscador solo hace falta cuando la lista es larga.
-    const totalServices = categories.reduce((sum, category) => sum + category.services.length, 0);
-    const showSearch = totalServices > 8;
-
     const [searchTerm, setSearchTerm] = useState("");
-    const [openCategoryId, setOpenCategoryId] = useState<number | null>(
-      business?.categories[0]?.id ?? null
-    );
+    // Arranca abierta la primera; después cada una se pliega y despliega por su cuenta.
+    const [openIds, setOpenIds] = useState<number[]>(() => business?.categories.slice(0, 1).map((c) => c.id) ?? []);
 
     const filteredCategories = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLowerCase();
@@ -53,9 +48,13 @@ export default function ServicesPage() {
   }, [searchTerm, categories]);
 
   function toggleCategory(categoryId: number) {
-    setOpenCategoryId((currentCategoryId) =>
-      currentCategoryId === categoryId ? null : categoryId
-    );
+    setOpenIds((ids) => (ids.includes(categoryId) ? ids.filter((id) => id !== categoryId) : [...ids, categoryId]));
+  }
+
+  // El chip abre su categoría y baja hasta ella.
+  function jumpTo(categoryId: number) {
+    setOpenIds((ids) => (ids.includes(categoryId) ? ids : [...ids, categoryId]));
+    document.getElementById(`categoria-${categoryId}`)?.scrollIntoView({ block: "start" });
   }
 
   if (!business) {
@@ -112,11 +111,10 @@ export default function ServicesPage() {
           </h1>
 
           <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--ui-muted)] md:text-base">
-            {showSearch ? "Buscá por nombre o explorá las categorías disponibles." : "Explorá las categorías y tocá el servicio que quieras reservar."}
+            Buscá por nombre o explorá las categorías, y tocá el servicio que quieras reservar.
           </p>
         </div>
 
-        {showSearch && (
         <div className="mt-6">
           <input
             type="search"
@@ -128,6 +126,15 @@ export default function ServicesPage() {
             className="ui-field"
           />
         </div>
+
+        {categories.length > 1 && filteredCategories.length > 0 && (
+          <nav aria-label="Categorías" data-testid="category-chips" className="mt-3 flex flex-wrap gap-2">
+            {filteredCategories.map((category) => (
+              <button key={category.id} type="button" onClick={() => jumpTo(category.id)} className="ui-btn ui-btn-soft ui-btn-sm">
+                {category.name}
+              </button>
+            ))}
+          </nav>
         )}
 
         <div className="mt-4 space-y-2">
@@ -145,13 +152,13 @@ export default function ServicesPage() {
             </div>
           ) : (
             filteredCategories.map((category) => {
-              const isOpen =
-                openCategoryId === category.id || searchTerm.trim().length > 0;
+              const isOpen = openIds.includes(category.id) || searchTerm.trim().length > 0;
 
               return (
                 <section
                   key={category.id}
-                  className="overflow-hidden rounded-3xl bg-[var(--biz-accent-soft)]"
+                  id={`categoria-${category.id}`}
+                  className="scroll-mt-4 overflow-hidden rounded-3xl bg-[var(--biz-accent-soft)]"
                 >
                   <button
                     type="button"
@@ -160,6 +167,10 @@ export default function ServicesPage() {
                     className="flex min-h-14 w-full items-center justify-between gap-3 rounded-3xl px-5 py-3.5 text-left"
                   >
                     <h2 className="ui-serif-title text-xl">{category.name}</h2>
+
+                    <span className="ml-auto shrink-0 text-sm text-[var(--ui-muted)]">
+                      {category.services.length} {category.services.length === 1 ? "servicio" : "servicios"}
+                    </span>
 
                     <span aria-hidden="true" className="text-2xl text-[var(--ui-accent)]">{isOpen ? "−" : "+"}</span>
                   </button>
@@ -185,7 +196,7 @@ export default function ServicesPage() {
                               </p>
 
                               <p className="mt-2 text-sm text-[var(--ui-muted)]">
-                                Presencial • Seña {formatPrice(service.deposit)}
+                                Presencial{service.deposit > 0 && ` • Seña: ${formatPrice(service.deposit)}`}
                               </p>
                             </div>
 

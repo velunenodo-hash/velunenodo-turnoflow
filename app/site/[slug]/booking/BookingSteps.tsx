@@ -1,14 +1,17 @@
 import Link from "next/link";
 
-// Pasos de la reserva con su barra de progreso. current = 5 significa que ya se completaron todos.
-// `links`: a dónde lleva cada paso ya hecho (del 1 al 4), para volver sin perder lo elegido.
-const STEPS = ["Servicio", "Profesional", "Día y hora", "Tus datos"];
+// Pasos de la reserva con su barra de progreso. current = 4 significa que ya se completaron todos.
+// `links`: a dónde lleva cada paso ya hecho (del 1 al 3), para volver sin perder lo elegido.
+const STEPS = ["Servicios", "Día y hora", "Tus datos"];
 
-export default function BookingSteps({ current, links }: { current: 1 | 2 | 3 | 4 | 5; links?: (string | undefined)[] }) {
+export default function BookingSteps({ current, links }: { current: 1 | 2 | 3 | 4; links?: (string | undefined)[] }) {
   const reached = Math.min(current, STEPS.length);
 
   return (
     <nav aria-label="Pasos de la reserva" data-testid="booking-steps">
+      <p data-testid="step-count" aria-hidden="true" className="mb-1 text-right text-sm font-semibold text-[var(--ui-muted)]">
+        {reached}/{STEPS.length}
+      </p>
       <div
         role="progressbar"
         aria-label="Avance de la reserva"
@@ -26,7 +29,7 @@ export default function BookingSteps({ current, links }: { current: 1 | 2 | 3 | 
         />
       </div>
 
-      <ol className="mt-2 grid grid-cols-4 gap-1.5">
+      <ol className="mt-2 grid grid-cols-3 gap-1.5">
         {STEPS.map((label, index) => {
           const step = index + 1;
           const done = step < current;
