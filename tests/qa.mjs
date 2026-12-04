@@ -1941,7 +1941,14 @@ async function scenarioA(browser) {
       for (const href of await page.getByRole("link", { name: "Instagram" }).evaluateAll((els) => els.map((e) => e.href))) {
         if (!/^https:\/\/www\.instagram\.com\/[^/]+\/$/.test(href)) throw new Error(`Link de Instagram inválido: ${href}`);
       }
-      if ((await page.getByRole("link", { name: "Ver horarios y reservar" }).getAttribute("href")) !== `/site/${slug}/services`) throw new Error("'Ver horarios y reservar' no lleva a los servicios");
+      // Portada simple: logo, nombre, frase y los botones se ven sin bajar.
+      const actions = page.getByTestId("site-actions");
+      if ((await actions.getByRole("link", { name: "Reservar un turno" }).getAttribute("href")) !== `/site/${slug}/services`) throw new Error("'Reservar un turno' no lleva a la reserva");
+      if ((await actions.getByRole("link", { name: "Servicios" }).getAttribute("href")) !== "#services") throw new Error("'Servicios' no lleva a los servicios");
+      for (const piece of [page.getByTestId("site-logo"), h1, page.getByTestId("site-hero").getByText(business.category, { exact: true }), ...(await actions.locator("a, button").all())]) {
+        const place = await piece.boundingBox();
+        if (!place || place.y + place.height > 844) throw new Error(`La portada no entra en la primera pantalla (${Math.round(place?.y ?? -1)})`);
+      }
       const button = page.getByTestId("book-bar").getByRole("link", { name: "Reservar turno" });
       await expectAccent(button, slug, "El botón fijo");
       // Arriba se ve el botón principal: el fijo se esconde. Al bajar aparece; al volver arriba se esconde de nuevo.
@@ -1997,7 +2004,7 @@ async function scenarioA(browser) {
     await go(page, "/site/glowesthetic");
     await assertFits(page);
     if (await page.getByTestId("book-bar").isVisible()) throw new Error("La barra del celular se ve en la compu");
-    await page.getByRole("link", { name: "Reservar turno" }).first().click();
+    await page.getByTestId("site-actions").getByRole("link", { name: "Reservar un turno" }).click();
     await page.waitForURL("**/services");
     await assertFits(page);
   }, { viewport: VIEWPORTS[1] });

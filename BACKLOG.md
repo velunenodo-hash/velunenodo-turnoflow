@@ -67,12 +67,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 206. Sitio del negocio: portada simple con tres botones (Servicios, Reservar, Ver ubicación)
-- **Contexto:** Matias (3/12) pidió pausar un poco Explorar y enfocarse en la página propia de cada negocio, con la simpleza de agora.red: logo, nombre, una frase, íconos de redes y tres botones grandes. Todo lo demás (galería, reseñas, equipo, historias) va debajo, plegado o más abajo, sin competir con los botones.
-- **Qué hacer:** Rediseñar la parte de arriba de `/site/[slug]`: portada con banner y logo, nombre, descripción corta, íconos de redes (si existen) y tres botones grandes: "Servicios", "Reservar un turno" y "Ver ubicación" (este último se despliega en la misma página con el mapa, ver 207). Un solo botón principal por pantalla, mucho aire, y el contenido extra después de los botones. Mantener los colores del negocio (acento).
-- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390px lo primero que se ve son logo, nombre, frase y los tres botones sin scroll; qa verifica los tres botones en los 9 negocios y que "Reservar" lleva a la reserva.
-
 ### [ ] 207. Sitio del negocio: "Ver ubicación" que despliega el mapa sin salir de la página
 - **Qué hacer:** El botón "Ver ubicación" abre un panel en la misma página con un mapa incrustado (OpenStreetMap o enlace de Google Maps incrustable, sin claves) y un botón "Abrir en Maps". Si el negocio no tiene dirección, el botón no aparece. Accesible por teclado, con `aria-expanded`.
 - **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -119,6 +113,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 206. Sitio del negocio: portada simple (carril panel)
+- Banner, iniciales como logo (no hay logo cargado), nombre, frase, redes y botones grandes; la descripción va debajo de los botones. «Servicios» baja a los destacados y «Reservar un turno» abre el catálogo. El tercer botón es la 207.
 
 ### [x] 204. Panel: lista "Completá tu página" (carril panel)
 - Tarjeta plegada debajo de "Primeros pasos" (comparten servicios y personal: el planificador puede decidir si unirlas). El cartel QR y el aviso ocultado se recuerdan solo en el navegador (claves `tf-cartel-qr-*`, `tf-primera-foto-*`, `tf-pagina-lista-oculta-*`).
