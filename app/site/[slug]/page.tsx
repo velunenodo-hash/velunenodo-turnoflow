@@ -347,6 +347,14 @@ export default async function PublicBusinessPage({
         >
           Soy el dueño: ingresar al panel
         </Link>
+        <nav aria-label="Textos legales" className="flex justify-center gap-x-6 text-sm text-[var(--ui-muted)]">
+          <Link href="/terminos" className="inline-flex min-h-11 items-center underline">
+            Términos
+          </Link>
+          <Link href="/privacidad" className="inline-flex min-h-11 items-center underline">
+            Privacidad
+          </Link>
+        </nav>
         {demo && (
           <p data-testid="demo-data-notice" className="mx-auto mt-2 max-w-md text-sm text-[var(--ui-muted)]">
             Datos de ejemplo: las reseñas, historias y fotos de antes y después marcadas como “Ejemplo” son ficticias.

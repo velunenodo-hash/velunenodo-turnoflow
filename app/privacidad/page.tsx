@@ -69,6 +69,13 @@ const sections = [
     ],
   },
   {
+    title: "Cuánto tiempo se guardan",
+    paragraphs: [
+      "Hoy los turnos no se borran solos: quedan guardados para el historial del negocio hasta que pidas que se borren o el negocio deje la plataforma. El plazo definitivo está pendiente de la revisión legal.",
+      "Lo que está en tu navegador queda hasta que lo borres.",
+    ],
+  },
+  {
     title: "No vendemos tus datos",
     paragraphs: [
       "No vendemos tus datos ni los compartimos con terceros para publicidad.",
@@ -96,7 +103,7 @@ export default function PrivacyPage() {
       <main className="ui-container py-10 md:py-16">
         <div className="mx-auto max-w-3xl">
           <p role="note" data-testid="legal-draft" className="ui-card p-4 font-semibold">
-            Texto base: revisar con un profesional antes de lanzar
+            Borrador, pendiente de revisión legal
           </p>
 
           <h1 className="ui-section-title mt-8">Política de privacidad</h1>
