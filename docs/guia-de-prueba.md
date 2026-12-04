@@ -27,6 +27,7 @@ Abrí [Glow Esthetic](https://velunenodo-turnoflow.vercel.app/site/glowesthetic)
 - [ ] Botones "Reservar un turno", "Servicios" y "Ver ubicación" (si tiene dirección cargada; despliega un mapa).
 - [ ] Más abajo: servicios, galería, profesionales, reseñas (si hay) y datos del negocio.
 - [ ] El corazón lo guarda y el botón de compartir ofrece el link.
+- [ ] Las reseñas, historias y fotos de antes y después ficticias dicen "Ejemplo", y al pie está el aviso "Datos de ejemplo".
 
 ## 3. Servicios (1 minuto)
 
@@ -45,13 +46,16 @@ Elegí un servicio.
 - [ ] En el último paso ves el resumen y el cartel "Reserva de prueba".
 - [ ] Al confirmar aparece "¡Tu turno está listo!", con estado "Pendiente de que el negocio lo confirme".
 - [ ] "Agregar al calendario" baja un archivo que abre tu calendario con la fecha y hora correctas.
-- [ ] En [Mis turnos](https://velunenodo-turnoflow.vercel.app/mis-turnos) aparece ese turno, con "Agregar al calendario" y "Cómo llegar". "Quitar de la lista" solo lo saca de tu dispositivo: **no lo cancela**.
+- [ ] En [Mis turnos](https://velunenodo-turnoflow.vercel.app/mis-turnos) aparece ese turno, con "Agregar al calendario", "Cómo llegar" y "Cancelar".
+- [ ] "Cancelar" pide confirmación y lo saca de tu lista. En un negocio de ejemplo no avisa a nadie; en uno real abre WhatsApp para avisarle (**no se anula solo en la agenda**).
+- [ ] Los turnos que ya pasaron quedan plegados abajo, en "Pasados".
 
 ## 5. Explorar (2 minutos)
 
 Desde la portada tocá "Explorar", o abrí [/explorar](https://velunenodo-turnoflow.vercel.app/explorar).
 
 - [ ] Deslizando hacia arriba o abajo pasás de un negocio a otro.
+- [ ] En los negocios de muestra hay reseñas flotando, una fila de historias arriba y antes y después, todo marcado "Ejemplo".
 - [ ] "Reservar" abre la reserva sin salir de Explorar.
 - [ ] "Ver su página" lleva al sitio y el corazón lo suma a [Guardados](https://velunenodo-turnoflow.vercel.app/guardados).
 - [ ] "Cerrar" te devuelve a donde estabas.
@@ -62,24 +66,20 @@ En la portada tocá "Soy un negocio" e ingresá con la cuenta de Glow que te pas
 
 - [ ] Aparece tu turno de prueba como pendiente.
 - [ ] Podés confirmarlo o cancelarlo (cancelá los de prueba al terminar).
-- [ ] Pestañas: Hoy, Semana, Clientes y Mi negocio.
-- [ ] En "Mi negocio" se ve cómo completar y compartir la página.
+- [ ] Secciones: Hoy, Turnos, Servicios, Mi página y Más (clientes, mensajes y recordatorios).
+- [ ] Un turno con teléfono tiene el botón "Llamar".
+- [ ] En "Mi página" se ve cómo completar y compartir la página.
 - [ ] "Cerrar sesión" te saca.
 
 Glow es el negocio que tiene datos cargados de antes en la base: no borres turnos que no sean tuyos.
 
-El panel con datos ficticios para mirar sin ingresar **todavía no existe** en la página publicada (tarea 228).
+El panel con datos ficticios ("MODO EJEMPLO") solo aparece en los negocios de muestra cuando la base no responde: no hace falta provocarlo para esta prueba.
 
 ## 7. Ayuda (30 segundos)
 
 Abrí [/ayuda](https://velunenodo-turnoflow.vercel.app/ayuda).
 
 - [ ] Hay preguntas para clientes y para negocios, y las respuestas se entienden.
-
-## Lo que todavía no vas a ver
-
-- Reseñas, historias y antes y después de ejemplo (tareas 226 y 227).
-- Panel de ejemplo con movimiento (tarea 228).
 
 ## Mis notas
 
