@@ -6430,9 +6430,12 @@ async function scenarioStories(browser) {
     const card = slide("Glow Esthetic").getByTestId("explore-review");
     await until(async () => (await card.textContent()).includes("Me atendieron bárbaro"), true, "No muestra la mejor reseña primero");
     if (!(await card.textContent()).includes("Camila") || (await card.textContent()).includes("Camila P")) throw new Error("Debe mostrar solo el primer nombre");
-    const box = await card.boundingBox();
-    const bar = await page.getByTestId("explore-toolbar").boundingBox();
-    if (box.y + box.height > bar.y || box.y < 60) throw new Error("La reseña tapa los botones");
+    // El texto entra deslizando (300 ms): se mide hasta que queda en su lugar.
+    await until(async () => {
+      const box = await card.boundingBox();
+      const bar = await page.getByTestId("explore-toolbar").boundingBox();
+      return box.y + box.height <= bar.y && box.y >= 60;
+    }, true, "La reseña tapa los botones");
     await until(async () => (await card.textContent()).includes("Lucía"), true, "No rotó a la siguiente");
     const text = await card.locator("blockquote").textContent();
     if (text.length > 120 || !text.endsWith("…")) throw new Error(`El texto largo no se recortó (${text.length})`);
