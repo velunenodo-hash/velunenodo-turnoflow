@@ -6,6 +6,8 @@ type LdBusiness = {
   name: string;
   description: string;
   city: string;
+  rubro?: string;
+  heroImage?: string;
   zona?: string;
   address?: string;
   whatsapp?: string;
@@ -21,7 +23,7 @@ const isPlaceholderPhone = (phone: string) => /0000-?000\d$/.test(phone.replace(
 
 const hhmm = (time: string) => /^(\d{1,2}):(\d{2})/.exec(time)?.slice(1).map((part) => part.padStart(2, "0")).join(":") ?? null;
 
-export function buildLocalBusinessJsonLd(business: LdBusiness, siteUrl: string, instagramLink?: string | null) {
+export function buildLocalBusinessJsonLd(business: LdBusiness, siteUrl: string, instagramLink?: string | null, rating?: { average: number; total: number }) {
   const phone = business.whatsapp && !isPlaceholderPhone(business.whatsapp) ? business.whatsapp : null;
 
   // Horario del negocio = desde que abre el primero hasta que cierra la última. Los datos no tienen
@@ -46,6 +48,12 @@ export function buildLocalBusinessJsonLd(business: LdBusiness, siteUrl: string, 
     name: business.name,
     description: business.description,
     url: `${siteUrl}/site/${business.slug}`,
+    ...(business.rubro ? { keywords: business.rubro } : {}),
+    ...(business.heroImage ? { image: new URL(business.heroImage, siteUrl).href } : {}),
+    // Solo si hay reseñas publicadas suficientes para mostrar el promedio en la página.
+    ...(rating
+      ? { aggregateRating: { "@type": "AggregateRating", ratingValue: rating.average, reviewCount: rating.total, bestRating: 5, worstRating: 1 } }
+      : {}),
     address: {
       "@type": "PostalAddress",
       ...(business.address ? { streetAddress: business.address } : {}),

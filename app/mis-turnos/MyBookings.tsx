@@ -24,6 +24,7 @@ function BookingItem({ booking, past, onRemove }: { booking: SavedBooking; past:
     const appointment = {
       business: booking.business,
       city: booking.city,
+      address: booking.address,
       service: booking.service,
       staff: booking.staff,
       date: booking.date,

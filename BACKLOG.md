@@ -67,26 +67,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 201. Sitio del negocio: datos para Google (JSON-LD) y vista previa al compartir
-- **Qué hacer:** En la página pública de cada negocio, agregar datos estructurados `LocalBusiness` en JSON-LD (nombre, descripción, dirección, teléfono/WhatsApp si hay, rubro, imagen, y `aggregateRating` solo si el negocio tiene reseñas reales), y revisar que el título, la descripción y la imagen de vista previa (Open Graph) sean propios de cada negocio. Nunca inventar datos: si falta uno, se omite. Leer antes la guía de metadatos de Next 16 en `node_modules/next/dist/docs/`.
-- **Archivos permitidos:** `app/site/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el HTML de un negocio incluye JSON-LD válido (qa lo parsea), un negocio sin reseñas no tiene `aggregateRating`, y la vista previa muestra el nombre del negocio.
-
-### [ ] 202. Reserva y Mis turnos: botón "Agregar a mi calendario" (.ics)
-- **Qué hacer:** En la pantalla de reserva confirmada y en Mis turnos, un botón que descargue un archivo `.ics` del turno (nombre del negocio y del servicio, fecha y hora en horario de Argentina, duración del servicio, dirección si existe, recordatorio 1 hora antes). Se genera en el navegador, sin guardar nada nuevo ni agregar dependencias. Solo para turnos futuros y no cancelados. Probar el contenido del archivo en qa.
-- **Archivos permitidos:** flujo de reserva, `app/mis-turnos/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el botón descarga un `.ics` correcto (zona horaria Buenos Aires, duración y recordatorio) y no aparece en turnos cancelados o pasados.
-
-### [ ] 203. Panel: buscador y filtros de turnos
-- **Qué hacer:** En la lista de turnos del panel, un buscador por nombre o teléfono del cliente y filtros por estado (pendiente, confirmado, realizado, cancelado, no asistió), por profesional y por rango de fechas, con chips visibles de los filtros activos y botón "Limpiar". Que funcione bien a 390px y se pueda usar con teclado. Sin cambios en la base: se filtra sobre los datos que ya carga el panel.
-- **Archivos permitidos:** `app/dashboard/**`, `lib/*`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** buscar y filtrar reduce la lista como corresponde, "Limpiar" restaura todo y qa lo prueba.
-
-### [ ] 204. Panel: lista "Completá tu página" para negocios nuevos
-- **Qué hacer:** En el inicio del panel, una tarjeta con una lista de pasos con barra de progreso: descripción cargada, WhatsApp, dirección, al menos un servicio, al menos un profesional, horarios definidos, primera foto o historia, cartel QR descargado. Cada paso lleva al lugar del panel donde se completa y se tilda solo según los datos reales. Cuando está todo completo, la tarjeta se reemplaza por un "¡Listo!" que se puede ocultar. Solo lee datos que el panel ya tiene.
-- **Archivos permitidos:** `app/dashboard/**`, `lib/*`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** un negocio con datos incompletos ve los pasos pendientes con su enlace, uno completo ve "¡Listo!", y qa prueba ambos casos.
-
 ### [ ] 206. Sitio del negocio: portada simple con tres botones (Servicios, Reservar, Ver ubicación)
 - **Contexto:** Matias (3/12) pidió pausar un poco Explorar y enfocarse en la página propia de cada negocio, con la simpleza de agora.red: logo, nombre, una frase, íconos de redes y tres botones grandes. Todo lo demás (galería, reseñas, equipo, historias) va debajo, plegado o más abajo, sin competir con los botones.
 - **Qué hacer:** Rediseñar la parte de arriba de `/site/[slug]`: portada con banner y logo, nombre, descripción corta, íconos de redes (si existen) y tres botones grandes: "Servicios", "Reservar un turno" y "Ver ubicación" (este último se despliega en la misma página con el mapa, ver 207). Un solo botón principal por pantalla, mucho aire, y el contenido extra después de los botones. Mantener los colores del negocio (acento).
@@ -123,6 +103,18 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
 - **Listo cuando:** hay observaciones priorizadas y tareas chicas nuevas.
 
+### [ ] 213. Documento: cómo evitar reservas falsas sin pedir cuenta
+- **Contexto:** Matias (4/12) teme turnos falsos si se reserva sin cuenta. Opciones conversadas: (1) límites por teléfono, email y dispositivo; (2) código de 6 dígitos por email sin crear cuenta; (3) seña obligatoria con Mercado Pago; (4) turno pendiente que se cancela solo si el negocio no lo confirma. Recomendación del planificador: 2 y 1 primero, 3 cuando se resuelvan los cobros; cada negocio elige entre pedir seña o pedir código.
+- **Qué hacer:** Escribir `docs/reservas-falsas.md` en lenguaje simple: cada opción con cómo funciona para el cliente y para el negocio, qué abuso frena y cuál no, esfuerzo estimado, qué cambios de base de datos haría falta (solo describirlos, sin SQL ejecutable), y un orden de implementación propuesto con tareas chicas listas para copiar al backlog. Dejar al final las decisiones que le tocan a Matias.
+- **Archivos permitidos:** `docs/reservas-falsas.md`, `BACKLOG.md`.
+- **Listo cuando:** Matias puede elegir una combinación leyendo una sola página y las tareas siguientes están redactadas.
+
+### [ ] 214. Documento: costos de lanzar con negocios reales y alternativas de hosting
+- **Contexto:** Matias preguntó (4/12) cuánto cuesta mantener la página con dominio propio y si Vercel se puede reemplazar. Se habló de Vercel Pro (USD 20/mes; el plan gratis es solo para uso no comercial), Supabase Pro (USD 25/mes; el gratis se pausa por inactividad), dominio (a verificar) y que el dominio solo no aloja la página.
+- **Qué hacer:** Escribir `docs/costos-y-hosting.md`: tabla de costos mensuales y anuales al lanzar (verificar precios actuales en las páginas oficiales y citar la fecha), qué sigue gratis hasta cuándo, cuándo conviene pasar a pago, alternativas de hosting para Next.js con ventajas y riesgos (sin mudar nada), cómo apuntar un dominio propio a Vercel paso a paso, y un cálculo de cuántos negocios en plan pago cubren los costos con tres precios de ejemplo.
+- **Archivos permitidos:** `docs/costos-y-hosting.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento deja claro qué se paga, cuándo y cómo se cubre.
+
 ### [ ] 136. BLOQUEADA (decisión del planificador). Rendimiento: peso por ruta y carga diferida
 - **Qué hacer:** Medir el tamaño de cada ruta (salida de build o análisis local), cargar de forma diferida lo pesado (visor, gráficos, calendario), y dejar en `docs/rendimiento.md` los números antes y después. Si el build falla por Google Fonts, medir con `next dev` y decirlo.
 - **Archivos permitidos:** componentes, `docs/rendimiento.md`, `BACKLOG.md`, `BACKLOG.md`.
@@ -139,6 +131,18 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 204. Panel: lista "Completá tu página" (carril panel)
+- Tarjeta plegada debajo de "Primeros pasos" (comparten servicios y personal: el planificador puede decidir si unirlas). El cartel QR y el aviso ocultado se recuerdan solo en el navegador (claves `tf-cartel-qr-*`, `tf-primera-foto-*`, `tf-pagina-lista-oculta-*`).
+
+### [x] 203. Panel: buscador y filtros de turnos (carril panel)
+- Búsqueda por nombre o teléfono, filtros "Realizados" y "No asistieron" (si la base guarda esas marcas), el rango de "Fechas" ahora también filtra la lista, chips de filtros activos y "Limpiar".
+
+### [x] 202. "Agregar a mi calendario" con zona horaria y dirección (carril panel)
+- El botón ya existía en la reserva confirmada y en Mis turnos (solo en próximos); se sumaron la zona horaria de Buenos Aires y la dirección. Mis turnos vive en el navegador y no sabe si el negocio canceló un turno: ahí no se puede ocultar el botón por cancelación.
+
+### [x] 201. Sitio del negocio: datos para Google y vista previa al compartir (carril panel)
+- Cada negocio ya tenía datos `LocalBusiness` y vista previa propia; se sumaron la foto, el rubro (`keywords`) y el promedio de reseñas (solo desde 3, igual que en la página).
 
 ### [x] 189. Antes y después: lo suben los negocios y se ve deslizando una línea (carril explorar)
 - El dueño carga pares en «Mi negocio → Mis trabajos» (con título, servicio opcional y permiso); se comparan deslizando una línea en el Explorar (botón «Antes y después») y en su página. Los negocios de ejemplo muestran un par dibujado. Okey de Matias dado el 3/12 para las tareas 187 a 189 (el SQL ya está aplicado).

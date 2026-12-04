@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import { getAllServices } from "../../../data/businesses";
 import { getSiteBusiness } from "../../../lib/siteBusiness";
 import { isFreePlan } from "../../../lib/plans";
+import { getRatings } from "../../../lib/ratings";
 import { formatDateShort, formatPrice } from "../../../lib/format";
 import { buildLocalBusinessJsonLd, serializeJsonLd } from "../../../lib/jsonld";
 import { buildWhatsAppLink } from "../../../lib/whatsapp";
@@ -55,7 +56,7 @@ export default async function PublicBusinessPage({
   }
 
   // Marca "Hecho con Velune Nodo" en el pie: solo plan gratis.
-  const freePlan = await isFreePlan(slug);
+  const [freePlan, ratings] = await Promise.all([isFreePlan(slug), getRatings()]);
 
   const allServices = getAllServices(business);
 
@@ -84,7 +85,7 @@ export default async function PublicBusinessPage({
     : null;
 
   // Datos para buscadores: solo lo que el negocio tiene cargado (ver lib/jsonld.ts).
-  const structuredData = buildLocalBusinessJsonLd({ ...business, whatsapp, slug }, SITE_URL, instagramLink);
+  const structuredData = buildLocalBusinessJsonLd({ ...business, whatsapp, slug }, SITE_URL, instagramLink, ratings[slug]);
 
   return (
     <main className="min-h-screen pb-28 md:pb-0">

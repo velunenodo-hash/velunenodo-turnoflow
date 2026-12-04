@@ -27,7 +27,7 @@ export async function sendBooking(options: {
   /** Cuándo se abrió el formulario: no se confirma antes de unos segundos. */
   openedAt: number;
   remember: boolean;
-  details: Pick<SavedBooking, "business" | "city" | "whatsapp" | "mapsQuery" | "service" | "staff" | "duration">;
+  details: Pick<SavedBooking, "business" | "city" | "address" | "whatsapp" | "mapsQuery" | "service" | "staff" | "duration">;
 }): Promise<BookingResult> {
   const { input, openedAt, remember, details } = options;
   const wait = remainingWait(openedAt);
