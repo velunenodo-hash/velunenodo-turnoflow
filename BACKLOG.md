@@ -72,18 +72,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
 - **Listo cuando:** hay observaciones priorizadas y tareas chicas nuevas.
 
-### [ ] 213. Documento: cómo evitar reservas falsas sin pedir cuenta
-- **Contexto:** Matias (4/12) teme turnos falsos si se reserva sin cuenta. Opciones conversadas: (1) límites por teléfono, email y dispositivo; (2) código de 6 dígitos por email sin crear cuenta; (3) seña obligatoria con Mercado Pago; (4) turno pendiente que se cancela solo si el negocio no lo confirma. Recomendación del planificador: 2 y 1 primero, 3 cuando se resuelvan los cobros; cada negocio elige entre pedir seña o pedir código.
-- **Qué hacer:** Escribir `docs/reservas-falsas.md` en lenguaje simple: cada opción con cómo funciona para el cliente y para el negocio, qué abuso frena y cuál no, esfuerzo estimado, qué cambios de base de datos haría falta (solo describirlos, sin SQL ejecutable), y un orden de implementación propuesto con tareas chicas listas para copiar al backlog. Dejar al final las decisiones que le tocan a Matias.
-- **Archivos permitidos:** `docs/reservas-falsas.md`, `BACKLOG.md`.
-- **Listo cuando:** Matias puede elegir una combinación leyendo una sola página y las tareas siguientes están redactadas.
-
-### [ ] 214. Documento: costos de lanzar con negocios reales y alternativas de hosting
-- **Contexto:** Matias preguntó (4/12) cuánto cuesta mantener la página con dominio propio y si Vercel se puede reemplazar. Se habló de Vercel Pro (USD 20/mes; el plan gratis es solo para uso no comercial), Supabase Pro (USD 25/mes; el gratis se pausa por inactividad), dominio (a verificar) y que el dominio solo no aloja la página.
-- **Qué hacer:** Escribir `docs/costos-y-hosting.md`: tabla de costos mensuales y anuales al lanzar (verificar precios actuales en las páginas oficiales y citar la fecha), qué sigue gratis hasta cuándo, cuándo conviene pasar a pago, alternativas de hosting para Next.js con ventajas y riesgos (sin mudar nada), cómo apuntar un dominio propio a Vercel paso a paso, y un cálculo de cuántos negocios en plan pago cubren los costos con tres precios de ejemplo.
-- **Archivos permitidos:** `docs/costos-y-hosting.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento deja claro qué se paga, cuándo y cómo se cubre.
-
 ### [ ] 215. Sitio del negocio: "Próximo turno libre" en la portada
 - **Qué hacer:** Debajo del nombre y la frase, una línea chica "Próximo turno libre: hoy 17:30" (o "mañana 10:00"), calculada con la misma disponibilidad que ya usa la reserva (sin consultas nuevas ni SQL). Al tocarla lleva a la reserva con ese día y hora preseleccionados. Si no hay horarios en los próximos 14 días, no se muestra nada.
 - **Archivos permitidos:** `app/site/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -144,6 +132,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ### [x] 206. Sitio del negocio: portada simple (carril panel)
 - Banner, iniciales como logo (no hay logo cargado), nombre, frase, redes y botones grandes; la descripción va debajo de los botones. «Servicios» baja a los destacados y «Reservar un turno» abre el catálogo. El tercer botón es la 207.
+
+### [x] 214. Documento: costos de lanzar con negocios reales y alternativas de hosting (carril docs)
+- Documento `docs/costos-y-hosting.md`: costos (4/12), alternativas, dominio y cuántos negocios cubren los gastos. Falta verificar el precio en NIC y la regla de uso no comercial de Vercel.
+
+### [x] 213. Documento: cómo evitar reservas falsas sin pedir cuenta (carril docs)
+- Documento `docs/reservas-falsas.md`: opciones, recomendación, tareas listas y decisiones para Matias. Sin código ni SQL.
 
 ### [x] 204. Panel: lista "Completá tu página" (carril panel)
 - Tarjeta plegada debajo de "Primeros pasos" (comparten servicios y personal: el planificador puede decidir si unirlas). El cartel QR y el aviso ocultado se recuerdan solo en el navegador (claves `tf-cartel-qr-*`, `tf-primera-foto-*`, `tf-pagina-lista-oculta-*`).
