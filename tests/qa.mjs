@@ -1974,6 +1974,41 @@ async function scenarioA(browser) {
     });
   }
 
+  await check(browser, "Sitios en 390px, ubicación: los 9 con dirección tienen los tres botones y el mapa abre y cierra; sin dirección no hay botón", async (page) => {
+    await page.route("https://www.google.com/**", (route) => route.fulfill({ contentType: "text/html", body: "mapa" }));
+    // Sin dirección cargada: dos botones
+    await go(page, "/site/glowesthetic");
+    await page.getByTestId("site-actions").waitFor();
+    if ((await page.getByRole("button", { name: "Ver ubicación" }).count()) !== 0) throw new Error("Ofrece ubicación sin tener dirección");
+    // Los 9 con dirección (sitio recién armado: se rearma cada 30 s, por eso se insiste)
+    for (const [index, business] of businesses.entries()) await patchMock("businesses", index + 1, { address: `Calle Falsa ${100 + index}` });
+    for (const [index, business] of businesses.entries()) {
+      const toggle = page.getByTestId("site-actions").getByRole("button", { name: "Ver ubicación" });
+      for (let attempt = 0; ; attempt++) {
+        await go(page, `/site/${business.slug}`);
+        if (await toggle.count()) break;
+        if (attempt > 45) throw new Error(`${business.slug}: no aparece "Ver ubicación"`);
+        await page.waitForTimeout(1000);
+      }
+      const actions = page.getByTestId("site-actions");
+      await actions.getByRole("link", { name: "Reservar un turno" }).waitFor();
+      await actions.getByRole("link", { name: "Servicios" }).waitFor();
+      const box = await toggle.boundingBox();
+      if (!box || box.y + box.height > 844) throw new Error(`${business.slug}: los tres botones no entran sin bajar (${Math.round(box?.y ?? -1)})`);
+      if ((await toggle.getAttribute("aria-expanded")) !== "false") throw new Error(`${business.slug}: arranca abierto`);
+      await toggle.focus();
+      await page.keyboard.press("Enter");
+      const panel = page.getByTestId("site-location");
+      const maps = panel.getByRole("link", { name: "Abrir en Maps" });
+      const wanted = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Calle Falsa ${100 + index}, ${business.zona ?? business.city}`)}`;
+      if ((await maps.getAttribute("href")) !== wanted) throw new Error(`${business.slug}: "Abrir en Maps" lleva a ${await maps.getAttribute("href")}`);
+      await panel.locator("iframe").waitFor();
+      await assertFits(page);
+      await actions.getByRole("button", { name: "Ocultar ubicación" }).click();
+      await panel.waitFor({ state: "hidden" });
+    }
+  }, { session: null });
+
   for (const viewport of VIEWPORTS) {
     await check(browser, `Sitio en ${viewport.width}px, profesionales: cada uno con foto o iniciales al lado del nombre, sin recuadros vacíos (5 negocios)`, async (page) => {
       for (const business of businesses) {

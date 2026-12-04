@@ -16,6 +16,7 @@ import { buildWhatsAppLink } from "../../../lib/whatsapp";
 import BookBar from "./BookBar";
 import BusinessInfo from "./BusinessInfo";
 import Gallery from "./Gallery";
+import Location from "./Location";
 import BeforeAfter from "../../components/BeforeAfter";
 import { getBeforeAfter } from "../../../lib/beforeAfter";
 import Reviews from "./Reviews";
@@ -175,6 +176,7 @@ export default async function PublicBusinessPage({
               <a href="#services" className="ui-btn ui-btn-on-accent w-full">
                 Servicios
               </a>
+              {business.address && <Location business={business} />}
             </div>
 
             {/* Después de los botones: una descripción larga no los empuja fuera de la pantalla. */}

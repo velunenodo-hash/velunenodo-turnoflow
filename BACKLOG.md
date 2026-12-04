@@ -67,11 +67,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 207. Sitio del negocio: "Ver ubicación" que despliega el mapa sin salir de la página
-- **Qué hacer:** El botón "Ver ubicación" abre un panel en la misma página con un mapa incrustado (OpenStreetMap o enlace de Google Maps incrustable, sin claves) y un botón "Abrir en Maps". Si el negocio no tiene dirección, el botón no aparece. Accesible por teclado, con `aria-expanded`.
-- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el panel se abre y cierra, "Abrir en Maps" tiene el enlace correcto, y un negocio sin dirección no muestra el botón (qa lo prueba).
-
 ### [ ] 208. Sitio del negocio: botones flotantes de Inicio y WhatsApp
 - **Qué hacer:** En todas las pantallas del negocio (inicio, servicios, reserva), una barra flotante chica abajo con "Inicio" y "WhatsApp" (si el negocio tiene número). No debe tapar el contenido ni el botón "Continuar" de la reserva (ajustar el margen inferior). Respetar el safe-area del celular.
 - **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -113,6 +108,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 207. «Ver ubicación» con mapa en la misma página (carril panel)
+- Solo aparece si el negocio cargó su dirección (los de ejemplo no tienen, así que muestran dos botones). Mapa de Google sin claves, que se pide recién al abrirlo, y «Abrir en Maps». Para revisar: ¿mostrar el botón también solo con el barrio?
 
 ### [x] 206. Sitio del negocio: portada simple (carril panel)
 - Banner, iniciales como logo (no hay logo cargado), nombre, frase, redes y botones grandes; la descripción va debajo de los botones. «Servicios» baja a los destacados y «Reservar un turno» abre el catálogo. El tercer botón es la 207.
