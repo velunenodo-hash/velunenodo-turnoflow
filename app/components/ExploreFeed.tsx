@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { getAllServices, type Business } from "../../data/businesses";
 import { toggleFavorite, useFavorites } from "../../lib/favorites";
-import { LOCATION_ASKING, LOCATION_FAILED, clearLocation, formatDistance, requestLocation, useLocation } from "../../lib/location";
+import { LOCATION_ASKING, LOCATION_FAILED, formatDistance, useLocation } from "../../lib/location";
 import { formatPrice } from "../../lib/format";
 import { setVibration, useVibration, vibrate } from "../../lib/vibration";
 import { buildWhatsAppLink } from "../../lib/whatsapp";
@@ -38,6 +38,13 @@ type ExploreFeedProps = {
   /** Kilómetros a cada negocio, con "Cerca tuyo" */
   distances: Map<string, number>;
   onClose: () => void;
+  /** La fila de atajos y el buscador */
+  filters: ReactNode;
+  /** Cambia con los filtros: se vuelve a empezar desde arriba */
+  listKey: string;
+  /** Aviso corto mientras se calcula un filtro */
+  notice: string;
+  onClear: () => void;
   stories?: Stories;
   reviews?: ExploreReviews;
   pairs?: BeforeAfterPairs;
@@ -50,11 +57,22 @@ const FOCUSABLE = "a[href], button:not([disabled]), input:not([tabindex='-1']), 
   solo CSS) y, dentro de cada una, sus fotos se deslizan de costado. Se cierra con el botón o con
   Escape. Con "reducir movimiento", las flechas pasan de foto sin animación.
 */
-export default function ExploreFeed({ businesses, initialIndex = 0, distances, onClose, stories = {}, reviews = {}, pairs = {} }: ExploreFeedProps) {
+export default function ExploreFeed({ businesses, initialIndex = 0, distances, onClose, filters, listKey, notice, onClear, stories = {}, reviews = {}, pairs = {} }: ExploreFeedProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const feedRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [active, setActive] = useState(initialIndex);
+  const [shownKey, setShownKey] = useState(listKey);
+  if (shownKey !== listKey) {
+    setShownKey(listKey);
+    setActive(0);
+  }
+  const lastKey = useRef(listKey);
+  useLayoutEffect(() => {
+    if (lastKey.current === listKey) return;
+    lastKey.current = listKey;
+    feedRef.current?.scrollTo({ top: 0, behavior: "instant" });
+  }, [listKey]);
 
   const vibration = useVibration();
   // Un toquecito al pasar de negocio (no al abrir).
@@ -90,7 +108,6 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
   const [comparing, setComparing] = useState<Business | null>(null);
 
   const location = useLocation();
-  const near = Boolean(location.coords);
 
   // Guardar con el corazón: botón de la barra o doble toque sobre la foto.
   const favorites = useFavorites();
@@ -202,18 +219,9 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
             data-testid="explore-position"
             className="rounded-full bg-black/50 px-3 py-1.5 text-sm font-semibold"
           >
-            {active + 1} de {businesses.length}
+            {businesses.length ? active + 1 : 0} de {businesses.length}
           </p>
-          <button
-            type="button"
-            aria-pressed={near}
-            onClick={() => (near ? clearLocation() : requestLocation())}
-            className="pointer-events-auto ml-auto flex min-h-11 items-center gap-1.5 rounded-full bg-black/50 px-3 text-sm font-semibold max-[360px]:px-2 max-[360px]:text-xs aria-pressed:bg-white aria-pressed:text-black"
-          >
-            <Icon name="pin" className="h-4 w-4" />
-            Cerca tuyo
-          </button>
-          <Link href="/guardados" aria-label="Guardados" className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/50">
+          <Link href="/guardados" aria-label="Guardados" className="pointer-events-auto ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/50">
             <Heart filled className="h-5 w-5" />
           </Link>
           <button
@@ -227,29 +235,47 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
           </button>
         </div>
 
-        {demoStories.length > 0 && location.status === "idle" && (
+        <div className="pointer-events-none absolute inset-x-0 top-[calc(3.75rem+env(safe-area-inset-top))] z-20">{filters}</div>
+
+        {notice && (
+          <p role="status" data-testid="explore-notice" className="absolute inset-x-3 top-[calc(7.25rem+env(safe-area-inset-top))] z-20 rounded-2xl bg-black/80 px-4 py-3 text-sm">
+            {notice}
+          </p>
+        )}
+
+        {businesses.length === 0 && (
+          <div data-testid="explore-empty" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 px-5 text-center">
+            <h2 className="text-2xl font-bold">No encontramos negocios</h2>
+            <p className="text-sm">Probá con otra búsqueda o quitá algún filtro.</p>
+            <button type="button" onClick={onClear} className="ui-btn ui-btn-primary">
+              Limpiar filtros
+            </button>
+          </div>
+        )}
+
+        {demoStories.length > 0 && !notice && businesses.length > 0 && location.status === "idle" && (
           <ExploreStoriesBar
             businesses={demoStories}
             stories={stories}
             onPick={setWatching}
-            className={`top-[calc(3.75rem+env(safe-area-inset-top))] ${vibration === null ? "right-5" : "right-28"}`}
+            className={`top-[calc(7rem+env(safe-area-inset-top))] ${vibration === null ? "right-5" : "right-28"}`}
           />
         )}
 
-        {vibration !== null && (
+        {vibration !== null && businesses.length > 0 && (
           <button
             type="button"
             data-testid="explore-vibration"
             aria-pressed={vibration}
             onClick={() => setVibration(!vibration)}
-            className="absolute right-3 top-[calc(3.75rem+env(safe-area-inset-top))] z-10 flex min-h-11 items-center rounded-full bg-black/50 px-3 text-xs font-semibold aria-[pressed=false]:line-through aria-[pressed=false]:opacity-70"
+            className="absolute right-3 top-[calc(7rem+env(safe-area-inset-top))] z-10 flex min-h-11 items-center rounded-full bg-black/50 px-3 text-xs font-semibold aria-[pressed=false]:line-through aria-[pressed=false]:opacity-70"
           >
             Vibración
           </button>
         )}
 
         {location.status !== "idle" && (
-          <p role="status" data-testid="location-note" className="absolute inset-x-3 top-[calc(4rem+env(safe-area-inset-top))] z-20 rounded-2xl bg-black/80 px-4 py-3 text-sm">
+          <p role="status" data-testid="location-note" className="absolute inset-x-3 top-[calc(7.25rem+env(safe-area-inset-top))] z-20 rounded-2xl bg-black/80 px-4 py-3 text-sm">
             {location.status === "failed" ? LOCATION_FAILED : LOCATION_ASKING}
           </p>
         )}
