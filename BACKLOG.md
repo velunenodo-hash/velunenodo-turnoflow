@@ -115,6 +115,42 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/dashboard/**`, `lib/*`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** un negocio con datos incompletos ve los pasos pendientes con su enlace, uno completo ve "¡Listo!", y qa prueba ambos casos.
 
+### [ ] 206. Sitio del negocio: portada simple con tres botones (Servicios, Reservar, Ver ubicación)
+- **Contexto:** Matias (3/12) pidió pausar un poco Explorar y enfocarse en la página propia de cada negocio, con la simpleza de agora.red: logo, nombre, una frase, íconos de redes y tres botones grandes. Todo lo demás (galería, reseñas, equipo, historias) va debajo, plegado o más abajo, sin competir con los botones.
+- **Qué hacer:** Rediseñar la parte de arriba de `/site/[slug]`: portada con banner y logo, nombre, descripción corta, íconos de redes (si existen) y tres botones grandes: "Servicios", "Reservar un turno" y "Ver ubicación" (este último se despliega en la misma página con el mapa, ver 207). Un solo botón principal por pantalla, mucho aire, y el contenido extra después de los botones. Mantener los colores del negocio (acento).
+- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390px lo primero que se ve son logo, nombre, frase y los tres botones sin scroll; qa verifica los tres botones en los 9 negocios y que "Reservar" lleva a la reserva.
+
+### [ ] 207. Sitio del negocio: "Ver ubicación" que despliega el mapa sin salir de la página
+- **Qué hacer:** El botón "Ver ubicación" abre un panel en la misma página con un mapa incrustado (OpenStreetMap o enlace de Google Maps incrustable, sin claves) y un botón "Abrir en Maps". Si el negocio no tiene dirección, el botón no aparece. Accesible por teclado, con `aria-expanded`.
+- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el panel se abre y cierra, "Abrir en Maps" tiene el enlace correcto, y un negocio sin dirección no muestra el botón (qa lo prueba).
+
+### [ ] 208. Sitio del negocio: botones flotantes de Inicio y WhatsApp
+- **Qué hacer:** En todas las pantallas del negocio (inicio, servicios, reserva), una barra flotante chica abajo con "Inicio" y "WhatsApp" (si el negocio tiene número). No debe tapar el contenido ni el botón "Continuar" de la reserva (ajustar el margen inferior). Respetar el safe-area del celular.
+- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la barra se ve en las tres pantallas, WhatsApp abre el número correcto y no tapa ningún botón principal (qa en 390px).
+
+### [ ] 209. Sitio del negocio: menú lateral con Principal, Servicios y Reservar
+- **Qué hacer:** Un ícono de menú arriba a la derecha que abre un panel lateral con el logo y nombre del negocio, tres enlaces (Principal, Servicios, Reservar un turno) y abajo "Ingresar como: Cliente / Negocio" (enlaces a Mis turnos y al panel). Cierra con la X, con Escape y al tocar afuera.
+- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el menú abre y cierra de las tres formas, los enlaces llevan al lugar correcto y el foco queda atrapado mientras está abierto.
+
+### [ ] 210. Servicios: catálogo con buscador, categorías plegables y seña a la vista
+- **Qué hacer:** En `/site/[slug]/services`: buscador arriba, chips de categorías que saltan a cada sección, secciones plegables con la cantidad de servicios, y en cada servicio duración, precio y "Seña: $X" cuando exista. Cada tarjeta lleva a reservar ese servicio. Si el negocio tiene un solo rubro, sin chips.
+- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** buscar filtra, las secciones se pliegan, se ve la seña, y tocar un servicio inicia la reserva con ese servicio elegido.
+
+### [ ] 211. Reserva en 3 pasos con barra de total fija
+- **Qué hacer:** Revisar la reserva para que sean 3 pasos claros (1. Servicios, 2. Día y hora, 3. Tus datos) con indicador "1/3", y abajo una barra fija con cantidad de servicios, minutos totales, total en pesos y botón "Continuar" (deshabilitado hasta elegir algo). Poder elegir más de un servicio en el mismo turno si el sistema actual lo permite; si no, dejarlo como mejora anotada en la descripción del PR.
+- **Archivos permitidos:** `app/site/[slug]/booking/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se puede reservar de punta a punta en 3 pasos, la barra suma bien y qa prueba el recorrido en 390px.
+
+### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
+- **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
+- **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
+- **Listo cuando:** hay observaciones priorizadas y tareas chicas nuevas.
+
 ### [ ] 136. BLOQUEADA (decisión del planificador). Rendimiento: peso por ruta y carga diferida
 - **Qué hacer:** Medir el tamaño de cada ruta (salida de build o análisis local), cargar de forma diferida lo pesado (visor, gráficos, calendario), y dejar en `docs/rendimiento.md` los números antes y después. Si el build falla por Google Fonts, medir con `next dev` y decirlo.
 - **Archivos permitidos:** componentes, `docs/rendimiento.md`, `BACKLOG.md`, `BACKLOG.md`.
