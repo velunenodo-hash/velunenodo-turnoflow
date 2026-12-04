@@ -6,5 +6,11 @@
       "schedule": "17 12 * * *"
     }
   ],
-  "ignoreCommand": "bash -c 'case \"$VERCEL_GIT_COMMIT_REF\" in plan/*) exit 0;; esac; case \"$VERCEL_GIT_COMMIT_MESSAGE\" in \"Corrida en curso\"*) exit 0;; esac; exit 1'"
+  "ignoreCommand": "bash -c 'case \"$VERCEL_GIT_COMMIT_REF\" in plan/*) exit 0;; esac; case \"$VERCEL_GIT_COMMIT_MESSAGE\" in \"Corrida en curso\"*) exit 0;; esac; exit 1'",
+  "git": {
+    "deploymentEnabled": {
+      "carril/*": false,
+      "plan/*": false
+    }
+  }
 }
