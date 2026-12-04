@@ -67,62 +67,10 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 206. Sitio del negocio: portada simple con tres botones (Servicios, Reservar, Ver ubicación)
-- **Contexto:** Matias (3/12) pidió pausar un poco Explorar y enfocarse en la página propia de cada negocio, con la simpleza de agora.red: logo, nombre, una frase, íconos de redes y tres botones grandes. Todo lo demás (galería, reseñas, equipo, historias) va debajo, plegado o más abajo, sin competir con los botones.
-- **Qué hacer:** Rediseñar la parte de arriba de `/site/[slug]`: portada con banner y logo, nombre, descripción corta, íconos de redes (si existen) y tres botones grandes: "Servicios", "Reservar un turno" y "Ver ubicación" (este último se despliega en la misma página con el mapa, ver 207). Un solo botón principal por pantalla, mucho aire, y el contenido extra después de los botones. Mantener los colores del negocio (acento).
-- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390px lo primero que se ve son logo, nombre, frase y los tres botones sin scroll; qa verifica los tres botones en los 9 negocios y que "Reservar" lleva a la reserva.
-
-### [ ] 207. Sitio del negocio: "Ver ubicación" que despliega el mapa sin salir de la página
-- **Qué hacer:** El botón "Ver ubicación" abre un panel en la misma página con un mapa incrustado (OpenStreetMap o enlace de Google Maps incrustable, sin claves) y un botón "Abrir en Maps". Si el negocio no tiene dirección, el botón no aparece. Accesible por teclado, con `aria-expanded`.
-- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el panel se abre y cierra, "Abrir en Maps" tiene el enlace correcto, y un negocio sin dirección no muestra el botón (qa lo prueba).
-
-### [ ] 208. Sitio del negocio: botones flotantes de Inicio y WhatsApp
-- **Qué hacer:** En todas las pantallas del negocio (inicio, servicios, reserva), una barra flotante chica abajo con "Inicio" y "WhatsApp" (si el negocio tiene número). No debe tapar el contenido ni el botón "Continuar" de la reserva (ajustar el margen inferior). Respetar el safe-area del celular.
-- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la barra se ve en las tres pantallas, WhatsApp abre el número correcto y no tapa ningún botón principal (qa en 390px).
-
-### [ ] 209. Sitio del negocio: menú lateral con Principal, Servicios y Reservar
-- **Qué hacer:** Un ícono de menú arriba a la derecha que abre un panel lateral con el logo y nombre del negocio, tres enlaces (Principal, Servicios, Reservar un turno) y abajo "Ingresar como: Cliente / Negocio" (enlaces a Mis turnos y al panel). Cierra con la X, con Escape y al tocar afuera.
-- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el menú abre y cierra de las tres formas, los enlaces llevan al lugar correcto y el foco queda atrapado mientras está abierto.
-
-### [ ] 210. Servicios: catálogo con buscador, categorías plegables y seña a la vista
-- **Qué hacer:** En `/site/[slug]/services`: buscador arriba, chips de categorías que saltan a cada sección, secciones plegables con la cantidad de servicios, y en cada servicio duración, precio y "Seña: $X" cuando exista. Cada tarjeta lleva a reservar ese servicio. Si el negocio tiene un solo rubro, sin chips.
-- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** buscar filtra, las secciones se pliegan, se ve la seña, y tocar un servicio inicia la reserva con ese servicio elegido.
-
-### [ ] 211. Reserva en 3 pasos con barra de total fija
-- **Qué hacer:** Revisar la reserva para que sean 3 pasos claros (1. Servicios, 2. Día y hora, 3. Tus datos) con indicador "1/3", y abajo una barra fija con cantidad de servicios, minutos totales, total en pesos y botón "Continuar" (deshabilitado hasta elegir algo). Poder elegir más de un servicio en el mismo turno si el sistema actual lo permite; si no, dejarlo como mejora anotada en la descripción del PR.
-- **Archivos permitidos:** `app/site/[slug]/booking/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se puede reservar de punta a punta en 3 pasos, la barra suma bien y qa prueba el recorrido en 390px.
-
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
 - **Listo cuando:** hay observaciones priorizadas y tareas chicas nuevas.
-
-### [ ] 215. Sitio del negocio: "Próximo turno libre" en la portada
-- **Qué hacer:** Debajo del nombre y la frase, una línea chica "Próximo turno libre: hoy 17:30" (o "mañana 10:00"), calculada con la misma disponibilidad que ya usa la reserva (sin consultas nuevas ni SQL). Al tocarla lleva a la reserva con ese día y hora preseleccionados. Si no hay horarios en los próximos 14 días, no se muestra nada.
-- **Archivos permitidos:** `app/site/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la línea muestra el primer horario real, lleva a la reserva con ese horario elegido y desaparece si no hay lugar (qa lo prueba).
-
-### [ ] 216. Sitio del negocio: versión de escritorio centrada y cómoda (1280px)
-- **Qué hacer:** Revisar `/site/[slug]`, servicios y reserva en pantalla ancha: columna central de lectura (unos 480 a 560px) con fondo del color del negocio a los costados, o dos columnas donde tenga sentido (servicios a la izquierda, resumen de la reserva a la derecha). Nada estirado de borde a borde. Mantener el celular igual.
-- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** a 1280px las tres pantallas se ven ordenadas sin elementos estirados, a 390px no cambia nada y qa prueba ambos tamaños.
-
-### [ ] 217. Sitio del negocio: estados vacíos, de carga y de error con buen aspecto
-- **Qué hacer:** Revisar portada, servicios y reserva cuando falta algo: negocio sin banner o sin logo (iniciales con el color del negocio), sin servicios ("Pronto habrá servicios"), sin horarios libres ("No hay turnos disponibles estos días, escribinos por WhatsApp"), sin conexión o con error. Cada caso con un mensaje claro y una salida (volver o escribir por WhatsApp). Cargas con esqueletos suaves en vez de pantalla en blanco.
-- **Archivos permitidos:** `app/site/**`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** cada caso se ve bien y qa prueba al menos sin servicios, sin horarios y sin imágenes.
-
-### [ ] 218. Servicios: imagen o ícono por rubro cuando el servicio no tiene foto
-- **Contexto:** hoy los servicios sin foto muestran un degradé genérico igual para todos, que no aporta.
-- **Qué hacer:** Si el servicio tiene foto, mostrarla; si no, un ícono simple según la categoría (pestañas, uñas, depilación, masajes, facial, etc.) sobre el color del negocio. Ícono en SVG propio, sin librerías nuevas y sin imágenes de terceros.
-- **Archivos permitidos:** `app/site/**`, `app/components/*` (solo íconos nuevos), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** ningún servicio muestra el degradé genérico, los íconos tienen texto alternativo vacío si son decorativos y qa lo comprueba.
 
 ### [ ] 219. Sitio del negocio: pasada de accesibilidad y velocidad en las tres pantallas
 - **Qué hacer:** Revisar contraste (mínimo AA) con los colores de acento de los 9 negocios, foco visible, orden de tabulación, botones de al menos 44px, `aria-label` en íconos, y que la barra flotante y el menú no tapen contenido. Medir el peso de las tres rutas antes y después y anotarlo en `docs/rendimiento.md`.
@@ -145,6 +93,36 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 218. Servicios con ícono por rubro (carril panel)
+- Los servicios no tienen campo de foto ni se veía un degradé en el catálogo: se agregó el ícono según la categoría sobre el color del negocio.
+
+### [x] 217. Sitio del negocio: estados vacíos, de carga y de error (carril panel)
+- Sin servicios y sin horarios avisan con salida; fotos que no cargan no quedan rotas. La carga y el error ya tenían esqueleto y reintento. Los negocios de ejemplo no ofrecen WhatsApp (botón para volver). Para probar «sin servicios» hay un gancho que solo existe en qa (lib/siteBusiness.ts).
+
+### [x] 216. Sitio del negocio: versión de escritorio centrada (carril panel)
+- Desde 768px es una columna de 560px con el color suave del negocio a los costados; en el celular no cambia.
+
+### [x] 215. Sitio del negocio: "Próximo turno libre" en la portada (carril panel)
+- Línea bajo la frase con el primer horario real (14 días, servicio más corto); abre la reserva ya elegida. Si la base no responde, igual que en Explorar, muestra el horario según la agenda y se valida al confirmar.
+
+### [x] 211. Reserva en 3 pasos con total abajo (carril panel)
+- Servicios → Día y hora (con profesional) → Tus datos, con «1/3»; la barra muestra cantidad, minutos y total. Mejora pendiente: el sistema guarda un solo servicio por turno (elegir varios necesita cambios en la base). Los botones de la barra siguen guiando (Elegir profesional, Continuar, Elegir horario, Confirmar reserva) en vez de un «Continuar» deshabilitado.
+
+### [x] 210. Catálogo de servicios con buscador, categorías y seña (carril panel)
+- Buscador siempre arriba, chips que abren y saltan a cada categoría (con una sola, sin chips), cantidad por categoría y «Seña: $X» cuando existe.
+
+### [x] 209. Menú lateral del negocio (carril panel)
+- Ícono arriba a la derecha en inicio, servicios y reserva: Principal, Servicios, Reservar un turno e ingreso como cliente o negocio. Cierra con la X, Escape o tocando afuera.
+
+### [x] 208. Botones de Inicio y WhatsApp siempre a mano (carril panel)
+- Barra chica abajo en inicio, servicios y reserva (en compu flota a la derecha); las barras de reservar quedan encima. Los negocios de ejemplo solo ven «Inicio».
+
+### [x] 207. «Ver ubicación» con mapa en la misma página (carril panel)
+- Solo aparece si el negocio cargó su dirección (los de ejemplo no tienen, así que muestran dos botones). Mapa de Google sin claves, que se pide recién al abrirlo, y «Abrir en Maps». Para revisar: ¿mostrar el botón también solo con el barrio?
+
+### [x] 206. Sitio del negocio: portada simple (carril panel)
+- Banner, iniciales como logo (no hay logo cargado), nombre, frase, redes y botones grandes; la descripción va debajo de los botones. «Servicios» baja a los destacados y «Reservar un turno» abre el catálogo. El tercer botón es la 207.
 
 ### [x] 214. Documento: costos de lanzar con negocios reales y alternativas de hosting (carril docs)
 - Documento `docs/costos-y-hosting.md`: costos (4/12), alternativas, dominio y cuántos negocios cubren los gastos. Falta verificar el precio en NIC y la regla de uso no comercial de Vercel.

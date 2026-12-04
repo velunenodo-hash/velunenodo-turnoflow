@@ -4,16 +4,19 @@ import { formatPrice } from "../../../../lib/format";
 type SummaryProps = {
   service: string;
   price: number;
+  /** Duración total del turno (por ahora, un servicio por turno) */
+  minutes: number;
   /** Lo elegido hasta ahora o lo que falta: "lun 7/12 · 10:00", "Elegí un horario" */
   detail: string;
 };
 
 // Servicio, momento y precio en dos renglones: lo que se ve fijo abajo en el celular.
-export function BookingSummaryRow({ service, price, detail }: SummaryProps) {
+export function BookingSummaryRow({ service, price, minutes, detail }: SummaryProps) {
   return (
     <div data-testid="booking-bar-summary" className="flex items-start justify-between gap-3 md:hidden">
       <div className="min-w-0">
         <p className="break-words text-sm font-bold leading-snug">{service}</p>
+        <p className="break-words text-sm text-[var(--ui-muted)]">1 servicio · {minutes} min</p>
         <p className="break-words text-sm text-[var(--ui-muted)]">{detail}</p>
       </div>
 

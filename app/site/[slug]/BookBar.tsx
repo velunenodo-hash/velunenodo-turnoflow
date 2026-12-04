@@ -25,7 +25,7 @@ export default function BookBar({ slug, anchorId }: { slug: string; anchorId: st
       data-hidden={anchorVisible}
       // Escondida: fuera de pantalla, sin foco y sin lector de pantalla
       inert={anchorVisible}
-      className={`fixed inset-x-0 bottom-0 z-20 border-t border-[var(--ui-border)] bg-white/95 px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur transition-transform duration-200 motion-reduce:transition-none md:hidden ${
+      className={`fixed inset-x-0 bottom-[var(--site-nav,0px)] z-20 border-t border-[var(--ui-border)] bg-white/95 px-5 py-3 backdrop-blur transition-transform duration-200 motion-reduce:transition-none md:hidden ${
         anchorVisible ? "translate-y-full" : "translate-y-0"
       }`}
     >

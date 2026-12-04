@@ -1878,16 +1878,16 @@ async function scenarioA(browser) {
       await page.getByRole("link", { name: "Ver servicios" }).first().click();
       await page.waitForURL("**/services");
       const currentStep = (label) => page.locator('[aria-current="step"]', { hasText: label }).waitFor();
-      await currentStep("1. Servicio");
+      await currentStep("1. Servicios");
       await expectAccent(page.locator('[aria-current="step"]'), slug, "El paso actual");
       await assertFits(page);
       await page.locator("article").first().click();
       await page.waitForURL("**/booking?serviceId=*");
-      await currentStep("2. Profesional");
+      await currentStep("2. Día y hora");
       const serviceName = (await page.locator("h2").first().innerText()).trim();
       await page.locator('a[href*="staffId="]').first().click();
       await page.waitForURL("**staffId=*");
-      await currentStep("3. Día y hora");
+      await currentStep("2. Día y hora");
       await page.locator('input[type="date"]').fill(isoDay(3));
       await page.getByRole("button", { name: "Continuar" }).click(); // en el celular, el de la barra de abajo
       await page.waitForURL("**date=*");
@@ -1897,7 +1897,7 @@ async function scenarioA(browser) {
       await assertFits(page);
       await page.getByRole("link", { name: /Confirmar reserva/ }).click();
       await page.waitForURL("**/confirmation*");
-      await currentStep("4. Tus datos");
+      await currentStep("3. Tus datos");
       await assertFits(page);
       const time = new URL(page.url()).searchParams.get("time");
       await page.locator('input[name="customer"]').fill("Cliente QA");
@@ -1941,7 +1941,14 @@ async function scenarioA(browser) {
       for (const href of await page.getByRole("link", { name: "Instagram" }).evaluateAll((els) => els.map((e) => e.href))) {
         if (!/^https:\/\/www\.instagram\.com\/[^/]+\/$/.test(href)) throw new Error(`Link de Instagram inválido: ${href}`);
       }
-      if ((await page.getByRole("link", { name: "Ver horarios y reservar" }).getAttribute("href")) !== `/site/${slug}/services`) throw new Error("'Ver horarios y reservar' no lleva a los servicios");
+      // Portada simple: logo, nombre, frase y los botones se ven sin bajar.
+      const actions = page.getByTestId("site-actions");
+      if ((await actions.getByRole("link", { name: "Reservar un turno" }).getAttribute("href")) !== `/site/${slug}/services`) throw new Error("'Reservar un turno' no lleva a la reserva");
+      if ((await actions.getByRole("link", { name: "Servicios" }).getAttribute("href")) !== "#services") throw new Error("'Servicios' no lleva a los servicios");
+      for (const piece of [page.getByTestId("site-logo"), h1, page.getByTestId("site-hero").getByText(business.category, { exact: true }), ...(await actions.locator("a, button").all())]) {
+        const place = await piece.boundingBox();
+        if (!place || place.y + place.height > 844) throw new Error(`La portada no entra en la primera pantalla (${Math.round(place?.y ?? -1)})`);
+      }
       const button = page.getByTestId("book-bar").getByRole("link", { name: "Reservar turno" });
       await expectAccent(button, slug, "El botón fijo");
       // Arriba se ve el botón principal: el fijo se esconde. Al bajar aparece; al volver arriba se esconde de nuevo.
@@ -1965,6 +1972,94 @@ async function scenarioA(browser) {
       await page.locator("article").first().waitFor();
       await assertFits(page);
     });
+  }
+
+  await check(browser, "Sitios en 390px, ubicación: los 9 con dirección tienen los tres botones y el mapa abre y cierra; sin dirección no hay botón", async (page) => {
+    await page.route("https://www.google.com/**", (route) => route.fulfill({ contentType: "text/html", body: "mapa" }));
+    // Sin dirección cargada: dos botones
+    await go(page, "/site/glowesthetic");
+    await page.getByTestId("site-actions").waitFor();
+    if ((await page.getByRole("button", { name: "Ver ubicación" }).count()) !== 0) throw new Error("Ofrece ubicación sin tener dirección");
+    // Los 9 con dirección (sitio recién armado: se rearma cada 30 s, por eso se insiste)
+    for (let id = 1; id <= businesses.length; id++) await patchMock("businesses", id, { address: `Calle Falsa ${99 + id}` });
+    for (const [index, business] of businesses.entries()) {
+      const toggle = page.getByTestId("site-actions").getByRole("button", { name: "Ver ubicación" });
+      for (let attempt = 0; ; attempt++) {
+        await go(page, `/site/${business.slug}`);
+        if (await toggle.count()) break;
+        if (attempt > 45) throw new Error(`${business.slug}: no aparece "Ver ubicación"`);
+        await page.waitForTimeout(1000);
+      }
+      const actions = page.getByTestId("site-actions");
+      await actions.getByRole("link", { name: "Reservar un turno" }).waitFor();
+      await actions.getByRole("link", { name: "Servicios" }).waitFor();
+      const box = await toggle.boundingBox();
+      if (!box || box.y + box.height > 844) throw new Error(`${business.slug}: los tres botones no entran sin bajar (${Math.round(box?.y ?? -1)})`);
+      if ((await toggle.getAttribute("aria-expanded")) !== "false") throw new Error(`${business.slug}: arranca abierto`);
+      await toggle.focus();
+      await page.keyboard.press("Enter");
+      const panel = page.getByTestId("site-location");
+      const maps = panel.getByRole("link", { name: "Abrir en Maps" });
+      const wanted = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Calle Falsa ${100 + index}, ${business.zona ?? business.city}`)}`;
+      if ((await maps.getAttribute("href")) !== wanted) throw new Error(`${business.slug}: "Abrir en Maps" lleva a ${await maps.getAttribute("href")}`);
+      await panel.locator("iframe").waitFor();
+      await assertFits(page);
+      await actions.getByRole("button", { name: "Ocultar ubicación" }).click();
+      await panel.waitFor({ state: "hidden" });
+    }
+  }, { session: null });
+
+  await check(browser, "Sitio en 390px, barra fija: Inicio y WhatsApp en inicio, servicios y reserva sin tapar botones", async (page) => {
+    const service = businesses[0].categories[0].services[0];
+    for (const route of ["", "/services", `/booking?serviceId=${service.id}`]) {
+      await go(page, `/site/glowesthetic${route}`);
+      const nav = page.getByTestId("site-nav");
+      if ((await nav.getByRole("link", { name: "Inicio" }).getAttribute("href")) !== "/site/glowesthetic") throw new Error(`${route}: "Inicio" no lleva al negocio`);
+      // En la prueba los negocios cuentan como reales (NEXT_PUBLIC_QA_REAL_BUSINESSES).
+      const { number } = readWhatsApp(await nav.getByRole("link", { name: "WhatsApp" }).getAttribute("href"));
+      if (number !== BUSINESS_WHATSAPP.glowesthetic) throw new Error(`${route}: WhatsApp ${number}`);
+      await page.evaluate(() => window.scrollTo({ top: 100000, behavior: "instant" }));
+      await page.waitForTimeout(400);
+      const navBox = await nav.boundingBox();
+      if (Math.abs(navBox.y + navBox.height - 844) > 1) throw new Error(`${route}: la barra no está pegada abajo`);
+      for (const bar of await page.locator('[data-testid="booking-bar"], [data-testid="book-bar"][data-hidden="false"]').all()) {
+        const box = await bar.boundingBox();
+        if (box.y + box.height > navBox.y + 1) throw new Error(`${route}: la barra de Inicio tapa el botón de reservar`);
+      }
+    }
+    await assertFits(page);
+  });
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Sitio en ${viewport.width}px, menú lateral: abre, cierra de tres formas, atrapa el foco y sus enlaces`, async (page) => {
+      await go(page, "/site/glowesthetic/services");
+      const open = page.getByRole("button", { name: "Abrir menú" });
+      const menu = page.getByRole("dialog", { name: "Menú de Glow Esthetic" });
+      const show = async () => { await open.click(); await menu.waitFor(); };
+      await show();
+      await menu.getByRole("button", { name: "Cerrar menú" }).click();
+      await menu.waitFor({ state: "hidden" });
+      await show();
+      await page.keyboard.press("Escape");
+      await menu.waitFor({ state: "hidden" });
+      await show();
+      await page.mouse.click(10, 400);
+      await menu.waitFor({ state: "hidden" });
+      await show();
+      for (const key of ["Tab", "Shift+Tab"]) {
+        for (let i = 0; i < 8; i++) {
+          await page.keyboard.press(key);
+          if (!(await page.evaluate(() => Boolean(document.activeElement.closest("dialog"))))) throw new Error(`Con ${key} el foco se escapa del menú`);
+        }
+      }
+      const links = await menu.getByRole("link").evaluateAll((els) => els.map((e) => `${e.textContent}=${e.getAttribute("href")}`));
+      const wanted = ["Principal=/site/glowesthetic", "Servicios=/site/glowesthetic#services", "Reservar un turno=/site/glowesthetic/services", "Cliente=/mis-turnos", "Negocio=/ingresar?negocio=glowesthetic"];
+      if (links.join("|") !== wanted.join("|")) throw new Error(`Enlaces: ${links.join(", ")}`);
+      await menu.getByRole("link", { name: "Principal" }).click();
+      await page.waitForURL("**/site/glowesthetic");
+      await menu.waitFor({ state: "hidden" });
+      await assertFits(page);
+    }, { viewport });
   }
 
   for (const viewport of VIEWPORTS) {
@@ -1993,11 +2088,92 @@ async function scenarioA(browser) {
     }, { viewport });
   }
 
+  await check(browser, "Sitio: 'Próximo turno libre' muestra el primer horario real, abre la reserva con él y desaparece sin lugar", async (page) => {
+    await page.clock.setFixedTime(new Date(`${isoDay(0)}T08:00:00Z`));
+    await go(page, "/site/glowesthetic");
+    const line = page.getByTestId("next-slot");
+    // El servicio más corto (45 min) lo hace Camila desde las 10:00, ocupada hasta las 11:00
+    await until(() => line.innerText(), "Próximo turno libre: hoy 11:00", "El próximo turno libre no es el correcto");
+    await line.click();
+    await page.waitForURL(`**/booking?serviceId=*&staffId=2&date=${isoDay(0)}&time=11:00`);
+    await page.locator('a[aria-current="true"]').getByText("11:00", { exact: true }).waitFor();
+    // Todo ocupado: no se muestra nada
+    await fetch(`http://localhost:${MOCK_PORT}/__fault?match=taken_slots&body=${encodeURIComponent('[{"slot_time":"00:00","duration":1440}]')}`);
+    await go(page, "/site/glowesthetic");
+    await page.waitForLoadState("networkidle");
+    await until(() => page.getByTestId("site-hero").locator("span.min-h-11, [data-testid=next-slot]").count(), 0, "Sin lugar igual muestra algo");
+  }, { session: null, data: [{ customer: "Ocupa Camila", service_id: 103, staff_id: 2, date: isoDay(0), time: "09:00" }] });
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Sitio en ${viewport.width}px, columna: portada, servicios y reserva centrados y sin elementos estirados`, async (page) => {
+      for (const route of ["", "/services", `/booking?serviceId=${businesses[0].categories[0].services[0].id}`]) {
+        await go(page, `/site/glowesthetic${route}`);
+        await page.locator("main h1").waitFor();
+        await assertFits(page);
+        const box = await page.locator("main").boundingBox();
+        if (viewport.width < 768) {
+          if (Math.abs(box.width - viewport.width) > 16) throw new Error(`${route}: en el celular la pantalla mide ${box.width}`);
+        } else if (box.width > 562 || Math.abs(box.x * 2 + box.width - viewport.width) > 24) {
+          throw new Error(`${route}: no es una columna centrada (x=${box.x}, ancho=${box.width})`);
+        }
+      }
+    }, { viewport });
+  }
+
+  await check(browser, "Sitio: sin servicios se avisa y hay salida", async (page) => {
+    await patchMock("businesses", 1, { description: "qa:sin-servicios" });
+    // La portada se guarda 30 s: se insiste hasta que se rearme.
+    for (const route of ["", "/services"]) {
+      for (let attempt = 0; ; attempt++) {
+        await go(page, `/site/glowesthetic${route}`);
+        if (await page.getByTestId("no-services").count()) break;
+        if (attempt > 45) throw new Error(`${route}: no avisa que no hay servicios`);
+        await page.waitForTimeout(1000);
+      }
+      await page.getByTestId("no-services").getByText("Pronto habrá servicios").waitFor();
+      await page.getByTestId("no-services").getByRole("link", { name: "Escribinos por WhatsApp" }).waitFor();
+    }
+  }, { session: null });
+
+  await check(browser, "Reserva: sin horarios libres se avisa con salida por WhatsApp", async (page) => {
+    await fetch(`http://localhost:${MOCK_PORT}/__fault?match=taken_slots&body=${encodeURIComponent('[{"slot_time":"00:00","duration":1440}]')}`);
+    const service = businesses[0].categories[0].services[0];
+    await go(page, `/site/glowesthetic/booking?serviceId=${service.id}&staffId=${service.staffIds[0]}`);
+    const box = page.getByTestId("no-turns");
+    await box.getByText("No hay turnos disponibles estos días, escribinos por WhatsApp.").waitFor();
+    await box.getByRole("link", { name: "Escribinos por WhatsApp" }).waitFor();
+  }, { session: null });
+
+  await check(browser, "Sitio: si las imágenes no cargan no quedan fotos rotas", async (page) => {
+    await page.route(/\/_next\/image|\/demo\//, (route) => route.abort());
+    await go(page, "/site/glowesthetic");
+    await page.evaluate(() => window.scrollTo(0, 100000));
+    await until(
+      () => page.locator('[data-testid="site-hero"] img, [data-testid="gallery-photo"] img').evaluateAll((els) => els.filter((e) => e.complete && !e.naturalWidth).length),
+      0,
+      "Quedan imágenes rotas",
+    );
+    await page.getByTestId("site-logo").waitFor();
+  }, { session: null });
+
+  await check(browser, "Servicios: cada uno con el ícono de su categoría, decorativo (9 negocios)", async (page) => {
+    for (const business of businesses) {
+      await go(page, `/site/${business.slug}/services`);
+      const card = page.locator("article").first();
+      await card.waitFor();
+      const icons = page.locator("article [data-testid=service-icon]");
+      if ((await icons.count()) !== (await page.locator("article").count())) throw new Error(`${business.slug}: hay servicios sin ícono`);
+      if ((await icons.first().locator('svg[aria-hidden="true"]').count()) !== 1) throw new Error(`${business.slug}: el ícono no es decorativo`);
+      await go(page, `/site/${business.slug}`);
+      await page.getByTestId("featured-service").first().getByTestId("service-icon").waitFor();
+    }
+  }, { session: null });
+
   await check(browser, "Sitio de un negocio en 1280px: sin cortes y sin barra fija", async (page) => {
     await go(page, "/site/glowesthetic");
     await assertFits(page);
     if (await page.getByTestId("book-bar").isVisible()) throw new Error("La barra del celular se ve en la compu");
-    await page.getByRole("link", { name: "Reservar turno" }).first().click();
+    await page.getByTestId("site-actions").getByRole("link", { name: "Reservar un turno" }).click();
     await page.waitForURL("**/services");
     await assertFits(page);
   }, { viewport: VIEWPORTS[1] });
@@ -2106,10 +2282,12 @@ async function scenarioA(browser) {
       const progress = page.getByRole("progressbar", { name: "Avance de la reserva" });
       if ((await progress.getAttribute("aria-valuenow")) !== String(number)) throw new Error(`La barra de progreso no marca el paso ${number}`);
       const filled = await progress.evaluate((el) => el.firstElementChild.getBoundingClientRect().width / el.getBoundingClientRect().width);
-      if (Math.abs(filled - number / 4) > 0.02) throw new Error(`Paso ${number}: la barra está llena al ${Math.round(filled * 100)}%`);
+      if (Math.abs(filled - number / 3) > 0.02) throw new Error(`Paso ${number}: la barra está llena al ${Math.round(filled * 100)}%`);
       await bar.getByRole(button.role, { name: button.name }).waitFor();
       const text = await bar.innerText();
-      for (const expected of [service.name, formatPrice(service.price), detail]) {
+      const minutes = Number(service.duration.match(/(\d+)\s*h/)?.[1] ?? 0) * 60 + Number(service.duration.match(/(\d+)\s*min/)?.[1] ?? 0);
+      if ((await page.getByTestId("step-count").innerText()).trim() !== `${number}/3`) throw new Error(`Falta el indicador ${number}/3`);
+      for (const expected of [service.name, formatPrice(service.price), `1 servicio · ${minutes} min`, detail]) {
         if (!text.includes(expected)) throw new Error(`Paso ${number}: el resumen no dice "${expected}": ${text}`);
       }
       // El calendario y los horarios llegan después: se mide con la pantalla completa
@@ -2121,7 +2299,8 @@ async function scenarioA(browser) {
       for (const y of [0, 100000]) {
         await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
         const box = await bar.boundingBox();
-        if (Math.abs(box.y + box.height - height) > 1 || box.height > height * 0.35) throw new Error(`Paso ${number}: la barra no está fija abajo (${Math.round(box.y)}+${Math.round(box.height)} de ${height})`);
+        const navTop = (await page.getByTestId("site-nav").boundingBox()).y; // debajo está Inicio y WhatsApp
+        if (Math.abs(box.y + box.height - navTop) > 1 || box.height > height * 0.35) throw new Error(`Paso ${number}: la barra no está fija abajo (${Math.round(box.y)}+${Math.round(box.height)} de ${height})`);
       }
       // Al final de la pantalla la barra no tapa nada de lo anterior
       const covered = await page.evaluate(() => {
@@ -2136,22 +2315,22 @@ async function scenarioA(browser) {
       await assertFits(page);
     };
     await go(page, `/site/glowesthetic/booking?serviceId=${service.id}`);
-    await step(2, "Profesional", { role: "link", name: "Elegir profesional" }, "Falta elegir profesional");
+    await step(2, "Día y hora", { role: "link", name: "Elegir profesional" }, "Falta elegir profesional");
     await page.locator('a[href*="staffId="]').first().click();
     await page.waitForURL("**staffId=*");
-    await step(3, "Día y hora", { role: "button", name: "Continuar" }, "falta el día");
+    await step(2, "Día y hora", { role: "button", name: "Continuar" }, "falta el día");
     if ((await page.getByRole("button", { name: "Continuar" }).count()) !== 1) throw new Error("Hay dos botones 'Continuar' a la vista");
     await page.locator('input[type="date"]').fill(isoDay(4));
     await bar.getByRole("button", { name: "Continuar" }).click();
     await page.waitForURL("**date=*");
-    await step(3, "Día y hora", { role: "link", name: "Elegir horario" }, "falta el horario");
+    await step(2, "Día y hora", { role: "link", name: "Elegir horario" }, "falta el horario");
     await page.locator('a[href*="time="]').first().click();
     await page.waitForURL("**time=*");
     const time = new URL(page.url()).searchParams.get("time");
-    await step(3, "Día y hora", { role: "link", name: "Confirmar reserva" }, `${formatDateShort(isoDay(4))} · ${time}`);
+    await step(2, "Día y hora", { role: "link", name: "Confirmar reserva" }, `${formatDateShort(isoDay(4))} · ${time}`);
     await bar.getByRole("link", { name: "Confirmar reserva" }).click();
     await page.waitForURL("**/confirmation*");
-    await step(4, "Tus datos", { role: "button", name: "Confirmar reserva" }, `${formatDateShort(isoDay(4))} · ${time}`);
+    await step(3, "Tus datos", { role: "button", name: "Confirmar reserva" }, `${formatDateShort(isoDay(4))} · ${time}`);
     // El aviso de error aparece en la barra, a la vista
     await bar.getByRole("button", { name: "Confirmar reserva" }).click();
     await bar.getByTestId("booking-error").waitFor();
@@ -5224,7 +5403,7 @@ async function scenarioA(browser) {
 
   section("Sitio de negocio: servicios por categoría");
   for (const viewport of VIEWPORTS) {
-    await check(browser, `Servicios en ${viewport.width}px: por categoría, precios alineados, buscador solo si hay más de 8 y cada servicio abre la reserva con él elegido`, async (page) => {
+    await check(browser, `Servicios en ${viewport.width}px: por categoría, precios alineados, buscador, chips, secciones plegables, seña y cada servicio abre la reserva con él elegido`, async (page) => {
       for (const business of businesses) {
         const total = business.categories.reduce((n, c) => n + c.services.length, 0);
         await go(page, `/site/${business.slug}/services`);
@@ -5232,7 +5411,10 @@ async function scenarioA(browser) {
         const headings = await page.getByRole("heading", { level: 2 }).allInnerTexts();
         if (headings.join("|") !== business.categories.map((c) => c.name).join("|")) throw new Error(`${business.slug}: categorías "${headings.join(", ")}"`);
         const search = await page.getByRole("searchbox", { name: "Buscar servicio" }).count();
-        if ((total > 8) !== (search === 1)) throw new Error(`${business.slug}: ${total} servicios y buscador=${search}`);
+        if (search !== 1) throw new Error(`${business.slug}: ${total} servicios y buscador=${search}`);
+        const chips = await page.getByTestId("category-chips").getByRole("button").allInnerTexts();
+        const wantedChips = business.categories.length > 1 ? business.categories.map((c) => c.name) : [];
+        if (chips.join("|") !== wantedChips.join("|")) throw new Error(`${business.slug}: chips "${chips.join(", ")}"`);
         await assertFits(page);
       }
       // Glow tiene muchos servicios: se abre una categoría y los precios quedan alineados a la derecha
@@ -5241,7 +5423,21 @@ async function scenarioA(browser) {
       await prices.first().waitFor();
       const rights = await prices.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().right)));
       if (new Set(rights).size !== 1) throw new Error(`Los precios no quedan alineados: ${rights.join(", ")}`);
-      const first = business0(businesses, "glowesthetic").categories[0].services[0];
+      const glowBusiness = business0(businesses, "glowesthetic");
+      const first = glowBusiness.categories[0].services[0];
+      await page.waitForLoadState("networkidle");
+      const header = page.getByRole("button", { name: new RegExp(`^${glowBusiness.categories[0].name}`) }).filter({ has: page.locator("h2") });
+      if (first.deposit > 0) await page.locator("article").first().getByText(`Seña: ${formatPrice(first.deposit)}`).waitFor();
+      await header.click();
+      await until(() => page.locator("article").count(), 0, "La categoría no se pliega");
+      await header.click();
+      // El chip de otra categoría la abre
+      const last = glowBusiness.categories.at(-1);
+      await page.getByTestId("category-chips").getByRole("button", { name: last.name }).click();
+      await page.getByRole("heading", { level: 3, name: last.services[0].name, exact: true }).waitFor();
+      await page.getByRole("searchbox", { name: "Buscar servicio" }).fill(first.name);
+      await until(() => page.locator("article h3").first().innerText(), first.name, "Buscar no filtra");
+      await page.getByRole("searchbox", { name: "Buscar servicio" }).fill("");
       const link = page.locator("article a").first();
       const href = await link.getAttribute("href");
       if (href !== `/site/glowesthetic/booking?serviceId=${first.id}`) throw new Error(`El primer servicio lleva a "${href}"`);
@@ -5257,18 +5453,15 @@ async function scenarioA(browser) {
       const date = isoDay(5);
       await go(page, `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${date}&time=10:30`);
       const steps = page.getByTestId("booking-steps").getByTestId("step-link");
-      await until(() => steps.count(), 3, "Faltan los links de los pasos hechos");
+      await until(() => steps.count(), 2, "Faltan los links de los pasos hechos");
       if (await page.locator('[aria-current="step"] a').count()) throw new Error("El paso actual no debería ser un link");
       await assertFits(page);
-      // Volver al paso 3 conserva profesional, día y horario
-      await steps.nth(2).click();
+      // Volver al paso 2 conserva profesional, día y horario
+      await steps.nth(1).click();
       await page.waitForURL(`**/booking?serviceId=101&staffId=1&date=${date}&time=10:30`);
-      await page.locator('[aria-current="step"]', { hasText: "3. Día y hora" }).waitFor();
+      await page.locator('[aria-current="step"]', { hasText: "2. Día y hora" }).waitFor();
       await page.locator('a[aria-current="true"][href*="time=10:30"]').waitFor();
-      // Y de ahí, al paso 2: queda el servicio y se vuelve a elegir profesional
-      await page.getByTestId("booking-steps").getByTestId("step-link").nth(1).click();
-      await page.waitForURL("**/booking?serviceId=101");
-      await page.locator('[aria-current="step"]', { hasText: "2. Profesional" }).waitFor();
+      // Y de ahí, al paso 1
       await page.getByTestId("booking-steps").getByTestId("step-link").nth(0).click();
       await page.waitForURL("**/services");
     }, { viewport, session: null });
