@@ -146,7 +146,7 @@ export default function Reviews({ slug }: { slug: string }) {
       )}
 
       {shown.length > 0 && (
-        <ul className="mt-6 grid gap-4 md:grid-cols-2">
+        <ul className="mt-6 grid gap-4">
           {shown.map((review) => (
             <li key={review.id} data-testid="review" className="ui-card flex min-w-0 flex-col break-words p-5">
               <Stars rating={review.rating} />

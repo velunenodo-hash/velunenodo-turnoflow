@@ -72,22 +72,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
 - **Listo cuando:** hay observaciones priorizadas y tareas chicas nuevas.
 
-### [ ] 216. Sitio del negocio: versión de escritorio centrada y cómoda (1280px)
-- **Qué hacer:** Revisar `/site/[slug]`, servicios y reserva en pantalla ancha: columna central de lectura (unos 480 a 560px) con fondo del color del negocio a los costados, o dos columnas donde tenga sentido (servicios a la izquierda, resumen de la reserva a la derecha). Nada estirado de borde a borde. Mantener el celular igual.
-- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** a 1280px las tres pantallas se ven ordenadas sin elementos estirados, a 390px no cambia nada y qa prueba ambos tamaños.
-
-### [ ] 217. Sitio del negocio: estados vacíos, de carga y de error con buen aspecto
-- **Qué hacer:** Revisar portada, servicios y reserva cuando falta algo: negocio sin banner o sin logo (iniciales con el color del negocio), sin servicios ("Pronto habrá servicios"), sin horarios libres ("No hay turnos disponibles estos días, escribinos por WhatsApp"), sin conexión o con error. Cada caso con un mensaje claro y una salida (volver o escribir por WhatsApp). Cargas con esqueletos suaves en vez de pantalla en blanco.
-- **Archivos permitidos:** `app/site/**`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** cada caso se ve bien y qa prueba al menos sin servicios, sin horarios y sin imágenes.
-
-### [ ] 218. Servicios: imagen o ícono por rubro cuando el servicio no tiene foto
-- **Contexto:** hoy los servicios sin foto muestran un degradé genérico igual para todos, que no aporta.
-- **Qué hacer:** Si el servicio tiene foto, mostrarla; si no, un ícono simple según la categoría (pestañas, uñas, depilación, masajes, facial, etc.) sobre el color del negocio. Ícono en SVG propio, sin librerías nuevas y sin imágenes de terceros.
-- **Archivos permitidos:** `app/site/**`, `app/components/*` (solo íconos nuevos), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** ningún servicio muestra el degradé genérico, los íconos tienen texto alternativo vacío si son decorativos y qa lo comprueba.
-
 ### [ ] 219. Sitio del negocio: pasada de accesibilidad y velocidad en las tres pantallas
 - **Qué hacer:** Revisar contraste (mínimo AA) con los colores de acento de los 9 negocios, foco visible, orden de tabulación, botones de al menos 44px, `aria-label` en íconos, y que la barra flotante y el menú no tapen contenido. Medir el peso de las tres rutas antes y después y anotarlo en `docs/rendimiento.md`.
 - **Archivos permitidos:** `app/site/**`, `app/globals.css`, `docs/rendimiento.md`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -109,6 +93,15 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 218. Servicios con ícono por rubro (carril panel)
+- Los servicios no tienen campo de foto ni se veía un degradé en el catálogo: se agregó el ícono según la categoría sobre el color del negocio.
+
+### [x] 217. Sitio del negocio: estados vacíos, de carga y de error (carril panel)
+- Sin servicios y sin horarios avisan con salida; fotos que no cargan no quedan rotas. La carga y el error ya tenían esqueleto y reintento. Los negocios de ejemplo no ofrecen WhatsApp (botón para volver). Para probar «sin servicios» hay un gancho que solo existe en qa (lib/siteBusiness.ts).
+
+### [x] 216. Sitio del negocio: versión de escritorio centrada (carril panel)
+- Desde 768px es una columna de 560px con el color suave del negocio a los costados; en el celular no cambia.
 
 ### [x] 215. Sitio del negocio: "Próximo turno libre" en la portada (carril panel)
 - Línea bajo la frase con el primer horario real (14 días, servicio más corto); abre la reserva ya elegida. Si la base no responde, igual que en Explorar, muestra el horario según la agenda y se valida al confirmar.

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { StaffMember } from "../../../../data/businesses";
 import { getTakenSlots } from "../../../../lib/availability";
 import { formatDateLong } from "../../../../lib/format";
@@ -25,10 +26,12 @@ type Props = {
   today: string;
   date?: string;
   month?: string;
+  /** Qué mostrar si en el mes no queda ningún día con lugar */
+  empty?: ReactNode;
 };
 
 // Mes completo: los días sin lugar no se pueden elegir y los que tienen pocos quedan marcados.
-export default async function BookingCalendar({ slug, serviceId, serviceMinutes, staffList, staffParam, today, date, month }: Props) {
+export default async function BookingCalendar({ slug, serviceId, serviceMinutes, staffList, staffParam, today, date, month, empty }: Props) {
   const first = monthIndex(today);
   const asked = month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : date?.slice(0, 7);
   const index = Math.min(Math.max(asked ? monthIndex(asked) || first : first, first), first + MONTHS_AHEAD);
@@ -110,6 +113,8 @@ export default async function BookingCalendar({ slug, serviceId, serviceMinutes,
           );
         })}
       </CalendarKeys>
+
+      {days.every(({ free }) => !free) && <div className="px-3">{empty}</div>}
 
       <p className="mt-2 px-3 text-sm text-[var(--ui-muted)]">
         Con punto: quedan pocos lugares. Tachado: el día está completo.

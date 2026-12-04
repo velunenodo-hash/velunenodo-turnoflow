@@ -2104,6 +2104,71 @@ async function scenarioA(browser) {
     await until(() => page.getByTestId("site-hero").locator("span.min-h-11, [data-testid=next-slot]").count(), 0, "Sin lugar igual muestra algo");
   }, { session: null, data: [{ customer: "Ocupa Camila", service_id: 103, staff_id: 2, date: isoDay(0), time: "09:00" }] });
 
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Sitio en ${viewport.width}px, columna: portada, servicios y reserva centrados y sin elementos estirados`, async (page) => {
+      for (const route of ["", "/services", `/booking?serviceId=${businesses[0].categories[0].services[0].id}`]) {
+        await go(page, `/site/glowesthetic${route}`);
+        await page.locator("main h1").waitFor();
+        await assertFits(page);
+        const box = await page.locator("main").boundingBox();
+        if (viewport.width < 768) {
+          if (Math.abs(box.width - viewport.width) > 16) throw new Error(`${route}: en el celular la pantalla mide ${box.width}`);
+        } else if (box.width > 562 || Math.abs(box.x * 2 + box.width - viewport.width) > 24) {
+          throw new Error(`${route}: no es una columna centrada (x=${box.x}, ancho=${box.width})`);
+        }
+      }
+    }, { viewport });
+  }
+
+  await check(browser, "Sitio: sin servicios se avisa y hay salida", async (page) => {
+    await patchMock("businesses", 1, { description: "qa:sin-servicios" });
+    // La portada se guarda 30 s: se insiste hasta que se rearme.
+    for (const route of ["", "/services"]) {
+      for (let attempt = 0; ; attempt++) {
+        await go(page, `/site/glowesthetic${route}`);
+        if (await page.getByTestId("no-services").count()) break;
+        if (attempt > 45) throw new Error(`${route}: no avisa que no hay servicios`);
+        await page.waitForTimeout(1000);
+      }
+      await page.getByTestId("no-services").getByText("Pronto habrá servicios").waitFor();
+      await page.getByTestId("no-services").getByRole("link", { name: "Escribinos por WhatsApp" }).waitFor();
+    }
+  }, { session: null });
+
+  await check(browser, "Reserva: sin horarios libres se avisa con salida por WhatsApp", async (page) => {
+    await fetch(`http://localhost:${MOCK_PORT}/__fault?match=taken_slots&body=${encodeURIComponent('[{"slot_time":"00:00","duration":1440}]')}`);
+    const service = businesses[0].categories[0].services[0];
+    await go(page, `/site/glowesthetic/booking?serviceId=${service.id}&staffId=${service.staffIds[0]}`);
+    const box = page.getByTestId("no-turns");
+    await box.getByText("No hay turnos disponibles estos días, escribinos por WhatsApp.").waitFor();
+    await box.getByRole("link", { name: "Escribinos por WhatsApp" }).waitFor();
+  }, { session: null });
+
+  await check(browser, "Sitio: si las imágenes no cargan no quedan fotos rotas", async (page) => {
+    await page.route(/\/_next\/image|\/demo\//, (route) => route.abort());
+    await go(page, "/site/glowesthetic");
+    await page.evaluate(() => window.scrollTo(0, 100000));
+    await until(
+      () => page.locator('[data-testid="site-hero"] img, [data-testid="gallery-photo"] img').evaluateAll((els) => els.filter((e) => e.complete && !e.naturalWidth).length),
+      0,
+      "Quedan imágenes rotas",
+    );
+    await page.getByTestId("site-logo").waitFor();
+  }, { session: null });
+
+  await check(browser, "Servicios: cada uno con el ícono de su categoría, decorativo (9 negocios)", async (page) => {
+    for (const business of businesses) {
+      await go(page, `/site/${business.slug}/services`);
+      const card = page.locator("article").first();
+      await card.waitFor();
+      const icons = page.locator("article [data-testid=service-icon]");
+      if ((await icons.count()) !== (await page.locator("article").count())) throw new Error(`${business.slug}: hay servicios sin ícono`);
+      if ((await icons.first().locator('svg[aria-hidden="true"]').count()) !== 1) throw new Error(`${business.slug}: el ícono no es decorativo`);
+      await go(page, `/site/${business.slug}`);
+      await page.getByTestId("featured-service").first().getByTestId("service-icon").waitFor();
+    }
+  }, { session: null });
+
   await check(browser, "Sitio de un negocio en 1280px: sin cortes y sin barra fija", async (page) => {
     await go(page, "/site/glowesthetic");
     await assertFits(page);

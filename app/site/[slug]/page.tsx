@@ -4,7 +4,6 @@ import { EXAMPLE_NO_WHATSAPP, ExampleTag } from "../../components/ExampleNotice"
 import DirectoryLink from "../../components/DirectoryLink";
 import FavoriteButton from "../../components/FavoriteButton";
 import Icon from "../../components/Icon";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getAllServices } from "../../../data/businesses";
 import { getSiteBusiness } from "../../../lib/siteBusiness";
@@ -23,6 +22,8 @@ import BeforeAfter from "../../components/BeforeAfter";
 import { getBeforeAfter } from "../../../lib/beforeAfter";
 import Reviews from "./Reviews";
 import ShareButton from "./ShareButton";
+import ServiceIcon from "./ServiceIcon";
+import SoftImage from "./SoftImage";
 import StaffAvatar from "./StaffAvatar";
 import { activePromo } from "../../../lib/promo";
 
@@ -114,7 +115,7 @@ export default async function PublicBusinessPage({
       <section data-testid="site-hero" className="ui-container pb-4">
         <div className="ui-accent-panel text-center">
           <div className="relative h-28 sm:h-48 md:h-60">
-            <Image
+            <SoftImage
               src={business.heroImage}
               alt={business.name}
               fill
@@ -195,10 +196,22 @@ export default async function PublicBusinessPage({
         <p className="ui-accent-eyebrow">Servicios</p>
         <h2 className="ui-serif-title mt-3 text-3xl md:text-5xl">Elegí tu próximo turno</h2>
 
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
+        {allServices.length === 0 && (
+          <div data-testid="no-services" className="ui-card mt-8 p-6 text-center">
+            <p className="font-semibold">Pronto habrá servicios para reservar.</p>
+            {whatsappLink && (
+              <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="ui-btn ui-btn-primary mt-4">
+                Escribinos por WhatsApp
+              </a>
+            )}
+          </div>
+        )}
+
+        <div className="mt-8 grid gap-4">
           {featuredServices.map((service) => (
             <article key={service.id} data-testid="featured-service" className="ui-card ui-card-hover flex flex-col p-6">
-              <p className="text-sm text-[var(--ui-muted)]">{service.detail}</p>
+              <ServiceIcon category={service.detail} />
+              <p className="mt-3 text-sm text-[var(--ui-muted)]">{service.detail}</p>
               <h3 className="ui-serif-title mt-2 text-2xl">{service.name}</h3>
 
               <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-6">
@@ -213,9 +226,11 @@ export default async function PublicBusinessPage({
           ))}
         </div>
 
-        <Link href={`/site/${slug}/services`} className="ui-btn ui-btn-outline mt-6 w-full sm:w-auto">
-          Ver todos los servicios
-        </Link>
+        {allServices.length > 0 && (
+          <Link href={`/site/${slug}/services`} className="ui-btn ui-btn-outline mt-6 w-full sm:w-auto">
+            Ver todos los servicios
+          </Link>
+        )}
       </section>
 
       <section className="ui-container ui-reveal py-10 md:py-16">
@@ -228,7 +243,7 @@ export default async function PublicBusinessPage({
       {pairs.length > 0 && (
         <section aria-labelledby="antes-despues" className="ui-container ui-reveal py-10 md:py-16">
           <h2 id="antes-despues" className="ui-serif-title text-3xl md:text-5xl">Antes y después</h2>
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 md:grid-cols-3">
+          <div className="mt-8 grid justify-items-center gap-6 sm:grid-cols-2">
             {pairs.map((pair) => (
               <div key={pair.id} className="w-full max-w-[360px]">
                 <BeforeAfter pair={pair} />
@@ -242,7 +257,7 @@ export default async function PublicBusinessPage({
         <p className="ui-accent-eyebrow">Equipo</p>
         <h2 className="ui-serif-title mt-3 text-3xl md:text-5xl">Profesionales</h2>
 
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
+        <div className="mt-8 grid gap-4">
           {business.staff.map((member) => (
             <article key={member.id} data-testid="staff-card" className="ui-card flex items-center gap-4 px-4 py-2 md:px-5">
               <StaffAvatar name={member.name} image={member.image} />
@@ -284,7 +299,7 @@ export default async function PublicBusinessPage({
 
       {(whatsappLink || instagramLink) && (
         <section aria-labelledby="contacto" data-testid="business-contact" className="ui-container ui-reveal py-6">
-          <div className="ui-card flex flex-col gap-5 p-6 md:flex-row md:items-center md:justify-between md:p-8">
+          <div className="ui-card flex flex-col gap-5 p-6 md:p-8">
             <div className="min-w-0">
               <p className="ui-accent-eyebrow">Contacto</p>
               <h2 id="contacto" className="ui-serif-title mt-2 text-2xl md:text-3xl">
