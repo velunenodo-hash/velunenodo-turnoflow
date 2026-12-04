@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
 import type { GalleryItem } from "../../../data/businesses";
 import Heart from "../../components/Heart";
+import SoftImage from "./SoftImage";
 import { toggleLike, useLikes } from "../../../lib/favorites";
 
 /*
@@ -54,7 +55,7 @@ export default function Gallery({ items }: { items: GalleryItem[] }) {
 
   return (
     <>
-      <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div className="mt-8 grid grid-cols-2 gap-4">
         {items.map((entry, index) => (
           <div key={entry.title} className="relative">
           <button
@@ -62,13 +63,13 @@ export default function Gallery({ items }: { items: GalleryItem[] }) {
             data-testid="gallery-photo"
             aria-label={`Ampliar foto: ${entry.title}`}
             onClick={() => open(index)}
-            className="relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-3xl text-left"
+            className="relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-3xl bg-[var(--biz-accent-soft)] text-left"
           >
-            <Image
+            <SoftImage
               src={entry.image}
               alt={entry.title}
               fill
-              sizes="(max-width: 767px) 50vw, (max-width: 1099px) 25vw, 256px"
+              sizes="(max-width: 767px) 50vw, 256px"
               className="object-cover"
             />
 

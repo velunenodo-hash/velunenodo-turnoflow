@@ -17,7 +17,7 @@ export default function BusinessInfo({ business }: { business: Business }) {
         <p className="ui-accent-eyebrow">Para tu visita</p>
         <h2 id="visita" className="ui-serif-title mt-3 text-3xl md:text-5xl">Cómo llegar y horarios</h2>
 
-        <div className="mt-8 grid gap-4 md:grid-cols-2">
+        <div className="mt-8 grid gap-4">
           <div className="ui-card p-6">
             <h3 className="ui-serif-title text-2xl">Dónde estamos</h3>
 

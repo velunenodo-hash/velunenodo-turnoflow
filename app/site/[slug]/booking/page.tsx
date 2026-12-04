@@ -9,6 +9,7 @@ import BookingSteps from "./BookingSteps";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../../../../lib/format";
 import BookingBar from "./BookingBar";
 import BookingCalendar from "./BookingCalendar";
+import NoTurns from "./NoTurns";
 import { durationToMinutes } from "../../../../lib/slots";
 import { todayInArgentina } from "./dates";
 import TimeSlots from "./TimeSlots";
@@ -93,8 +94,8 @@ export default async function BookingPage({
 
         <div className="mt-2 md:mt-6">
           <BookingSteps
-            current={staffChosen ? 3 : selectedService ? 2 : 1}
-            links={[`/site/${slug}/services`, selectedService ? `/site/${slug}/booking?serviceId=${selectedService.id}` : undefined]}
+            current={selectedService ? 2 : 1}
+            links={[`/site/${slug}/services`]}
           />
         </div>
 
@@ -235,6 +236,7 @@ export default async function BookingPage({
                         today={today}
                         date={date}
                         month={mes}
+                        empty={<NoTurns business={business} />}
                       />
                     </Suspense>
 
@@ -335,6 +337,7 @@ export default async function BookingPage({
           <BookingBar
             service={selectedService.name}
             price={selectedService.price}
+            minutes={durationToMinutes(selectedService.duration)}
             detail={
               !staffChosen
                 ? "Falta elegir profesional"
