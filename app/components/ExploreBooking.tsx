@@ -40,7 +40,11 @@ export default function ExploreBooking({ business, preset, onClose, onBooked }: 
   const service = services.find((item) => item.id === serviceId) ?? services[0];
   const team = service ? staffFor(business, service) : [];
   const [staffChoice, setStaffChoice] = useState<number | "any">("any");
-  const [days] = useState(() => bookableDays());
+  // Si el horario elegido es de más adelante que la semana, se muestran también esos días.
+  const [days] = useState(() => {
+    const week = bookableDays();
+    return preset && preset.date > week[week.length - 1] ? bookableDays(week[0], 14) : week;
+  });
   const [date, setDate] = useState(preset?.date ?? days[0]);
   const [picked, setPicked] = useState(preset?.time ?? "");
   const [reload, setReload] = useState(0);

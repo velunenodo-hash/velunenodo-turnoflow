@@ -13,6 +13,7 @@ import { formatDateShort, formatPrice } from "../../../lib/format";
 import { buildLocalBusinessJsonLd, serializeJsonLd } from "../../../lib/jsonld";
 import { buildWhatsAppLink } from "../../../lib/whatsapp";
 import BookBar from "./BookBar";
+import DemoStories from "./DemoStories";
 import BusinessInfo from "./BusinessInfo";
 import Gallery from "./Gallery";
 import { initials } from "./initials";
@@ -20,6 +21,8 @@ import Location from "./Location";
 import NextSlot from "./NextSlot";
 import BeforeAfter from "../../components/BeforeAfter";
 import { getBeforeAfter } from "../../../lib/beforeAfter";
+import { antesYDespuesDeEjemplo, historiasDeEjemplo, tieneDatosDeEjemplo } from "../../../lib/demo";
+import { getStories } from "../../../lib/stories";
 import Reviews from "./Reviews";
 import ShareButton from "./ShareButton";
 import ServiceIcon from "./ServiceIcon";
@@ -67,7 +70,14 @@ export default async function PublicBusinessPage({
 
   const allServices = getAllServices(business);
 
-  const pairs = (await getBeforeAfter([business]))[slug] ?? [];
+  // Negocio de muestra con datos de ejemplo: si tiene algo real cargado, se muestra solo eso.
+  const demo = tieneDatosDeEjemplo(business);
+  const loadedPairs = (await getBeforeAfter([business]))[slug] ?? [];
+  const realPairs = loadedPairs.filter((pair) => !pair.id.startsWith("ejemplo-"));
+  const demoPairs = demo && realPairs.length === 0;
+  const pairs = demoPairs ? antesYDespuesDeEjemplo(business) : loadedPairs;
+  const hasRealStories = demo && ((await getStories([business]))[slug] ?? []).some((story) => !story.id.startsWith("ejemplo-"));
+  const demoStories = demo && !hasRealStories ? historiasDeEjemplo(business) : [];
 
   const featuredServices = business.featuredServiceIds.flatMap((id) => {
     const service = allServices.find((item) => item.id === id);
@@ -192,6 +202,8 @@ export default async function PublicBusinessPage({
         </div>
       </section>
 
+      {demoStories.length > 0 && <DemoStories business={business} stories={demoStories} />}
+
       <section id="services" className="ui-container ui-reveal scroll-mt-4 py-10 md:py-16">
         <p className="ui-accent-eyebrow">Servicios</p>
         <h2 className="ui-serif-title mt-3 text-3xl md:text-5xl">Elegí tu próximo turno</h2>
@@ -246,6 +258,7 @@ export default async function PublicBusinessPage({
           <div className="mt-8 grid justify-items-center gap-6 sm:grid-cols-2">
             {pairs.map((pair) => (
               <div key={pair.id} className="w-full max-w-[360px]">
+                {demoPairs && <ExampleTag className="mb-2" />}
                 <BeforeAfter pair={pair} />
               </div>
             ))}
@@ -334,6 +347,11 @@ export default async function PublicBusinessPage({
         >
           Soy el dueño: ingresar al panel
         </Link>
+        {demo && (
+          <p data-testid="demo-data-notice" className="mx-auto mt-2 max-w-md text-sm text-[var(--ui-muted)]">
+            Datos de ejemplo: las reseñas, historias y fotos de antes y después marcadas como “Ejemplo” son ficticias.
+          </p>
+        )}
         {freePlan && (
           <p data-testid="made-with">
             <Link href="/para-negocios" className="inline-flex min-h-11 items-center text-xs text-[var(--ui-muted)]">

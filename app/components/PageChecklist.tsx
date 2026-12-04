@@ -28,7 +28,7 @@ export default function PageChecklist({
   hasServices: boolean;
   hasStaff: boolean;
   hasHours: boolean;
-  /** Abre "Mi negocio" y lleva a esa tarjeta */
+  /** Abre "Mi página" y lleva a esa tarjeta */
   onGoTo: (testId: string) => void;
 }) {
   const [page, setPage] = useState<Page | null>(null);
