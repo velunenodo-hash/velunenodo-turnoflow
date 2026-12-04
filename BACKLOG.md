@@ -92,11 +92,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/rubro/**`, `app/ciudad/**`, `app/sitemap.ts`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** cada rubro y ciudad con negocios tiene su página, aparece en el sitemap y qa verifica títulos distintos.
 
-### [ ] 235. Explorar: carga rápida y gestos (precarga del siguiente, sin gastar datos de más)
-- **Qué hacer:** Precargar solo la siguiente pieza (imagen o video corto), pausar y liberar lo que queda fuera de pantalla, respetar "ahorro de datos" y movimiento reducido, y revisar los gestos (deslizar, doble toque para guardar, mantener para pausar). Medir y anotar en `docs/rendimiento.md` el peso inicial y el consumo tras 10 piezas.
-- **Archivos permitidos:** `app/components/Explore*`, `docs/rendimiento.md`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el peso inicial baja respecto del anterior (con números), los gestos andan y qa no pierde cobertura.
-
 ### [ ] 236. Documento: lanzamiento por etapas y qué falta antes del primer negocio real
 - **Qué hacer:** Actualizar `docs/lanzamiento.md` con una lista de verificación sobre lo ya construido: qué está listo, qué falta (login real del cliente, reseñas reales, cobros, términos, dominio, planes de pago), qué decisiones son de Matias y en qué orden conviene hacerlas. Incluir el costo mensual real según `docs/costos-y-hosting.md` y un cronograma sugerido en semanas.
 - **Archivos permitidos:** `docs/lanzamiento.md`, `BACKLOG.md`.
@@ -124,6 +119,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 235. Explorar: carga rápida y gestos (precarga del siguiente, sin gastar datos de más) (carril explorar)
+- **Qué hacer:** Precargar solo la siguiente pieza (imagen o video corto), pausar y liberar lo que queda fuera de pantalla, respetar "ahorro de datos" y movimiento reducido, y revisar los gestos (deslizar, doble toque para guardar, mantener para pausar). Medir y anotar en `docs/rendimiento.md` el peso inicial y el consumo tras 10 piezas.
+- **Archivos permitidos:** `app/components/Explore*`, `docs/rendimiento.md`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el peso inicial baja respecto del anterior (con números), los gestos andan y qa no pierde cobertura.
+- **Hecho:** (4/12) Explorar abre bajando 11 KB de imágenes en vez de 343 KB (números en `docs/rendimiento.md`), trae solo la pieza que sigue, respeta ahorro de datos y movimiento reducido, y se pausa manteniendo apretado. Se sumó `ExploreStoryRing` y un cambio chico en `assertFits` para la fila de atajos.
 
 ### [x] 234. Explorar: atajos arriba (Libre hoy, Mejor puntuados, Cerca tuyo) y buscador (carril explorar)
 - **Qué hacer:** En Explorar, una fila de chips: "Libre hoy" (usa el cálculo de turno libre), "Mejor puntuados" (reseñas), "Cerca tuyo" (si ya existe ubicación) y rubros, más un buscador por nombre o servicio. Los filtros se combinan, se ven activos y se limpian con un toque; el resultado conserva el estilo inmersivo.

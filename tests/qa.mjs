@@ -1813,6 +1813,36 @@ async function scenarioA(browser) {
     await assertFits(page);
   }, { viewport: VIEWPORTS[0], session: null });
 
+  for (const saveData of [false, true]) {
+    await check(browser, `Explorar: carga solo lo que sigue${saveData ? " (con ahorro de datos, nada)" : ""} y mantener apretado pausa`, async (page) => {
+      if (saveData) await page.addInitScript(() => Object.defineProperty(navigator, "connection", { value: { saveData: true }, configurable: true }));
+      await go(page, "/explorar");
+      await page.waitForLoadState("networkidle");
+      const slides = page.getByTestId("explore-slide");
+      const photos = (index) => slides.nth(index).getByTestId("explore-photo").locator("img").count();
+      await until(() => photos(0), saveData ? 1 : 2, "Fotos del primero");
+      await until(() => photos(1), saveData ? 0 : 1, "Del que sigue va solo la primera");
+      if (await photos(2)) throw new Error("Cargó fotos de un negocio lejano");
+      const goTo = (index) => page.getByTestId("explore-feed").evaluate((el, i) => el.scrollTo({ top: i * el.clientHeight, behavior: "instant" }), index);
+      await goTo(2);
+      await until(() => photos(0), 0, "No liberó lo que quedó lejos");
+      await goTo(0);
+
+      // Mantener apretado: se esconde el texto, y soltar no cuenta como toque
+      const slide = slides.first();
+      const info = slide.getByTestId("explore-info");
+      // Más arriba del medio: ahí al abrir está el aviso de sonido
+      await page.mouse.move(195, 220);
+      await page.mouse.down();
+      await until(() => info.evaluate((el) => getComputedStyle(el).opacity), "0", "No pausó");
+      await page.mouse.up();
+      await until(() => info.evaluate((el) => getComputedStyle(el).opacity), "1", "No volvió al soltar");
+      await page.mouse.click(195, 220);
+      if ((await page.getByTestId("explore-save").getAttribute("aria-pressed")) !== "false") throw new Error("Soltar la pausa contó como toque");
+      await assertFits(page);
+    }, { viewport: VIEWPORTS[0], session: null, reducedMotion: saveData ? "reduce" : "no-preference" });
+  }
+
   await check(browser, "Explorar respeta los filtros de la portada y la lista queda como estaba", async (page) => {
     await go(page, "/?rubro=masajes");
     await page.waitForLoadState("networkidle");

@@ -4,7 +4,7 @@ import type { Business } from "../../data/businesses";
 import { useSeenStories } from "../../lib/seenStories";
 import type { Stories } from "../../lib/stories";
 import { ExampleTag } from "./ExampleNotice";
-import StoryRing from "./StoryRing";
+import ExploreStoryRing from "./ExploreStoryRing";
 
 // La fila de historias de ejemplo (lib/demo.ts), arriba del Explorar. Se desliza de costado.
 export default function ExploreStoriesBar({ businesses, stories, onPick, className = "" }: { businesses: Business[]; stories: Stories; onPick: (business: Business) => void; className?: string }) {
@@ -16,7 +16,7 @@ export default function ExploreStoriesBar({ businesses, stories, onPick, classNa
         {businesses.map((business) => (
           <li key={business.slug} className="shrink-0">
             <button type="button" aria-label={`Historias de ejemplo de ${business.name}`} onClick={() => onPick(business)} className="block rounded-full">
-              <StoryRing business={business} unseen={stories[business.slug].some((story) => !seen.includes(story.id))} />
+              <ExploreStoryRing business={business} unseen={stories[business.slug].some((story) => !seen.includes(story.id))} />
             </button>
           </li>
         ))}

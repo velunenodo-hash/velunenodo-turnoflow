@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { getAllServices, type Business } from "../../data/businesses";
 import { toggleFavorite, useFavorites } from "../../lib/favorites";
 import { LOCATION_ASKING, LOCATION_FAILED, formatDistance, useLocation } from "../../lib/location";
@@ -23,7 +23,7 @@ import ExploreStoriesBar from "./ExploreStoriesBar";
 import Heart from "./Heart";
 import { ExampleTag } from "./ExampleNotice";
 import Icon from "./Icon";
-import StoryRing from "./StoryRing";
+import ExploreStoryRing from "./ExploreStoryRing";
 import StoryViewer from "./StoryViewer";
 import { initials } from "../site/[slug]/initials";
 import { useSeenStories } from "../../lib/seenStories";
@@ -49,6 +49,8 @@ type ExploreFeedProps = {
   reviews?: ExploreReviews;
   pairs?: BeforeAfterPairs;
 };
+
+const HOLD_MS = 350;
 
 const FOCUSABLE = "a[href], button:not([disabled]), input:not([tabindex='-1']), select";
 
@@ -118,7 +120,35 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
     toggleFavorite(slug);
     setBurst((value) => ({ id: (value?.id ?? 0) + 1, saved: !favorites.includes(slug) }));
   };
+  // Mantener apretado sobre la foto pausa: se quedan quietas las reseñas y el texto se corre para verla entera.
+  const [held, setHeld] = useState(false);
+  const hold = useRef({ timer: 0, x: 0, y: 0, done: false });
+  const release = () => {
+    window.clearTimeout(hold.current.timer);
+    setHeld(false);
+  };
+  const onPress = (event: PointerEvent) => {
+    release();
+    hold.current.done = false;
+    if (event.button !== 0 || (event.target as Element).closest("a, button")) return;
+    hold.current.x = event.clientX;
+    hold.current.y = event.clientY;
+    hold.current.timer = window.setTimeout(() => {
+      hold.current.done = true;
+      setHeld(true);
+    }, HOLD_MS);
+  };
+  // Si el dedo se mueve, está deslizando: no es una pausa.
+  const onMove = (event: PointerEvent) => {
+    if (Math.hypot(event.clientX - hold.current.x, event.clientY - hold.current.y) > 10) window.clearTimeout(hold.current.timer);
+  };
+  useEffect(() => () => window.clearTimeout(hold.current.timer), []);
   const onTap = (event: MouseEvent, slug: string) => {
+    // Soltar después de una pausa no cuenta como toque.
+    if (hold.current.done) {
+      hold.current.done = false;
+      return;
+    }
     if ((event.target as Element).closest("a, button")) return;
     const double = lastTap.current.slug === slug && event.timeStamp - lastTap.current.time < 350;
     lastTap.current = double ? { time: 0, slug: "" } : { time: event.timeStamp, slug };
@@ -322,18 +352,27 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
                 data-testid="explore-slide"
                 aria-label={business.name}
                 onClick={(event) => onTap(event, business.slug)}
-                className="relative h-full touch-manipulation select-none snap-start snap-always overflow-hidden"
+                onPointerDown={onPress}
+                onPointerMove={onMove}
+                onPointerUp={release}
+                onPointerCancel={release}
+                onPointerLeave={release}
+                onContextMenu={(event) => {
+                  if (hold.current.done) event.preventDefault();
+                }}
+                data-paused={held && index === active ? "" : undefined}
+                className="group relative h-full touch-manipulation select-none [-webkit-touch-callout:none] snap-start snap-always overflow-hidden"
                 style={{ backgroundImage: `linear-gradient(160deg, ${business.accent.main}, ${business.accent.to})`, "--slide-accent": business.accent.main } as CSSProperties}
               >
-                <ExplorePhotos items={business.gallery} businessName={business.name} near={Math.abs(index - active) <= 1} />
+                <ExplorePhotos items={business.gallery} businessName={business.name} offset={index - active} />
 
                 {/* Degradé oscuro desde abajo: el texto se lee sobre cualquier foto. Deja pasar el dedo. */}
                 <div
                   data-testid="explore-info"
-                  className="explore-shade pointer-events-none absolute inset-x-0 bottom-0 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-20 [text-shadow:0_1px_2px_rgb(0_0_0/0.8)]"
+                  className="explore-shade group-data-paused:opacity-0 motion-safe:transition-opacity pointer-events-none absolute inset-x-0 bottom-0 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-20 [text-shadow:0_1px_2px_rgb(0_0_0/0.8)]"
                 >
                   <div className={`motion-safe:transition-transform motion-safe:duration-300 ${index === active ? "" : "motion-safe:translate-y-4"}`}>
-                  {reviews[business.slug] && <ExploreReview reviews={reviews[business.slug]} active={index === active && !booking && !watching && !comparing} />}
+                  {reviews[business.slug] && <ExploreReview reviews={reviews[business.slug]} active={index === active && !held && !booking && !watching && !comparing} />}
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold">
                     <span className="flex items-center gap-1.5">
                       <Icon name={rubroIcon(business.rubro)} className="h-4 w-4" />
@@ -364,7 +403,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
                         onClick={() => setWatching(business)}
                         className="pointer-events-auto rounded-full"
                       >
-                        <StoryRing business={business} unseen={stories[business.slug].some((story) => !seen.includes(story.id))} />
+                        <ExploreStoryRing business={business} unseen={stories[business.slug].some((story) => !seen.includes(story.id))} />
                       </button>
                     )}
                     <div className="min-w-0">
