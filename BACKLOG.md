@@ -82,11 +82,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/negocios/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** la página se entiende en 30 segundos en 390px, los enlaces de demostración funcionan y qa la recorre.
 
-### [ ] 233. Páginas por rubro y por ciudad para que Google las encuentre
-- **Qué hacer:** Crear rutas estáticas `/rubro/[rubro]` y `/ciudad/[ciudad]` (por ejemplo "Estética en Quilmes") generadas a partir de los negocios existentes, con título y descripción propios, listado de negocios con el mismo estilo de tarjeta, y entradas en `app/sitemap.ts`. Sin contenido inventado: si no hay negocios, la página no se genera.
-- **Archivos permitidos:** `app/rubro/**`, `app/ciudad/**`, `app/sitemap.ts`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** cada rubro y ciudad con negocios tiene su página, aparece en el sitemap y qa verifica títulos distintos.
-
 ### [ ] 234. Explorar: atajos arriba (Libre hoy, Mejor puntuados, Cerca tuyo) y buscador
 - **Qué hacer:** En Explorar, una fila de chips: "Libre hoy" (usa el cálculo de turno libre), "Mejor puntuados" (reseñas), "Cerca tuyo" (si ya existe ubicación) y rubros, más un buscador por nombre o servicio. Los filtros se combinan, se ven activos y se limpian con un toque; el resultado conserva el estilo inmersivo.
 - **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -124,6 +119,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 233. Páginas por rubro y por ciudad para que Google las encuentre (carril docs)
+- **Qué hacer:** Crear rutas estáticas `/rubro/[rubro]` y `/ciudad/[ciudad]` (por ejemplo "Estética en Quilmes") generadas a partir de los negocios existentes, con título y descripción propios, listado de negocios con el mismo estilo de tarjeta, y entradas en `app/sitemap.ts`. Sin contenido inventado: si no hay negocios, la página no se genera.
+- **Archivos permitidos:** `app/rubro/**`, `app/ciudad/**`, `app/sitemap.ts`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** cada rubro y ciudad con negocios tiene su página, aparece en el sitemap y qa verifica títulos distintos.
+- **Hecho:** ya existían `/rubro/[rubro]`, `/zona/[barrio]` y `/[rubro]/[barrio]` con títulos propios, sitemap (solo negocios reales) y pruebas. En los datos, la ciudad de cada negocio es su barrio: no se creó `/ciudad` para no duplicar `/zona`.
 
 ### [x] 232. Términos y condiciones y política de privacidad (borradores en lenguaje simple) (carril docs)
 - **Qué hacer:** Crear `/terminos` y `/privacidad` con borradores claros y marcados "Borrador, pendiente de revisión legal": qué hace la plataforma, qué datos se guardan (nombre, teléfono, turnos), quién los ve, cuánto se guardan, cancelaciones y señas (según `docs/pagos-mercadopago.md`), contacto. Enlazarlos desde el pie y desde la reserva ("Al reservar aceptás..."). Dejar en `docs/legal-pendiente.md` la lista de puntos que debe revisar un abogado (Ley 25.326 de datos personales en Argentina, defensa del consumidor).
