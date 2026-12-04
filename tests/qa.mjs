@@ -2169,6 +2169,21 @@ async function scenarioA(browser) {
     }
   }, { session: null });
 
+  await check(browser, "Accesibilidad del sitio en 390px: 9 negocios sin faltas de axe y con botones de 44px o más", async (page) => {
+    for (const business of businesses) {
+      const service = business.categories[0].services[0];
+      for (const route of ["", "/services", `/booking?serviceId=${service.id}&staffId=${service.staffIds[0]}`]) {
+        await go(page, `/site/${business.slug}${route}`);
+        await page.locator("main h1").waitFor();
+        const { violations } = await new AxeBuilder({ page }).exclude("nextjs-portal").analyze();
+        if (violations.length) throw new Error(`${business.slug}${route}: ${violations.map((v) => v.id).join(", ")}`);
+        const small = await page.locator("main a[href], main button, nav a, nav button").evaluateAll((els) =>
+          els.map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height && (r.width < 43.5 || r.height < 43.5)).length);
+        if (small) throw new Error(`${business.slug}${route}: ${small} botones de menos de 44px`);
+      }
+    }
+  }, { session: null, reducedMotion: "reduce" });
+
   await check(browser, "Sitio de un negocio en 1280px: sin cortes y sin barra fija", async (page) => {
     await go(page, "/site/glowesthetic");
     await assertFits(page);

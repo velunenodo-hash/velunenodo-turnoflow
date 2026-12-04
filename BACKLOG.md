@@ -72,11 +72,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
 - **Listo cuando:** hay observaciones priorizadas y tareas chicas nuevas.
 
-### [ ] 219. Sitio del negocio: pasada de accesibilidad y velocidad en las tres pantallas
-- **Qué hacer:** Revisar contraste (mínimo AA) con los colores de acento de los 9 negocios, foco visible, orden de tabulación, botones de al menos 44px, `aria-label` en íconos, y que la barra flotante y el menú no tapen contenido. Medir el peso de las tres rutas antes y después y anotarlo en `docs/rendimiento.md`.
-- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `docs/rendimiento.md`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** los 9 negocios pasan contraste AA en botones y texto principal, y hay números antes y después.
-
 ### [ ] 136. BLOQUEADA (decisión del planificador). Rendimiento: peso por ruta y carga diferida
 - **Qué hacer:** Medir el tamaño de cada ruta (salida de build o análisis local), cargar de forma diferida lo pesado (visor, gráficos, calendario), y dejar en `docs/rendimiento.md` los números antes y después. Si el build falla por Google Fonts, medir con `next dev` y decirlo.
 - **Archivos permitidos:** componentes, `docs/rendimiento.md`, `BACKLOG.md`, `BACKLOG.md`.
@@ -93,6 +88,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 219. Sitio del negocio: pasada de accesibilidad y velocidad (carril panel)
+- Auditoría de los 9 negocios: solo había texto repetido en las miniaturas de la galería (corregido). Pesos antes y después en docs/rendimiento.md.
 
 ### [x] 218. Servicios con ícono por rubro (carril panel)
 - Los servicios no tienen campo de foto ni se veía un degradé en el catálogo: se agregó el ícono según la categoría sobre el color del negocio.

@@ -67,7 +67,7 @@ export default function Gallery({ items }: { items: GalleryItem[] }) {
           >
             <SoftImage
               src={entry.image}
-              alt={entry.title}
+              alt=""
               fill
               sizes="(max-width: 767px) 50vw, 256px"
               className="object-cover"
