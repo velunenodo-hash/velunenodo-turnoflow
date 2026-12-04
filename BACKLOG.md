@@ -98,17 +98,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/mis-turnos/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** se ven próximos y pasados, las tres acciones funcionan y qa prueba el estado vacío.
 
-### [ ] 224. Documento: guía de prueba para Matias (qué mirar y cómo en 10 minutos)
-- **Qué hacer:** Escribir `docs/guia-de-prueba.md`: lista corta y en lenguaje simple de qué abrir en la página y qué probar para ver lo nuevo (portada y sitio de un negocio, servicios, reserva en 3 pasos, calendario, Explorar, panel de un negocio de ejemplo, ayuda), con el link de producción y qué debería pasar en cada paso. Al final, una tabla para anotar "me gusta / lo cambiaría". Actualizarla cada vez que se publique algo grande.
-- **Archivos permitidos:** `docs/guia-de-prueba.md`, `BACKLOG.md`.
-- **Listo cuando:** Matias puede recorrer todo en 10 minutos con la guía.
-
-### [ ] 225. Documento: nombre y dominio de la plataforma (opciones y criterios)
-- **Contexto:** Matias todavía no decidió el nombre ni el dominio.
-- **Qué hacer:** Escribir `docs/nombre-y-dominio.md`: criterios (corto, fácil de escribir y decir en voz alta, sin parecerse a marcas existentes como Agora, `.com` y `.com.ar`), 10 a 15 ideas de nombres en español con una línea de justificación cada una, cómo chequear disponibilidad de dominio y marca en Argentina (INPI y NIC Argentina) paso a paso, y cuánto cuesta cada camino (verificar precios). No afirmar que un nombre está libre sin comprobarlo.
-- **Archivos permitidos:** `docs/nombre-y-dominio.md`, `BACKLOG.md`.
-- **Listo cuando:** Matias tiene una lista para elegir y sabe cómo verificarla.
-
 ### [ ] 136. BLOQUEADA (decisión del planificador). Rendimiento: peso por ruta y carga diferida
 - **Qué hacer:** Medir el tamaño de cada ruta (salida de build o análisis local), cargar de forma diferida lo pesado (visor, gráficos, calendario), y dejar en `docs/rendimiento.md` los números antes y después. Si el build falla por Google Fonts, medir con `next dev` y decirlo.
 - **Archivos permitidos:** componentes, `docs/rendimiento.md`, `BACKLOG.md`, `BACKLOG.md`.
@@ -131,6 +120,17 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ### [x] 222. Panel del negocio en celular: más simple (carril panel)
 - Cinco secciones: Hoy, Turnos, Servicios, Mi página y Más (clientes, mensajes y recordatorios). La agenda por personal pasó a Turnos. En cada turno con teléfono hay un botón "Llamar".
+
+### [x] 225. Documento: nombre y dominio de la plataforma (opciones y criterios) (carril docs)
+- **Contexto:** Matias todavía no decidió el nombre ni el dominio.
+- **Qué hacer:** Escribir `docs/nombre-y-dominio.md`: criterios (corto, fácil de escribir y decir en voz alta, sin parecerse a marcas existentes como Agora, `.com` y `.com.ar`), 10 a 15 ideas de nombres en español con una línea de justificación cada una, cómo chequear disponibilidad de dominio y marca en Argentina (INPI y NIC Argentina) paso a paso, y cuánto cuesta cada camino (verificar precios). No afirmar que un nombre está libre sin comprobarlo.
+- **Archivos permitidos:** `docs/nombre-y-dominio.md`, `BACKLOG.md`.
+- **Listo cuando:** Matias tiene una lista para elegir y sabe cómo verificarla.
+
+### [x] 224. Documento: guía de prueba para Matias (qué mirar y cómo en 10 minutos) (carril docs)
+- **Qué hacer:** Escribir `docs/guia-de-prueba.md`: lista corta y en lenguaje simple de qué abrir en la página y qué probar para ver lo nuevo (portada y sitio de un negocio, servicios, reserva en 3 pasos, calendario, Explorar, panel de un negocio de ejemplo, ayuda), con el link de producción y qué debería pasar en cada paso. Al final, una tabla para anotar "me gusta / lo cambiaría". Actualizarla cada vez que se publique algo grande.
+- **Archivos permitidos:** `docs/guia-de-prueba.md`, `BACKLOG.md`.
+- **Listo cuando:** Matias puede recorrer todo en 10 minutos con la guía.
 
 ### [x] 219. Sitio del negocio: pasada de accesibilidad y velocidad (carril panel)
 - Auditoría de los 9 negocios: solo había texto repetido en las miniaturas de la galería (corregido). Pesos antes y después en docs/rendimiento.md.
