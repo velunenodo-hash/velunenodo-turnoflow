@@ -28,7 +28,10 @@ const sections = [
   {
     title: "Cambios, cancelaciones y pagos",
     paragraphs: [
-      "Para cambiar o cancelar un turno, comunicate con el negocio. La seña y la devolución del dinero se acuerdan con el negocio: esta página no cobra nada.",
+      "Para cambiar o cancelar un turno, comunicate con el negocio. Si usás «Cancelar» en «Mis turnos», revisá que el aviso por WhatsApp haya salido: quitar el turno de tu lista no alcanza para que el negocio se entere.",
+      "Avisá con la mayor anticipación posible. Cada negocio decide su plazo de cancelación: consultalo antes de reservar.",
+      "Hoy esta página no cobra nada. Si un negocio te pide una seña, se la pagás directamente a él, por el medio que te indique: es quien decide cuándo se devuelve y quien responde por la devolución. Pedile esa condición antes de pagar.",
+      "Esto no reemplaza los derechos que te da la ley como consumidor.",
     ],
   },
   {
@@ -80,7 +83,7 @@ export default function TermsPage() {
       <main className="ui-container py-10 md:py-16">
         <div className="mx-auto max-w-3xl">
           <p role="note" data-testid="legal-draft" className="ui-card p-4 font-semibold">
-            Texto base: revisar con un profesional antes de lanzar
+            Borrador, pendiente de revisión legal
           </p>
 
           <h1 className="ui-section-title mt-8">Términos de uso</h1>
