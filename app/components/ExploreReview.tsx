@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { ExploreReview as Review } from "../../lib/exploreReviews";
+import type { ExploreReview as BaseReview } from "../../lib/exploreReviews";
+import { ExampleTag } from "./ExampleNotice";
 
 const EVERY_MS = 5000;
+
+type Review = BaseReview & { example?: boolean };
 
 // Una reseña a la vez sobre la foto; si hay varias, en el negocio que se está viendo se van turnando.
 export default function ExploreReview({ reviews, active }: { reviews: Review[]; active: boolean }) {
@@ -31,6 +34,7 @@ export default function ExploreReview({ reviews, active }: { reviews: Review[]; 
         </span>
         <span className="sr-only">{review.rating} de 5 estrellas</span>
         <span className="ml-2 font-semibold">{review.name}</span>
+        {review.example && <ExampleTag className="ml-2" />}
       </p>
       <blockquote className="break-words">{review.text}</blockquote>
     </figure>

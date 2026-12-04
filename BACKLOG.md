@@ -72,11 +72,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
 - **Listo cuando:** hay observaciones priorizadas y tareas chicas nuevas.
 
-### [ ] 227. Explorar con los datos de ejemplo (reseñas flotando, historias, antes y después)
-- **Qué hacer:** Después de que la 226 esté en `main` (si todavía no está, saltar a la 220 y volver), hacer que Explorar use `lib/demo.ts`: reseñas flotando sobre las fotos, historias en la parte de arriba y piezas de antes y después deslizables, todo con la etiqueta "Ejemplo". Los destacados por reseñas pueden usar los datos de ejemplo mientras el interruptor esté activo.
-- **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `lib/demo.ts` (solo agregar), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** Explorar muestra reseñas, historias y antes y después de ejemplo, apagando el interruptor vuelve a lo real, y qa lo prueba.
-
 ### [ ] 228. Panel de ejemplo con movimiento: turnos, estadísticas y reseñas ficticias
 - **Qué hacer:** En el "Modo ejemplo" del panel (cuando no hay base), cargar datos ficticios ricos con `lib/demo.ts`: turnos de hoy y de la semana en distintos estados, 30 días de estadísticas con altibajos creíbles, reseñas para responder y el avance de "Completá tu página". Cartel visible "Modo ejemplo". No tocar el panel con datos reales de Supabase.
 - **Archivos permitidos:** `app/dashboard/**`, `lib/demo.ts`, `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -104,6 +99,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 227. Explorar con los datos de ejemplo (reseñas flotando, historias, antes y después) (carril explorar)
+- **Qué hacer:** Después de que la 226 esté en `main` (si todavía no está, saltar a la 220 y volver), hacer que Explorar use `lib/demo.ts`: reseñas flotando sobre las fotos, historias en la parte de arriba y piezas de antes y después deslizables, todo con la etiqueta "Ejemplo". Los destacados por reseñas pueden usar los datos de ejemplo mientras el interruptor esté activo.
+- **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `lib/demo.ts` (solo agregar), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** Explorar muestra reseñas, historias y antes y después de ejemplo, apagando el interruptor vuelve a lo real, y qa lo prueba.
+- **Hecho (4/12, carril explorar):** en el Explorar, los negocios de muestra enseñan reseñas flotando, una fila de historias arriba y antes y después, todo marcado "Ejemplo" y solo donde no hay datos reales. Los destacados quedaron como estaban (usar reseñas de ejemplo ahí era opcional).
+
 
 ### [x] 226. Datos de ejemplo en los 9 negocios de muestra (carril panel)
 - `lib/demo.ts`: reseñas, historias y antes y después ficticios, marcados "Ejemplo", solo si el negocio no tiene reales. Se apagan con `DATOS_EJEMPLO_ACTIVADOS = false` (apagado queda el dibujo de antes y después que ya había). `docs/guia-de-prueba.md` todavía no existe.

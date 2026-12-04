@@ -6693,6 +6693,33 @@ async function scenarioDemo(browser) {
   }
 }
 
+async function scenarioDemoExplore(browser, on) {
+  for (const viewport of VIEWPORTS) {
+    const name = on ? "reseñas, historias y antes y después marcados como ejemplo" : "con el interruptor apagado no muestra los datos de ejemplo";
+    await check(browser, `Datos de ejemplo en el Explorar (${viewport.width}px): ${name}`, async (page) => {
+      await go(page, "/explorar/glowesthetic");
+      const slide = page.getByTestId("explore-slide").and(page.getByLabel("Glow Esthetic", { exact: true }));
+      await slide.waitFor();
+      if (!on) {
+        if (await page.getByTestId("explore-stories").count()) throw new Error("Quedó la fila de historias de ejemplo");
+        if (await page.getByTestId("explore-review").getByTestId("example-tag").count()) throw new Error("Quedaron reseñas de ejemplo");
+        return;
+      }
+      await slide.getByTestId("explore-review").getByTestId("example-tag").waitFor();
+      await assertFits(page);
+      await page.getByTestId("explore-stories").getByRole("button", { name: "Historias de ejemplo de Glow Esthetic" }).click();
+      const viewer = page.getByTestId("story-viewer");
+      await viewer.getByText(/^Ejemplo: /).waitFor();
+      await viewer.getByRole("button", { name: "Cerrar" }).click();
+      await viewer.waitFor({ state: "detached" });
+      await slide.getByRole("button", { name: "Antes y después" }).click();
+      const compare = page.getByTestId("before-after-viewer");
+      await compare.getByText(/Ejemplo: primer trabajo/).waitFor();
+      if ((await compare.getByTestId("before-after").count()) !== 2) throw new Error("Faltan los antes y después de ejemplo");
+    }, { viewport });
+  }
+}
+
 async function scenarioPlans(browser) {
   section("Planes");
   const month = (count) => Array.from({ length: count }, (_, i) => ({ customer: `Clienta ${i}`, date: isoDay(0), time: `${String(i % 24).padStart(2, "0")}:0${5 + Math.floor(i / 24)}` }));
@@ -7001,6 +7028,7 @@ async function main() {
     await scenarioDarkMode(browser);
     await scenarioStories(browser);
     await scenarioPwa(browser);
+    await scenarioDemoExplore(browser, false);
   } finally { await stop(); }
 
   // En este escenario, además, un negocio deja de ser destacado (para probar "Todos los negocios").
@@ -7036,7 +7064,10 @@ async function main() {
     NEXT_PUBLIC_DATOS_EJEMPLO: "",
     NEXT_PUBLIC_QA_REAL_BUSINESSES: "",
   });
-  try { await scenarioDemo(browser); } finally { await stop(); }
+  try {
+    await scenarioDemo(browser);
+    await scenarioDemoExplore(browser, true);
+  } finally { await stop(); }
 
   await browser.close();
   failing.server.close();
