@@ -156,3 +156,12 @@ export function turnosDeEjemplo(
   }
   return list;
 }
+
+/** Las reseñas que flotan en el Explorar: las buenas de ejemplo, con el nombre de pila (como las reales). */
+export function resenasDeExplorar(business: Business, now = Date.now()) {
+  return resenasDeEjemplo(business, now)
+    .filter((review) => review.rating >= 4 && review.comment)
+    .sort((a, b) => b.rating - a.rating)
+    .slice(0, 6)
+    .map((review) => ({ id: review.id, name: review.displayName.split(" ")[0], rating: review.rating, text: review.comment ?? "", example: true }));
+}
