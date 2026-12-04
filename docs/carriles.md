@@ -17,11 +17,11 @@ Tareas, en este orden: 183, 184, 185, 186, 191, 192, 193, 194 (hechas); ahora: 1
 
 ## Carril `panel` (panel del negocio, sitio del negocio, reseñas, calidad general)
 Zona: `app/dashboard/**`, `app/site/**`, `app/mis-turnos/**`, `app/negocios/**`, `lib/*`, estilos generales y pruebas.
-Tareas, en este orden: 180, 133, 134, 135 (hechas); ahora: 137, 138, 139, 141, 144, 147, 151, 172, 173, 195 (hechas); ahora: 201, 202, 203, 204 (la 136 está BLOQUEADA por decisión del planificador).
+Tareas, en este orden: 180, 133, 134, 135 (hechas); ahora: 137, 138, 139, 141, 144, 147, 151, 172, 173, 195 (hechas); ahora: 201, 202, 203, 204; después 206, 207, 208, 209, 210, 211 (pedido de Matias el 3/12: pausar Explorar y enfocarse en la página del negocio; 212 es del planificador) (la 136 está BLOQUEADA por decisión del planificador).
 
 ## Carril `docs` (documentos de diseño, SQL y páginas nuevas)
 Zona: `docs/**` y páginas nuevas (`app/planes/**`, `app/para-clientes/**`, rutas por rubro y barrio).
-Tareas, en este orden: 160, 187, 169, 171, 174, 177, 161, 165, 166, 167, 170 (hechas); ahora: 168, 140, 142, 143, 153; 162, 163, 164 (hechas); ahora: 197, 198, 199, 200.
+Tareas, en este orden: 160, 187, 169, 171, 174, 177, 161, 165, 166, 167, 170 (hechas); ahora: 168, 140, 142, 143, 153; 162, 163, 164 (hechas); ahora: 197, 198, 199, 200; después, si el carril panel se llena, tomar 210 y 211 (avisar en el PR).
 
 ## Tareas del planificador (ningún agente las toma)
 146 (revisión estética con capturas) y cualquier tarea que diga "planificador".

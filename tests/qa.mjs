@@ -93,7 +93,7 @@ async function startApp(env) {
     "/dashboard/glowesthetic/settings", "/dashboard/glowesthetic/settings/services", "/dashboard/glowesthetic/settings/staff",
     "/dashboard/glowesthetic/new-appointment", "/dashboard/glowesthetic/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes", "/api/keepalive",
     "/dashboard/glowesthetic/settings/account", "/dashboard/manos-de-seda/new-appointment", "/dashboard/manos-de-seda/edit-appointment/1",
-    "/mis-turnos", "/para-negocios", "/planes", "/para-clientes", "/estado", "/explorar", "/explorar/glowesthetic", "/guardados", "/sitemap.xml", "/no-existe", "/site/no-existe",
+    "/mis-turnos", "/para-negocios", "/planes", "/para-clientes", "/ayuda", "/estado", "/explorar", "/explorar/glowesthetic", "/guardados", "/sitemap.xml", "/no-existe", "/site/no-existe",
     ...businesses.map((business) => `/site/${business.slug}`)]) {
     // Con la base colgada una página puede tardar: no se espera para siempre.
     // `next dev` a veces responde 404 mientras compila una pantalla que existe: se vuelve a pedir.
@@ -3038,11 +3038,40 @@ async function scenarioA(browser) {
     }, { viewport, session: null });
   }
 
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `/ayuda en ${viewport.width}px: se llega por el pie, el buscador filtra y los acordeones se abren con teclado`, async (page) => {
+      await go(page, "/");
+      await page.locator('footer a[href="/ayuda"]').click();
+      await page.waitForURL("**/ayuda");
+      for (const name of ["Soy cliente", "Tengo un negocio"]) await page.getByRole("heading", { level: 2, name }).waitFor();
+      const items = page.locator("main details");
+      const all = await items.count();
+      const first = items.first();
+      await first.locator("summary").focus();
+      await page.keyboard.press("Enter");
+      if ((await first.getAttribute("open")) === null) throw new Error("Enter no abre la pregunta");
+      await page.keyboard.press("Space");
+      if ((await first.getAttribute("open")) !== null) throw new Error("Espacio no la cierra");
+      const search = page.getByLabel("Buscar en las preguntas");
+      await search.fill("SENA");
+      const found = await items.count();
+      if (found < 1 || found >= all) throw new Error(`El buscador dejó ${found} de ${all}`);
+      await search.fill("zzzz");
+      await page.getByText("No encontramos nada con esas palabras.").waitFor();
+      if ((await items.count()) !== 0) throw new Error("Quedaron preguntas sin coincidir");
+      await search.fill("");
+      if ((await items.count()) !== all) throw new Error("No vuelven todas");
+      const whatsapp = await page.getByRole("link", { name: "Escribirnos por WhatsApp" }).getAttribute("href");
+      if (!whatsapp.startsWith("https://wa.me/")) throw new Error("Sin WhatsApp");
+      await assertFits(page);
+    }, { viewport, session: null });
+  }
+
   await check(browser, "SEO: sitemap.xml lista los negocios y robots.txt oculta el panel y el ingreso", async (page) => {
     const sitemap = await (await page.request.get(`${BASE}/sitemap.xml`)).text();
     if (/\/estado/.test(sitemap)) throw new Error("/estado aparece en el sitemap");
     const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => new URL(m[1]).pathname).sort();
-    const wanted = ["/", "/explorar", "/negocios", "/para-negocios", "/planes", "/para-clientes", ...businesses.map((b) => `/site/${b.slug}`),
+    const wanted = ["/", "/explorar", "/negocios", "/para-negocios", "/planes", "/para-clientes", "/ayuda", ...businesses.map((b) => `/site/${b.slug}`),
       ...new Set(businesses.flatMap((b) => [`/rubro/${pathPart(b.rubro)}`, `/zona/${pathPart(b.zona ?? b.city)}`, `/${pathPart(b.rubro)}/${pathPart(b.zona ?? b.city)}`]))].sort();
     if (businesses.length !== 9 || paths.join() !== wanted.join()) throw new Error(`sitemap: ${paths.join(", ")}`);
     const robots = await (await page.request.get(`${BASE}/robots.txt`)).text();
@@ -6516,6 +6545,84 @@ async function scenarioStories(browser) {
   const addStories = async (rows) => {
     for (const row of rows) await fetch(`http://localhost:${MOCK_PORT}/rest/v1/stories`, { method: "POST", body: JSON.stringify(row) });
   };
+
+  await check(browser, "Explorar: una reseña real a la vez sobre la foto, rotando, sin tapar los botones", async (page) => {
+    const review = (id, business_id, display_name, rating, comment, status = "published") => ({
+      id, business_id, display_name, rating, comment, status, reply: null, service_name: null, created_at: new Date(Date.now() - id * 60000).toISOString(),
+    });
+    for (const row of [
+      review(1, 1, "Camila P.", 5, "Me atendieron bárbaro"),
+      review(2, 1, "Lucía G.", 4, "muy bien ".repeat(30)),
+      review(3, 1, "Oculta O.", 5, "No debería verse", "hidden"),
+      review(4, 2, "Sofía R.", 5, "Única reseña"),
+    ]) await fetch(`http://localhost:${MOCK_PORT}/rest/v1/reviews`, { method: "POST", body: JSON.stringify(row) });
+    await go(page, "/explorar/glowesthetic");
+    const slide = (name) => page.locator(`[data-testid=explore-slide][aria-label="${name}"]`);
+    const card = slide("Glow Esthetic").getByTestId("explore-review");
+    await until(async () => (await card.textContent()).includes("Me atendieron bárbaro"), true, "No muestra la mejor reseña primero");
+    if (!(await card.textContent()).includes("Camila") || (await card.textContent()).includes("Camila P")) throw new Error("Debe mostrar solo el primer nombre");
+    // El texto entra deslizando (300 ms): se mide hasta que queda en su lugar.
+    await until(async () => {
+      const box = await card.boundingBox();
+      const bar = await page.getByTestId("explore-toolbar").boundingBox();
+      return box.y + box.height <= bar.y && box.y >= 60;
+    }, true, "La reseña tapa los botones");
+    await until(async () => (await card.textContent()).includes("Lucía"), true, "No rotó a la siguiente");
+    const text = await card.locator("blockquote").textContent();
+    if (text.length > 120 || !text.endsWith("…")) throw new Error(`El texto largo no se recortó (${text.length})`);
+    if ((await page.getByText("No debería verse").count()) !== 0) throw new Error("Se ve una reseña oculta");
+    if (!(await slide("Manos de Seda").getByTestId("explore-review").textContent()).includes("Única reseña")) throw new Error("Falta la reseña única");
+    if ((await page.getByTestId("explore-review").count()) !== 2) throw new Error("Un negocio sin reseñas muestra algo");
+    await assertFits(page);
+  }, { session: null });
+
+  await check(browser, "Antes y después: el dueño carga un par y se compara en el Explorar y en su página", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await openTab(page, "Mi negocio");
+    const card = page.getByTestId("before-after-card");
+    await card.getByTestId("pairs-count").waitFor();
+    await card.getByRole("button", { name: "Publicar trabajo" }).click();
+    await card.getByText("Faltan datos").waitFor();
+    await card.getByTestId("before-file").setInputFiles("public/demo/hero.jpg");
+    await card.getByTestId("after-file").setInputFiles("public/demo/facial1.jpg");
+    await card.getByTestId("pair-title").fill("Lifting de prueba");
+    await card.getByLabel("Tengo permiso").check();
+    await card.getByRole("button", { name: "Publicar trabajo" }).click();
+    await card.getByText("Trabajo publicado.").waitFor();
+    await until(() => card.getByTestId("own-pair").count(), 1, "No aparece en la lista");
+    await assertFits(page);
+
+    await go(page, "/explorar/glowesthetic");
+    const slide = page.locator('[data-testid=explore-slide][aria-label="Glow Esthetic"]');
+    await slide.getByRole("button", { name: "Antes y después" }).click();
+    const viewer = page.getByTestId("before-after-viewer");
+    await viewer.getByAltText("Antes: Lifting de prueba").waitFor();
+    await viewer.getByAltText("Después: Lifting de prueba").waitFor();
+    const range = viewer.getByRole("slider", { name: /Comparar antes y después/ });
+    await range.focus();
+    await page.keyboard.press("ArrowRight");
+    await until(() => range.inputValue(), "55", "El teclado no mueve la línea");
+    const box = await viewer.getByTestId("before-photo").boundingBox();
+    await page.mouse.move(box.x + box.width * 0.5, box.y + 80);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.2, box.y + 80);
+    await page.mouse.up();
+    await until(() => range.inputValue(), "20", "Arrastrar no mueve la línea");
+    await assertFits(page);
+    await page.keyboard.press("Escape");
+    await viewer.waitFor({ state: "detached" });
+    await page.getByTestId("explore").waitFor();
+
+    await go(page, "/site/glowesthetic");
+    await page.getByTestId("before-after").getByAltText("Después: Lifting de prueba").waitFor();
+    await assertFits(page);
+
+    await go(page, "/dashboard/glowesthetic");
+    await openTab(page, "Mi negocio");
+    await card.getByRole("button", { name: "Borrar" }).click();
+    await card.getByRole("button", { name: "Sí, borrar" }).click();
+    await card.getByText("Trabajo borrado.").waitFor();
+  });
 
   await check(browser, "Historias: anillo en el Explorar, visor a pantalla completa, pausa y cierre", async (page) => {
     await addStories([story(1, 1, "Primera historia"), story(2, 1, "Segunda historia"), story(3, 2, "Ya vencida", -1)]);

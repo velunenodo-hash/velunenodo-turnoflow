@@ -14,6 +14,9 @@ import DirectionsLink from "./DirectionsLink";
 import ExploreBooking from "./ExploreBooking";
 import ExploreMusic from "./ExploreMusic";
 import ExplorePhotos, { stepPhotos } from "./ExplorePhotos";
+import ExploreReview from "./ExploreReview";
+import BeforeAfterViewer from "./BeforeAfterViewer";
+import type { BeforeAfterPairs } from "../../lib/beforeAfter";
 import ExploreShare from "./ExploreShare";
 import FirstSlotButton from "./FirstSlotButton";
 import Heart from "./Heart";
@@ -23,6 +26,7 @@ import StoryRing from "./StoryRing";
 import StoryViewer from "./StoryViewer";
 import { useSeenStories } from "../../lib/seenStories";
 import type { Stories } from "../../lib/stories";
+import type { ExploreReviews } from "../../lib/exploreReviews";
 
 type ExploreFeedProps = {
   /** Los negocios que se ven en la portada con los filtros activos, en ese orden */
@@ -33,6 +37,8 @@ type ExploreFeedProps = {
   distances: Map<string, number>;
   onClose: () => void;
   stories?: Stories;
+  reviews?: ExploreReviews;
+  pairs?: BeforeAfterPairs;
 };
 
 const FOCUSABLE = "a[href], button:not([disabled]), input:not([tabindex='-1']), select";
@@ -42,7 +48,7 @@ const FOCUSABLE = "a[href], button:not([disabled]), input:not([tabindex='-1']), 
   solo CSS) y, dentro de cada una, sus fotos se deslizan de costado. Se cierra con el botón o con
   Escape. Con "reducir movimiento", las flechas pasan de foto sin animación.
 */
-export default function ExploreFeed({ businesses, initialIndex = 0, distances, onClose, stories = {} }: ExploreFeedProps) {
+export default function ExploreFeed({ businesses, initialIndex = 0, distances, onClose, stories = {}, reviews = {}, pairs = {} }: ExploreFeedProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const feedRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -78,6 +84,8 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
   // El visor de historias, de un negocio.
   const [watching, setWatching] = useState<Business | null>(null);
   const seen = useSeenStories();
+  // Los trabajos de antes y después, de un negocio.
+  const [comparing, setComparing] = useState<Business | null>(null);
 
   const location = useLocation();
   const near = Boolean(location.coords);
@@ -142,7 +150,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
     }
 
     // Flechas de costado: fotos del negocio que se está viendo.
-    if (!booking && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+    if (!booking && !comparing && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
       const track = feedRef.current?.children[active]?.querySelector<HTMLElement>("[data-testid=explore-photos]");
       if (track) {
         event.preventDefault();
@@ -182,7 +190,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
       className="theme-dark fixed inset-0 z-50 bg-black text-white"
     >
       {/* En compu, una columna angosta al centro y fondo oscuro a los costados */}
-      <div data-testid="explore-column" inert={Boolean(booking || watching)} className="explore-tint relative mx-auto h-[100dvh] w-full max-w-[480px] overflow-hidden" style={{ "--explore-accent": current?.accent.main } as CSSProperties}>
+      <div data-testid="explore-column" inert={Boolean(booking || watching || comparing)} className="explore-tint relative mx-auto h-[100dvh] w-full max-w-[480px] overflow-hidden" style={{ "--explore-accent": current?.accent.main } as CSSProperties}>
         {/* Arriba, discretos sobre la foto: cuántos hay y cómo salir */}
         <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 whitespace-nowrap px-3 pt-[calc(0.5rem+env(safe-area-inset-top))]">
           <p
@@ -286,6 +294,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
                   className="explore-shade pointer-events-none absolute inset-x-0 bottom-0 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-20 [text-shadow:0_1px_2px_rgb(0_0_0/0.8)]"
                 >
                   <div className={`motion-safe:transition-transform motion-safe:duration-300 ${index === active ? "" : "motion-safe:translate-y-4"}`}>
+                  {reviews[business.slug] && <ExploreReview reviews={reviews[business.slug]} active={index === active && !booking && !watching && !comparing} />}
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold">
                     <span className="flex items-center gap-1.5">
                       <Icon name={rubroIcon(business.rubro)} className="h-4 w-4" />
@@ -342,6 +351,16 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
                     Ver su página
                   </Link>
 
+                  {pairs[business.slug] && (
+                    <button
+                      type="button"
+                      onClick={() => setComparing(business)}
+                      className="pointer-events-auto mr-4 mt-1 inline-flex min-h-11 items-center text-sm font-semibold underline"
+                    >
+                      Antes y después
+                    </button>
+                  )}
+
                   {whatsapp && (
                     <a
                       href={whatsapp}
@@ -391,6 +410,10 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
           </div>
         )}
       </div>
+
+      {comparing && pairs[comparing.slug] && (
+        <BeforeAfterViewer businessName={comparing.name} pairs={pairs[comparing.slug]} onClose={() => setComparing(null)} />
+      )}
 
       {watching && stories[watching.slug] && (
         <StoryViewer businessName={watching.name} stories={stories[watching.slug]} onClose={() => setWatching(null)} />

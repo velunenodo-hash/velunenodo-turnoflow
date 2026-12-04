@@ -66,41 +66,42 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 189. Antes y después: lo suben los negocios y se ve deslizando una línea
-- **SQL aplicado (3/12 12:25):** ver la tarea 188; la tabla `before_after` ya existe.
-- **Contexto:** Pedido de Matias (3/12). Aclaración: lo suben los emprendimientos, no los clientes. Requiere okey de Matias.
-- **Qué hacer:** Panel del dueño, sección "Mis trabajos": cargar un par de fotos (antes y después) con título y servicio opcional. En el Explorar y en el sitio del negocio, el par se muestra como una pieza con una línea vertical que se desliza con el dedo para comparar (accesible con teclado y con texto alternativo). Los negocios de ejemplo tienen al menos un par de ejemplo con ilustraciones.
-- **Archivos permitidos:** panel, componentes del Explorar y del sitio del negocio, `tests/qa.mjs`, `tests/mock-supabase.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el dueño carga un par, se ve en el Explorar con la línea deslizable y qa lo prueba.
 
-### [ ] 190. Reseñas flotando sobre la foto en el Explorar
-- **Desbloqueada (3/12):** las reseñas (147 a 151) ya están publicadas.
-- **Contexto:** Pedido de Matias (3/12): que las reseñas aparezcan flotando y cuando son muchas vayan cambiando y desapareciendo para dar paso a otra.
-- **Qué hacer:** En cada negocio del Explorar, una reseña real a la vez sobre la foto (estrellas, texto corto de hasta 120 caracteres con puntos suspensivos y primer nombre), que aparece con un fundido suave, queda unos 5 segundos y es reemplazada por otra, rotando entre las mejores y más recientes aprobadas (nunca las ocultas ni reportadas). Si hay una sola, queda fija; si no hay ninguna, no se muestra nada. No tapar la barra inferior ni los botones. Sin animaciones con `prefers-reduced-motion`.
-- **Archivos permitidos:** componentes del Explorar, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** un negocio con varias reseñas muestra una por vez rotando, uno sin reseñas no muestra nada, y qa lo prueba.
+### [ ] 206. Sitio del negocio: portada simple con tres botones (Servicios, Reservar, Ver ubicación)
+- **Contexto:** Matias (3/12) pidió pausar un poco Explorar y enfocarse en la página propia de cada negocio, con la simpleza de agora.red: logo, nombre, una frase, íconos de redes y tres botones grandes. Todo lo demás (galería, reseñas, equipo, historias) va debajo, plegado o más abajo, sin competir con los botones.
+- **Qué hacer:** Rediseñar la parte de arriba de `/site/[slug]`: portada con banner y logo, nombre, descripción corta, íconos de redes (si existen) y tres botones grandes: "Servicios", "Reservar un turno" y "Ver ubicación" (este último se despliega en la misma página con el mapa, ver 207). Un solo botón principal por pantalla, mucho aire, y el contenido extra después de los botones. Mantener los colores del negocio (acento).
+- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390px lo primero que se ve son logo, nombre, frase y los tres botones sin scroll; qa verifica los tres botones en los 9 negocios y que "Reservar" lleva a la reserva.
 
-### [ ] 197. Documento: cómo cobrar el plan pago y las señas con Mercado Pago (diseño, sin implementar)
-- **Contexto:** Matias decidió modelo mixto (plan gratis permanente, plan pago sin tope, sin comisión por turno). Falta decidir cómo se cobra. Hoy no se implementa nada.
-- **Qué hacer:** Escribir `docs/pagos-mercadopago.md` en lenguaje simple: (1) opciones para cobrar la suscripción del plan pago (suscripciones de Mercado Pago, link de pago manual mensual, transferencia con aviso); ventajas, costos y esfuerzo de cada una; (2) opciones para que un negocio cobre una seña al reservar (con su propia cuenta de Mercado Pago, sin pasar plata por la plataforma); (3) qué tablas y columnas harían falta (propuesta de SQL, SIN ejecutar), qué avisos recibir (webhooks) y cómo evitar fraudes; (4) qué haría falta de Matias (cuenta, monotributo, facturación) y una recomendación con orden de pasos. Usar solo información pública y marcar lo que haya que verificar. Sin claves ni datos reales.
-- **Archivos permitidos:** `docs/pagos-mercadopago.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento deja claro qué opción conviene, qué se haría primero y qué decide Matias.
+### [ ] 207. Sitio del negocio: "Ver ubicación" que despliega el mapa sin salir de la página
+- **Qué hacer:** El botón "Ver ubicación" abre un panel en la misma página con un mapa incrustado (OpenStreetMap o enlace de Google Maps incrustable, sin claves) y un botón "Abrir en Maps". Si el negocio no tiene dirección, el botón no aparece. Accesible por teclado, con `aria-expanded`.
+- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el panel se abre y cierra, "Abrir en Maps" tiene el enlace correcto, y un negocio sin dirección no muestra el botón (qa lo prueba).
 
-### [ ] 198. Documento: plan para probar con negocios reales (piloto)
-- **Qué hacer:** Escribir `docs/piloto-con-negocios.md`: cómo conseguir y acompañar de 3 a 5 negocios para probar la plataforma. Incluye: perfil ideal de negocio, mensaje corto para proponérselo (listo para copiar), guion para la primera charla y la puesta en marcha en 20 minutos, qué cartel QR imprimir, qué medir durante dos semanas (turnos, cancelaciones, no asistencias, reseñas), preguntas para pedirles opinión, y qué datos se guardan y cómo se les explica (privacidad). Tomar lo ya escrito en `docs/guia-del-negocio.md`, `docs/medicion.md` y `docs/alta-de-negocios.md`.
-- **Archivos permitidos:** `docs/piloto-con-negocios.md`, `BACKLOG.md`.
-- **Listo cuando:** Matias puede usarlo como guion tal cual para su primera conversación con un negocio.
+### [ ] 208. Sitio del negocio: botones flotantes de Inicio y WhatsApp
+- **Qué hacer:** En todas las pantallas del negocio (inicio, servicios, reserva), una barra flotante chica abajo con "Inicio" y "WhatsApp" (si el negocio tiene número). No debe tapar el contenido ni el botón "Continuar" de la reserva (ajustar el margen inferior). Respetar el safe-area del celular.
+- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la barra se ve en las tres pantallas, WhatsApp abre el número correcto y no tapa ningún botón principal (qa en 390px).
 
-### [ ] 199. Página de ayuda con preguntas frecuentes (/ayuda)
-- **Qué hacer:** Crear `/ayuda` con preguntas frecuentes en dos secciones, "Soy cliente" y "Tengo un negocio", con acordeones accesibles (teclado y lector de pantalla), buscador simple que filtra las preguntas, y botón de WhatsApp de contacto si existe uno configurado. Sacar el contenido de `docs/textos.md`, `docs/guia-del-negocio.md` y los textos legales ya publicados, sin inventar funciones que no existan (por ejemplo, no prometer pagos online). Enlazarla desde el pie de página. Agregar la ruta al sitemap. Probar en qa a 390px y 1280px.
-- **Archivos permitidos:** `app/ayuda/**`, pie de página (componente de footer), `app/sitemap.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** /ayuda carga, el buscador filtra, los acordeones se abren con teclado y qa lo prueba sin errores.
+### [ ] 209. Sitio del negocio: menú lateral con Principal, Servicios y Reservar
+- **Qué hacer:** Un ícono de menú arriba a la derecha que abre un panel lateral con el logo y nombre del negocio, tres enlaces (Principal, Servicios, Reservar un turno) y abajo "Ingresar como: Cliente / Negocio" (enlaces a Mis turnos y al panel). Cierra con la X, con Escape y al tocar afuera.
+- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el menú abre y cierra de las tres formas, los enlaces llevan al lugar correcto y el foco queda atrapado mientras está abierto.
 
-### [ ] 200. Documento: límites del plan gratis de Vercel y Supabase y qué hacer al acercarse
-- **Contexto:** Vercel avisó el 3/12 que el almacenamiento de funciones iba por el 75% por la cantidad de versiones de prueba (114 en un día). Matias quiere mantener todo gratis hasta terminar el diseño definitivo.
-- **Qué hacer:** Escribir `docs/limites-gratis.md`: tabla simple con cada límite relevante del plan gratis de Vercel (funciones, ancho de banda, builds, almacenamiento de funciones, retención de versiones) y de Supabase (base, storage, usuarios, correos de autenticación, pausa por inactividad), qué consume cada uno en este proyecto, cómo ver el uso, a qué porcentaje avisar, y acciones concretas para bajarlo (retención de versiones de prueba, `ignoreCommand` de `vercel.json`, comprimir imágenes y audio, limpiar historias vencidas). Verificar los números en las páginas oficiales y poner la fecha de consulta y los links. Proponer, SIN ejecutar, el SQL de limpieza de historias vencidas.
-- **Archivos permitidos:** `docs/limites-gratis.md`, `BACKLOG.md`.
-- **Listo cuando:** Matias sabe de un vistazo qué mirar cada semana y qué hacer si algo pasa del 80%.
+### [ ] 210. Servicios: catálogo con buscador, categorías plegables y seña a la vista
+- **Qué hacer:** En `/site/[slug]/services`: buscador arriba, chips de categorías que saltan a cada sección, secciones plegables con la cantidad de servicios, y en cada servicio duración, precio y "Seña: $X" cuando exista. Cada tarjeta lleva a reservar ese servicio. Si el negocio tiene un solo rubro, sin chips.
+- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** buscar filtra, las secciones se pliegan, se ve la seña, y tocar un servicio inicia la reserva con ese servicio elegido.
+
+### [ ] 211. Reserva en 3 pasos con barra de total fija
+- **Qué hacer:** Revisar la reserva para que sean 3 pasos claros (1. Servicios, 2. Día y hora, 3. Tus datos) con indicador "1/3", y abajo una barra fija con cantidad de servicios, minutos totales, total en pesos y botón "Continuar" (deshabilitado hasta elegir algo). Poder elegir más de un servicio en el mismo turno si el sistema actual lo permite; si no, dejarlo como mejora anotada en la descripción del PR.
+- **Archivos permitidos:** `app/site/[slug]/booking/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se puede reservar de punta a punta en 3 pasos, la barra suma bien y qa prueba el recorrido en 390px.
+
+### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
+- **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
+- **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
+- **Listo cuando:** hay observaciones priorizadas y tareas chicas nuevas.
 
 ### [ ] 136. BLOQUEADA (decisión del planificador). Rendimiento: peso por ruta y carga diferida
 - **Qué hacer:** Medir el tamaño de cada ruta (salida de build o análisis local), cargar de forma diferida lo pesado (visor, gráficos, calendario), y dejar en `docs/rendimiento.md` los números antes y después. Si el build falla por Google Fonts, medir con `next dev` y decirlo.
@@ -130,6 +131,24 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ### [x] 201. Sitio del negocio: datos para Google y vista previa al compartir (carril panel)
 - Cada negocio ya tenía datos `LocalBusiness` y vista previa propia; se sumaron la foto, el rubro (`keywords`) y el promedio de reseñas (solo desde 3, igual que en la página).
+
+### [x] 189. Antes y después: lo suben los negocios y se ve deslizando una línea (carril explorar)
+- El dueño carga pares en «Mi negocio → Mis trabajos» (con título, servicio opcional y permiso); se comparan deslizando una línea en el Explorar (botón «Antes y después») y en su página. Los negocios de ejemplo muestran un par dibujado. Okey de Matias dado el 3/12 para las tareas 187 a 189 (el SQL ya está aplicado).
+
+### [x] 190. Reseñas flotando sobre la foto en el Explorar (carril explorar)
+- En el Explorar flota una reseña real a la vez (estrellas, primer nombre y hasta 120 caracteres) y se turnan cada 5 s. Salen las de 4 y 5 estrellas con comentario, nunca las ocultas. Las reportadas siguen saliendo mientras estén publicadas: los reportes no se pueden leer desde la página (para sacar una, ocultarla en Supabase). En pantallas muy bajas no se muestra.
+
+### [x] 197. Documento: cómo cobrar el plan pago y las señas con Mercado Pago (diseño, sin implementar) (carril docs)
+- `docs/pagos-mercadopago.md`: recomienda plan de suscripción de Mercado Pago creado a mano y, para señas, alias o link propio del negocio. SQL propuesto sin ejecutar. Decide Matias: precio, días de gracia y cuándo entran las señas.
+
+### [x] 198. Documento: plan para probar con negocios reales (piloto) (carril docs)
+- `docs/piloto-con-negocios.md`: guion completo para el piloto con 3 a 5 negocios.
+
+### [x] 199. Página de ayuda con preguntas frecuentes (/ayuda) (carril docs)
+- Nueva página `/ayuda` con preguntas frecuentes para clientes y negocios, buscador y WhatsApp; enlazada en el pie y en el sitemap. Nota: `docs/guia-del-negocio.md` quedó vieja en «Qué podés cambiar» (ya existe «Editar mi página»).
+
+### [x] 200. Documento: límites del plan gratis de Vercel y Supabase y qué hacer al acercarse (carril docs)
+- `docs/limites-gratis.md`: límites gratis de Vercel y Supabase, qué mirar cada semana y SQL de limpieza propuesto sin ejecutar. Aviso: el correo incluido de Supabase solo llega a direcciones del equipo; revisar antes de lanzar.
 
 ### [x] 195. Panel: «Mi Explorar» para elegir la música (carril panel)
 - En «Mi negocio» el dueño escucha los 6 temas, elige y guarda en `businesses.music`; el Explorar y su página leen ese valor y, si no hay, el de `data/businesses.ts`.
