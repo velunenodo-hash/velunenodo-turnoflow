@@ -1365,6 +1365,9 @@ async function scenarioA(browser) {
     const covers = await page.getByTestId("business-cover").evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundImage));
     if (covers.length !== 9 || covers.some((c) => !c.includes("linear-gradient")) || new Set(covers).size !== 9) throw new Error("Las portadas no tienen cada una su gradiente");
     if ((await page.locator("main img").count()) > 0) throw new Error("La portada del directorio usa fotos");
+    // Como el sitio del negocio: logo redondo y un solo botón principal (relleno con su color, en compu)
+    const logos = await page.getByTestId("card-logo").allInnerTexts();
+    if (logos.length !== 9 || logos.some((text) => !text.trim())) throw new Error("Falta el logo en alguna tarjeta");
     if ((await page.locator('a[href^="/site/"]').getByText("Ver y reservar").count()) !== 9) throw new Error("Falta 'Ver y reservar' en las tarjetas");
     const chips = page.locator("#negocios button[aria-pressed]");
     if ((await chips.locator("svg").count()) !== (await chips.count())) throw new Error("Hay un rubro sin ícono");
