@@ -114,6 +114,10 @@ export default function PageChecklist({
         <progress aria-label="Avance de tu página" value={done} max={steps.length} className="mt-2 block h-2 w-full accent-emerald-400" />
       </summary>
 
+      <Link href="/ayuda/primeros-pasos" className="mt-3 inline-flex min-h-11 items-center font-semibold underline">
+        Ver la guía paso a paso
+      </Link>
+
       <ul className="mt-4 space-y-2">
         {steps.map((step) => (
           <li key={step.id} data-testid={`page-step-${step.id}`} data-done={step.done} className="panel-item flex min-h-14 items-center justify-between gap-3 px-4 py-2">
