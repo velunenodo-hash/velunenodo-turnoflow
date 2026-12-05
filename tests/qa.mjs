@@ -5496,7 +5496,10 @@ async function scenarioA(browser) {
       const business = business0(businesses, "glowesthetic");
       const member = business.staff[1];
       await go(page, "/site/glowesthetic");
-      await page.getByRole("link", { name: `Reservar con ${member.name}` }).click();
+      const card = page.getByTestId("staff-card").filter({ hasText: member.name });
+      await card.getByText(`Atiende de ${member.workingHours.start} a ${member.workingHours.end}`).waitFor();
+      await assertFits(page);
+      await card.getByRole("link", { name: `Reservar con ${member.name}` }).click();
       await page.waitForURL(`**/booking?staffId=${member.id}`);
       await page.getByRole("heading", { name: `¿Qué te hacés con ${member.name}?` }).waitFor();
       await page.getByTestId("staff-link").getByRole("link").first().click();
@@ -5517,6 +5520,19 @@ async function scenarioA(browser) {
       if (await page.getByTestId("gallery-viewer").isVisible()) throw new Error("El corazón no tiene que abrir el visor");
     }, { viewport, session: null });
   }
+
+  await check(browser, "Equipo: con un solo profesional la sección no aparece", async (page) => {
+    await patchMock("businesses", 1, { description: "qa:un-profesional" });
+    // El sitio se rearma cada 30 s: se recarga hasta ver el cambio.
+    const end = Date.now() + 60000;
+    do {
+      await go(page, "/site/glowesthetic");
+      if (!(await page.getByTestId("team").count())) break;
+      await page.waitForTimeout(2000);
+    } while (Date.now() < end);
+    if (await page.getByTestId("team").count()) throw new Error("La sección Equipo sigue visible");
+    await page.getByRole("heading", { level: 1 }).waitFor();
+  }, { session: null });
 
   await check(browser, "Reseñas del sitio: si la base falla la sección se oculta y la página sigue", async (page) => {
     await setServerFault({ match: "/rest/v1/reviews", status: 500, body: "{}" });
