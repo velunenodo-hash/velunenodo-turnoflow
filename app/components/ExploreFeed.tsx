@@ -7,7 +7,7 @@ import { getAllServices, type Business } from "../../data/businesses";
 import { toggleFavorite, useFavorites } from "../../lib/favorites";
 import { LOCATION_ASKING, LOCATION_FAILED, formatDistance, useLocation } from "../../lib/location";
 import { formatPrice } from "../../lib/format";
-import { setVibration, useVibration, vibrate } from "../../lib/vibration";
+import { vibrate } from "../../lib/vibration";
 import { buildWhatsAppLink } from "../../lib/whatsapp";
 import { rubroIcon } from "./BusinessCard";
 import type { FirstSlot } from "../../lib/openSlots";
@@ -38,7 +38,7 @@ type ExploreFeedProps = {
   /** Kilómetros a cada negocio, con "Cerca tuyo" */
   distances: Map<string, number>;
   onClose: () => void;
-  /** La fila de atajos y el buscador */
+  /** La lupa y el botón de filtros */
   filters: ReactNode;
   /** Cambia con los filtros: se vuelve a empezar desde arriba */
   listKey: string;
@@ -77,7 +77,6 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
     feedRef.current?.scrollTo({ top: 0, behavior: "instant" });
   }, [listKey]);
 
-  const vibration = useVibration();
   // Un toquecito al pasar de negocio (no al abrir).
   const felt = useRef(initialIndex);
   useEffect(() => {
@@ -268,7 +267,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
       {/* En compu, una columna angosta al centro y fondo oscuro a los costados */}
       <div data-testid="explore-column" inert={Boolean(booking || watching || comparing)} className="explore-tint relative mx-auto h-[100dvh] w-full max-w-[480px] overflow-hidden" style={{ "--explore-accent": current?.accent.main } as CSSProperties}>
         {/* Arriba, discretos sobre la foto: cuántos hay y cómo salir */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 whitespace-nowrap px-3 pt-[calc(0.5rem+env(safe-area-inset-top))]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-[25] flex items-center gap-2 whitespace-nowrap px-3 pt-[calc(0.5rem+env(safe-area-inset-top))]">
           <p
             role="status"
             data-testid="explore-position"
@@ -276,21 +275,21 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
           >
             {businesses.length ? active + 1 : 0} de {businesses.length}
           </p>
+          {filters}
           <button
             ref={closeRef}
             type="button"
             data-explore-close
             onClick={onClose}
-            className="pointer-events-auto flex min-h-11 items-center rounded-full bg-black/50 px-4 text-sm font-semibold"
+            className="pointer-events-auto flex min-h-11 items-center rounded-full bg-black/50 px-3 text-sm font-semibold"
           >
             Cerrar
           </button>
         </div>
 
-        <div className="pointer-events-none absolute inset-x-0 top-[calc(3.75rem+env(safe-area-inset-top))] z-20">{filters}</div>
 
         {notice && (
-          <p role="status" data-testid="explore-notice" className="absolute inset-x-3 top-[calc(7.25rem+env(safe-area-inset-top))] z-20 rounded-2xl bg-black/80 px-4 py-3 text-sm">
+          <p role="status" data-testid="explore-notice" className="absolute inset-x-3 top-[calc(4rem+env(safe-area-inset-top))] z-20 rounded-2xl bg-black/80 px-4 py-3 text-sm">
             {notice}
           </p>
         )}
@@ -305,20 +304,8 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
           </div>
         )}
 
-        {vibration !== null && businesses.length > 0 && (
-          <button
-            type="button"
-            data-testid="explore-vibration"
-            aria-pressed={vibration}
-            onClick={() => setVibration(!vibration)}
-            className="absolute right-3 top-[calc(7rem+env(safe-area-inset-top))] z-10 flex min-h-11 items-center rounded-full bg-black/50 px-3 text-xs font-semibold aria-[pressed=false]:line-through aria-[pressed=false]:opacity-70"
-          >
-            Vibración
-          </button>
-        )}
-
         {location.status !== "idle" && (
-          <p role="status" data-testid="location-note" className="absolute inset-x-3 top-[calc(7.25rem+env(safe-area-inset-top))] z-20 rounded-2xl bg-black/80 px-4 py-3 text-sm">
+          <p role="status" data-testid="location-note" className="absolute inset-x-3 top-[calc(4rem+env(safe-area-inset-top))] z-20 rounded-2xl bg-black/80 px-4 py-3 text-sm">
             {location.status === "failed" ? LOCATION_FAILED : LOCATION_ASKING}
           </p>
         )}

@@ -88,7 +88,6 @@ export default function ExploreScreen({ businesses, featured, startSlug, ratings
     window.history.replaceState(null, "", `${window.location.pathname}${text ? `?${text}` : ""}`);
     setTouched(true);
   };
-  const filtering = freeToday || topRated || Boolean(coords) || rubro !== ALL || search !== "" || params.has("zona");
   const clear = () => {
     setFreeToday(false);
     setTopRated(false);
@@ -117,16 +116,12 @@ export default function ExploreScreen({ businesses, featured, startSlug, ratings
             search={search}
             freeToday={freeToday}
             topRated={hasRatings ? topRated : undefined}
-            filtering={filtering}
-            onRubro={(value) => writeParams({ rubro: value === ALL ? null : toParam(value) })}
+            zone={params.has("zona")}
             onSearch={(value) => writeParams({ q: value || null })}
-            onFreeToday={() => {
-              setFreeToday(!freeToday);
-              setTouched(true);
-            }}
-            onTopRated={() => {
-              setTopRated(!topRated);
-              setTouched(true);
+            onApply={(choice) => {
+              setFreeToday(choice.freeToday);
+              setTopRated(choice.topRated);
+              writeParams({ rubro: choice.rubro === ALL ? null : toParam(choice.rubro) });
             }}
             onClear={clear}
           />
