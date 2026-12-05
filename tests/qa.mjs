@@ -93,7 +93,7 @@ async function startApp(env) {
     "/dashboard/glowesthetic/settings", "/dashboard/glowesthetic/settings/services", "/dashboard/glowesthetic/settings/staff",
     "/dashboard/glowesthetic/new-appointment", "/dashboard/glowesthetic/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes", "/api/keepalive",
     "/dashboard/glowesthetic/settings/account", "/dashboard/manos-de-seda/new-appointment", "/dashboard/manos-de-seda/edit-appointment/1",
-    "/mis-turnos", "/para-negocios", "/planes", "/para-clientes", "/ayuda", "/estado", "/explorar", "/explorar/glowesthetic", "/guardados", "/sitemap.xml", "/no-existe", "/site/no-existe",
+    "/mis-turnos", "/para-negocios", "/planes", "/para-clientes", "/ayuda", "/ayuda/primeros-pasos", "/estado", "/explorar", "/explorar/glowesthetic", "/guardados", "/sitemap.xml", "/no-existe", "/site/no-existe",
     ...businesses.map((business) => `/site/${business.slug}`)]) {
     // Con la base colgada una página puede tardar: no se espera para siempre.
     // `next dev` a veces responde 404 mientras compila una pantalla que existe: se vuelve a pedir.
@@ -3362,11 +3362,25 @@ async function scenarioA(browser) {
     }, { viewport, session: null });
   }
 
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Guía de primeros pasos en ${viewport.width}px: se llega desde /ayuda y /negocios, 5 pasos con dibujo y sin cortes`, async (page) => {
+      for (const from of ["/ayuda", "/negocios"]) {
+        await go(page, from);
+        await page.getByRole("main").getByRole("link", { name: "Armá tu página en 5 minutos" }).click();
+        await page.waitForURL("**/ayuda/primeros-pasos");
+        await page.getByRole("heading", { level: 1, name: "Armá tu página en 5 minutos" }).waitFor();
+      }
+      const steps = page.getByTestId("guide-steps").locator("li");
+      if ((await steps.count()) !== 5 || (await steps.locator("svg").count()) !== 5) throw new Error("Faltan pasos o dibujos");
+      await assertFits(page);
+    }, { viewport, session: null });
+  }
+
   await check(browser, "SEO: sitemap.xml lista los negocios y robots.txt oculta el panel y el ingreso", async (page) => {
     const sitemap = await (await page.request.get(`${BASE}/sitemap.xml`)).text();
     if (/\/estado/.test(sitemap)) throw new Error("/estado aparece en el sitemap");
     const paths = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => new URL(m[1]).pathname).sort();
-    const wanted = ["/", "/explorar", "/negocios", "/para-negocios", "/planes", "/para-clientes", "/ayuda", ...businesses.map((b) => `/site/${b.slug}`),
+    const wanted = ["/", "/explorar", "/negocios", "/para-negocios", "/planes", "/para-clientes", "/ayuda", "/ayuda/primeros-pasos", ...businesses.map((b) => `/site/${b.slug}`),
       ...new Set(businesses.flatMap((b) => [`/rubro/${pathPart(b.rubro)}`, `/zona/${pathPart(b.zona ?? b.city)}`, `/${pathPart(b.rubro)}/${pathPart(b.zona ?? b.city)}`]))].sort();
     if (businesses.length !== 9 || paths.join() !== wanted.join()) throw new Error(`sitemap: ${paths.join(", ")}`);
     const robots = await (await page.request.get(`${BASE}/robots.txt`)).text();
@@ -4165,6 +4179,8 @@ async function scenarioA(browser) {
       const card = page.getByTestId("page-checklist");
       const done = (id) => card.getByTestId(`page-step-${id}`).getAttribute("data-done");
       await card.getByText("Completá tu página").click();
+      const guide = await card.getByRole("link", { name: "Ver la guía paso a paso" }).getAttribute("href");
+      if (guide !== "/ayuda/primeros-pasos") throw new Error(`La guía lleva a ${guide}`);
       for (const id of ["services", "staff", "photo", "qr"]) {
         if ((await done(id)) !== "false") throw new Error(`'${id}' debería estar pendiente`);
       }

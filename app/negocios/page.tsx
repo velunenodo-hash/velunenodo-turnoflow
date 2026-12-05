@@ -222,6 +222,10 @@ export default function BusinessLandingPage() {
                 </details>
               ))}
             </div>
+
+            <ButtonLink href="/ayuda/primeros-pasos" variant="outline" className="mt-6 w-full sm:w-auto">
+              Armá tu página en 5 minutos
+            </ButtonLink>
           </div>
         </section>
 

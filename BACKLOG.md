@@ -83,17 +83,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Listo cuando:** la página se entiende en 30 segundos en 390px, los enlaces de demostración funcionan y qa la recorre.
 
 
-### [ ] 237. Documento de SQL: código por email para reservar sin cuenta y límites anti-abuso (solo documento, sin aplicar)
-- **Contexto:** `docs/reservas-falsas.md` propone el código de 6 dígitos por email y límites por teléfono y email. Falta el diseño exacto para que el planificador lo revise y, con okey de Matias, lo aplique.
-- **Qué hacer:** Escribir `docs/reservas-verificacion-sql.md` con: tablas nuevas (por ejemplo códigos de verificación con hash, vencimiento a 10 minutos, intentos máximos y límite de envíos por email y por hora), funciones `SECURITY DEFINER` para pedir y validar el código, cambios en la creación del turno para exigir verificación según una opción por negocio ("pedir código" sí o no), políticas RLS, índices y limpieza de códigos vencidos. Incluir el SQL completo listo para revisar, cómo probarlo y cómo deshacerlo. NO ejecutar nada en Supabase. Aclarar qué requiere configurar el envío de emails (plantilla de Auth o servicio aparte) y qué decide Matias.
-- **Archivos permitidos:** `docs/reservas-verificacion-sql.md`, `BACKLOG.md`.
-- **Listo cuando:** el SQL está completo, con prueba y reversa, y las decisiones de Matias quedan listadas al final.
-
-### [ ] 238. Ayuda: "Armá tu página en 5 minutos" paso a paso para dueños
-- **Qué hacer:** Crear `/ayuda/primeros-pasos` con una guía visual simple (pasos numerados con ilustraciones SVG propias, sin capturas de terceros): crear el negocio, cargar logo y descripción, agregar servicios con precio y seña, cargar horarios y profesionales, compartir el enlace y el cartel QR. Enlazarla desde `/ayuda`, desde "Completá tu página" del panel y desde `/negocios`. Sin prometer funciones que todavía no existen.
-- **Archivos permitidos:** `app/ayuda/**`, enlaces en `app/dashboard/**` (solo agregar el enlace) y `app/negocios/**` (solo agregar el enlace), `app/sitemap.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la página carga, los enlaces desde las tres pantallas funcionan y qa lo prueba.
-
 ### [ ] 239. Panel "Mi página": vista previa en vivo mientras se edita
 - **Qué hacer:** En la sección de edición de la página del negocio, mostrar al lado (o arriba en celular, plegable) una vista previa de la portada que se actualiza al cambiar descripción, WhatsApp, dirección, color de acento y música, antes de guardar. Con botón "Ver mi página" que abre el sitio real. Usar solo las columnas que ya existen, sin SQL.
 - **Archivos permitidos:** `app/dashboard/**`, `app/site/**` (solo reutilizar componentes), `tests/qa.mjs`, `BACKLOG.md`.
@@ -146,6 +135,19 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 238. Ayuda: "Armá tu página en 5 minutos" paso a paso para dueños (carril docs)
+- **Qué hacer:** Crear `/ayuda/primeros-pasos` con una guía visual simple (pasos numerados con ilustraciones SVG propias, sin capturas de terceros): crear el negocio, cargar logo y descripción, agregar servicios con precio y seña, cargar horarios y profesionales, compartir el enlace y el cartel QR. Enlazarla desde `/ayuda`, desde "Completá tu página" del panel y desde `/negocios`. Sin prometer funciones que todavía no existen.
+- **Archivos permitidos:** `app/ayuda/**`, enlaces en `app/dashboard/**` (solo agregar el enlace) y `app/negocios/**` (solo agregar el enlace), `app/sitemap.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la página carga, los enlaces desde las tres pantallas funcionan y qa lo prueba.
+- **Hecho (4/12):** `/ayuda/primeros-pasos` enlazada desde `/ayuda`, `/negocios` y «Completá tu página» (ese enlace vive en `app/components/PageChecklist.tsx`). Como el dueño todavía no puede crear el negocio ni agregar servicios, la guía dice que se piden por WhatsApp.
+
+### [x] 237. Documento de SQL: código por email para reservar sin cuenta y límites anti-abuso (solo documento, sin aplicar) (carril docs)
+- **Contexto:** `docs/reservas-falsas.md` propone el código de 6 dígitos por email y límites por teléfono y email. Falta el diseño exacto para que el planificador lo revise y, con okey de Matias, lo aplique.
+- **Qué hacer:** Escribir `docs/reservas-verificacion-sql.md` con: tablas nuevas (por ejemplo códigos de verificación con hash, vencimiento a 10 minutos, intentos máximos y límite de envíos por email y por hora), funciones `SECURITY DEFINER` para pedir y validar el código, cambios en la creación del turno para exigir verificación según una opción por negocio ("pedir código" sí o no), políticas RLS, índices y limpieza de códigos vencidos. Incluir el SQL completo listo para revisar, cómo probarlo y cómo deshacerlo. NO ejecutar nada en Supabase. Aclarar qué requiere configurar el envío de emails (plantilla de Auth o servicio aparte) y qué decide Matias.
+- **Archivos permitidos:** `docs/reservas-verificacion-sql.md`, `BACKLOG.md`.
+- **Listo cuando:** el SQL está completo, con prueba y reversa, y las decisiones de Matias quedan listadas al final.
+- **Hecho (4/12):** `docs/reservas-verificacion-sql.md`. No se ejecutó nada; las decisiones de Matias están al final.
 
 ### [x] 235. Explorar: carga rápida y gestos (precarga del siguiente, sin gastar datos de más) (carril explorar)
 - **Qué hacer:** Precargar solo la siguiente pieza (imagen o video corto), pausar y liberar lo que queda fuera de pantalla, respetar "ahorro de datos" y movimiento reducido, y revisar los gestos (deslizar, doble toque para guardar, mantener para pausar). Medir y anotar en `docs/rendimiento.md` el peso inicial y el consumo tras 10 piezas.
