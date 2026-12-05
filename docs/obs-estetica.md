@@ -1,6 +1,6 @@
 # Observaciones de estética y usabilidad
 
-Revisión del planificador con capturas reales (390 px de ancho), 5/12/2026. Se levantó la página en un entorno propio con datos de ejemplo y se sacaron capturas con `scripts/capturar.mjs`. Pantallas vistas: portada, Explorar, sitio de dos negocios, servicios, reserva (sin servicio y confirmación vacía), Mis turnos, Guardados, `/negocios`, panel de ejemplo (Hoy y configuración de servicios), `/negocios/panel-de-ejemplo`, ayuda, términos, planes, rubro, zona y 404. **Falta:** revisar a 1280 px y los pasos 2 y 3 de la reserva con un servicio elegido (hoy se entra directo por dirección y no se llega).
+Revisión del planificador con capturas reales (390 px de ancho), 5/12/2026. Se levantó la página en un entorno propio con datos de ejemplo y se sacaron capturas con `scripts/capturar.mjs`. Pantallas vistas: portada, Explorar, sitio de dos negocios, servicios, reserva (sin servicio y confirmación vacía), Mis turnos, Guardados, `/negocios`, panel de ejemplo (Hoy y configuración de servicios), `/negocios/panel-de-ejemplo`, ayuda, términos, planes, rubro, zona y 404. **Falta:** revisar el panel a 1280 px (pide login, no se ve sin datos reales) y los pasos 2 y 3 de la reserva con un servicio elegido (hoy se entra directo por dirección y no se llega).
 
 ## Lo que está bien
 - El sitio del negocio: portada con logo, nombre, "Próximo turno libre" y dos botones claros. Lee rápido.
@@ -21,3 +21,10 @@ Revisión del planificador con capturas reales (390 px de ancho), 5/12/2026. Se 
 
 ## Cómo repetir esta revisión
 `NEXT_PUBLIC_SUPABASE_URL= NEXT_PUBLIC_SUPABASE_ANON_KEY= npx next dev -p 3300` y luego `node scripts/capturar.mjs '[["portada","/",0]]' 390 844`.
+
+## Escritorio (1280 px), revisado el 5/12
+- El sitio del negocio es una columna angosta de celular en medio de una pantalla rosada vacía. Tarea 260.
+- La portada deja vacía la mitad derecha. Tarea 260.
+- Explorar es una columna de celular sobre negro. Tarea 260.
+- La galería "Trabajos recientes" muestra cuadros rosa lisos. Tarea 261.
+- El panel muestra el login (no se ve el contenido sin cuenta real).
