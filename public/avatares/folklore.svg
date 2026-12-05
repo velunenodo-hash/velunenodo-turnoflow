@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Avatar folklore">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fb069"/><stop offset="1" stop-color="#6b4226"/></linearGradient><clipPath id="c"><circle cx="128" cy="128" r="128"/></clipPath></defs>
+<g clip-path="url(#c)"><rect width="256" height="256" fill="url(#g)"/>
+
+<path d="M28 256 C28 200 70 186 128 186 C186 186 228 200 228 256 Z" fill="#c1440e"/><path d="M40 256 L60 206 M70 256 L84 200 M186 200 L200 256 M216 206 L216 256" stroke="#ffd23f" stroke-width="9"/><path d="M110 188 L128 232 L146 188" fill="#f4e3c1"/>
+<rect x="110" y="150" width="36" height="42" rx="14" fill="#a8663f"/>
+<ellipse cx="128" cy="116" rx="46" ry="52" fill="#a8663f"/>
+<circle cx="82" cy="120" r="9" fill="#a8663f"/><circle cx="174" cy="120" r="9" fill="#a8663f"/>
+<ellipse cx="111" cy="120" rx="4.5" ry="6" fill="#2a1a1a"/><ellipse cx="145" cy="120" rx="4.5" ry="6" fill="#2a1a1a"/>
+<path d="M114 146 Q128 158 142 146" stroke="#8a3b3b" stroke-width="5" fill="none" stroke-linecap="round"/>
+<ellipse cx="98" cy="138" rx="8" ry="5" fill="#ff8a8a" opacity=".35"/><ellipse cx="158" cy="138" rx="8" ry="5" fill="#ff8a8a" opacity=".35"/>
+<path d="M82 104 C84 66 172 66 174 104 C150 90 106 90 82 104Z" fill="#2b1b12"/><ellipse cx="128" cy="82" rx="64" ry="12" fill="#3b2a1e"/><path d="M96 82 C96 46 160 46 160 82Z" fill="#4e3727"/></g></svg>
