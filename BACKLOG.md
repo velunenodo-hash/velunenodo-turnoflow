@@ -109,11 +109,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** la vista de impresión muestra los turnos del día ordenados y qa verifica que carga y que el menú no aparece en ella.
 
-### [ ] 242. Explorar: compartir una pieza por WhatsApp con texto y enlace claros
-- **Qué hacer:** El botón compartir de Explorar arma un mensaje corto ("Mirá este lugar: Glow Esthetic, estética en Quilmes") con el enlace directo al negocio, usando la hoja de compartir del celular y, si no existe, un botón "Copiar enlace" con aviso de copiado. La vista previa del enlace (imagen y título) ya existe por la tarea 201: verificar que se vea bien.
-- **Archivos permitidos:** `app/components/Explore*`, `app/site/**` (solo vista previa), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** compartir arma el mensaje correcto, copiar avisa y qa prueba ambos caminos.
-
 ### [ ] 243. Explorar: estados vacíos, errores y poca conexión
 - **Qué hacer:** Cuando no hay resultados con los filtros ("No encontramos nada con esos filtros" más botón "Limpiar"), cuando falla la carga (mensaje con "Reintentar"), con conexión lenta (esqueletos suaves) y cuando no hay negocios guardados. Todo con el mismo tono cálido de las páginas de error.
 - **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `app/guardados/**`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -146,6 +141,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 242. Explorar: compartir una pieza por WhatsApp con texto y enlace claros (carril explorar)
+- **Qué hacer:** El botón compartir de Explorar arma un mensaje corto ("Mirá este lugar: Glow Esthetic, estética en Quilmes") con el enlace directo al negocio, usando la hoja de compartir del celular y, si no existe, un botón "Copiar enlace" con aviso de copiado. La vista previa del enlace (imagen y título) ya existe por la tarea 201: verificar que se vea bien.
+- **Archivos permitidos:** `app/components/Explore*`, `app/site/**` (solo vista previa), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** compartir arma el mensaje correcto, copiar avisa y qa prueba ambos caminos.
+- **Hecho:** mensaje con nombre, rubro y barrio; hoja del celular o, sin ella, WhatsApp y "Copiar enlace" con aviso. La vista previa (tarea 201) sigue probada en qa.
 
 ### [x] 235. Explorar: carga rápida y gestos (precarga del siguiente, sin gastar datos de más) (carril explorar)
 - **Qué hacer:** Precargar solo la siguiente pieza (imagen o video corto), pausar y liberar lo que queda fuera de pantalla, respetar "ahorro de datos" y movimiento reducido, y revisar los gestos (deslizar, doble toque para guardar, mantener para pausar). Medir y anotar en `docs/rendimiento.md` el peso inicial y el consumo tras 10 piezas.

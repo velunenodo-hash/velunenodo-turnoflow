@@ -492,7 +492,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
             >
               <Heart filled={favorites.includes(current.slug)} />
             </button>
-            <ExploreShare slug={current.slug} businessName={current.name} className={round} />
+            <ExploreShare business={current} className={round} />
             <ExploreMusic businessTrack={current.music} nextTrack={businesses[active + 1]?.music} />
           </div>
         )}

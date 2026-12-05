@@ -1635,7 +1635,7 @@ async function scenarioA(browser) {
     await assertFits(page);
   }, { viewport: VIEWPORTS[0], session: null });
 
-  await check(browser, "Explorar: compartir usa el menú del celular, WhatsApp o copia el link, y el link abre ahí", async (page) => {
+  await check(browser, "Explorar: compartir usa el menú del celular, o WhatsApp y copiar el link, y el link abre ahí", async (page) => {
     await go(page, "/explorar/manos-de-seda");
     await page.waitForLoadState("networkidle");
     const url = `${BASE}/explorar/manos-de-seda`;
@@ -1645,17 +1645,21 @@ async function scenarioA(browser) {
     });
     await share.click();
     await until(() => page.evaluate(() => window.shared?.url), url, "No usó el menú de compartir");
+    const message = "Mirá este lugar: Manos de Seda, ";
+    await until(() => page.evaluate(() => window.shared?.text.startsWith("Mirá este lugar: Manos de Seda, ")), true, "El mensaje para compartir no es el esperado");
     await page.evaluate(() => {
       navigator.share = undefined;
-      window.open = (address) => { window.opened = address; return {}; };
-    });
-    await share.click();
-    await until(() => page.evaluate(() => decodeURIComponent(window.opened ?? "").includes("/explorar/manos-de-seda")), true, "No abrió WhatsApp");
-    await page.evaluate(() => {
-      window.open = () => null;
       Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => { window.copied = text; } }, configurable: true });
     });
     await share.click();
+    const menu = page.getByTestId("explore-share-menu");
+    const whatsapp = decodeURIComponent(await menu.getByRole("link", { name: "Compartir por WhatsApp" }).getAttribute("href"));
+    if (!whatsapp.startsWith(`https://wa.me/?text=${message}`) || !whatsapp.endsWith(` ${url}`)) throw new Error(`Link de WhatsApp: ${whatsapp}`);
+    await assertFits(page);
+    await menu.getByRole("button", { name: "Copiar enlace" }).press("Escape");
+    await menu.waitFor({ state: "detached" });
+    await share.click();
+    await menu.getByRole("button", { name: "Copiar enlace" }).click();
     await page.getByTestId("explore-share-notice").getByText("Link copiado").waitFor();
     await until(() => page.evaluate(() => window.copied), url, "No copió el link");
     await assertFits(page);
