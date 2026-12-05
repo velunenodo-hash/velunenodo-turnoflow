@@ -7235,7 +7235,11 @@ async function scenarioStories(browser) {
       const bar = await page.getByTestId("explore-toolbar").boundingBox();
       return box.y + box.height <= bar.y && box.y >= 60;
     }, true, "La reseña tapa los botones");
+    // La que se va y la que llega se cruzan: nunca queda el lugar vacío
+    await slide("Glow Esthetic").getByTestId("explore-review-leaving").waitFor({ state: "attached", timeout: 9000 });
+    if ((await card.count()) !== 1) throw new Error("Quedó el lugar vacío durante el cambio");
     await until(async () => (await card.textContent()).includes("Lucía"), true, "No rotó a la siguiente");
+    await until(() => page.getByTestId("explore-review-leaving").count(), 0, "La anterior no se fue");
     const text = await card.locator("blockquote").textContent();
     if (text.length > 120 || !text.endsWith("…")) throw new Error(`El texto largo no se recortó (${text.length})`);
     if ((await page.getByText("No debería verse").count()) !== 0) throw new Error("Se ve una reseña oculta");

@@ -1353,6 +1353,20 @@ body {
   background-color: color-mix(in srgb, var(--dot-accent, var(--explore-accent)) 35%, white);
 }
 
+/* Explorar: la reseña que se va sube y se desvanece; la que llega entra desde abajo. */
+@keyframes review-in {
+  from { opacity: 0; translate: 0 24px; }
+}
+@keyframes review-out {
+  to { opacity: 0; translate: 0 -24px; }
+}
+.explore-review-in {
+  animation: review-in 0.6s ease both;
+}
+.explore-review-out {
+  animation: review-out 0.6s ease forwards;
+}
+
 /* Barra de avance de las historias */
 @keyframes story-progress {
   from {
@@ -1378,5 +1392,12 @@ body {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+  /* Las reseñas igual se turnan, solo con un fundido y sin moverse. */
+  [data-testid="explore"] .explore-review-in {
+    animation: ui-fade 0.6s ease both !important;
+  }
+  [data-testid="explore"] .explore-review-out {
+    animation: ui-fade 0.6s ease reverse forwards !important;
   }
 }

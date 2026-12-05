@@ -69,11 +69,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 250. Explorar: la reseña flotante cambia con una transición suave (sube y se desvanece)
-- **Qué hacer:** Hoy la reseña aparece y desaparece de golpe y no se nota si cambió. Hacerla automática y no interactiva: cada 5 a 6 segundos, la reseña actual sube unos 24px mientras se desvanece (unos 600 ms) y a la vez la siguiente entra desde abajo subiendo hasta su lugar, con un cruce entre ambas, sin que haya un instante vacío. Solo transform y opacity (sin saltos de layout), en un bucle. Con "reducir movimiento" activado, solo un fundido suave sin desplazamiento. Si el negocio tiene una sola reseña, queda fija. Pausar el ciclo cuando la pieza no está en pantalla.
-- **Archivos permitidos:** `app/components/Explore*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la reseña cambia con el cruce descrito, no hay parpadeo, respeta movimiento reducido y qa verifica que con varias reseñas el texto cambia con el tiempo.
-
 ### [ ] 251. Explorar: textos más chicos y fondos más transparentes pero legibles
 - **Qué hacer:** Bajar un escalón el tamaño de los textos sobre la imagen (nombre del negocio, servicios, reseña, chips) y la altura de las píldoras y tarjetas. Hacer los fondos más transparentes (alrededor de 40 a 55% de opacidad, con un desenfoque suave detrás) y compensar con una sombra de texto sutil o un degradé oscuro solo en la franja de abajo, de modo que el contraste del texto siga cumpliendo AA sobre las fotos de ejemplo claras y oscuras. Revisar con al menos tres imágenes distintas (clara, oscura y con mucho detalle).
 - **Archivos permitidos:** `app/components/Explore*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -156,6 +151,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 250. Explorar: la reseña flotante cambia con una transición suave (sube y se desvanece) (carril explorar)
+- La reseña que se va sube y se desvanece mientras la siguiente entra desde abajo, cada 5,5 s; con movimiento reducido es solo un fundido; con una sola queda fija.
 
 ### [x] 249. Explorar: los filtros en un solo botón "Filtros" (menos globos arriba) (carril explorar)
 - Arriba quedan la lupa y "Filtros" (con número y ✕ para limpiar). La hoja junta libre hoy, cerca tuyo, mejor puntuados, rubro, vibración y Guardados, y se aplica con "Aplicar".
