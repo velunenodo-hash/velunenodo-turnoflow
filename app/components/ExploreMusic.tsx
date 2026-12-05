@@ -9,11 +9,13 @@ const DEFAULT_TRACK = "lofi-suave";
 const VOLUME = 0.25;
 const FADE_STEPS = 5;
 const FADE_STEP_MS = 50;
-/** Cuánto se ve el aviso grande si nadie toca */
-const PROMPT_MS = 4000;
+/** Cuánto se ve el aviso chico */
+const PROMPT_MS = 3000;
 
 // Lo que la persona eligió en esta visita (se pierde al recargar). null: todavía no eligió.
 let visitChoice: boolean | null = null;
+// El aviso aparece una sola vez por visita.
+let hinted = false;
 
 function Speaker({ muted, className }: { muted: boolean; className: string }) {
   return (
@@ -40,7 +42,7 @@ export default function ExploreMusic({ businessTrack = DEFAULT_TRACK, nextTrack 
   useEffect(() => {
     queueMicrotask(() => {
       setOn(visitChoice === true);
-      setPrompt(visitChoice === null);
+      setPrompt(visitChoice === null && !hinted);
     });
   }, []);
 
@@ -56,22 +58,15 @@ export default function ExploreMusic({ businessTrack = DEFAULT_TRACK, nextTrack 
     setPrompt(false);
   }, []);
 
-  // Mientras está el aviso grande: cualquier toque en la pantalla activa el sonido (menos "Cerrar" y
-  // el botón de sonido, que tienen lo suyo). Si nadie toca, el aviso se va solo.
+  // El aviso se va solo.
   useEffect(() => {
     if (!prompt) return;
-    const onClick = (event: MouseEvent) => {
-      if ((event.target as Element).closest?.("[data-explore-close], [data-testid=music-toggle], [data-testid=explore-sheet]")) return;
-      choose(true);
-    };
-    const dialog = document.querySelector<HTMLElement>("[data-testid=explore]");
-    dialog?.addEventListener("click", onClick);
-    const timer = window.setTimeout(() => setPrompt(false), PROMPT_MS);
-    return () => {
-      dialog?.removeEventListener("click", onClick);
-      window.clearTimeout(timer);
-    };
-  }, [prompt, choose]);
+    const timer = window.setTimeout(() => {
+      hinted = true;
+      setPrompt(false);
+    }, PROMPT_MS);
+    return () => window.clearTimeout(timer);
+  }, [prompt]);
 
   // Pone el tema que corresponde, bajando y subiendo el volumen en medio segundo.
   useEffect(() => {
@@ -137,14 +132,15 @@ export default function ExploreMusic({ businessTrack = DEFAULT_TRACK, nextTrack 
       <audio ref={audioRef} data-testid="explore-audio" loop preload="none" onError={onError} />
       {upcoming && <audio data-testid="explore-audio-next" src={`/audio/${upcoming}.mp3`} preload="auto" />}
 
+      {/* Globito sobre el botón de sonido: no tapa la foto */}
       {current && prompt && (
         <button
           type="button"
           data-testid="sound-prompt"
-          className="fixed left-1/2 top-[42%] z-30 flex w-64 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-3 rounded-3xl bg-black/70 px-6 py-8 text-base font-semibold text-white motion-safe:animate-[ui-fade_0.3s_ease-out]"
+          onClick={() => choose(true)}
+          className="absolute bottom-full right-2 mb-2 flex min-h-11 items-center whitespace-nowrap rounded-2xl rounded-br-sm bg-black/85 px-3 text-xs font-semibold text-white motion-safe:animate-[ui-fade_0.3s_ease-out]"
         >
-          <Speaker muted className="h-16 w-16" />
-          Tocá para activar el sonido
+          Activar sonido ↓
         </button>
       )}
 

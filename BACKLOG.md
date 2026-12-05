@@ -69,11 +69,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 251. Explorar: textos más chicos y fondos más transparentes pero legibles
-- **Qué hacer:** Bajar un escalón el tamaño de los textos sobre la imagen (nombre del negocio, servicios, reseña, chips) y la altura de las píldoras y tarjetas. Hacer los fondos más transparentes (alrededor de 40 a 55% de opacidad, con un desenfoque suave detrás) y compensar con una sombra de texto sutil o un degradé oscuro solo en la franja de abajo, de modo que el contraste del texto siga cumpliendo AA sobre las fotos de ejemplo claras y oscuras. Revisar con al menos tres imágenes distintas (clara, oscura y con mucho detalle).
-- **Archivos permitidos:** `app/components/Explore*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** los textos son más chicos, los fondos más transparentes y el contraste medido pasa AA en las tres imágenes de prueba.
-
 ### [ ] 262. Sitio del negocio: primera pantalla "para pedir el turno" (PRIORIDAD ALTA)
 - **Contexto (pedido de Matias, 5/12):** el sitio es larguísimo (unas 8 pantallas). Los clientes que ya conocen el negocio solo quieren pedir turno, rápido. La info extra tiene que estar disponible, pero abajo y sin molestar.
 - **Qué hacer:** Reordenar `/site/[slug]` en dos zonas. **Zona 1 (lo que se ve al entrar):** encabezado compacto (logo chico, nombre, rubro, barrio, "Próximo turno libre") sin el botón "Servicios" repetido, y enseguida los servicios para reservar. **Zona 2 (debajo, "Más información"):** lo demás (tarea 264). Que la primera pantalla de un celular de 390x844 muestre el encabezado y al menos el primer servicio con su botón Reservar. Mantener el botón fijo "Reservar turno" de abajo.
@@ -175,16 +170,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** las tres pantallas de configuración se ven coherentes con "Hoy" en 390px y qa las recorre.
 
-### [ ] 258. Portada: fila "9 negocios / Orden" alineada
-- **Qué hacer:** En la portada, la fila con la cantidad de negocios y el selector de orden se ve apretada: "9 negocios" se parte en dos líneas y la etiqueta "Orden" queda desalineada. Ponerlas en una sola fila ordenada (cantidad a la izquierda, selector a la derecha) sin saltos de línea en 390px.
-- **Archivos permitidos:** portada, `app/components/BusinessDirectory*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390px la fila queda en una línea y qa la verifica.
-
-### [ ] 259. Explorar: el aviso de sonido discreto
-- **Qué hacer:** En Explorar, el cuadro grande "Tocá para activar el sonido" aparece en el centro y tapa la imagen. Reemplazarlo por un aviso chico y temporal cerca del botón de sonido (por ejemplo un globo de 3 segundos) que no tape el contenido y no vuelva a aparecer después de que la persona toca el botón de sonido.
-- **Archivos permitidos:** `app/components/Explore*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el cuadro grande desaparece, el aviso chico aparece una vez y qa lo comprueba.
-
 ### [ ] 260. Sitio del negocio en computadora: aprovechar el ancho
 - **Contexto:** revisión a 1280 px (5/12). El sitio del negocio es una columna angosta de celular en el medio de una pantalla rosada vacía; la portada del directorio deja la mitad derecha vacía; Explorar es una columna de celular sobre negro.
 - **Qué hacer:** Desde ~900 px, el sitio del negocio usa dos columnas (portada y datos a un lado; servicios, galería y equipo al otro) o un ancho máximo ~1100 px con grillas de 2-3 tarjetas. En la portada del directorio, mostrar el título a la izquierda y una imagen o grilla de negocios a la derecha. En Explorar, mantener la columna central pero sumar fondo difuminado de la imagen en los costados.
@@ -219,6 +204,15 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 258. Portada: fila "9 negocios / Orden" alineada (carril explorar)
+- La cantidad de negocios y el selector de orden entran en una sola línea en 390px.
+
+### [x] 259. Explorar: el aviso de sonido discreto (carril explorar)
+- El cuadro grande se reemplazó por un globito sobre el botón de sonido que dura 3 s, una vez por visita; tocar la foto ya no prende el sonido.
+
+### [x] 251. Explorar: textos más chicos y fondos más transparentes pero legibles (carril explorar)
+- Textos un escalón más chicos, píldoras más bajas y fondos más transparentes con desenfoque; qa mide el contraste AA sobre una foto blanca, una negra y una con detalle.
 
 ### [x] 250. Explorar: la reseña flotante cambia con una transición suave (sube y se desvanece) (carril explorar)
 - La reseña que se va sube y se desvanece mientras la siguiente entra desde abajo, cada 5,5 s; con movimiento reducido es solo un fundido; con una sola queda fija.

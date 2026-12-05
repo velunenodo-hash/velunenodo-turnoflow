@@ -30,7 +30,7 @@ export default function ExploreReview({ reviews, active }: { reviews: Review[]; 
             data-testid={leaving ? "explore-review-leaving" : "explore-review"}
             aria-hidden={leaving || undefined}
             onAnimationEnd={leaving ? () => setTurn((value) => ({ ...value, leaving: null })) : undefined}
-            className={`col-start-1 row-start-1 w-fit max-w-[min(18rem,85%)] rounded-2xl bg-black/60 px-3 py-2 text-sm ${leaving ? "explore-review-out" : number ? "explore-review-in" : ""}`}
+            className={`col-start-1 row-start-1 w-fit max-w-[min(18rem,85%)] rounded-2xl bg-black/45 px-3 py-1.5 text-xs backdrop-blur-sm ${leaving ? "explore-review-out" : number ? "explore-review-in" : ""}`}
           >
             <p>
               <span aria-hidden="true" className="tracking-wide text-amber-300">
