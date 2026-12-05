@@ -107,11 +107,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** portada, `app/components/BusinessDirectory*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** en 390px la fila queda en una línea y qa la verifica.
 
-### [ ] 259. Explorar: el aviso de sonido discreto
-- **Qué hacer:** En Explorar, el cuadro grande "Tocá para activar el sonido" aparece en el centro y tapa la imagen. Reemplazarlo por un aviso chico y temporal cerca del botón de sonido (por ejemplo un globo de 3 segundos) que no tape el contenido y no vuelva a aparecer después de que la persona toca el botón de sonido.
-- **Archivos permitidos:** `app/components/Explore*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el cuadro grande desaparece, el aviso chico aparece una vez y qa lo comprueba.
-
 ### [ ] 260. Sitio del negocio en computadora: aprovechar el ancho
 - **Contexto:** revisión a 1280 px (5/12). El sitio del negocio es una columna angosta de celular en el medio de una pantalla rosada vacía; la portada del directorio deja la mitad derecha vacía; Explorar es una columna de celular sobre negro.
 - **Qué hacer:** Desde ~900 px, el sitio del negocio usa dos columnas (portada y datos a un lado; servicios, galería y equipo al otro) o un ancho máximo ~1100 px con grillas de 2-3 tarjetas. En la portada del directorio, mostrar el título a la izquierda y una imagen o grilla de negocios a la derecha. En Explorar, mantener la columna central pero sumar fondo difuminado de la imagen en los costados.
@@ -146,6 +141,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 259. Explorar: el aviso de sonido discreto (carril explorar)
+- El cuadro grande se reemplazó por un globito sobre el botón de sonido que dura 3 s, una vez por visita; tocar la foto ya no prende el sonido.
 
 ### [x] 251. Explorar: textos más chicos y fondos más transparentes pero legibles (carril explorar)
 - Textos un escalón más chicos, píldoras más bajas y fondos más transparentes con desenfoque; qa mide el contraste AA sobre una foto blanca, una negra y una con detalle.

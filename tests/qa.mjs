@@ -1765,7 +1765,8 @@ async function scenarioA(browser) {
     if ((await page.evaluate(() => window.buzz[0])) > 15) throw new Error("La vibración es muy larga");
     await page.getByTestId("explore-feed").evaluate((el) => el.scrollTo(0, el.clientHeight));
     await until(buzz, 2, "Pasar de negocio no vibró");
-    // El clic en "Guardar" prendió el sonido: ya se está trayendo el tema del que sigue
+    await page.getByTestId("music-toggle").click();
+    // Con el sonido puesto ya se está trayendo el tema del que sigue
     await page.getByTestId("explore-audio-next").waitFor({ state: "attached" });
     await filtersButton.click();
     await toggle.click();
@@ -1948,7 +1949,7 @@ async function scenarioA(browser) {
       // Mantener apretado: se esconde el texto, y soltar no cuenta como toque
       const slide = slides.first();
       const info = slide.getByTestId("explore-info");
-      // Más arriba del medio: ahí al abrir está el aviso de sonido
+      // Sobre la foto, lejos de los botones
       await page.mouse.move(195, 220);
       await page.mouse.down();
       await until(() => info.evaluate((el) => getComputedStyle(el).opacity), "0", "No pausó");
@@ -2005,7 +2006,7 @@ async function scenarioA(browser) {
     await assertFits(page);
   }, { viewport: VIEWPORTS[0], session: null });
 
-  await check(browser, "Explorar: aviso de sonido al entrar, suena el tema de cada negocio (sin selector) y se silencia", async (page) => {
+  await check(browser, "Explorar: aviso chico de sonido al entrar, suena el tema de cada negocio (sin selector) y se silencia", async (page) => {
     await go(page, "/?orden=nombre");
     await page.waitForLoadState("networkidle");
     await page.getByTestId("explore-open").click();
@@ -2015,12 +2016,17 @@ async function scenarioA(browser) {
     const state = () => audio.evaluate((el) => `${el.getAttribute("src") ?? ""} ${el.paused ? "pausa" : "suena"}`);
     if ((await state()) !== " pausa") throw new Error(`Empieza con audio: ${await state()}`);
     const prompt = page.getByTestId("sound-prompt");
-    await prompt.getByText("Tocá para activar el sonido").waitFor();
+    await prompt.waitFor();
+    const bubble = await prompt.boundingBox();
+    if (bubble.width > 180 || bubble.height > 56 || bubble.y < 600) throw new Error(`El aviso de sonido tapa la foto: ${bubble.width}x${bubble.height} en y=${bubble.y}`);
     await assertFits(page);
     const label = async (index) => {
       const name = await slides.nth(index).getAttribute("aria-label");
       return businesses.find((b) => b.name === name).music ?? "lofi-suave";
     };
+    // Tocar la foto no prende nada; el globito sí
+    await page.mouse.click(195, 300);
+    if ((await state()) !== " pausa") throw new Error("Tocar la foto prendió el sonido");
     await prompt.click();
     await prompt.waitFor({ state: "detached" });
     await until(state, `/audio/${await label(0)}.mp3 suena`, "No sonó el tema del negocio");
