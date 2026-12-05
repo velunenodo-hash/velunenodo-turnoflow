@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import type { GalleryItem } from "../../data/businesses";
 
 /** Desliza a la foto de al lado dentro de un carril (lo usan las flechas y el teclado). */
@@ -19,19 +19,33 @@ function ExplorePiece({ kind, src, alt }: Piece) {
   return <Image src={src} alt={alt} fill loading="eager" sizes="(max-width: 767px) 100vw, 480px" className="object-cover motion-safe:animate-[ui-fade_0.35s_ease-out]" />;
 }
 
+// "Ahorro de datos" del celular: ahí no se trae nada por adelantado.
+const useSaveData = () =>
+  useSyncExternalStore(
+    () => () => {},
+    () => Boolean((navigator as { connection?: { saveData?: boolean } }).connection?.saveData),
+    () => false,
+  );
+
 type ExplorePhotosProps = {
   items: GalleryItem[];
   businessName: string;
-  /** El negocio está en pantalla o al lado: recién ahí se piden sus fotos */
-  near: boolean;
+  /** Dónde está respecto del negocio en pantalla: 0 es este, 1 el que sigue, -1 el anterior */
+  offset: number;
 };
 
-// Fotos de un negocio en Explorar, a pantalla completa: se deslizan de costado (scroll-snap). Solo se carga la actual
-// y la siguiente.
-export default function ExplorePhotos({ items, businessName, near }: ExplorePhotosProps) {
+// Fotos de un negocio en Explorar, a pantalla completa: se deslizan de costado (scroll-snap). Solo se trae por
+// adelantado la pieza que sigue (la foto de al lado y la portada del negocio de abajo); lo que queda lejos se libera.
+export default function ExplorePhotos({ items, businessName, offset }: ExplorePhotosProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState(0);
   const [seen, setSeen] = useState(0);
+  const saveData = useSaveData();
+  const [visited, setVisited] = useState(offset === 0);
+  if (offset === 0 && !visited) setVisited(true);
+  // El anterior se conserva solo si ya se vio.
+  const mounted = offset === 0 || (offset === 1 && !saveData) || (offset === -1 && visited);
+  const last = seen + (offset === 0 && !saveData ? 1 : 0);
 
   const onScroll = () => {
     const track = trackRef.current;
@@ -67,7 +81,7 @@ export default function ExplorePhotos({ items, businessName, near }: ExplorePhot
       >
         {items.map((item, index) => (
           <div key={item.image} data-testid="explore-photo" className="relative h-full w-full shrink-0 snap-center snap-always">
-            {near && index <= seen + 1 && (
+            {mounted && index <= last && (
               <ExplorePiece kind="photo" src={item.image} alt={item.title} />
             )}
           </div>

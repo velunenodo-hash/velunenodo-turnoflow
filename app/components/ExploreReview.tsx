@@ -14,7 +14,8 @@ export default function ExploreReview({ reviews, active }: { reviews: Review[]; 
   const rotate = active && reviews.length > 1;
 
   useEffect(() => {
-    if (!rotate) return;
+    // Con "reducir movimiento" no se turnan solas.
+    if (!rotate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(() => setTurn((value) => value + 1), EVERY_MS);
     return () => window.clearInterval(timer);
   }, [rotate]);
