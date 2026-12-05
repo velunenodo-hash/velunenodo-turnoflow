@@ -82,15 +82,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/negocios/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** la página se entiende en 30 segundos en 390px, los enlaces de demostración funcionan y qa la recorre.
 
-### [ ] 234. Explorar: atajos arriba (Libre hoy, Mejor puntuados, Cerca tuyo) y buscador
-- **Qué hacer:** En Explorar, una fila de chips: "Libre hoy" (usa el cálculo de turno libre), "Mejor puntuados" (reseñas), "Cerca tuyo" (si ya existe ubicación) y rubros, más un buscador por nombre o servicio. Los filtros se combinan, se ven activos y se limpian con un toque; el resultado conserva el estilo inmersivo.
-- **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** los chips filtran correctamente, se combinan y qa los prueba en celular.
-
-### [ ] 235. Explorar: carga rápida y gestos (precarga del siguiente, sin gastar datos de más)
-- **Qué hacer:** Precargar solo la siguiente pieza (imagen o video corto), pausar y liberar lo que queda fuera de pantalla, respetar "ahorro de datos" y movimiento reducido, y revisar los gestos (deslizar, doble toque para guardar, mantener para pausar). Medir y anotar en `docs/rendimiento.md` el peso inicial y el consumo tras 10 piezas.
-- **Archivos permitidos:** `app/components/Explore*`, `docs/rendimiento.md`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el peso inicial baja respecto del anterior (con números), los gestos andan y qa no pierde cobertura.
 
 ### [ ] 239. Panel "Mi página": vista previa en vivo mientras se edita
 - **Qué hacer:** En la sección de edición de la página del negocio, mostrar al lado (o arriba en celular, plegable) una vista previa de la portada que se actualiza al cambiar descripción, WhatsApp, dirección, color de acento y música, antes de guardar. Con botón "Ver mi página" que abre el sitio real. Usar solo las columnas que ya existen, sin SQL.
@@ -157,6 +148,18 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/reservas-verificacion-sql.md`, `BACKLOG.md`.
 - **Listo cuando:** el SQL está completo, con prueba y reversa, y las decisiones de Matias quedan listadas al final.
 - **Hecho (4/12):** `docs/reservas-verificacion-sql.md`. No se ejecutó nada; las decisiones de Matias están al final.
+
+### [x] 235. Explorar: carga rápida y gestos (precarga del siguiente, sin gastar datos de más) (carril explorar)
+- **Qué hacer:** Precargar solo la siguiente pieza (imagen o video corto), pausar y liberar lo que queda fuera de pantalla, respetar "ahorro de datos" y movimiento reducido, y revisar los gestos (deslizar, doble toque para guardar, mantener para pausar). Medir y anotar en `docs/rendimiento.md` el peso inicial y el consumo tras 10 piezas.
+- **Archivos permitidos:** `app/components/Explore*`, `docs/rendimiento.md`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el peso inicial baja respecto del anterior (con números), los gestos andan y qa no pierde cobertura.
+- **Hecho:** (4/12) Explorar abre bajando 11 KB de imágenes en vez de 343 KB (números en `docs/rendimiento.md`), trae solo la pieza que sigue, respeta ahorro de datos y movimiento reducido, y se pausa manteniendo apretado. Se sumó `ExploreStoryRing` y un cambio chico en `assertFits` para la fila de atajos.
+
+### [x] 234. Explorar: atajos arriba (Libre hoy, Mejor puntuados, Cerca tuyo) y buscador (carril explorar)
+- **Qué hacer:** En Explorar, una fila de chips: "Libre hoy" (usa el cálculo de turno libre), "Mejor puntuados" (reseñas), "Cerca tuyo" (si ya existe ubicación) y rubros, más un buscador por nombre o servicio. Los filtros se combinan, se ven activos y se limpian con un toque; el resultado conserva el estilo inmersivo.
+- **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los chips filtran correctamente, se combinan y qa los prueba en celular.
+- **Hecho:** (4/12) fila de atajos en Explorar (buscar, Libre hoy, Mejor puntuados, Cerca tuyo y rubros) que se combinan y se limpian con un toque. «Mejor puntuados» (promedio 4 o más) aparece solo cuando hay calificaciones reales.
 
 ### [x] 236. Documento: lanzamiento por etapas y qué falta antes del primer negocio real (carril docs)
 - **Qué hacer:** Actualizar `docs/lanzamiento.md` con una lista de verificación sobre lo ya construido: qué está listo, qué falta (login real del cliente, reseñas reales, cobros, términos, dominio, planes de pago), qué decisiones son de Matias y en qué orden conviene hacerlas. Incluir el costo mensual real según `docs/costos-y-hosting.md` y un cronograma sugerido en semanas.

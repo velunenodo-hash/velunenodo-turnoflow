@@ -32,3 +32,19 @@ Antes: commit `491128e` (con las tareas 206 a 211). Después: con 215 a 219. Mis
 Accesibilidad (9 negocios × 3 pantallas a 390px): sin faltas de axe salvo el texto repetido en las miniaturas de la galería (corregido), sin botones ni enlaces de menos de 44px, y contraste AA en las 289 combinaciones de `tests/contrast.mjs`.
 
 Para mirar: el sitio del negocio es la pantalla más pesada de las tres; conviene revisar si reseñas y antes/después pueden cargar sin la librería de Supabase al abrir.
+
+## Explorar: carga rápida (tarea 235, 4/12/2026)
+**Cómo se midió:** `next dev` con la base simulada, celular de 390px (densidad 3). Suma de lo bajado en imágenes y audio de `/explorar` (no incluye JavaScript ni estilos). "10 piezas" = la primera, su segunda foto y los otros 8 negocios. Son las fotos de ejemplo (casi todas dibujos livianos): con fotos reales los números suben, pero la diferencia se mantiene.
+
+| Momento | Antes | Después | Después, con ahorro de datos |
+| --- | --- | --- | --- |
+| Al abrir | 343 KB | 11 KB | 11 KB |
+| Tras 10 piezas | 418 KB | 86 KB | 33 KB |
+
+(Antes, con ahorro de datos, pesaba lo mismo que sin él.)
+
+**Qué cambió:** los círculos de historias ya no bajan la portada entera (una sola foto pesaba 338 KB); se trae por adelantado solo la pieza que sigue; con ahorro de datos no se trae nada por adelantado (tampoco el tema de música siguiente); lo que queda lejos se libera.
+
+**Gestos:** deslizar arriba o abajo cambia de negocio, de costado cambia de foto, doble toque guarda y mantener apretado pausa. Con "reducir movimiento" las reseñas no se turnan solas.
+
+**Queda:** la fila de historias del sitio y de Guardados (`StoryRing`) sigue usando la portada entera; es la misma mejora para otra tarea.
