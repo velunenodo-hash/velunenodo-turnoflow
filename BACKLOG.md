@@ -79,21 +79,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/ayuda/**`, enlaces en `app/dashboard/**` (solo agregar el enlace) y `app/negocios/**` (solo agregar el enlace), `app/sitemap.ts`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** la página carga, los enlaces desde las tres pantallas funcionan y qa lo prueba.
 
-### [ ] 239. Panel "Mi página": vista previa en vivo mientras se edita
-- **Qué hacer:** En la sección de edición de la página del negocio, mostrar al lado (o arriba en celular, plegable) una vista previa de la portada que se actualiza al cambiar descripción, WhatsApp, dirección, color de acento y música, antes de guardar. Con botón "Ver mi página" que abre el sitio real. Usar solo las columnas que ya existen, sin SQL.
-- **Archivos permitidos:** `app/dashboard/**`, `app/site/**` (solo reutilizar componentes), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** al cambiar el color o el texto la vista previa cambia al instante, guardar sigue funcionando y qa lo prueba.
-
-### [ ] 240. Mis turnos: botón "Reservar de nuevo" en turnos pasados
-- **Qué hacer:** En los turnos pasados de `/mis-turnos`, un botón "Reservar de nuevo" que abre la reserva del mismo negocio con el mismo servicio ya elegido. Si el servicio ya no existe, abre el catálogo del negocio.
-- **Archivos permitidos:** `app/mis-turnos/**`, `app/site/**/booking/**` (solo leer parámetros), `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el botón lleva a la reserva con el servicio preseleccionado y qa prueba el caso de servicio inexistente.
-
-### [ ] 241. Panel: agenda del día imprimible
-- **Qué hacer:** Botón "Imprimir agenda de hoy" (y de la semana) que genera una vista limpia para imprimir o guardar como PDF desde el navegador: hora, cliente, teléfono, servicio, profesional y estado, sin menús ni colores de fondo. Solo estilos de impresión y una vista dedicada, sin librerías nuevas.
-- **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la vista de impresión muestra los turnos del día ordenados y qa verifica que carga y que el menú no aparece en ella.
-
 ### [ ] 242. Explorar: compartir una pieza por WhatsApp con texto y enlace claros
 - **Qué hacer:** El botón compartir de Explorar arma un mensaje corto ("Mirá este lugar: Glow Esthetic, estética en Quilmes") con el enlace directo al negocio, usando la hoja de compartir del celular y, si no existe, un botón "Copiar enlace" con aviso de copiado. La vista previa del enlace (imagen y título) ya existe por la tarea 201: verificar que se vea bien.
 - **Archivos permitidos:** `app/components/Explore*`, `app/site/**` (solo vista previa), `tests/qa.mjs`, `BACKLOG.md`.
@@ -131,6 +116,24 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 241. Panel: agenda del día imprimible (carril panel)
+- **Qué hacer:** Botón "Imprimir agenda de hoy" (y de la semana) que genera una vista limpia para imprimir o guardar como PDF desde el navegador: hora, cliente, teléfono, servicio, profesional y estado, sin menús ni colores de fondo. Solo estilos de impresión y una vista dedicada, sin librerías nuevas.
+- **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la vista de impresión muestra los turnos del día ordenados y qa verifica que carga y que el menú no aparece en ella.
+- **Hecho (4/12, carril panel):** En "Más" hay "Imprimir agenda de hoy" y "de la semana" (también en celular); la semana agrega la columna Día. Sigue el botón del día que se mira.
+
+### [x] 240. Mis turnos: botón "Reservar de nuevo" en turnos pasados (carril panel)
+- **Qué hacer:** En los turnos pasados de `/mis-turnos`, un botón "Reservar de nuevo" que abre la reserva del mismo negocio con el mismo servicio ya elegido. Si el servicio ya no existe, abre el catálogo del negocio.
+- **Archivos permitidos:** `app/mis-turnos/**`, `app/site/**/booking/**` (solo leer parámetros), `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el botón lleva a la reserva con el servicio preseleccionado y qa prueba el caso de servicio inexistente.
+- **Hecho (4/12, carril panel):** En los turnos pasados, "Reservar de nuevo" abre la reserva con el mismo servicio elegido (lo busca por nombre); si ya no existe, abre el catálogo.
+
+### [x] 239. Panel "Mi página": vista previa en vivo mientras se edita (carril panel)
+- **Qué hacer:** En la sección de edición de la página del negocio, mostrar al lado (o arriba en celular, plegable) una vista previa de la portada que se actualiza al cambiar descripción, WhatsApp, dirección, color de acento y música, antes de guardar. Con botón "Ver mi página" que abre el sitio real. Usar solo las columnas que ya existen, sin SQL.
+- **Archivos permitidos:** `app/dashboard/**`, `app/site/**` (solo reutilizar componentes), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** al cambiar el color o el texto la vista previa cambia al instante, guardar sigue funcionando y qa lo prueba.
+- **Hecho (4/12, carril panel):** La vista previa muestra descripción, color, dirección, WhatsApp y música mientras se edita; al costado en compu y arriba, plegable, en celular. "Ver mi página" ya estaba.
 
 ### [x] 231. `/negocios` (página para dueños): simple, con demostración y un solo llamado a la acción (carril panel)
 - **Qué hacer:** Rehacer la página de venta para dueños con la misma simpleza: una frase, tres beneficios con ícono, una demostración (enlace al sitio y al panel de ejemplo), el plan gratis y el plan pago explicados en dos líneas cada uno según `docs/planes-y-precios.md`, preguntas frecuentes cortas y un único botón "Quiero mi página". Sin prometer cosas que no existen todavía.

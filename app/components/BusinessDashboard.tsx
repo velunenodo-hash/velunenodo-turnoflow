@@ -6,6 +6,7 @@ import SignOutButton from "./SignOutButton";
 import FirstSteps from "./FirstSteps";
 import PageChecklist from "./PageChecklist";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { flushSync } from "react-dom";
 import { Appointment } from "../../data/appointments";
 import ShareCard from "./ShareCard";
 import SocialImages from "./SocialImages";
@@ -229,6 +230,16 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   const [savingIds, setSavingIds] = useState<number[]>([]);
   const [saveErrors, setSaveErrors] = useState<Record<number, string>>({});
   const [selectedDate, setSelectedDate] = useState(getTodayDate());
+  // Qué agenda se imprime: la del día que se mira (null), la de hoy o la de la semana.
+  const [printScope, setPrintScope] = useState<"today" | "week" | null>(null);
+  // La música elegida en "Mi Explorar", para mostrarla en la vista previa de la página.
+  const [previewMusic, setPreviewMusic] = useState(site?.music);
+
+  useEffect(() => {
+    const reset = () => setPrintScope(null);
+    window.addEventListener("afterprint", reset);
+    return () => window.removeEventListener("afterprint", reset);
+  }, []);
   // "Confirmar todos": la ventana abierta y los turnos que no se pudieron confirmar.
   const [isConfirmingAll, setIsConfirmingAll] = useState(false);
   const [bulkFailedIds, setBulkFailedIds] = useState<number[]>([]);
@@ -941,8 +952,15 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
       <PrintAgenda
         businessName={site?.name ?? "Agenda"}
-        date={selectedDate}
-        appointments={dayAppointments}
+        date={printScope === "week" ? mondayOf(getTodayDate()) : printScope === "today" ? getTodayDate() : selectedDate}
+        to={printScope === "week" ? addDays(mondayOf(getTodayDate()), 6) : undefined}
+        appointments={
+          printScope === "week"
+            ? dashboardAppointments.filter((appointment) => appointment.date >= mondayOf(getTodayDate()) && appointment.date <= addDays(mondayOf(getTodayDate()), 6))
+            : printScope === "today"
+              ? dashboardAppointments.filter((appointment) => appointment.date === getTodayDate())
+              : dayAppointments
+        }
         services={dashboardServices}
         staff={dashboardStaff}
       />
@@ -1367,7 +1385,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
                     <button
                       type="button"
-                      onClick={() => window.print()}
+                      onClick={() => { flushSync(() => setPrintScope(null)); window.print(); }}
                       disabled={dayAppointments.every((appointment) => appointment.status === "cancelled")}
                       title={`Imprimir la agenda del ${formatDateShort(selectedDate)}`}
                       className="ui-btn ui-btn-sm ui-btn-outline !px-3 font-medium max-sm:hidden sm:!px-4 disabled:cursor-not-allowed disabled:opacity-60"
@@ -2224,9 +2242,9 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
               <SocialImages slug={slug} />
 
-              <EditPageCard slug={slug} businessId={businessId} />
+              <EditPageCard slug={slug} businessId={businessId} music={previewMusic} />
 
-              {!loadFailed && <MyExplore businessId={businessId} fallback={site?.music} />}
+              {!loadFailed && <MyExplore businessId={businessId} fallback={site?.music} onSelect={setPreviewMusic} />}
 
               <StoriesCard businessId={businessId} />
 
@@ -2329,6 +2347,22 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
           {tab === "more" && (
             <>
+            <section data-testid="print-card" aria-labelledby="print-card-title" className="panel-card mb-6 p-4 sm:mb-8 sm:p-6">
+              <h2 id="print-card-title" className="panel-title">Agenda en papel</h2>
+              <p className="mt-1 text-sm text-[var(--ui-muted)]">Para imprimir o guardar como PDF: hora, cliente, teléfono, servicio y estado, una hoja por profesional.</p>
+              <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                {(["today", "week"] as const).map((scope) => (
+                  <button
+                    key={scope}
+                    type="button"
+                    onClick={() => { flushSync(() => setPrintScope(scope)); window.print(); }}
+                    className="ui-btn ui-btn-sm ui-btn-outline"
+                  >
+                    {scope === "today" ? "Imprimir agenda de hoy" : "Imprimir agenda de la semana"}
+                  </button>
+                ))}
+              </div>
+            </section>
             <CustomersPanel
               appointments={
                 // Con cierre de turnos, "Visitas" cuenta solo los realizados.

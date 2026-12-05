@@ -489,13 +489,17 @@ const revealed = (page) => page.evaluate(() => [...document.querySelectorAll("bo
   }));
 
 // Baja de a poco hasta el final, como una persona.
+// Si con la máquina cargada la página crece o vuelve arriba mientras tanto, repite la bajada.
 async function scrollToEnd(page) {
   const step = Math.round(page.viewportSize().height / 2);
-  for (let y = 0; y <= await page.evaluate(() => document.documentElement.scrollHeight); y += step) {
-    await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
-    await twoFrames(page);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    for (let y = 0; y <= await page.evaluate(() => document.documentElement.scrollHeight); y += step) {
+      await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
+      await twoFrames(page);
+    }
+    await settle(page);
+    if (await page.evaluate(() => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2)) return;
   }
-  await settle(page);
 }
 
 const dim = (items) => items.filter((item) => item.opacity < 1).map((item) => `"${item.what}" (${item.opacity})`);
@@ -5494,6 +5498,22 @@ async function scenarioA(browser) {
     await page.getByTestId("my-bookings-empty").waitFor();
   }, { session: null });
 
+  await check(browser, "Mis turnos: 'Reservar de nuevo' abre la reserva con el mismo servicio, o el catálogo si ya no existe", async (page) => {
+    const base = { slug: "glowesthetic", business: "Glow Esthetic", city: "Palermo", mapsQuery: "Glow Esthetic, Palermo", staff: "Ana", date: "2020-01-02", time: "10:00", duration: "1 h" };
+    const list = [{ ...base, code: "T-EXISTE", service: "Semipermanente" }, { ...base, code: "T-NOESTA", service: "Servicio que ya no está", date: "2020-01-01" }];
+    await page.addInitScript((value) => localStorage.setItem("tf-mis-turnos", value), JSON.stringify(list));
+    const again = async (index) => {
+      await go(page, "/mis-turnos");
+      await page.getByTestId("past-bookings").locator("summary").click();
+      await page.getByRole("link", { name: "Reservar de nuevo" }).nth(index).click();
+    };
+    await again(0);
+    await page.waitForURL(/\/booking\?serviceId=101$/);
+    await page.getByRole("heading", { name: "Semipermanente" }).waitFor();
+    await again(1);
+    await page.waitForURL(/\/site\/glowesthetic\/services$/);
+  }, { session: null });
+
   await check(browser, "Mis turnos: con el almacenamiento bloqueado la página abre vacía", async (page) => {
     await page.addInitScript(() => {
       Object.defineProperty(window, "localStorage", { get() { throw new DOMException("bloqueado", "SecurityError"); }, configurable: true });
@@ -5850,8 +5870,13 @@ async function scenarioA(browser) {
   await check(browser, "Editar mi página: guardar avisa que se guardó y la página pública muestra los cambios", async (page) => {
     const card = await openEditPage(page);
     await card.getByTestId("edit-page-description").fill("  Nueva descripción del negocio  ");
+    await card.getByTestId("edit-page-preview").getByText("Nueva descripción del negocio").waitFor();
     await card.getByTestId("edit-page-whatsapp").fill("11 5555-0303");
     await card.getByTestId("edit-page-address").fill("Av. Santa Fe 4321");
+    await card.getByTestId("preview-address").getByText("Av. Santa Fe 4321").waitFor();
+    await card.getByTestId("preview-whatsapp").getByText("11 5555-0303").waitFor();
+    await page.getByTestId("my-explore").getByRole("radio", { name: "Bossa" }).check();
+    await card.getByTestId("preview-music").getByText("Bossa").waitFor();
     await card.getByTestId("accent-bosque").check();
     await card.getByTestId("edit-page-save").click();
     await card.getByTestId("edit-page-success").getByText(/Se guardó/).waitFor();
@@ -6379,6 +6404,29 @@ async function scenarioA(browser) {
     { customer: "Imprime Uno", customer_phone: "11 5000 0001", service_id: 1, staff_id: 1, date: isoDay(0), time: "09:00", status: "confirmed" },
     { customer: "Imprime Dos", customer_phone: "11 5000 0002", service_id: 2, staff_id: 2, date: isoDay(0), time: "11:00", status: "pending" },
     { customer: "Imprime Cancelada", customer_phone: "11 5000 0003", service_id: 1, staff_id: 1, date: isoDay(0), time: "15:00", status: "cancelled" },
+  ] });
+
+  await check(browser, "Panel en 390px: 'Más' imprime la agenda de hoy y la de la semana, sin el menú", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    await page.evaluate(() => { window.__prints = 0; window.print = () => { window.__prints += 1; }; });
+    await openTab(page, "Más");
+    await page.getByRole("button", { name: "Imprimir agenda de hoy" }).click();
+    const agenda = page.getByTestId("print-agenda");
+    const today = await agenda.textContent();
+    if (!today.includes("Imprime Hoy") || today.includes("Día")) throw new Error(`Agenda de hoy: ${today}`);
+    await page.getByRole("button", { name: "Imprimir agenda de la semana" }).click();
+    if ((await page.evaluate(() => window.__prints)) !== 2) throw new Error("No abrió la impresión las dos veces");
+    await page.emulateMedia({ media: "print" });
+    await agenda.waitFor({ state: "visible" });
+    if (await page.locator("main").isVisible()) throw new Error("En la impresión se ve el panel y su menú");
+    const headers = (await agenda.locator("th").allInnerTexts()).join();
+    if (!headers.startsWith("Día,Hora,Cliente")) throw new Error(`Columnas de la semana: ${headers}`);
+    if (!(await agenda.innerText()).includes("Imprime Hoy")) throw new Error("La semana no incluye el turno de hoy");
+    await page.emulateMedia({ media: "screen" });
+    await assertFits(page);
+  }, { viewport: { width: 390, height: 844 }, data: [
+    { customer: "Imprime Hoy", customer_phone: "11 5000 0001", service_id: 1, staff_id: 1, date: isoDay(0), time: "09:00", status: "confirmed" },
   ] });
 
   await check(browser, "Panel en modo ejemplo: el CSV avisa en el nombre que son datos de ejemplo", async (page) => {

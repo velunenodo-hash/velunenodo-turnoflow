@@ -5,7 +5,9 @@ import { DEFAULT_TRACK, isTrack, TRACKS } from "../../lib/music";
 import { getBusinessMusicFromSupabase, getSaveFailure, updateBusinessMusicInSupabase, withTimeout } from "../../lib/storage";
 
 /* Sección "Mi Explorar": el dueño elige la música que suena cuando miran su negocio en el Explorar. */
-export default function MyExplore({ businessId, fallback }: { businessId: number; fallback?: string }) {
+type MyExploreProps = { businessId: number; fallback?: string; onSelect?: (track: string) => void };
+
+export default function MyExplore({ businessId, fallback, onSelect }: MyExploreProps) {
   const [state, setState] = useState<"loading" | "failed" | "ready">("loading");
   const [saved, setSaved] = useState<string | null>(null);
   const [selected, setSelected] = useState(fallback ?? DEFAULT_TRACK);
@@ -20,12 +22,13 @@ export default function MyExplore({ businessId, fallback }: { businessId: number
         if (isTrack(music)) {
           setSelected(music);
           setSaved(music);
+          onSelect?.(music);
         }
         setState("ready");
       },
       () => setState("failed")
     );
-  }, [businessId]);
+  }, [businessId, onSelect]);
 
   useEffect(load, [load]);
 
@@ -85,6 +88,7 @@ export default function MyExplore({ businessId, fallback }: { businessId: number
                     checked={selected === track.id}
                     onChange={() => {
                       setSelected(track.id);
+                      onSelect?.(track.id);
                       setNotice(null);
                     }}
                     className="h-5 w-5"
