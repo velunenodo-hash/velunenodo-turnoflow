@@ -79,11 +79,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el botón abre la reserva con el profesional elegido y la sección se oculta con un solo profesional (qa prueba ambos).
 
-### [ ] 247. Documento: decisiones pendientes de Matias, con una recomendación para cada una
-- **Qué hacer:** Recorrer `docs/` y `BACKLOG.md` y escribir `docs/decisiones-pendientes.md`: una lista única y corta de todo lo que espera una decisión de Matias (nombre y dominio, precios de los planes, cobro con Mercado Pago, verificación por email para reservar, plantilla de Auth, piloto con negocios reales, textos legales, qué pasar a plan pago, revisión de `docs/notificaciones.md` y `docs/alta-de-negocios.md`). Para cada una: la pregunta en una línea, las opciones, la recomendación, qué desbloquea y qué cuesta no decidirla. Ordenarlas por lo que más destraba.
-- **Archivos permitidos:** `docs/decisiones-pendientes.md`, `BACKLOG.md`.
-- **Listo cuando:** Matias puede decidir todo leyendo una sola página.
-
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
@@ -106,6 +101,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 247. Documento: decisiones pendientes de Matias, con una recomendación para cada una (carril docs)
+- **Qué hacer:** Recorrer `docs/` y `BACKLOG.md` y escribir `docs/decisiones-pendientes.md`: una lista única y corta de todo lo que espera una decisión de Matias (nombre y dominio, precios de los planes, cobro con Mercado Pago, verificación por email para reservar, plantilla de Auth, piloto con negocios reales, textos legales, qué pasar a plan pago, revisión de `docs/notificaciones.md` y `docs/alta-de-negocios.md`). Para cada una: la pregunta en una línea, las opciones, la recomendación, qué desbloquea y qué cuesta no decidirla. Ordenarlas por lo que más destraba.
+- **Archivos permitidos:** `docs/decisiones-pendientes.md`, `BACKLOG.md`.
+- **Listo cuando:** Matias puede decidir todo leyendo una sola página.
+- **Hecho (5/12, carril docs):** `docs/decisiones-pendientes.md`: 19 decisiones ordenadas, cada una con recomendación.
+
 
 ### [x] 244. Explorar: accesibilidad y movimiento reducido (carril explorar)
 - **Qué hacer:** Revisar Explorar con teclado (flechas para pasar de pieza, Enter para abrir, Escape para cerrar), foco visible, nombres accesibles en todos los botones, anuncio por lector de pantalla al cambiar de pieza, subtítulos o texto alternativo en videos, y respeto de "reducir movimiento" (sin animaciones largas ni autoplay de video). Contraste AA en los textos sobre imágenes (sombra o degradé detrás).
