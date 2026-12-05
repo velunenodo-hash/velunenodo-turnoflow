@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Avatar rock">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e63946"/><stop offset="1" stop-color="#1b1b1b"/></linearGradient><clipPath id="c"><circle cx="128" cy="128" r="128"/></clipPath></defs>
+<g clip-path="url(#c)"><rect width="256" height="256" fill="url(#g)"/>
+
+<path d="M28 256 C28 200 70 186 128 186 C186 186 228 200 228 256 Z" fill="#111"/>
+<rect x="110" y="150" width="36" height="42" rx="14" fill="#f0c7a0"/>
+<ellipse cx="128" cy="116" rx="46" ry="52" fill="#f0c7a0"/>
+<circle cx="82" cy="120" r="9" fill="#f0c7a0"/><circle cx="174" cy="120" r="9" fill="#f0c7a0"/>
+<ellipse cx="111" cy="120" rx="4.5" ry="6" fill="#2a1a1a"/><ellipse cx="145" cy="120" rx="4.5" ry="6" fill="#2a1a1a"/>
+<path d="M114 146 Q128 158 142 146" stroke="#8a3b3b" stroke-width="5" fill="none" stroke-linecap="round"/>
+<ellipse cx="98" cy="138" rx="8" ry="5" fill="#ff8a8a" opacity=".35"/><ellipse cx="158" cy="138" rx="8" ry="5" fill="#ff8a8a" opacity=".35"/>
+<path d="M118 70 L122 20 L134 20 L138 70Z M104 76 L112 34 L120 34 L120 76Z M136 76 L136 34 L144 34 L152 76Z" fill="#9b5de5"/><path d="M82 100 C84 78 172 78 174 100 C150 90 106 90 82 100Z" fill="#9b5de5"/><path d="M60 200 L84 226 M196 200 L172 226" stroke="#ddd" stroke-width="6"/><circle cx="96" cy="196" r="4" fill="#ddd"/><circle cx="110" cy="196" r="4" fill="#ddd"/><circle cx="146" cy="196" r="4" fill="#ddd"/><circle cx="160" cy="196" r="4" fill="#ddd"/></g></svg>

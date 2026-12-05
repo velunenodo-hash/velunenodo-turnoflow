@@ -111,6 +111,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/cuentas-de-clientes.md`, `docs/decisiones-pendientes.md`, `BACKLOG.md`.
 - **Listo cuando:** el documento existe, se lee en 5 minutos y deja una decisión clara para Matias.
 
+### [ ] 269. Usar los 12 avatares ilustrados (ya están en `public/avatares/`)
+- **Contexto (idea de Matias, 5/12):** avatares de distintos estilos musicales (pop, cumbia, urbano, K-pop, rock, electrónica, reggaetón, folklore, indie, trap, tango, cuarteto) que rotan para todos, así pesan poco. Son dibujos propios (SVG, ~2-3 KB cada uno), sin personas ni marcas reales.
+- **Qué hacer:** Crear `lib/avatares.ts` con la lista y una función que asigne un avatar de forma estable según el nombre o el id (el mismo usuario siempre ve el mismo). Usarlos en las reseñas de ejemplo en lugar de iniciales (con "Ejemplo" visible) y dejarlos listos como opción de "elegir avatar" para las cuentas de clientes (sin pedir login todavía). Texto alternativo en español ("Avatar estilo pop").
+- **Archivos permitidos:** `lib/avatares.ts`, `app/site/**`, `lib/demo.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** cada reseña de ejemplo muestra un avatar distinto y estable, y qa lo comprueba.
+
 ### [ ] 253. Marca: un solo nombre en toda la página
 - **Contexto:** en la revisión con capturas del 5/12 se ve "Velune Nodo" en la portada, la ayuda y el pie, pero "TurnoFlow" en `/negocios`, en `/negocios/panel-de-ejemplo` y en los términos. Mientras no haya nombre definitivo (decisión de Matias), tiene que ser siempre el mismo.
 - **Qué hacer:** Crear una constante única `NOMBRE_PLATAFORMA` (por ahora "Velune Nodo") en `lib/marca.ts` y usarla en encabezados, pies, panel, "Hecho con ...", títulos de página, textos legales y de ayuda. Cuando Matias decida el nombre, se cambia en un solo lugar. En `tests/qa.mjs`, un chequeo que recorre las pantallas principales y falla si aparece otro nombre de marca.

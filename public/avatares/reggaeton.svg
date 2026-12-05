@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Avatar reggaeton">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9f1c"/><stop offset="1" stop-color="#d00064"/></linearGradient><clipPath id="c"><circle cx="128" cy="128" r="128"/></clipPath></defs>
+<g clip-path="url(#c)"><rect width="256" height="256" fill="url(#g)"/>
+
+<path d="M28 256 C28 200 70 186 128 186 C186 186 228 200 228 256 Z" fill="#fff7e6"/>
+<rect x="110" y="150" width="36" height="42" rx="14" fill="#c68a62"/>
+<ellipse cx="128" cy="116" rx="46" ry="52" fill="#c68a62"/>
+<circle cx="82" cy="120" r="9" fill="#c68a62"/><circle cx="174" cy="120" r="9" fill="#c68a62"/>
+<ellipse cx="111" cy="120" rx="4.5" ry="6" fill="#2a1a1a"/><ellipse cx="145" cy="120" rx="4.5" ry="6" fill="#2a1a1a"/>
+<path d="M114 146 Q128 158 142 146" stroke="#8a3b3b" stroke-width="5" fill="none" stroke-linecap="round"/>
+<ellipse cx="98" cy="138" rx="8" ry="5" fill="#ff8a8a" opacity=".35"/><ellipse cx="158" cy="138" rx="8" ry="5" fill="#ff8a8a" opacity=".35"/>
+<path d="M82 100 C84 70 172 70 174 100 C150 90 106 90 82 100Z" fill="#1c1c1c"/><path d="M80 92 C84 64 172 64 176 92 Z" fill="#2ec4b6"/><path d="M174 90 L204 110 L196 124 L170 100Z" fill="#2ec4b6"/><rect x="84" y="112" width="40" height="20" rx="8" fill="#111"/><rect x="132" y="112" width="40" height="20" rx="8" fill="#111"/><rect x="122" y="118" width="12" height="4" fill="#111"/><circle cx="76" cy="144" r="10" fill="none" stroke="#ffd23f" stroke-width="4"/><circle cx="180" cy="144" r="10" fill="none" stroke="#ffd23f" stroke-width="4"/></g></svg>
