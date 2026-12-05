@@ -1812,7 +1812,7 @@ async function scenarioA(browser) {
     await page.getByTestId("explore-empty").waitFor();
     if (!(await pressed("Libre hoy"))) throw new Error("'Libre hoy' no se ve activo");
     await fetch(`http://localhost:${MOCK_PORT}/__reset`);
-    await page.getByRole("button", { name: "Limpiar filtros" }).click();
+    await page.getByTestId("explore-empty").getByRole("button", { name: "Limpiar", exact: true }).click();
     await until(() => page.getByTestId("explore-slide").count(), businesses.length, "No volvieron todos");
     await assertFits(page);
   }, { viewport: VIEWPORTS[0], session: null });
@@ -1951,6 +1951,28 @@ async function scenarioA(browser) {
     await toggle.waitFor({ state: "detached" });
     await page.getByTestId("explore-toolbar").getByRole("button", { name: "Reservar" }).waitFor();
     await page.keyboard.press("Escape");
+  }, { viewport: VIEWPORTS[0], session: null });
+
+  await check(browser, "Explorar: sin resultados avisa y limpia; foto que no carga se reintenta; Guardados vacío invita (390px)", async (page) => {
+    let broken = true;
+    await page.route(/gallery/, (route) => (broken ? route.abort() : route.continue()));
+    await go(page, "/explorar/glowesthetic");
+    const failed = page.getByTestId("explore-photo-failed").first();
+    await failed.waitFor();
+    broken = false;
+    const before = await page.getByTestId("explore-photo-failed").count();
+    await failed.getByRole("button", { name: "Reintentar" }).click();
+    await until(() => page.getByTestId("explore-photo-failed").count(), before - 1, "Reintentar no volvió a pedir la foto");
+    await go(page, "/explorar?q=zzzz");
+    const empty = page.getByTestId("explore-empty");
+    await empty.getByRole("heading", { name: "No encontramos nada con esos filtros" }).waitFor();
+    await assertFits(page);
+    await empty.getByRole("button", { name: "Limpiar", exact: true }).click();
+    await until(() => page.getByTestId("explore-slide").count(), businesses.length, "'Limpiar' no limpió");
+    await go(page, "/guardados");
+    await page.getByText("Todavía no guardaste ningún negocio").waitFor();
+    await page.getByRole("link", { name: "Explorar negocios" }).waitFor();
+    await assertFits(page);
   }, { viewport: VIEWPORTS[0], session: null });
 
   await check(browser, "Explorar en 1280px: se ve centrado y sin cortes", async (page) => {

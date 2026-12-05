@@ -275,10 +275,10 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
 
         {businesses.length === 0 && (
           <div data-testid="explore-empty" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 px-5 text-center">
-            <h2 className="text-2xl font-bold">No encontramos negocios</h2>
+            <h2 className="text-2xl font-bold">No encontramos nada con esos filtros</h2>
             <p className="text-sm">Probá con otra búsqueda o quitá algún filtro.</p>
             <button type="button" onClick={onClear} className="ui-btn ui-btn-primary">
-              Limpiar filtros
+              Limpiar
             </button>
           </div>
         )}
