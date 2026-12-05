@@ -1340,13 +1340,15 @@ body {
   --dot-accent: var(--slide-accent);
 }
 
+/* Más oscuro solo donde hay texto (desde 3rem bajo el borde de arriba): ahí el blanco se lee hasta sobre una foto blanca. */
 .explore-shade {
-  --shade: color-mix(in srgb, var(--slide-accent) 25%, black);
-  background-image: linear-gradient(to top, color-mix(in srgb, var(--shade) 96%, transparent), color-mix(in srgb, var(--shade) 78%, transparent) 55%, transparent);
+  --shade: color-mix(in srgb, var(--slide-accent) 15%, black);
+  background-image: linear-gradient(to top, color-mix(in srgb, var(--shade) 80%, transparent), color-mix(in srgb, var(--shade) 60%, transparent) calc(100% - 3rem), transparent);
 }
 
 .explore-bar {
-  background-color: color-mix(in srgb, var(--explore-accent) 35%, black);
+  background-color: color-mix(in srgb, color-mix(in srgb, var(--explore-accent) 25%, black) 55%, transparent);
+  backdrop-filter: blur(8px);
 }
 
 .explore-dot {

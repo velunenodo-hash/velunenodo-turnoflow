@@ -23,7 +23,7 @@ export type ExploreFiltersProps = {
   onClear: () => void;
 };
 
-const control = "pointer-events-auto flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-black/50 px-3 text-sm font-semibold [text-shadow:none]";
+const control = "pointer-events-auto flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-black/55 px-3 text-xs font-semibold backdrop-blur-sm [text-shadow:none]";
 const chip = "flex min-h-11 items-center gap-1.5 rounded-full border border-white/30 px-4 text-sm font-semibold aria-pressed:bg-white aria-pressed:text-black";
 
 // Arriba de Explorar: la lupa y un solo botón "Filtros" que abre una hoja desde abajo. Se combinan entre sí.

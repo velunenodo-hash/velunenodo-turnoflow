@@ -69,11 +69,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 251. Explorar: textos más chicos y fondos más transparentes pero legibles
-- **Qué hacer:** Bajar un escalón el tamaño de los textos sobre la imagen (nombre del negocio, servicios, reseña, chips) y la altura de las píldoras y tarjetas. Hacer los fondos más transparentes (alrededor de 40 a 55% de opacidad, con un desenfoque suave detrás) y compensar con una sombra de texto sutil o un degradé oscuro solo en la franja de abajo, de modo que el contraste del texto siga cumpliendo AA sobre las fotos de ejemplo claras y oscuras. Revisar con al menos tres imágenes distintas (clara, oscura y con mucho detalle).
-- **Archivos permitidos:** `app/components/Explore*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** los textos son más chicos, los fondos más transparentes y el contraste medido pasa AA en las tres imágenes de prueba.
-
 ### [ ] 252. Galería de revisión: ver TODAS las pantallas juntas en una sola página (/revision)
 - **Contexto:** Matias (5/12) necesita poder mirar todas las pantallas de un vistazo, sin abrirlas una por una, y que no se le escape ninguna.
 - **Qué hacer:** (1) Crear `/revision` (con `noindex`, fuera del sitemap y sin enlaces desde el resto de la página, solo para uso interno) con una grilla de vistas en vivo: cada una es una miniatura de la pantalla real (iframe a escala, 390px de ancho, carga diferida) con título, la dirección y un botón "Abrir". Agrupar por sección con encabezados: Portada y directorio; Explorar (y sus estados: vacío, con filtros); Sitio de un negocio (portada, servicios, reserva en sus 3 pasos, confirmación, mapa abierto, menú abierto); Mis turnos (con y sin turnos); Panel del negocio en Modo ejemplo (cada sección); `/negocios`, `/ayuda`, `/ayuda/primeros-pasos`, términos, privacidad, `/rubro/...`, `/zona/...`; páginas 404 y de error. Un selector arriba para ver todo en celular (390px) o en escritorio (1280px) y un filtro por sección. (2) Que la lista de pantallas salga de un solo archivo `lib/revision-rutas.ts` (nombre, dirección, sección, tamaño). (3) Prueba de que no se escapa nada: en `tests/qa.mjs`, un chequeo que recorre las carpetas de `app/` y falla si existe una ruta de página que no esté en ese archivo ni en una lista explícita de excluidas (con el motivo). Así, cada pantalla nueva obliga a agregarla a la galería. (4) Que cada miniatura use los 9 negocios de ejemplo y el Modo ejemplo del panel, sin tocar Supabase. (5) Mostrar al pie la fecha y el sitio que se está viendo.
@@ -151,6 +146,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 251. Explorar: textos más chicos y fondos más transparentes pero legibles (carril explorar)
+- Textos un escalón más chicos, píldoras más bajas y fondos más transparentes con desenfoque; qa mide el contraste AA sobre una foto blanca, una negra y una con detalle.
 
 ### [x] 250. Explorar: la reseña flotante cambia con una transición suave (sube y se desvanece) (carril explorar)
 - La reseña que se va sube y se desvanece mientras la siguiente entra desde abajo, cada 5,5 s; con movimiento reducido es solo un fundido; con una sola queda fija.

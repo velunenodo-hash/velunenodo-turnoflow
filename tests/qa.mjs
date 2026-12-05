@@ -1558,6 +1558,43 @@ async function scenarioA(browser) {
     await assertFits(page);
   }, { viewport: VIEWPORTS[0], session: null });
 
+  // Fotos de prueba: una blanca, una negra y una con mucho detalle. Se mide el fondo detrás de cada texto.
+  const squares = Array.from({ length: 400 }, (_, i) => `<rect x="${(i % 20) * 20}" y="${Math.floor(i / 20) * 40}" width="20" height="40" fill="${(i + Math.floor(i / 20)) % 2 ? "#fff" : "#222"}"/>`).join("");
+  for (const [label, art] of [["clara", '<rect width="400" height="800" fill="#fff"/>'], ["oscura", '<rect width="400" height="800" fill="#000"/>'], ["con detalle", squares]]) {
+    await check(browser, `Explorar: los textos pasan contraste AA sobre una foto ${label}`, async (page) => {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800" width="400" height="800" preserveAspectRatio="none">${art}</svg>`;
+      await page.route(/\/_next\/image|\/gallery|\/demo\//, (route) => route.fulfill({ contentType: "image/svg+xml", body: svg }));
+      await go(page, "/explorar/glowesthetic");
+      await page.waitForLoadState("networkidle");
+      const slide = page.getByTestId("explore-slide").and(page.getByLabel("Glow Esthetic", { exact: true }));
+      await slide.getByTestId("first-slot").waitFor();
+      const texts = [slide.locator("h2"), slide.locator("h2").locator("xpath=../following-sibling::p"), slide.getByTestId("explore-price"), slide.getByRole("link", { name: "Ver su página" }), page.getByTestId("explore-position"), page.getByRole("button", { name: /^Filtros/ }), page.locator("[data-explore-close]")];
+      const boxes = [];
+      for (const text of texts) boxes.push(await text.boundingBox());
+      await page.addStyleTag({ content: '[data-testid="explore"] * { color: transparent !important; text-shadow: none !important; } [data-testid="explore"] svg { visibility: hidden; }' });
+      for (const [index, box] of boxes.entries()) {
+        // Se evita el borde redondeado
+        const clip = { x: box.x + 8, y: box.y + box.height * 0.3, width: Math.max(2, box.width - 16), height: box.height * 0.4 };
+        const shot = (await page.screenshot({ clip })).toString("base64");
+        const ratio = await page.evaluate(async (data) => {
+          const image = new Image();
+          image.src = `data:image/png;base64,${data}`;
+          await image.decode();
+          const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height });
+          const context = canvas.getContext("2d");
+          context.drawImage(image, 0, 0);
+          const pixels = context.getImageData(0, 0, image.width, image.height).data;
+          const light = [];
+          const channel = (value) => (value / 255 <= 0.04045 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4);
+          for (let i = 0; i < pixels.length; i += 4) light.push(0.2126 * channel(pixels[i]) + 0.7152 * channel(pixels[i + 1]) + 0.0722 * channel(pixels[i + 2]));
+          light.sort((a, b) => a - b);
+          return 1.05 / (light[Math.floor(light.length * 0.95)] + 0.05);
+        }, shot);
+        if (ratio < 4.5) throw new Error(`Texto ${index + 1} con contraste ${ratio.toFixed(2)} sobre foto ${label}`);
+      }
+    }, { viewport: VIEWPORTS[0], session: null, reducedMotion: "reduce" });
+  }
+
   await check(browser, "Explorar tiene dirección propia: /explorar, /explorar/<negocio>, filtros, Cerrar y 404", async (page) => {
     await go(page, "/explorar?rubro=masajes");
     const slides = page.getByTestId("explore-slide");
@@ -1639,7 +1676,7 @@ async function scenarioA(browser) {
     await fetch(`http://localhost:${MOCK_PORT}/__fault?match=taken_slots&body=${encodeURIComponent('[{"slot_time":"00:00","duration":1440}]')}`);
     await go(page, "/explorar/glowesthetic");
     await page.waitForLoadState("networkidle");
-    await until(() => card.locator('[data-testid="explore-slot"], span.min-h-11').count(), 0, "Sin lugar igual muestra algo");
+    await until(() => card.locator('[data-testid="explore-slot"], span.min-h-9').count(), 0, "Sin lugar igual muestra algo");
   }, { viewport: VIEWPORTS[0], session: null, data: [{ customer: "Ocupa Camila", service_id: 103, staff_id: 2, date: isoDay(0), time: "09:00" }] });
 
   await check(browser, "Explorar: guardar con el botón y con doble toque, y Guardados lo recuerda", async (page) => {

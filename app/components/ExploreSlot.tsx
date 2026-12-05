@@ -36,14 +36,14 @@ export default function ExploreSlot({ business, active, version, onPick }: Explo
 
   if (slot === null) return null;
   // Se guarda el lugar para que el texto no salte cuando llega el horario.
-  if (!slot) return <span aria-hidden="true" className="block min-h-11" />;
+  if (!slot) return <span aria-hidden="true" className="block min-h-9" />;
 
   return (
     <button
       type="button"
       data-testid="explore-slot"
       onClick={() => onPick(slot)}
-      className="pointer-events-auto flex min-h-11 items-center gap-2 rounded-full bg-white px-4 py-1 text-sm font-bold text-[#14532d] [text-shadow:none]"
+      className="pointer-events-auto relative flex min-h-9 items-center gap-2 rounded-full bg-white px-3 text-xs font-bold text-[#14532d] [text-shadow:none] after:absolute after:inset-x-0 after:-inset-y-1"
     >
       <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-green-600" />
       <span data-testid="first-slot">
