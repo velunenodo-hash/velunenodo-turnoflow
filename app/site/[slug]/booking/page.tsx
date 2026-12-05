@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Breadcrumbs from "../../../components/Breadcrumbs";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getAllServices } from "../../../../data/businesses";
 import { getSiteBusiness } from "../../../../lib/siteBusiness";
@@ -26,6 +26,8 @@ type BookingPageProps = {
   // Links directos (QR y redes): ?servicio=<id>&profesional=<id>
   servicio?: string;
   profesional?: string;
+  // "Reservar de nuevo" desde Mis turnos: el nombre del servicio de aquel turno
+  repetir?: string;
 }>;
 };
 
@@ -43,6 +45,12 @@ export default async function BookingPage({
 
   if (!business) {
     notFound();
+  }
+
+  if (query.repetir) {
+    // El mismo servicio ya elegido; si el negocio ya no lo ofrece, su catálogo.
+    const again = getAllServices(business).find((service) => service.name === query.repetir);
+    redirect(again ? `/site/${slug}/booking?serviceId=${again.id}` : `/site/${slug}/services`);
   }
 
   const selectedService = getAllServices(business).find(

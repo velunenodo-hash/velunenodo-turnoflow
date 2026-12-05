@@ -78,7 +78,7 @@ function BookingItem({ booking, past, onRemove }: { booking: SavedBooking; past:
           Cómo llegar
         </a>
         {past && (
-          <Link href={`/site/${booking.slug}/services`} className="ui-btn ui-btn-outline ui-btn-sm">
+          <Link href={`/site/${booking.slug}/booking?repetir=${encodeURIComponent(booking.service)}`} className="ui-btn ui-btn-outline ui-btn-sm">
             Reservar de nuevo
           </Link>
         )}
