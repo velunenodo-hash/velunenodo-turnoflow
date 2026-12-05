@@ -109,11 +109,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** la vista de impresión muestra los turnos del día ordenados y qa verifica que carga y que el menú no aparece en ella.
 
-### [ ] 244. Explorar: accesibilidad y movimiento reducido
-- **Qué hacer:** Revisar Explorar con teclado (flechas para pasar de pieza, Enter para abrir, Escape para cerrar), foco visible, nombres accesibles en todos los botones, anuncio por lector de pantalla al cambiar de pieza, subtítulos o texto alternativo en videos, y respeto de "reducir movimiento" (sin animaciones largas ni autoplay de video). Contraste AA en los textos sobre imágenes (sombra o degradé detrás).
-- **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se puede recorrer Explorar solo con teclado, con movimiento reducido no hay autoplay y qa lo comprueba.
-
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
@@ -136,6 +131,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 244. Explorar: accesibilidad y movimiento reducido (carril explorar)
+- **Qué hacer:** Revisar Explorar con teclado (flechas para pasar de pieza, Enter para abrir, Escape para cerrar), foco visible, nombres accesibles en todos los botones, anuncio por lector de pantalla al cambiar de pieza, subtítulos o texto alternativo en videos, y respeto de "reducir movimiento" (sin animaciones largas ni autoplay de video). Contraste AA en los textos sobre imágenes (sombra o degradé detrás).
+- **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se puede recorrer Explorar solo con teclado, con movimiento reducido no hay autoplay y qa lo comprueba.
+- **Hecho:** flechas, Enter y Escape, foco visible, anuncio al cambiar de negocio y sin animaciones con "reducir movimiento". Todavía no hay videos: cuando se sumen hay que ponerles subtítulos o texto alternativo y no usar autoplay con movimiento reducido.
 
 ### [x] 243. Explorar: estados vacíos, errores y poca conexión (carril explorar)
 - **Qué hacer:** Cuando no hay resultados con los filtros ("No encontramos nada con esos filtros" más botón "Limpiar"), cuando falla la carga (mensaje con "Reintentar"), con conexión lenta (esqueletos suaves) y cuando no hay negocios guardados. Todo con el mismo tono cálido de las páginas de error.

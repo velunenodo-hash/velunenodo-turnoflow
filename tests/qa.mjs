@@ -1975,6 +1975,34 @@ async function scenarioA(browser) {
     await assertFits(page);
   }, { viewport: VIEWPORTS[0], session: null });
 
+  await check(browser, "Explorar: solo con teclado (flechas, Enter, Escape), con anuncio y sin movimiento si se pide", async (page) => {
+    await go(page, "/explorar");
+    await page.waitForLoadState("networkidle");
+    const position = page.getByTestId("explore-position");
+    const announce = page.getByTestId("explore-announce");
+    await page.keyboard.press("ArrowDown");
+    await until(() => position.innerText(), `2 de ${businesses.length}`, "Flecha abajo no pasó de negocio");
+    const second = await page.getByTestId("explore-slide").nth(1).getAttribute("aria-label");
+    await until(() => announce.innerText().then((text) => text.startsWith(`${second},`)), true, "No anunció el negocio");
+    await page.keyboard.press("ArrowUp");
+    await until(() => position.innerText(), `1 de ${businesses.length}`, "Flecha arriba no volvió");
+    if (await page.locator("video[autoplay]").count()) throw new Error("Hay video con autoplay");
+    const moving = await page.getByTestId("explore").evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length);
+    if (moving) throw new Error(`Con movimiento reducido hay ${moving} animaciones`);
+    const feed = page.getByTestId("explore-feed");
+    await feed.focus();
+    const outline = await feed.evaluate((el) => getComputedStyle(el).outlineStyle);
+    if (outline === "none") throw new Error("El foco no se ve");
+    const first = await page.getByTestId("explore-slide").first().getAttribute("aria-label");
+    const slug = businesses.find((b) => b.name === first).slug;
+    await page.keyboard.press("Enter");
+    await page.waitForURL(`**/site/${slug}`);
+    await go(page, "/explorar");
+    await page.waitForLoadState("networkidle");
+    await page.keyboard.press("Escape");
+    await page.waitForURL((address) => new URL(address).pathname === "/");
+  }, { viewport: VIEWPORTS[0], session: null, reducedMotion: "reduce" });
+
   await check(browser, "Explorar en 1280px: se ve centrado y sin cortes", async (page) => {
     await go(page, "/");
     await page.waitForLoadState("networkidle");
