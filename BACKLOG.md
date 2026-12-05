@@ -102,11 +102,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** las tres pantallas de configuración se ven coherentes con "Hoy" en 390px y qa las recorre.
 
-### [ ] 258. Portada: fila "9 negocios / Orden" alineada
-- **Qué hacer:** En la portada, la fila con la cantidad de negocios y el selector de orden se ve apretada: "9 negocios" se parte en dos líneas y la etiqueta "Orden" queda desalineada. Ponerlas en una sola fila ordenada (cantidad a la izquierda, selector a la derecha) sin saltos de línea en 390px.
-- **Archivos permitidos:** portada, `app/components/BusinessDirectory*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390px la fila queda en una línea y qa la verifica.
-
 ### [ ] 260. Sitio del negocio en computadora: aprovechar el ancho
 - **Contexto:** revisión a 1280 px (5/12). El sitio del negocio es una columna angosta de celular en el medio de una pantalla rosada vacía; la portada del directorio deja la mitad derecha vacía; Explorar es una columna de celular sobre negro.
 - **Qué hacer:** Desde ~900 px, el sitio del negocio usa dos columnas (portada y datos a un lado; servicios, galería y equipo al otro) o un ancho máximo ~1100 px con grillas de 2-3 tarjetas. En la portada del directorio, mostrar el título a la izquierda y una imagen o grilla de negocios a la derecha. En Explorar, mantener la columna central pero sumar fondo difuminado de la imagen en los costados.
@@ -141,6 +136,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 258. Portada: fila "9 negocios / Orden" alineada (carril explorar)
+- La cantidad de negocios y el selector de orden entran en una sola línea en 390px.
 
 ### [x] 259. Explorar: el aviso de sonido discreto (carril explorar)
 - El cuadro grande se reemplazó por un globito sobre el botón de sonido que dura 3 s, una vez por visita; tocar la foto ya no prende el sonido.

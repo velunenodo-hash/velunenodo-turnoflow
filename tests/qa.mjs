@@ -3960,6 +3960,18 @@ async function scenarioA(browser) {
     await page.getByRole("button", { name: "Cambiar clave" }).click();
   }
 
+  await check(browser, "Portada en 390px: la cantidad de negocios y el orden entran en una sola línea", async (page) => {
+    await goHome(page);
+    const count = await page.getByTestId("business-count").boundingBox();
+    const label = await page.locator("#negocios label").getByText("Orden").boundingBox();
+    const select = await page.getByLabel("Orden").boundingBox();
+    if (count.height > 24 || label.height > 24) throw new Error(`Se parte en dos líneas (${count.height}, ${label.height})`);
+    const middle = (box) => box.y + box.height / 2;
+    if (Math.abs(middle(count) - middle(select)) > 3 || Math.abs(middle(label) - middle(select)) > 3) throw new Error("La fila está desalineada");
+    if (count.x + count.width > label.x || select.x + select.width > 390) throw new Error("La cantidad y el selector se pisan o se salen");
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[0], session: null });
+
   await check(browser, "Cambiar clave: claves cortas o distintas muestran error", async (page) => {
     await go(page, "/dashboard/glowesthetic/settings");
     await page.getByRole("link", { name: /Mi cuenta/ }).click();

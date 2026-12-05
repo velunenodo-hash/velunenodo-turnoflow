@@ -220,14 +220,14 @@ export default function BusinessDirectory({
 
       <div className="mt-3 flex flex-col gap-2 md:mt-4 md:flex-row md:flex-wrap md:items-center md:justify-between">
         <div className="flex min-h-11 items-center justify-between gap-2 md:contents">
-          <p role="status" className="text-sm text-[var(--ui-muted)]">
+          <p role="status" data-testid="business-count" className="shrink-0 whitespace-nowrap text-sm text-[var(--ui-muted)]">
             {visibleBusinesses.length === 1
               ? "1 negocio"
               : `${visibleBusinesses.length} negocios`}
           </p>
 
-          <label className="flex items-center gap-2 text-sm text-[var(--ui-muted)]">
-            <span>Orden</span>
+          <label className="flex min-w-0 items-center gap-2 text-sm text-[var(--ui-muted)]">
+            <span className="shrink-0">Orden</span>
             <select
               value={near ? "cerca" : sort}
               onChange={(event) => {
@@ -237,7 +237,7 @@ export default function BusinessDirectory({
                 clearLocation();
                 writeFilters({ orden: value === "destacados" ? null : value });
               }}
-              className="ui-field min-h-11 w-auto py-2 text-sm"
+              className="ui-field min-h-11 w-auto min-w-0 max-w-[12rem] py-2 text-sm"
             >
               {SORTS.map((option) => {
                 const off = option.value === "calificados" && Object.keys(ratings).length === 0;
