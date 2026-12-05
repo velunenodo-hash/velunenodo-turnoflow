@@ -13,7 +13,7 @@ Hay 3 agentes desarrolladores, cada uno en su **carril**, y 1 **integrador** que
 
 ## Carril `explorar` (Explorar y portada)
 Zona: `app/components/Explore*`, `BusinessDirectory`, `app/explorar/**`, `app/guardados/**`, portada.
-Tareas, en este orden: 183, 184, 185, 186, 191, 192, 193, 194 (hechas); Explorar sale de la pausa el 4/12: 220, 221, 227 (hechas); 234, 235 (hechas); ahora 242, 243, 244; ahora: 148, 149, 150, 145, 152, 154, 155, 175; ahora también 189 y 190 (desbloqueadas el 3/12; 188 hecha).
+Tareas, en este orden: 183, 184, 185, 186, 191, 192, 193, 194 (hechas); Explorar sale de la pausa el 4/12: 220, 221, 227 (hechas); 234, 235 (hechas); 242, 243, 244 (hechas); ahora 248, 249, 250, 251 (pedido de Matias el 5/12: menos elementos sobre la imagen); ahora: 148, 149, 150, 145, 152, 154, 155, 175; ahora también 189 y 190 (desbloqueadas el 3/12; 188 hecha).
 
 ## Carril `panel` (panel del negocio, sitio del negocio, reseñas, calidad general)
 Zona: `app/dashboard/**`, `app/site/**`, `app/mis-turnos/**`, `app/negocios/**`, `lib/*`, estilos generales y pruebas.

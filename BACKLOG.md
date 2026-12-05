@@ -69,6 +69,27 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
+### [ ] 248. Explorar: menos elementos sobre la imagen (limpieza de la pantalla)
+- **Contexto:** Matias (5/12) vio la captura de Piel Suave: hay demasiados elementos flotando y tapan la foto o el video. Hoy se repiten cosas: el corazón aparece arriba y abajo, "Reservar" aparece en la píldora "Libre hoy" y en la barra de abajo, y hay una fila de globos de filtro, una fila de historias, etiquetas "Ejemplo" por todos lados, dos líneas de precios y dos enlaces.
+- **Qué hacer:** Dejar sobre la imagen solo lo esencial. Arriba: contador chico ("1 de 9"), buscar y cerrar. Quitar el corazón de arriba (queda el de abajo). La píldora "Libre hoy 09:00" pasa a ser solo informativa (sin segundo botón Reservar; tocarla abre la reserva con ese horario). Mostrar un solo precio destacado ("Desde $9.000") en lugar de dos líneas. Los enlaces "Ver su página" y "Antes y después" pasan a una fila de dos botones chicos o a un solo "Ver más". Las historias: una fila más baja y chica, o que solo aparezca si el negocio tiene historias nuevas. Una sola etiqueta "Ejemplo" por pantalla (junto al nombre), no una por elemento. El objetivo es que se vea al menos 60% de la imagen sin nada encima.
+- **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390px la imagen queda libre en al menos el 60% de la pantalla, no hay botones repetidos y qa recorre los 9 negocios.
+
+### [ ] 249. Explorar: los filtros en un solo botón "Filtros" (menos globos arriba)
+- **Qué hacer:** Reemplazar la fila de globos (Libre hoy, Cerca tuyo, Estética, Vibración y los rubros) por un único botón "Filtros" arriba que abre una hoja desde abajo con todos los filtros (libre hoy, cerca tuyo, rubro, mejor puntuados) y un botón "Aplicar". Cuando hay filtros activos, el botón muestra un número ("Filtros · 2") y un toque para limpiar. "Vibración" pasa a ser un ajuste dentro de esa hoja o del botón de sonido, no un globo suelto. El buscador queda como ícono.
+- **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** arriba queda solo un botón de filtros y un ícono de buscar, los filtros se combinan como antes y qa lo prueba.
+
+### [ ] 250. Explorar: la reseña flotante cambia con una transición suave (sube y se desvanece)
+- **Qué hacer:** Hoy la reseña aparece y desaparece de golpe y no se nota si cambió. Hacerla automática y no interactiva: cada 5 a 6 segundos, la reseña actual sube unos 24px mientras se desvanece (unos 600 ms) y a la vez la siguiente entra desde abajo subiendo hasta su lugar, con un cruce entre ambas, sin que haya un instante vacío. Solo transform y opacity (sin saltos de layout), en un bucle. Con "reducir movimiento" activado, solo un fundido suave sin desplazamiento. Si el negocio tiene una sola reseña, queda fija. Pausar el ciclo cuando la pieza no está en pantalla.
+- **Archivos permitidos:** `app/components/Explore*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la reseña cambia con el cruce descrito, no hay parpadeo, respeta movimiento reducido y qa verifica que con varias reseñas el texto cambia con el tiempo.
+
+### [ ] 251. Explorar: textos más chicos y fondos más transparentes pero legibles
+- **Qué hacer:** Bajar un escalón el tamaño de los textos sobre la imagen (nombre del negocio, servicios, reseña, chips) y la altura de las píldoras y tarjetas. Hacer los fondos más transparentes (alrededor de 40 a 55% de opacidad, con un desenfoque suave detrás) y compensar con una sombra de texto sutil o un degradé oscuro solo en la franja de abajo, de modo que el contraste del texto siga cumpliendo AA sobre las fotos de ejemplo claras y oscuras. Revisar con al menos tres imágenes distintas (clara, oscura y con mucho detalle).
+- **Archivos permitidos:** `app/components/Explore*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los textos son más chicos, los fondos más transparentes y el contraste medido pasa AA en las tres imágenes de prueba.
+
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
