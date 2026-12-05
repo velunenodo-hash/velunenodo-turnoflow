@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { getAllServices, type Business } from "../../data/businesses";
 import { toggleFavorite, useFavorites } from "../../lib/favorites";
@@ -63,6 +64,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
   const dialogRef = useRef<HTMLDivElement>(null);
   const feedRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const router = useRouter();
   const [active, setActive] = useState(initialIndex);
   const [shownKey, setShownKey] = useState(listKey);
   if (shownKey !== listKey) {
@@ -198,8 +200,31 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
       return;
     }
 
+    const covered = Boolean(booking || watching || comparing);
+    const target = event.target as HTMLElement;
+
+    // Flechas arriba y abajo: pasar de negocio.
+    if (!covered && (event.key === "ArrowUp" || event.key === "ArrowDown") && !target.closest("input, select, textarea")) {
+      const feed = feedRef.current;
+      if (!feed || !businesses.length) return;
+      event.preventDefault();
+      const next = Math.min(businesses.length - 1, Math.max(0, active + (event.key === "ArrowDown" ? 1 : -1)));
+      // Si el foco estaba dentro del negocio que se va, pasa a la lista (no queda fuera de la pantalla).
+      if (feed.contains(target)) feed.focus({ preventScroll: true });
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      feed.scrollTo({ top: next * feed.clientHeight, behavior: still ? "instant" : "smooth" });
+      return;
+    }
+
+    // Enter sobre la lista o las fotos abre la página del negocio que se está viendo.
+    if (!covered && event.key === "Enter" && current && (target === feedRef.current || target.dataset.testid === "explore-photos")) {
+      event.preventDefault();
+      router.push(`/site/${current.slug}`);
+      return;
+    }
+
     // Flechas de costado: fotos del negocio que se está viendo.
-    if (!booking && !comparing && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+    if (!covered && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
       const track = feedRef.current?.children[active]?.querySelector<HTMLElement>("[data-testid=explore-photos]");
       if (track) {
         event.preventDefault();
@@ -275,10 +300,10 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
 
         {businesses.length === 0 && (
           <div data-testid="explore-empty" className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 px-5 text-center">
-            <h2 className="text-2xl font-bold">No encontramos negocios</h2>
+            <h2 className="text-2xl font-bold">No encontramos nada con esos filtros</h2>
             <p className="text-sm">Probá con otra búsqueda o quitá algún filtro.</p>
             <button type="button" onClick={onClear} className="ui-btn ui-btn-primary">
-              Limpiar filtros
+              Limpiar
             </button>
           </div>
         )}
@@ -321,6 +346,11 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
           {burst ? (burst.saved ? "Guardado" : "Quitado de guardados") : ""}
         </p>
 
+        {/* Para lector de pantalla: qué negocio quedó en pantalla */}
+        <p aria-live="polite" data-testid="explore-announce" className="sr-only">
+          {current ? `${current.name}, ${current.rubro}, ${active + 1} de ${businesses.length}` : ""}
+        </p>
+
         {/* Puntos de posición (decorativos: el número de arriba ya lo dice) */}
         <div aria-hidden="true" className="pointer-events-none absolute right-2 top-1/2 z-10 flex -translate-y-1/2 flex-col gap-1.5">
           {businesses.map((business, index) => (
@@ -335,7 +365,8 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
           ref={feedRef}
           data-testid="explore-feed"
           tabIndex={0}
-          aria-label="Negocios: deslizá hacia arriba o abajo"
+          aria-label="Negocios: deslizá o usá las flechas; Enter abre su página"
+          role="region"
           className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain"
         >
           {businesses.map((business, index) => {
@@ -492,7 +523,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
             >
               <Heart filled={favorites.includes(current.slug)} />
             </button>
-            <ExploreShare slug={current.slug} businessName={current.name} className={round} />
+            <ExploreShare business={current} className={round} />
             <ExploreMusic businessTrack={current.music} nextTrack={businesses[active + 1]?.music} />
           </div>
         )}

@@ -1362,3 +1362,21 @@ body {
     transform: scaleX(1);
   }
 }
+
+/* Explorar: el foco del teclado se ve sobre cualquier foto. */
+[data-testid="explore"] :focus-visible {
+  outline: 3px solid #fff;
+  box-shadow: 0 0 0 5px #000;
+}
+[data-testid="explore-feed"]:focus-visible {
+  outline-offset: -4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-testid="explore"] *,
+  [data-testid="explore-loading"] * {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

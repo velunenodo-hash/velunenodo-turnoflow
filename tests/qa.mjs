@@ -1635,7 +1635,7 @@ async function scenarioA(browser) {
     await assertFits(page);
   }, { viewport: VIEWPORTS[0], session: null });
 
-  await check(browser, "Explorar: compartir usa el menú del celular, WhatsApp o copia el link, y el link abre ahí", async (page) => {
+  await check(browser, "Explorar: compartir usa el menú del celular, o WhatsApp y copiar el link, y el link abre ahí", async (page) => {
     await go(page, "/explorar/manos-de-seda");
     await page.waitForLoadState("networkidle");
     const url = `${BASE}/explorar/manos-de-seda`;
@@ -1645,17 +1645,21 @@ async function scenarioA(browser) {
     });
     await share.click();
     await until(() => page.evaluate(() => window.shared?.url), url, "No usó el menú de compartir");
+    const message = "Mirá este lugar: Manos de Seda, ";
+    await until(() => page.evaluate(() => window.shared?.text.startsWith("Mirá este lugar: Manos de Seda, ")), true, "El mensaje para compartir no es el esperado");
     await page.evaluate(() => {
       navigator.share = undefined;
-      window.open = (address) => { window.opened = address; return {}; };
-    });
-    await share.click();
-    await until(() => page.evaluate(() => decodeURIComponent(window.opened ?? "").includes("/explorar/manos-de-seda")), true, "No abrió WhatsApp");
-    await page.evaluate(() => {
-      window.open = () => null;
       Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => { window.copied = text; } }, configurable: true });
     });
     await share.click();
+    const menu = page.getByTestId("explore-share-menu");
+    const whatsapp = decodeURIComponent(await menu.getByRole("link", { name: "Compartir por WhatsApp" }).getAttribute("href"));
+    if (!whatsapp.startsWith(`https://wa.me/?text=${message}`) || !whatsapp.endsWith(` ${url}`)) throw new Error(`Link de WhatsApp: ${whatsapp}`);
+    await assertFits(page);
+    await menu.getByRole("button", { name: "Copiar enlace" }).press("Escape");
+    await menu.waitFor({ state: "detached" });
+    await share.click();
+    await menu.getByRole("button", { name: "Copiar enlace" }).click();
     await page.getByTestId("explore-share-notice").getByText("Link copiado").waitFor();
     await until(() => page.evaluate(() => window.copied), url, "No copió el link");
     await assertFits(page);
@@ -1808,7 +1812,7 @@ async function scenarioA(browser) {
     await page.getByTestId("explore-empty").waitFor();
     if (!(await pressed("Libre hoy"))) throw new Error("'Libre hoy' no se ve activo");
     await fetch(`http://localhost:${MOCK_PORT}/__reset`);
-    await page.getByRole("button", { name: "Limpiar filtros" }).click();
+    await page.getByTestId("explore-empty").getByRole("button", { name: "Limpiar", exact: true }).click();
     await until(() => page.getByTestId("explore-slide").count(), businesses.length, "No volvieron todos");
     await assertFits(page);
   }, { viewport: VIEWPORTS[0], session: null });
@@ -1948,6 +1952,56 @@ async function scenarioA(browser) {
     await page.getByTestId("explore-toolbar").getByRole("button", { name: "Reservar" }).waitFor();
     await page.keyboard.press("Escape");
   }, { viewport: VIEWPORTS[0], session: null });
+
+  await check(browser, "Explorar: sin resultados avisa y limpia; foto que no carga se reintenta; Guardados vacío invita (390px)", async (page) => {
+    let broken = true;
+    await page.route(/gallery/, (route) => (broken ? route.abort() : route.continue()));
+    await go(page, "/explorar/glowesthetic");
+    const failed = page.getByTestId("explore-photo-failed").first();
+    await failed.waitFor();
+    broken = false;
+    const before = await page.getByTestId("explore-photo-failed").count();
+    await failed.getByRole("button", { name: "Reintentar" }).click();
+    await until(() => page.getByTestId("explore-photo-failed").count(), before - 1, "Reintentar no volvió a pedir la foto");
+    await go(page, "/explorar?q=zzzz");
+    const empty = page.getByTestId("explore-empty");
+    await empty.getByRole("heading", { name: "No encontramos nada con esos filtros" }).waitFor();
+    await assertFits(page);
+    await empty.getByRole("button", { name: "Limpiar", exact: true }).click();
+    await until(() => page.getByTestId("explore-slide").count(), businesses.length, "'Limpiar' no limpió");
+    await go(page, "/guardados");
+    await page.getByText("Todavía no guardaste ningún negocio").waitFor();
+    await page.getByRole("link", { name: "Explorar negocios" }).waitFor();
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[0], session: null });
+
+  await check(browser, "Explorar: solo con teclado (flechas, Enter, Escape), con anuncio y sin movimiento si se pide", async (page) => {
+    await go(page, "/explorar");
+    await page.waitForLoadState("networkidle");
+    const position = page.getByTestId("explore-position");
+    const announce = page.getByTestId("explore-announce");
+    await page.keyboard.press("ArrowDown");
+    await until(() => position.innerText(), `2 de ${businesses.length}`, "Flecha abajo no pasó de negocio");
+    const second = await page.getByTestId("explore-slide").nth(1).getAttribute("aria-label");
+    await until(() => announce.innerText().then((text) => text.startsWith(`${second},`)), true, "No anunció el negocio");
+    await page.keyboard.press("ArrowUp");
+    await until(() => position.innerText(), `1 de ${businesses.length}`, "Flecha arriba no volvió");
+    if (await page.locator("video[autoplay]").count()) throw new Error("Hay video con autoplay");
+    const moving = await page.getByTestId("explore").evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length);
+    if (moving) throw new Error(`Con movimiento reducido hay ${moving} animaciones`);
+    const feed = page.getByTestId("explore-feed");
+    await feed.focus();
+    const outline = await feed.evaluate((el) => getComputedStyle(el).outlineStyle);
+    if (outline === "none") throw new Error("El foco no se ve");
+    const first = await page.getByTestId("explore-slide").first().getAttribute("aria-label");
+    const slug = businesses.find((b) => b.name === first).slug;
+    await page.keyboard.press("Enter");
+    await page.waitForURL(`**/site/${slug}`);
+    await go(page, "/explorar");
+    await page.waitForLoadState("networkidle");
+    await page.keyboard.press("Escape");
+    await page.waitForURL((address) => new URL(address).pathname === "/");
+  }, { viewport: VIEWPORTS[0], session: null, reducedMotion: "reduce" });
 
   await check(browser, "Explorar en 1280px: se ve centrado y sin cortes", async (page) => {
     await go(page, "/");

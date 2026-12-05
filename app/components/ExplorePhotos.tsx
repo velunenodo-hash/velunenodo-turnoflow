@@ -15,8 +15,47 @@ export function stepPhotos(track: HTMLElement, step: number) {
 type Piece = { kind: "photo" | "video"; src: string; alt: string };
 
 function ExplorePiece({ kind, src, alt }: Piece) {
+  // Con poca conexión: mientras llega, un esqueleto suave; si falla, se puede volver a intentar.
+  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  const [attempt, setAttempt] = useState(0);
   if (kind === "video") return null; // todavía no hay videos
-  return <Image src={src} alt={alt} fill loading="eager" sizes="(max-width: 767px) 100vw, 480px" className="object-cover motion-safe:animate-[ui-fade_0.35s_ease-out]" />;
+  if (state === "failed") {
+    return (
+      <div role="alert" data-testid="explore-photo-failed" className="absolute inset-x-6 top-1/3 flex flex-col items-center gap-3 rounded-2xl bg-black/70 p-4 text-center text-sm">
+        <p>No pudimos cargar esta foto. Puede ser la conexión.</p>
+        <button
+          type="button"
+          onClick={() => {
+            setState("loading");
+            setAttempt(attempt + 1);
+          }}
+          className="ui-btn ui-btn-primary ui-btn-sm"
+        >
+          Reintentar
+        </button>
+      </div>
+    );
+  }
+  return (
+    <>
+      {state === "loading" && <div aria-hidden="true" data-testid="explore-photo-skeleton" className="ui-skeleton absolute inset-0 rounded-none!" />}
+      <Image
+        key={attempt}
+        // Si la foto ya había terminado (bien o mal) antes de que React escuchara, se mira acá.
+        ref={(image) => {
+          if (image?.complete) setState(image.naturalWidth ? "ready" : "failed");
+        }}
+        src={src}
+        alt={alt}
+        fill
+        loading="eager"
+        sizes="(max-width: 767px) 100vw, 480px"
+        onLoad={() => setState("ready")}
+        onError={() => setState("failed")}
+        className="object-cover motion-safe:animate-[ui-fade_0.35s_ease-out]"
+      />
+    </>
+  );
 }
 
 // "Ahorro de datos" del celular: ahí no se trae nada por adelantado.

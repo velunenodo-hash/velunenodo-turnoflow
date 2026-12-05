@@ -72,7 +72,8 @@ export default function SavedList({ businesses, stories = {} }: { businesses: Bu
 
           {saved.length === 0 ? (
             <div className="ui-card mt-3 p-6 text-center">
-              <p>Todavía no guardaste ningún negocio. Tocá el corazón en los que te gusten.</p>
+              <p className="text-lg font-bold">Acá van tus lugares preferidos</p>
+              <p className="mt-2">Todavía no guardaste ningún negocio. Tocá el corazón en los que te gusten.</p>
               <Link href="/explorar" className="ui-btn ui-btn-primary mt-4">
                 Explorar negocios
               </Link>

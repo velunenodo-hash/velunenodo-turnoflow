@@ -98,21 +98,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** la vista de impresión muestra los turnos del día ordenados y qa verifica que carga y que el menú no aparece en ella.
 
-### [ ] 242. Explorar: compartir una pieza por WhatsApp con texto y enlace claros
-- **Qué hacer:** El botón compartir de Explorar arma un mensaje corto ("Mirá este lugar: Glow Esthetic, estética en Quilmes") con el enlace directo al negocio, usando la hoja de compartir del celular y, si no existe, un botón "Copiar enlace" con aviso de copiado. La vista previa del enlace (imagen y título) ya existe por la tarea 201: verificar que se vea bien.
-- **Archivos permitidos:** `app/components/Explore*`, `app/site/**` (solo vista previa), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** compartir arma el mensaje correcto, copiar avisa y qa prueba ambos caminos.
-
-### [ ] 243. Explorar: estados vacíos, errores y poca conexión
-- **Qué hacer:** Cuando no hay resultados con los filtros ("No encontramos nada con esos filtros" más botón "Limpiar"), cuando falla la carga (mensaje con "Reintentar"), con conexión lenta (esqueletos suaves) y cuando no hay negocios guardados. Todo con el mismo tono cálido de las páginas de error.
-- **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `app/guardados/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** cada caso se ve bien y qa prueba filtros sin resultados y guardados vacío.
-
-### [ ] 244. Explorar: accesibilidad y movimiento reducido
-- **Qué hacer:** Revisar Explorar con teclado (flechas para pasar de pieza, Enter para abrir, Escape para cerrar), foco visible, nombres accesibles en todos los botones, anuncio por lector de pantalla al cambiar de pieza, subtítulos o texto alternativo en videos, y respeto de "reducir movimiento" (sin animaciones largas ni autoplay de video). Contraste AA en los textos sobre imágenes (sombra o degradé detrás).
-- **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se puede recorrer Explorar solo con teclado, con movimiento reducido no hay autoplay y qa lo comprueba.
-
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
@@ -135,6 +120,24 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 244. Explorar: accesibilidad y movimiento reducido (carril explorar)
+- **Qué hacer:** Revisar Explorar con teclado (flechas para pasar de pieza, Enter para abrir, Escape para cerrar), foco visible, nombres accesibles en todos los botones, anuncio por lector de pantalla al cambiar de pieza, subtítulos o texto alternativo en videos, y respeto de "reducir movimiento" (sin animaciones largas ni autoplay de video). Contraste AA en los textos sobre imágenes (sombra o degradé detrás).
+- **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se puede recorrer Explorar solo con teclado, con movimiento reducido no hay autoplay y qa lo comprueba.
+- **Hecho:** flechas, Enter y Escape, foco visible, anuncio al cambiar de negocio y sin animaciones con "reducir movimiento". Todavía no hay videos: cuando se sumen hay que ponerles subtítulos o texto alternativo y no usar autoplay con movimiento reducido.
+
+### [x] 243. Explorar: estados vacíos, errores y poca conexión (carril explorar)
+- **Qué hacer:** Cuando no hay resultados con los filtros ("No encontramos nada con esos filtros" más botón "Limpiar"), cuando falla la carga (mensaje con "Reintentar"), con conexión lenta (esqueletos suaves) y cuando no hay negocios guardados. Todo con el mismo tono cálido de las páginas de error.
+- **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `app/guardados/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** cada caso se ve bien y qa prueba filtros sin resultados y guardados vacío.
+- **Hecho:** aviso sin resultados con "Limpiar", pantalla de error con "Reintentar", esqueletos de carga, foto que no carga con "Reintentar" y Guardados vacío más cálido.
+
+### [x] 242. Explorar: compartir una pieza por WhatsApp con texto y enlace claros (carril explorar)
+- **Qué hacer:** El botón compartir de Explorar arma un mensaje corto ("Mirá este lugar: Glow Esthetic, estética en Quilmes") con el enlace directo al negocio, usando la hoja de compartir del celular y, si no existe, un botón "Copiar enlace" con aviso de copiado. La vista previa del enlace (imagen y título) ya existe por la tarea 201: verificar que se vea bien.
+- **Archivos permitidos:** `app/components/Explore*`, `app/site/**` (solo vista previa), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** compartir arma el mensaje correcto, copiar avisa y qa prueba ambos caminos.
+- **Hecho:** mensaje con nombre, rubro y barrio; hoja del celular o, sin ella, WhatsApp y "Copiar enlace" con aviso. La vista previa (tarea 201) sigue probada en qa.
 
 ### [x] 238. Ayuda: "Armá tu página en 5 minutos" paso a paso para dueños (carril docs)
 - **Qué hacer:** Crear `/ayuda/primeros-pasos` con una guía visual simple (pasos numerados con ilustraciones SVG propias, sin capturas de terceros): crear el negocio, cargar logo y descripción, agregar servicios con precio y seña, cargar horarios y profesionales, compartir el enlace y el cartel QR. Enlazarla desde `/ayuda`, desde "Completá tu página" del panel y desde `/negocios`. Sin prometer funciones que todavía no existen.
