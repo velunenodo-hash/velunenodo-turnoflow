@@ -69,6 +69,82 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
+### [ ] 248. Explorar: menos elementos sobre la imagen (limpieza de la pantalla)
+- **Contexto:** Matias (5/12) vio la captura de Piel Suave: hay demasiados elementos flotando y tapan la foto o el video. Hoy se repiten cosas: el corazón aparece arriba y abajo, "Reservar" aparece en la píldora "Libre hoy" y en la barra de abajo, y hay una fila de globos de filtro, una fila de historias, etiquetas "Ejemplo" por todos lados, dos líneas de precios y dos enlaces.
+- **Qué hacer:** Dejar sobre la imagen solo lo esencial. Arriba: contador chico ("1 de 9"), buscar y cerrar. Quitar el corazón de arriba (queda el de abajo). La píldora "Libre hoy 09:00" pasa a ser solo informativa (sin segundo botón Reservar; tocarla abre la reserva con ese horario). Mostrar un solo precio destacado ("Desde $9.000") en lugar de dos líneas. Los enlaces "Ver su página" y "Antes y después" pasan a una fila de dos botones chicos o a un solo "Ver más". Las historias: una fila más baja y chica, o que solo aparezca si el negocio tiene historias nuevas. Una sola etiqueta "Ejemplo" por pantalla (junto al nombre), no una por elemento. El objetivo es que se vea al menos 60% de la imagen sin nada encima.
+- **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390px la imagen queda libre en al menos el 60% de la pantalla, no hay botones repetidos y qa recorre los 9 negocios.
+
+### [ ] 249. Explorar: los filtros en un solo botón "Filtros" (menos globos arriba)
+- **Qué hacer:** Reemplazar la fila de globos (Libre hoy, Cerca tuyo, Estética, Vibración y los rubros) por un único botón "Filtros" arriba que abre una hoja desde abajo con todos los filtros (libre hoy, cerca tuyo, rubro, mejor puntuados) y un botón "Aplicar". Cuando hay filtros activos, el botón muestra un número ("Filtros · 2") y un toque para limpiar. "Vibración" pasa a ser un ajuste dentro de esa hoja o del botón de sonido, no un globo suelto. El buscador queda como ícono.
+- **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** arriba queda solo un botón de filtros y un ícono de buscar, los filtros se combinan como antes y qa lo prueba.
+
+### [ ] 250. Explorar: la reseña flotante cambia con una transición suave (sube y se desvanece)
+- **Qué hacer:** Hoy la reseña aparece y desaparece de golpe y no se nota si cambió. Hacerla automática y no interactiva: cada 5 a 6 segundos, la reseña actual sube unos 24px mientras se desvanece (unos 600 ms) y a la vez la siguiente entra desde abajo subiendo hasta su lugar, con un cruce entre ambas, sin que haya un instante vacío. Solo transform y opacity (sin saltos de layout), en un bucle. Con "reducir movimiento" activado, solo un fundido suave sin desplazamiento. Si el negocio tiene una sola reseña, queda fija. Pausar el ciclo cuando la pieza no está en pantalla.
+- **Archivos permitidos:** `app/components/Explore*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la reseña cambia con el cruce descrito, no hay parpadeo, respeta movimiento reducido y qa verifica que con varias reseñas el texto cambia con el tiempo.
+
+### [ ] 251. Explorar: textos más chicos y fondos más transparentes pero legibles
+- **Qué hacer:** Bajar un escalón el tamaño de los textos sobre la imagen (nombre del negocio, servicios, reseña, chips) y la altura de las píldoras y tarjetas. Hacer los fondos más transparentes (alrededor de 40 a 55% de opacidad, con un desenfoque suave detrás) y compensar con una sombra de texto sutil o un degradé oscuro solo en la franja de abajo, de modo que el contraste del texto siga cumpliendo AA sobre las fotos de ejemplo claras y oscuras. Revisar con al menos tres imágenes distintas (clara, oscura y con mucho detalle).
+- **Archivos permitidos:** `app/components/Explore*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** los textos son más chicos, los fondos más transparentes y el contraste medido pasa AA en las tres imágenes de prueba.
+
+### [ ] 252. Galería de revisión: ver TODAS las pantallas juntas en una sola página (/revision)
+- **Contexto:** Matias (5/12) necesita poder mirar todas las pantallas de un vistazo, sin abrirlas una por una, y que no se le escape ninguna.
+- **Qué hacer:** (1) Crear `/revision` (con `noindex`, fuera del sitemap y sin enlaces desde el resto de la página, solo para uso interno) con una grilla de vistas en vivo: cada una es una miniatura de la pantalla real (iframe a escala, 390px de ancho, carga diferida) con título, la dirección y un botón "Abrir". Agrupar por sección con encabezados: Portada y directorio; Explorar (y sus estados: vacío, con filtros); Sitio de un negocio (portada, servicios, reserva en sus 3 pasos, confirmación, mapa abierto, menú abierto); Mis turnos (con y sin turnos); Panel del negocio en Modo ejemplo (cada sección); `/negocios`, `/ayuda`, `/ayuda/primeros-pasos`, términos, privacidad, `/rubro/...`, `/zona/...`; páginas 404 y de error. Un selector arriba para ver todo en celular (390px) o en escritorio (1280px) y un filtro por sección. (2) Que la lista de pantallas salga de un solo archivo `lib/revision-rutas.ts` (nombre, dirección, sección, tamaño). (3) Prueba de que no se escapa nada: en `tests/qa.mjs`, un chequeo que recorre las carpetas de `app/` y falla si existe una ruta de página que no esté en ese archivo ni en una lista explícita de excluidas (con el motivo). Así, cada pantalla nueva obliga a agregarla a la galería. (4) Que cada miniatura use los 9 negocios de ejemplo y el Modo ejemplo del panel, sin tocar Supabase. (5) Mostrar al pie la fecha y el sitio que se está viendo.
+- **Archivos permitidos:** `app/revision/**`, `lib/revision-rutas.ts`, `tests/qa.mjs`, `BACKLOG.md`, `docs/guia-de-prueba.md` (agregar un párrafo que explique la galería).
+- **Listo cuando:** `/revision` muestra todas las pantallas agrupadas en celular y escritorio, cada una con su botón para abrirla, y qa falla si se agrega una página nueva sin incluirla.
+
+### [ ] 253. Marca: un solo nombre en toda la página
+- **Contexto:** en la revisión con capturas del 5/12 se ve "Velune Nodo" en la portada, la ayuda y el pie, pero "TurnoFlow" en `/negocios`, en `/negocios/panel-de-ejemplo` y en los términos. Mientras no haya nombre definitivo (decisión de Matias), tiene que ser siempre el mismo.
+- **Qué hacer:** Crear una constante única `NOMBRE_PLATAFORMA` (por ahora "Velune Nodo") en `lib/marca.ts` y usarla en encabezados, pies, panel, "Hecho con ...", títulos de página, textos legales y de ayuda. Cuando Matias decida el nombre, se cambia en un solo lugar. En `tests/qa.mjs`, un chequeo que recorre las pantallas principales y falla si aparece otro nombre de marca.
+- **Archivos permitidos:** `lib/marca.ts`, `app/**` (solo textos de marca), `data/*` (solo textos de marca), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** todas las pantallas muestran el mismo nombre y qa lo comprueba.
+
+### [ ] 254. Sitio del negocio: sacar "Modo oscuro: no" y poner un botón de ícono
+- **Qué hacer:** En el sitio del negocio (portada, servicios, reserva) la barra de arriba tiene el texto "Modo oscuro: no" junto al menú, que ocupa lugar y confunde. Reemplazarlo por un botón de ícono (sol y luna) con nombre accesible, alineado con el menú, sin texto visible.
+- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la barra de arriba queda con solo íconos, el botón cambia el modo y qa lo prueba.
+
+### [ ] 255. Servicios: categorías en una sola fila deslizable y entrada directa sin error
+- **Qué hacer:** (1) En `/site/[slug]/services` las categorías ocupan tres filas de globos grandes; pasarlas a una sola fila con desplazamiento horizontal, que se marque la categoría de la sección visible. (2) Si alguien entra a `/booking` sin servicio elegido (hoy ve un cartel rojo "No encontramos el servicio seleccionado") o a la confirmación sin datos ("Reserva incompleta"), llevarlo directo al catálogo de servicios con un aviso amable, sin pantallas de error.
+- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** las categorías ocupan una sola fila, las entradas directas redirigen al catálogo y qa lo prueba.
+
+### [ ] 256. Panel: aviso de "Modo ejemplo" más chico
+- **Qué hacer:** El cartel amarillo de "MODO EJEMPLO: no se está usando Supabase" ocupa casi media pantalla del celular y empuja el contenido. Convertirlo en una franja de una línea ("Modo ejemplo · datos de muestra") con un botón "Detalles" que despliega el motivo y "Reintentar". Mantener que siempre sea visible y se entienda de dónde salen los datos.
+- **Archivos permitidos:** `app/dashboard/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390px el aviso ocupa una línea, el detalle se despliega y qa verifica los cuatro escenarios de datos.
+
+### [ ] 257. Panel: pantallas de configuración con el mismo estilo que "Hoy"
+- **Contexto:** en las capturas, "Hoy" tiene tarjetas, botones y tipografía cuidados, pero `settings/services`, `settings/staff` y `settings/account` se ven distintas (enlace "Volver" chico y verde, botones "Editar" azules, tarjetas más planas).
+- **Qué hacer:** Llevar esas pantallas al mismo lenguaje visual de "Hoy": mismo encabezado con botón de volver grande, tarjetas con el mismo borde y espaciado, botones principales y secundarios iguales, colores de la plataforma (no verdes ni azules sueltos) y la barra de pestañas de abajo siempre visible.
+- **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** las tres pantallas de configuración se ven coherentes con "Hoy" en 390px y qa las recorre.
+
+### [ ] 258. Portada: fila "9 negocios / Orden" alineada
+- **Qué hacer:** En la portada, la fila con la cantidad de negocios y el selector de orden se ve apretada: "9 negocios" se parte en dos líneas y la etiqueta "Orden" queda desalineada. Ponerlas en una sola fila ordenada (cantidad a la izquierda, selector a la derecha) sin saltos de línea en 390px.
+- **Archivos permitidos:** portada, `app/components/BusinessDirectory*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390px la fila queda en una línea y qa la verifica.
+
+### [ ] 259. Explorar: el aviso de sonido discreto
+- **Qué hacer:** En Explorar, el cuadro grande "Tocá para activar el sonido" aparece en el centro y tapa la imagen. Reemplazarlo por un aviso chico y temporal cerca del botón de sonido (por ejemplo un globo de 3 segundos) que no tape el contenido y no vuelva a aparecer después de que la persona toca el botón de sonido.
+- **Archivos permitidos:** `app/components/Explore*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el cuadro grande desaparece, el aviso chico aparece una vez y qa lo comprueba.
+
+### [ ] 260. Sitio del negocio en computadora: aprovechar el ancho
+- **Contexto:** revisión a 1280 px (5/12). El sitio del negocio es una columna angosta de celular en el medio de una pantalla rosada vacía; la portada del directorio deja la mitad derecha vacía; Explorar es una columna de celular sobre negro.
+- **Qué hacer:** Desde ~900 px, el sitio del negocio usa dos columnas (portada y datos a un lado; servicios, galería y equipo al otro) o un ancho máximo ~1100 px con grillas de 2-3 tarjetas. En la portada del directorio, mostrar el título a la izquierda y una imagen o grilla de negocios a la derecha. En Explorar, mantener la columna central pero sumar fondo difuminado de la imagen en los costados.
+- **Archivos permitidos:** `app/site/**`, portada, `app/components/Explore*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** a 1280 px no hay columnas vacías grandes, y a 390 px nada cambia; qa recorre ambos anchos.
+
+### [ ] 261. Galería "Trabajos recientes" sin cuadros vacíos
+- **Contexto:** en modo ejemplo los cuadros de la galería se ven rosa liso con solo el título.
+- **Qué hacer:** Usar imágenes de ejemplo (o degradados con ícono del rubro, marcados "Ejemplo") para que se vea cómo queda una galería real. Si un negocio no cargó fotos, ocultar la sección en vez de mostrar cuadros vacíos.
+- **Archivos permitidos:** `app/site/**`, `lib/demo.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** ninguna galería muestra cuadros lisos y qa lo comprueba.
+
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
