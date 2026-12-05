@@ -28,6 +28,9 @@ export default function HelpPage() {
       <main className="ui-container pb-14 pt-8 lg:pt-16">
         <div className="mx-auto max-w-3xl">
           <h1 className="ui-hero-title">Ayuda</h1>
+          <ButtonLink href="/ayuda/primeros-pasos" variant="outline" className="mt-6 w-full sm:w-auto">
+            Armá tu página en 5 minutos
+          </ButtonLink>
           <FaqList />
           {WHATSAPP_URL && (
             <ButtonLink href={WHATSAPP_URL} className="mt-10 w-full sm:w-auto">
