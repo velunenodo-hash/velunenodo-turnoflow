@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { FREE_MONTHLY_BOOKINGS } from "../../lib/plans";
 import ButtonLink from "../components/ButtonLink";
 import Icon, { type IconName } from "../components/Icon";
 import PanelMockup from "../components/PanelMockup";
@@ -6,92 +8,56 @@ import SiteFooter from "../components/SiteFooter";
 import SiteHeader from "../components/SiteHeader";
 
 // WhatsApp de contacto de TurnoFlow
-const WHATSAPP_URL = "https://wa.me/5491157501801?text=Hola%2C%20quiero%20probar%20TurnoFlow";
-const EXAMPLE_SITE = "/site/glowesthetic";
+const WHATSAPP_URL = "https://wa.me/5491157501801?text=Hola%2C%20quiero%20mi%20p%C3%A1gina%20en%20TurnoFlow";
 
-const steps: { icon: IconName; title: string; text: string }[] = [
-  {
-    icon: "calendar",
-    title: "Tu clienta elige",
-    text: "Entra a la página de tu negocio y elige servicio, profesional, día y horario. Deja su nombre y su teléfono.",
-  },
-  {
-    icon: "inbox",
-    title: "El turno llega a tu panel",
-    text: "Queda anotado como pendiente, con todos los datos. No hace falta copiar nada a mano.",
-  },
-  {
-    icon: "chat",
-    title: "Confirmás y avisás",
-    text: "Confirmás con un toque y le mandás por WhatsApp un mensaje que ya viene escrito.",
-  },
+const benefits: { icon: IconName; title: string; text: string }[] = [
+  { icon: "clock", title: "Reservas a toda hora", text: "Te piden turno aunque estés atendiendo o durmiendo." },
+  { icon: "panel", title: "Todo en un solo lugar", text: "Turnos del día, de la semana y tus clientes, desde el celular." },
+  { icon: "chat", title: "Avisás con un toque", text: "El mensaje de WhatsApp ya viene escrito. Lo mandás vos." },
 ];
 
-const benefits: { icon: IconName; title: string; text: string; wide?: boolean }[] = [
+// Según docs/planes-y-precios.md: gratis permanente con límite y suscripción mensual (precio sin definir).
+const plans = [
   {
-    icon: "clock",
-    title: "Reservas las 24 horas",
-    text: "Tu página recibe pedidos de turno aunque estés atendiendo, durmiendo o de descanso.",
-    wide: true,
+    name: "Gratis",
+    lines: [`Tu página y reservas online, hasta ${FREE_MONTHLY_BOOKINGS} turnos por mes.`, "No vence. Tu página dice «Hecho con Velune Nodo»."],
   },
   {
-    icon: "panel",
-    title: "Un panel ordenado",
-    text: "Los turnos del día y de la semana, con buscador y un resumen de cómo viene tu negocio.",
-  },
-  {
-    icon: "chat",
-    title: "Avisos por WhatsApp",
-    text: "Confirmaciones y recordatorios con el mensaje armado. Vos lo enviás desde tu WhatsApp.",
-  },
-  {
-    icon: "shield",
-    title: "Sin doble reserva",
-    text: "Los horarios ocupados no se vuelven a ofrecer en tu página.",
-  },
-  {
-    icon: "phone",
-    title: "Desde el celular",
-    text: "Vos y tus clientas lo usan en el navegador, sin instalar nada.",
+    name: "Pago",
+    lines: ["Turnos sin límite, estadísticas, vista de la semana y sin la marca.", "Suscripción mensual: consultanos el precio."],
   },
 ];
 
 const questions = [
   {
-    question: "¿Mis clientas tienen que bajar una aplicación?",
-    answer: "No. Reservan desde el navegador del celular o de la computadora, entrando a la página de tu negocio.",
-  },
-  {
-    question: "¿Tienen que crear una cuenta para reservar?",
-    answer: "No. Solo dejan su nombre y su teléfono al pedir el turno.",
+    question: "¿Mis clientes tienen que bajar una app o crear una cuenta?",
+    answer: "No. Reservan desde el navegador y solo dejan su nombre y su teléfono.",
   },
   {
     question: "¿Los mensajes de WhatsApp se mandan solos?",
-    answer: "No. El panel te deja el mensaje escrito y vos lo enviás con un toque, desde tu propio WhatsApp.",
+    answer: "No. El panel te deja el mensaje escrito y vos lo enviás desde tu WhatsApp.",
   },
   {
-    question: "¿Puedo anotar los turnos que me piden en persona o por teléfono?",
-    answer: "Sí. Desde el panel los cargás con «Nuevo turno» y quedan junto a los demás.",
+    question: "¿Puedo anotar turnos que me piden en persona?",
+    answer: "Sí. Los cargás desde el panel con «Nuevo turno».",
   },
   {
-    question: "¿Quién puede ver mis turnos?",
-    answer: "Al panel se entra con email y clave, y cada negocio ve solamente sus propios turnos.",
-  },
-  {
-    question: "¿Cuánto cuesta y cómo sumo mi negocio?",
-    answer: "Escribinos por WhatsApp: te contamos las condiciones y vemos juntos cómo cargar tu negocio.",
+    question: "¿Cómo sumo mi negocio?",
+    answer: "Escribinos por WhatsApp con «Quiero mi página» y la armamos con vos.",
   },
 ];
 
 const title = "TurnoFlow | Turnos online para tu negocio";
 const description =
-  "Tus clientas reservan online y vos ordenás los turnos desde un panel simple, con avisos por WhatsApp.";
+  "Tus clientes reservan online y vos ordenás los turnos desde un panel simple, con avisos por WhatsApp.";
 
 export const metadata: Metadata = {
   title,
   description,
   openGraph: { title, description, type: "website", locale: "es_AR" },
 };
+
+const demoLink = "ui-btn ui-btn-outline w-full sm:w-auto";
 
 export default function BusinessLandingPage() {
   return (
@@ -106,98 +72,77 @@ export default function BusinessLandingPage() {
         <section aria-labelledby="titulo" className="relative">
           <div className="ui-glow" />
 
-          <div className="ui-container relative grid items-center gap-10 pb-16 pt-8 lg:grid-cols-[1.1fr_0.9fr] lg:py-20">
-            <div>
-              <p className="ui-badge">Para salones, barberías y estéticas</p>
+          <div className="ui-container relative flex flex-col items-center pb-12 pt-10 text-center lg:pt-20">
+            <p className="ui-badge">Para salones, barberías y estéticas</p>
 
-              <h1 id="titulo" className="ui-hero-title mt-5">
-                Tu agenda llena, <span className="ui-gradient-text">sin vivir pegada al celular</span>
-              </h1>
+            <h1 id="titulo" className="ui-hero-title mt-5 max-w-3xl">
+              Tus turnos se reservan <span className="ui-gradient-text">solos</span>
+            </h1>
 
-              <p className="ui-lead mt-5 max-w-xl">
-                Tus clientas reservan online y vos ordenás todos los turnos en un solo lugar.
-              </p>
-
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-                <ButtonLink href={WHATSAPP_URL}>Hablar por WhatsApp</ButtonLink>
-
-                <ButtonLink href={EXAMPLE_SITE} variant="outline">
-                  Ver un negocio de ejemplo
-                </ButtonLink>
-              </div>
-            </div>
-
-            <div data-testid="hero-mockup" className="mx-auto w-full max-w-md">
-              <PanelMockup />
-            </div>
+            <ButtonLink href={WHATSAPP_URL} className="mt-8 w-full sm:w-auto">
+              Quiero mi página
+            </ButtonLink>
           </div>
         </section>
 
-        <section id="como-funciona" aria-labelledby="como-funciona-titulo" className="ui-container ui-section">
-          <p className="ui-eyebrow">En 3 pasos</p>
-          <h2 id="como-funciona-titulo" className="ui-section-title mt-3">
-            Cómo funciona
+        <section aria-labelledby="beneficios-titulo" className="ui-container ui-section">
+          <h2 id="beneficios-titulo" className="sr-only">
+            Qué ganás
           </h2>
 
-          <ol className="mt-10 grid gap-5 md:grid-cols-3">
-            {steps.map((step, index) => (
-              <li key={step.title} className="ui-card p-6">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[image:var(--ui-gradient)] text-white">
-                  <Icon name={step.icon} />
-                </span>
-
-                <h3 className="mt-5 text-xl font-bold">
-                  {index + 1}. {step.title}
-                </h3>
-                <p className="mt-2 leading-7 text-[var(--ui-muted)]">{step.text}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section id="beneficios" aria-labelledby="beneficios-titulo" className="ui-container ui-section">
-          <p className="ui-eyebrow">Qué incluye</p>
-          <h2 id="beneficios-titulo" className="ui-section-title mt-3">
-            Menos mensajes, <span className="ui-gradient-text">más orden</span>
-          </h2>
-
-          <ul className="mt-10 grid gap-5 md:grid-cols-3">
+          <ul data-testid="owner-benefits" className="grid gap-4 md:grid-cols-3">
             {benefits.map((benefit) => (
-              <li
-                key={benefit.title}
-                className={`ui-card ui-card-hover relative overflow-hidden p-6 ${benefit.wide ? "md:col-span-2 md:p-8" : ""}`}
-              >
-                {benefit.wide && <div className="ui-glow" />}
-
-                <div className="relative">
-                  <Icon name={benefit.icon} className="h-8 w-8 text-[var(--ui-accent)]" />
-                  <h3 className={`mt-4 font-bold ${benefit.wide ? "text-2xl" : "text-xl"}`}>{benefit.title}</h3>
-                  <p className="mt-2 max-w-md leading-7 text-[var(--ui-muted)]">{benefit.text}</p>
+              <li key={benefit.title} className="ui-card flex items-start gap-4 p-5">
+                <Icon name={benefit.icon} className="h-8 w-8 shrink-0 text-[var(--ui-accent)]" />
+                <div>
+                  <h3 className="text-lg font-bold">{benefit.title}</h3>
+                  <p className="mt-1 leading-7 text-[var(--ui-muted)]">{benefit.text}</p>
                 </div>
               </li>
             ))}
           </ul>
         </section>
 
-        <section id="panel" aria-labelledby="panel-titulo" className="relative">
-          <div className="ui-glow" />
-
-          <div className="ui-container ui-section relative grid items-center gap-10 lg:grid-cols-2">
+        <section id="demostracion" aria-labelledby="demostracion-titulo" className="ui-container ui-section">
+          <div className="grid items-center gap-8 lg:grid-cols-2">
             <div>
-              <p className="ui-eyebrow">Tu panel</p>
-              <h2 id="panel-titulo" className="ui-section-title mt-3">
-                Todo el día de un vistazo
+              <h2 id="demostracion-titulo" className="ui-section-title">
+                Miralo funcionando
               </h2>
-              <p className="ui-lead mt-4 max-w-md">
-                Ves quién viene, a qué hora y para qué. Confirmás, cancelás o cambiás un turno en
-                segundos, y preparás los recordatorios de mañana.
-              </p>
+              <p className="ui-lead mt-4 max-w-md">Con un negocio inventado, para que pruebes sin compromiso.</p>
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                <Link href="/site/glowesthetic" className={demoLink}>
+                  Ver la página de ejemplo
+                </Link>
+                <Link href="/negocios/panel-de-ejemplo" className={demoLink}>
+                  Ver el panel de ejemplo
+                </Link>
+              </div>
             </div>
 
-            <div className="mx-auto w-full max-w-lg">
-              <PanelMockup detailed />
+            <div className="mx-auto w-full max-w-md">
+              <PanelMockup />
             </div>
           </div>
+        </section>
+
+        <section id="planes" aria-labelledby="planes-titulo" className="ui-container ui-section">
+          <h2 id="planes-titulo" className="ui-section-title">
+            Dos planes
+          </h2>
+
+          <ul className="mt-8 grid gap-4 md:grid-cols-2">
+            {plans.map((plan) => (
+              <li key={plan.name} className="ui-card p-5">
+                <h3 className="text-xl font-bold">{plan.name}</h3>
+                {plan.lines.map((line) => (
+                  <p key={line} className="mt-2 leading-7 text-[var(--ui-muted)]">
+                    {line}
+                  </p>
+                ))}
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section id="preguntas" aria-labelledby="preguntas-titulo" className="ui-container ui-section">
@@ -226,24 +171,6 @@ export default function BusinessLandingPage() {
             <ButtonLink href="/ayuda/primeros-pasos" variant="outline" className="mt-6 w-full sm:w-auto">
               Armá tu página en 5 minutos
             </ButtonLink>
-          </div>
-        </section>
-
-        <section id="contacto" aria-labelledby="contacto-titulo" className="ui-container ui-section">
-          <div className="ui-card-glass relative overflow-hidden px-6 py-12 text-center md:py-16">
-            <div className="ui-glow" />
-
-            <div className="relative flex flex-col items-center">
-              <h2 id="contacto-titulo" className="ui-section-title">
-                ¿Lo probamos en tu negocio?
-              </h2>
-              <p className="ui-lead mt-4 max-w-xl">
-                Escribinos y contanos cómo trabajás hoy. Te mostramos TurnoFlow funcionando.
-              </p>
-              <ButtonLink href={WHATSAPP_URL} className="mt-8 w-full sm:w-auto">
-                Hablar por WhatsApp
-              </ButtonLink>
-            </div>
           </div>
         </section>
       </main>

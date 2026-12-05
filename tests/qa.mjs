@@ -88,7 +88,7 @@ async function startApp(env) {
   });
   await waitForServer(`${BASE}/`);
   // calienta las rutas principales para que la primera compilación no frene las pruebas
-  for (const route of ["/", "/negocios", "/terminos", "/privacidad", "/ingresar", "/site/glowesthetic", "/site/glowesthetic/services",
+  for (const route of ["/", "/negocios", "/negocios/panel-de-ejemplo", "/terminos", "/privacidad", "/ingresar", "/site/glowesthetic", "/site/glowesthetic/services",
     "/site/glowesthetic/booking", "/site/glowesthetic/booking/confirmation", "/dashboard",
     "/dashboard/glowesthetic/settings", "/dashboard/glowesthetic/settings/services", "/dashboard/glowesthetic/settings/staff",
     "/dashboard/glowesthetic/new-appointment", "/dashboard/glowesthetic/edit-appointment/1", "/dashboard/manos-de-seda", "/dashboard/calma-masajes", "/api/keepalive",
@@ -489,13 +489,17 @@ const revealed = (page) => page.evaluate(() => [...document.querySelectorAll("bo
   }));
 
 // Baja de a poco hasta el final, como una persona.
+// Si con la máquina cargada la página crece o vuelve arriba mientras tanto, repite la bajada.
 async function scrollToEnd(page) {
   const step = Math.round(page.viewportSize().height / 2);
-  for (let y = 0; y <= await page.evaluate(() => document.documentElement.scrollHeight); y += step) {
-    await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
-    await twoFrames(page);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    for (let y = 0; y <= await page.evaluate(() => document.documentElement.scrollHeight); y += step) {
+      await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
+      await twoFrames(page);
+    }
+    await settle(page);
+    if (await page.evaluate(() => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2)) return;
   }
-  await settle(page);
 }
 
 const dim = (items) => items.filter((item) => item.opacity < 1).map((item) => `"${item.what}" (${item.opacity})`);
@@ -2975,12 +2979,27 @@ async function scenarioA(browser) {
     const ours = await until(() => logged.find((text) => text.startsWith("[/dashboard/glowesthetic] mostrar el panel:")), Boolean, "El error no quedó anotado");
     if (ours.includes("Dato Roto")) throw new Error(`El registro copia datos de la persona: ${ours}`);
     if ((await page.getByRole("link", { name: "Volver al inicio" }).getAttribute("href")) !== "/") throw new Error("No hay link al inicio");
+    if ((await page.getByRole("link", { name: "Explorar negocios" }).getAttribute("href")) !== "/explorar") throw new Error("No hay link a Explorar");
+    await page.getByTestId("status-drawing").waitFor();
     await assertFits(page);
     await page.unroute("**/rest/v1/appointments*");
     await page.getByRole("button", { name: "Reintentar" }).click();
     await page.getByText("Datos reales de Supabase").waitFor();
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
   }, { expectedErrors: /split|Cannot read properties of null|error boundary|ErrorBoundary/i });
+
+  await check(browser, "Páginas 404: la general y la de un negocio tienen dibujo y salida al inicio y a Explorar", async (page) => {
+    for (const [route, title] of [["/no-existe", "No encontramos esa página"], ["/site/no-existe", "Negocio no encontrado"]]) {
+      const res = await go(page, route);
+      if (res.status() !== 404) throw new Error(`${route} respondió ${res.status()}`);
+      await page.getByRole("heading", { level: 1, name: title }).waitFor();
+      await page.getByTestId("status-drawing").waitFor();
+      for (const [name, href] of [["Volver al inicio", "/"], ["Explorar negocios", "/explorar"]]) {
+        if ((await page.getByRole("link", { name }).getAttribute("href")) !== href) throw new Error(`${route}: falta "${name}"`);
+      }
+      await assertFits(page);
+    }
+  }, { session: null, expectedErrors: /404/ });
 
   await checkKeepalive("Keepalive: responde ok con la base disponible", { ok: true });
   await checkEstado("Estado: /estado muestra versión, base (OK con ms) y hora, con noindex", { supabase: /OK: Responde \(\d+ ms\)/ });
@@ -3015,30 +3034,38 @@ async function scenarioA(browser) {
 
   section("Para negocios, términos, SEO y accesibilidad");
   for (const viewport of VIEWPORTS) {
-    await check(browser, `/negocios en ${viewport.width}px: 6 secciones, maqueta a la vista, WhatsApp correcto y sin cortes`, async (page) => {
+    await check(browser, `/negocios en ${viewport.width}px: frase, 3 beneficios, demostración, 2 planes, preguntas y un solo botón`, async (page) => {
       await go(page, "/negocios");
       await page.getByText("TurnoFlow").first().waitFor();
       const h1 = page.getByRole("heading", { level: 1 });
-      if ((await h1.count()) !== 1 || !(await h1.innerText()).includes("Tu agenda llena")) throw new Error("Falta el título principal");
-      for (const title of ["Cómo funciona", "Menos mensajes, más orden", "Todo el día de un vistazo", "Preguntas frecuentes", "¿Lo probamos en tu negocio?"]) {
+      if ((await h1.count()) !== 1 || !(await h1.innerText()).includes("Tus turnos se reservan")) throw new Error("Falta el título principal");
+      for (const title of ["Miralo funcionando", "Dos planes", "Preguntas frecuentes"]) {
         await page.getByRole("heading", { level: 2, name: title }).waitFor();
       }
-      if ((await page.locator("main section").count()) !== 6) throw new Error("No hay 6 secciones");
-      if ((await page.locator("#como-funciona li svg").count()) !== 3) throw new Error("Faltan los 3 pasos con ícono");
-      // La maqueta del panel asoma en la primera pantalla
-      const mock = await page.getByTestId("hero-mockup").boundingBox();
-      if (!mock || mock.y > viewport.height - 100) throw new Error(`La maqueta no se ve al abrir (empieza en ${Math.round(mock?.y)}px)`);
-      const whatsapp = page.getByRole("link", { name: "Hablar por WhatsApp" });
-      const hrefs = await whatsapp.evaluateAll((els) => els.map((e) => e.getAttribute("href")));
-      if (hrefs.length !== 2 || hrefs.some((h) => h !== "https://wa.me/5491157501801?text=Hola%2C%20quiero%20probar%20TurnoFlow")) throw new Error(`Link de WhatsApp incorrecto: ${hrefs.join(", ")}`);
+      if ((await page.getByTestId("owner-benefits").locator("li svg").count()) !== 3) throw new Error("Faltan los 3 beneficios con ícono");
+      if ((await page.locator("#planes li").count()) !== 2) throw new Error("Faltan los 2 planes");
+      // Un solo llamado a la acción, a la vista al abrir
+      const cta = page.getByRole("link", { name: "Quiero mi página", exact: true });
+      if ((await cta.count()) !== 1) throw new Error("Debe haber un solo 'Quiero mi página'");
+      const box = await cta.boundingBox();
+      if (!box || box.y + box.height > viewport.height) throw new Error("El botón no se ve al abrir");
+      const href = await cta.getAttribute("href");
+      if (href !== "https://wa.me/5491157501801?text=Hola%2C%20quiero%20mi%20p%C3%A1gina%20en%20TurnoFlow") throw new Error(`Link de WhatsApp incorrecto: ${href}`);
+      if ((await page.locator("main .ui-btn-primary").count()) !== 1) throw new Error("Hay más de un botón principal");
       if ((await page.getByText(/\$\s?\d/).count()) > 0) throw new Error("Muestra precios o montos inventados");
       const questions = page.locator("#preguntas details");
       if ((await questions.count()) < 4) throw new Error("Faltan preguntas frecuentes");
       await page.waitForLoadState("networkidle");
       for (let i = 0; i < (await questions.count()); i++) await questions.nth(i).locator("summary").click();
-      await page.getByText("Solo dejan su nombre y su teléfono").waitFor();
+      await page.getByText("solo dejan su nombre y su teléfono").waitFor();
       await assertFits(page);
-      await page.getByRole("link", { name: "Ver un negocio de ejemplo" }).click();
+      await page.getByRole("link", { name: "Ver el panel de ejemplo" }).click();
+      await page.waitForURL("**/negocios/panel-de-ejemplo");
+      await page.getByRole("heading", { level: 1, name: "Panel de ejemplo" }).waitFor();
+      await assertFits(page);
+      await go(page, "/negocios");
+      await page.waitForLoadState("networkidle");
+      await page.getByRole("link", { name: "Ver la página de ejemplo" }).click();
       await page.waitForURL("**/site/glowesthetic");
     }, { viewport, session: null });
   }
@@ -5541,6 +5568,22 @@ async function scenarioA(browser) {
     await page.getByTestId("my-bookings-empty").waitFor();
   }, { session: null });
 
+  await check(browser, "Mis turnos: 'Reservar de nuevo' abre la reserva con el mismo servicio, o el catálogo si ya no existe", async (page) => {
+    const base = { slug: "glowesthetic", business: "Glow Esthetic", city: "Palermo", mapsQuery: "Glow Esthetic, Palermo", staff: "Ana", date: "2020-01-02", time: "10:00", duration: "1 h" };
+    const list = [{ ...base, code: "T-EXISTE", service: "Semipermanente" }, { ...base, code: "T-NOESTA", service: "Servicio que ya no está", date: "2020-01-01" }];
+    await page.addInitScript((value) => localStorage.setItem("tf-mis-turnos", value), JSON.stringify(list));
+    const again = async (index) => {
+      await go(page, "/mis-turnos");
+      await page.getByTestId("past-bookings").locator("summary").click();
+      await page.getByRole("link", { name: "Reservar de nuevo" }).nth(index).click();
+    };
+    await again(0);
+    await page.waitForURL(/\/booking\?serviceId=101$/);
+    await page.getByRole("heading", { name: "Semipermanente" }).waitFor();
+    await again(1);
+    await page.waitForURL(/\/site\/glowesthetic\/services$/);
+  }, { session: null });
+
   await check(browser, "Mis turnos: con el almacenamiento bloqueado la página abre vacía", async (page) => {
     await page.addInitScript(() => {
       Object.defineProperty(window, "localStorage", { get() { throw new DOMException("bloqueado", "SecurityError"); }, configurable: true });
@@ -5784,6 +5827,40 @@ async function scenarioA(browser) {
     }
   }, { session: "glowesthetic" });
 
+  await check(browser, "Instalar la app: el aviso aparece solo si el navegador lo permite, instala y se puede cerrar", async (page) => {
+    const offer = () => page.evaluate(() => {
+      const event = new Event("beforeinstallprompt", { cancelable: true });
+      event.prompt = async () => { window.qaPrompted = true; };
+      window.dispatchEvent(event);
+    });
+    const hint = page.getByTestId("install-hint");
+    // PNG de 192 y 512 de verdad, y el de iPhone declarado
+    for (const [file, size] of [["icon-192", 192], ["icon-512", 512], ["maskable-512", 512]]) {
+      const png = await (await page.request.get(`${BASE}/icons/${file}.png`)).body();
+      if (png.readUInt32BE(16) !== size || png.readUInt32BE(20) !== size) throw new Error(`${file}.png no mide ${size}px`);
+    }
+    for (const route of ["/mis-turnos", "/dashboard/glowesthetic"]) {
+      await go(page, route);
+      await page.waitForLoadState("networkidle");
+      if (route.startsWith("/dashboard")) await page.getByText("Datos reales de Supabase").waitFor();
+      if (!(await page.locator('link[rel="apple-touch-icon"]').count())) throw new Error(`${route}: falta el ícono para iPhone`);
+      if (await hint.count()) throw new Error(`${route}: el aviso aparece sin que el navegador lo ofrezca`);
+      await offer();
+      await hint.waitFor();
+      await assertFits(page);
+      await hint.getByRole("button", { name: "Instalar" }).click();
+      await until(() => page.evaluate(() => window.qaPrompted === true), true, `${route}: no abrió el aviso del navegador`);
+      await hint.waitFor({ state: "detached" });
+    }
+    await offer();
+    await hint.getByRole("button", { name: "Ahora no" }).click();
+    await page.reload({ waitUntil: "load" });
+    await page.getByText("Datos reales de Supabase").waitFor();
+    await offer();
+    await twoFrames(page);
+    if (await hint.count()) throw new Error("El aviso volvió después de 'Ahora no'");
+  }, { session: "glowesthetic" });
+
   section("Panel: barra de navegación");
   await check(browser, "Panel en 390px: barra inferior fija con 5 pestañas con ícono y texto, zonas de 44px y sin tapar el contenido", async (page) => {
     await go(page, "/dashboard/glowesthetic");
@@ -5863,8 +5940,13 @@ async function scenarioA(browser) {
   await check(browser, "Editar mi página: guardar avisa que se guardó y la página pública muestra los cambios", async (page) => {
     const card = await openEditPage(page);
     await card.getByTestId("edit-page-description").fill("  Nueva descripción del negocio  ");
+    await card.getByTestId("edit-page-preview").getByText("Nueva descripción del negocio").waitFor();
     await card.getByTestId("edit-page-whatsapp").fill("11 5555-0303");
     await card.getByTestId("edit-page-address").fill("Av. Santa Fe 4321");
+    await card.getByTestId("preview-address").getByText("Av. Santa Fe 4321").waitFor();
+    await card.getByTestId("preview-whatsapp").getByText("11 5555-0303").waitFor();
+    await page.getByTestId("my-explore").getByRole("radio", { name: "Bossa" }).check();
+    await card.getByTestId("preview-music").getByText("Bossa").waitFor();
     await card.getByTestId("accent-bosque").check();
     await card.getByTestId("edit-page-save").click();
     await card.getByTestId("edit-page-success").getByText(/Se guardó/).waitFor();
@@ -6392,6 +6474,29 @@ async function scenarioA(browser) {
     { customer: "Imprime Uno", customer_phone: "11 5000 0001", service_id: 1, staff_id: 1, date: isoDay(0), time: "09:00", status: "confirmed" },
     { customer: "Imprime Dos", customer_phone: "11 5000 0002", service_id: 2, staff_id: 2, date: isoDay(0), time: "11:00", status: "pending" },
     { customer: "Imprime Cancelada", customer_phone: "11 5000 0003", service_id: 1, staff_id: 1, date: isoDay(0), time: "15:00", status: "cancelled" },
+  ] });
+
+  await check(browser, "Panel en 390px: 'Más' imprime la agenda de hoy y la de la semana, sin el menú", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    await page.evaluate(() => { window.__prints = 0; window.print = () => { window.__prints += 1; }; });
+    await openTab(page, "Más");
+    await page.getByRole("button", { name: "Imprimir agenda de hoy" }).click();
+    const agenda = page.getByTestId("print-agenda");
+    const today = await agenda.textContent();
+    if (!today.includes("Imprime Hoy") || today.includes("Día")) throw new Error(`Agenda de hoy: ${today}`);
+    await page.getByRole("button", { name: "Imprimir agenda de la semana" }).click();
+    if ((await page.evaluate(() => window.__prints)) !== 2) throw new Error("No abrió la impresión las dos veces");
+    await page.emulateMedia({ media: "print" });
+    await agenda.waitFor({ state: "visible" });
+    if (await page.locator("main").isVisible()) throw new Error("En la impresión se ve el panel y su menú");
+    const headers = (await agenda.locator("th").allInnerTexts()).join();
+    if (!headers.startsWith("Día,Hora,Cliente")) throw new Error(`Columnas de la semana: ${headers}`);
+    if (!(await agenda.innerText()).includes("Imprime Hoy")) throw new Error("La semana no incluye el turno de hoy");
+    await page.emulateMedia({ media: "screen" });
+    await assertFits(page);
+  }, { viewport: { width: 390, height: 844 }, data: [
+    { customer: "Imprime Hoy", customer_phone: "11 5000 0001", service_id: 1, staff_id: 1, date: isoDay(0), time: "09:00", status: "confirmed" },
   ] });
 
   await check(browser, "Panel en modo ejemplo: el CSV avisa en el nombre que son datos de ejemplo", async (page) => {

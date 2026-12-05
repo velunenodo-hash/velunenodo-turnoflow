@@ -67,36 +67,17 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 229. Instalar como app (PWA): ícono, nombre y pantalla de inicio
-- **Qué hacer:** Agregar `manifest` con nombre, íconos propios (SVG a PNG generados en el repo, sin imágenes de terceros), color de tema y `display: standalone`, para que el cliente y el dueño puedan "Agregar a la pantalla de inicio". Sin service worker ni funciones sin conexión por ahora. En el panel y en `/mis-turnos`, un aviso discreto "Instalá la app" solo donde el navegador lo permita.
-- **Archivos permitidos:** `app/manifest.*`, `public/*`, `app/layout.tsx`, `app/dashboard/**` (solo el aviso), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el manifest carga sin errores con íconos válidos y qa lo comprueba.
-
-### [ ] 230. Páginas 404, de error y "sin conexión" con la identidad de la plataforma
-- **Qué hacer:** Revisar `not-found` y `error` globales y de cada ruta: mensaje claro, ilustración SVG simple, botón para volver al inicio o a Explorar, y botón "Reintentar" en los errores. Lenguaje cálido, sin términos técnicos.
-- **Archivos permitidos:** `app/not-found.tsx`, `app/error.tsx`, `app/global-error.tsx`, `app/**/error.tsx`, `app/**/not-found.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** una dirección inexistente y un error forzado en pruebas muestran las pantallas nuevas con salida clara.
-
-### [ ] 231. `/negocios` (página para dueños): simple, con demostración y un solo llamado a la acción
-- **Qué hacer:** Rehacer la página de venta para dueños con la misma simpleza: una frase, tres beneficios con ícono, una demostración (enlace al sitio y al panel de ejemplo), el plan gratis y el plan pago explicados en dos líneas cada uno según `docs/planes-y-precios.md`, preguntas frecuentes cortas y un único botón "Quiero mi página". Sin prometer cosas que no existen todavía.
-- **Archivos permitidos:** `app/negocios/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la página se entiende en 30 segundos en 390px, los enlaces de demostración funcionan y qa la recorre.
 
 
-### [ ] 239. Panel "Mi página": vista previa en vivo mientras se edita
-- **Qué hacer:** En la sección de edición de la página del negocio, mostrar al lado (o arriba en celular, plegable) una vista previa de la portada que se actualiza al cambiar descripción, WhatsApp, dirección, color de acento y música, antes de guardar. Con botón "Ver mi página" que abre el sitio real. Usar solo las columnas que ya existen, sin SQL.
-- **Archivos permitidos:** `app/dashboard/**`, `app/site/**` (solo reutilizar componentes), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** al cambiar el color o el texto la vista previa cambia al instante, guardar sigue funcionando y qa lo prueba.
+### [ ] 245. Sitio del negocio: reseñas con promedio, barras por estrellas y ordenar
+- **Qué hacer:** En la sección de reseñas del sitio del negocio: promedio grande con estrellas, cantidad de reseñas, barras de 5 a 1 estrella, orden "Más recientes / Mejor puntuadas", y "Ver más" de a 5. La respuesta del negocio se ve debajo de cada reseña. Las de ejemplo mantienen su etiqueta. Si hay menos de 3 reseñas, versión compacta sin barras.
+- **Archivos permitidos:** `app/site/**`, `lib/demo.ts` (solo leer), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el promedio y las barras coinciden con los datos, el orden y "Ver más" funcionan y qa lo prueba en celular.
 
-### [ ] 240. Mis turnos: botón "Reservar de nuevo" en turnos pasados
-- **Qué hacer:** En los turnos pasados de `/mis-turnos`, un botón "Reservar de nuevo" que abre la reserva del mismo negocio con el mismo servicio ya elegido. Si el servicio ya no existe, abre el catálogo del negocio.
-- **Archivos permitidos:** `app/mis-turnos/**`, `app/site/**/booking/**` (solo leer parámetros), `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el botón lleva a la reserva con el servicio preseleccionado y qa prueba el caso de servicio inexistente.
-
-### [ ] 241. Panel: agenda del día imprimible
-- **Qué hacer:** Botón "Imprimir agenda de hoy" (y de la semana) que genera una vista limpia para imprimir o guardar como PDF desde el navegador: hora, cliente, teléfono, servicio, profesional y estado, sin menús ni colores de fondo. Solo estilos de impresión y una vista dedicada, sin librerías nuevas.
-- **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la vista de impresión muestra los turnos del día ordenados y qa verifica que carga y que el menú no aparece en ella.
+### [ ] 246. Sitio del negocio: equipo con "Reservar con ...", en la misma página
+- **Qué hacer:** Sección "Equipo" con una tarjeta por profesional (foto o iniciales, nombre, horario de atención) y botón "Reservar con ..." que abre la reserva con ese profesional ya elegido. Si hay un solo profesional, no se muestra la sección.
+- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el botón abre la reserva con el profesional elegido y la sección se oculta con un solo profesional (qa prueba ambos).
 
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
@@ -121,6 +102,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ## Tareas terminadas
 
+### [x] 247. Documento: decisiones pendientes de Matias, con una recomendación para cada una (carril docs)
+- **Qué hacer:** Recorrer `docs/` y `BACKLOG.md` y escribir `docs/decisiones-pendientes.md`: una lista única y corta de todo lo que espera una decisión de Matias (nombre y dominio, precios de los planes, cobro con Mercado Pago, verificación por email para reservar, plantilla de Auth, piloto con negocios reales, textos legales, qué pasar a plan pago, revisión de `docs/notificaciones.md` y `docs/alta-de-negocios.md`). Para cada una: la pregunta en una línea, las opciones, la recomendación, qué desbloquea y qué cuesta no decidirla. Ordenarlas por lo que más destraba.
+- **Archivos permitidos:** `docs/decisiones-pendientes.md`, `BACKLOG.md`.
+- **Listo cuando:** Matias puede decidir todo leyendo una sola página.
+- **Hecho (5/12, carril docs):** `docs/decisiones-pendientes.md`: 19 decisiones ordenadas, cada una con recomendación.
+
+
 ### [x] 244. Explorar: accesibilidad y movimiento reducido (carril explorar)
 - **Qué hacer:** Revisar Explorar con teclado (flechas para pasar de pieza, Enter para abrir, Escape para cerrar), foco visible, nombres accesibles en todos los botones, anuncio por lector de pantalla al cambiar de pieza, subtítulos o texto alternativo en videos, y respeto de "reducir movimiento" (sin animaciones largas ni autoplay de video). Contraste AA en los textos sobre imágenes (sombra o degradé detrás).
 - **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -138,6 +126,43 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/components/Explore*`, `app/site/**` (solo vista previa), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** compartir arma el mensaje correcto, copiar avisa y qa prueba ambos caminos.
 - **Hecho:** mensaje con nombre, rubro y barrio; hoja del celular o, sin ella, WhatsApp y "Copiar enlace" con aviso. La vista previa (tarea 201) sigue probada en qa.
+
+### [x] 241. Panel: agenda del día imprimible (carril panel)
+- **Qué hacer:** Botón "Imprimir agenda de hoy" (y de la semana) que genera una vista limpia para imprimir o guardar como PDF desde el navegador: hora, cliente, teléfono, servicio, profesional y estado, sin menús ni colores de fondo. Solo estilos de impresión y una vista dedicada, sin librerías nuevas.
+- **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la vista de impresión muestra los turnos del día ordenados y qa verifica que carga y que el menú no aparece en ella.
+- **Hecho (4/12, carril panel):** En "Más" hay "Imprimir agenda de hoy" y "de la semana" (también en celular); la semana agrega la columna Día. Sigue el botón del día que se mira.
+
+### [x] 240. Mis turnos: botón "Reservar de nuevo" en turnos pasados (carril panel)
+- **Qué hacer:** En los turnos pasados de `/mis-turnos`, un botón "Reservar de nuevo" que abre la reserva del mismo negocio con el mismo servicio ya elegido. Si el servicio ya no existe, abre el catálogo del negocio.
+- **Archivos permitidos:** `app/mis-turnos/**`, `app/site/**/booking/**` (solo leer parámetros), `lib/*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el botón lleva a la reserva con el servicio preseleccionado y qa prueba el caso de servicio inexistente.
+- **Hecho (4/12, carril panel):** En los turnos pasados, "Reservar de nuevo" abre la reserva con el mismo servicio elegido (lo busca por nombre); si ya no existe, abre el catálogo.
+
+### [x] 239. Panel "Mi página": vista previa en vivo mientras se edita (carril panel)
+- **Qué hacer:** En la sección de edición de la página del negocio, mostrar al lado (o arriba en celular, plegable) una vista previa de la portada que se actualiza al cambiar descripción, WhatsApp, dirección, color de acento y música, antes de guardar. Con botón "Ver mi página" que abre el sitio real. Usar solo las columnas que ya existen, sin SQL.
+- **Archivos permitidos:** `app/dashboard/**`, `app/site/**` (solo reutilizar componentes), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** al cambiar el color o el texto la vista previa cambia al instante, guardar sigue funcionando y qa lo prueba.
+- **Hecho (4/12, carril panel):** La vista previa muestra descripción, color, dirección, WhatsApp y música mientras se edita; al costado en compu y arriba, plegable, en celular. "Ver mi página" ya estaba.
+
+### [x] 231. `/negocios` (página para dueños): simple, con demostración y un solo llamado a la acción (carril panel)
+- **Qué hacer:** Rehacer la página de venta para dueños con la misma simpleza: una frase, tres beneficios con ícono, una demostración (enlace al sitio y al panel de ejemplo), el plan gratis y el plan pago explicados en dos líneas cada uno según `docs/planes-y-precios.md`, preguntas frecuentes cortas y un único botón "Quiero mi página". Sin prometer cosas que no existen todavía.
+- **Archivos permitidos:** `app/negocios/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la página se entiende en 30 segundos en 390px, los enlaces de demostración funcionan y qa la recorre.
+- **Hecho (4/12, carril panel):** Página rehecha: una frase, tres beneficios, demostración, planes Gratis y Pago, preguntas cortas y un solo botón "Quiero mi página" (abre WhatsApp). Como el panel de verdad pide clave, "Ver el panel de ejemplo" lleva a una vista ilustrada nueva (`/negocios/panel-de-ejemplo`). El precio del plan pago figura como "consultanos".
+
+### [x] 230. Páginas 404, de error y "sin conexión" con la identidad de la plataforma (carril panel)
+- **Qué hacer:** Revisar `not-found` y `error` globales y de cada ruta: mensaje claro, ilustración SVG simple, botón para volver al inicio o a Explorar, y botón "Reintentar" en los errores. Lenguaje cálido, sin términos técnicos.
+- **Archivos permitidos:** `app/not-found.tsx`, `app/error.tsx`, `app/global-error.tsx`, `app/**/error.tsx`, `app/**/not-found.tsx`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** una dirección inexistente y un error forzado en pruebas muestran las pantallas nuevas con salida clara.
+- **Hecho (4/12, carril panel):** La dirección inexistente, el negocio inexistente y las pantallas de error comparten un diseño con dibujo, mensaje simple y salida al inicio y a Explorar ("Reintentar" en los errores). Se agregó `app/global-error.tsx` y el componente `app/StatusScreen.tsx`. El aviso sin conexión (`public/offline.html`) ya tenía identidad y "Reintentar"; no estaba entre los archivos permitidos y no se tocó. `global-error` no se puede forzar en las pruebas.
+
+### [x] 229. Instalar como app (PWA): ícono, nombre y pantalla de inicio (carril panel)
+- **Qué hacer:** Agregar `manifest` con nombre, íconos propios (SVG a PNG generados en el repo, sin imágenes de terceros), color de tema y `display: standalone`, para que el cliente y el dueño puedan "Agregar a la pantalla de inicio". Sin service worker ni funciones sin conexión por ahora. En el panel y en `/mis-turnos`, un aviso discreto "Instalá la app" solo donde el navegador lo permita.
+- **Archivos permitidos:** `app/manifest.*`, `public/*`, `app/layout.tsx`, `app/dashboard/**` (solo el aviso), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el manifest carga sin errores con íconos válidos y qa lo comprueba.
+- **Hecho (4/12, carril panel):** El manifest y los íconos propios ya existían. Se agregó el aviso "Instalá la app" en el panel y en Mis turnos (solo donde el navegador lo ofrece, con "Ahora no" que lo cierra para siempre) y el ícono y nombre para iPhone. El service worker que ya estaba (aviso sin conexión) no se tocó. Además de lo permitido se tocaron `BusinessDashboard.tsx` y `app/mis-turnos/page.tsx`, solo para mostrar el aviso.
+
 
 ### [x] 238. Ayuda: "Armá tu página en 5 minutos" paso a paso para dueños (carril docs)
 - **Qué hacer:** Crear `/ayuda/primeros-pasos` con una guía visual simple (pasos numerados con ilustraciones SVG propias, sin capturas de terceros): crear el negocio, cargar logo y descripción, agregar servicios con precio y seña, cargar horarios y profesionales, compartir el enlace y el cartel QR. Enlazarla desde `/ayuda`, desde "Completá tu página" del panel y desde `/negocios`. Sin prometer funciones que todavía no existen.

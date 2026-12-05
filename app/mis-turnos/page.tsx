@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import ButtonLink from "../components/ButtonLink";
 import SiteFooter from "../components/SiteFooter";
 import SiteHeader from "../components/SiteHeader";
+import InstallHint from "../dashboard/InstallHint";
 import MyBookings from "./MyBookings";
 
 export const metadata: Metadata = {
@@ -26,6 +27,8 @@ export default function MisTurnosPage() {
           Acá ves los turnos que reservaste desde este dispositivo. Se guardan solo en este navegador:
           si usás otro celular o borrás los datos del navegador, no van a aparecer.
         </p>
+
+        <InstallHint className="mt-6 max-w-2xl" />
 
         <MyBookings />
       </main>

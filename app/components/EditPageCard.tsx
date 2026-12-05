@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { ACCENTS, accentFromKey } from "../../lib/accents";
 import { getBusinessBySlug } from "../../data/businesses";
+import { TRACKS } from "../../lib/music";
 import {
   ACCENT_OPTIONS,
   MAX_ADDRESS,
@@ -26,7 +27,8 @@ type Notice = { ok: boolean; text: string };
 
 // Lo que ven los clientes en la página del negocio: descripción, WhatsApp, dirección y color.
 // Se guarda en la base; la página pública lo toma en menos de un minuto.
-export default function EditPageCard({ slug, businessId }: { slug: string; businessId: number }) {
+export default function EditPageCard({ slug, businessId, music }: { slug: string; businessId: number; music?: string }) {
+  const [previewOpen, setPreviewOpen] = useState(true);
   const site = getBusinessBySlug(slug);
   const id = useId();
   const [form, setForm] = useState<PageForm>(() => ({
@@ -116,7 +118,49 @@ export default function EditPageCard({ slug, businessId }: { slug: string; busin
         </p>
       )}
 
-      <div className="theme-panel mt-4 grid gap-4">
+      <div className="theme-panel mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6">
+        {/* Vista previa en vivo: arriba y plegable en el celular, al costado en la compu */}
+        <div className="min-w-0 lg:sticky lg:top-4 lg:order-last">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-sm font-semibold">Así se va a ver</h3>
+            <button
+              type="button"
+              aria-expanded={previewOpen}
+              aria-controls={`${id}-preview`}
+              onClick={() => setPreviewOpen((open) => !open)}
+              className="min-h-11 px-2 text-sm font-semibold underline underline-offset-4 lg:hidden"
+            >
+              {previewOpen ? "Ocultar vista previa" : "Mostrar vista previa"}
+            </button>
+          </div>
+          <div
+            id={`${id}-preview`}
+            data-testid="edit-page-preview"
+            data-accent={accent.main}
+            className={`mt-2 min-w-0 rounded-2xl p-5 text-white [overflow-wrap:anywhere] ${previewOpen ? "" : "max-lg:hidden"}`}
+            style={{ backgroundImage: `linear-gradient(135deg, ${accent.main}, ${accent.to})` }}
+          >
+            <p className="text-lg font-bold">{site?.name ?? "Tu negocio"}</p>
+            <p className="mt-2 text-sm leading-6">
+              {form.description.trim() || site?.description || "Acá va la descripción de tu negocio."}
+            </p>
+            {form.address.trim() && <p data-testid="preview-address" className="mt-3 text-sm font-semibold">Dirección: {form.address.trim()}</p>}
+            {form.whatsapp.trim() && <p data-testid="preview-whatsapp" className="mt-1 text-sm font-semibold">WhatsApp: {form.whatsapp.trim()}</p>}
+            {music && (
+              <p data-testid="preview-music" className="mt-1 text-sm">
+                Música en Explorar: {TRACKS.find((track) => track.id === music)?.label}
+              </p>
+            )}
+            <span
+              className="mt-4 inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold"
+              style={{ backgroundColor: accent.soft, color: "#0f172a" }}
+            >
+              Ver horarios y reservar
+            </span>
+          </div>
+        </div>
+
+        <div className="grid min-w-0 gap-4">
         <div>
           <label htmlFor={`${id}-description`} className="text-sm font-semibold">
             Descripción
@@ -223,27 +267,6 @@ export default function EditPageCard({ slug, businessId }: { slug: string; busin
           </div>
         </fieldset>
 
-        <div>
-          <h3 className="text-sm font-semibold">Así se va a ver</h3>
-          <div
-            data-testid="edit-page-preview"
-            data-accent={accent.main}
-            className="mt-2 min-w-0 rounded-2xl p-5 text-white"
-            style={{ backgroundImage: `linear-gradient(135deg, ${accent.main}, ${accent.to})` }}
-          >
-            <p className="text-lg font-bold">{site?.name ?? "Tu negocio"}</p>
-            <p className="mt-2 text-sm leading-6 [overflow-wrap:anywhere]">
-              {form.description.trim() || site?.description || "Acá va la descripción de tu negocio."}
-            </p>
-            <span
-              className="mt-4 inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold"
-              style={{ backgroundColor: accent.soft, color: "#0f172a" }}
-            >
-              Ver horarios y reservar
-            </span>
-          </div>
-        </div>
-
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <button
             type="button"
@@ -277,6 +300,7 @@ export default function EditPageCard({ slug, businessId }: { slug: string; busin
               {notice.text}
             </p>
           )}
+        </div>
         </div>
       </div>
     </section>

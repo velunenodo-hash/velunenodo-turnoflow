@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect } from "react";
 import { logError } from "../lib/log";
+import StatusScreen from "./StatusScreen";
 
 type Props = { error: Error & { digest?: string }; unstable_retry: () => void };
 
@@ -14,25 +14,17 @@ export function ErrorScreen({ error, unstable_retry, action, message }: Props & 
   }, [action, error]);
 
   return (
-    <main className="theme-dark relative flex flex-1 items-center justify-center overflow-hidden px-5 py-16">
-      <div className="ui-glow" />
-
-      <div role="alert" className="ui-card-glass relative w-full max-w-md p-8 text-center">
-        <p className="ui-eyebrow">Ups</p>
-
-        <h1 className="ui-section-title mt-3">Algo salió mal</h1>
-
-        <p className="ui-lead mt-4">{message}</p>
-
-        <button type="button" onClick={() => unstable_retry()} className="ui-btn ui-btn-primary mt-8 w-full">
+    <StatusScreen
+      kind="broken"
+      eyebrow="Ups"
+      title="Algo salió mal"
+      message={message}
+      action={
+        <button type="button" onClick={() => unstable_retry()} className="ui-btn ui-btn-primary w-full">
           Reintentar
         </button>
-
-        <Link href="/" className="ui-btn ui-btn-outline mt-3 w-full">
-          Volver al inicio
-        </Link>
-      </div>
-    </main>
+      }
+    />
   );
 }
 
