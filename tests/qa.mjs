@@ -5448,6 +5448,31 @@ async function scenarioA(browser) {
       await until(() => page.getByTestId("review").count(), 6, "'Ver más' no mostró el resto");
     }, { viewport, session: null });
 
+    await check(browser, `Reseñas del sitio en ${viewport.width}px: barras por estrellas, orden y 'Ver más' de a 5`, async (page) => {
+      await addReviews(1, [3, 1]);
+      await go(page, "/site/glowesthetic");
+      await page.getByTestId("reviews").getByText("Primeras opiniones").waitFor();
+      if (await page.getByTestId("reviews-bars").count()) throw new Error("Con 2 reseñas no van las barras");
+      if (await page.getByRole("button", { name: "Mejor puntuadas" }).count()) throw new Error("Con 2 reseñas no va el orden");
+      await resetMock();
+      await addReviews(1, [3, 5, 1, 4, 5, 5, 4, 2, 5, 3, 4, 5]);
+      await page.reload({ waitUntil: "load" });
+      await page.getByTestId("reviews-average").getByText("3,8 de 5").waitFor();
+      const bars = (await page.getByTestId("reviews-bars").getByRole("listitem").allTextContents()).map((text) => Number(text.match(/:(\d+)$/)?.[1]));
+      if (bars.join() !== "5,3,2,1,1") throw new Error(`Barras: ${bars.join()}`);
+      const names = () => page.getByTestId("review").locator("p.font-bold:not([data-testid])").filter({ hasText: /^Clienta/ }).allTextContents();
+      await until(async () => (await names()).join(" "), "Clienta 1. Clienta 2. Clienta 3. Clienta 4. Clienta 5.", "Orden por fecha");
+      await page.getByRole("button", { name: "Ver más" }).click();
+      await until(() => page.getByTestId("review").count(), 10, "'Ver más' no sumó 5");
+      await page.getByRole("button", { name: "Mejor puntuadas" }).click();
+      await until(async () => (await names()).join(" "), "Clienta 2. Clienta 5. Clienta 6. Clienta 9. Clienta 12.", "Orden por puntaje");
+      await page.getByRole("button", { name: "Ver más" }).click();
+      await page.getByRole("button", { name: "Ver más" }).click();
+      await until(() => page.getByTestId("review").count(), 12, "No quedaron las 12");
+      if (await page.getByRole("button", { name: "Ver más" }).count()) throw new Error("Sobra 'Ver más'");
+      await assertFits(page);
+    }, { viewport, session: null });
+
     await check(browser, `Reportar una reseña en ${viewport.width}px: sin sesión pide ingresar, pide motivo y confirma`, async (page) => {
       await addReviews(1, [5]);
       await go(page, "/site/glowesthetic");
@@ -5471,7 +5496,10 @@ async function scenarioA(browser) {
       const business = business0(businesses, "glowesthetic");
       const member = business.staff[1];
       await go(page, "/site/glowesthetic");
-      await page.getByRole("link", { name: `Reservar con ${member.name}` }).click();
+      const card = page.getByTestId("staff-card").filter({ hasText: member.name });
+      await card.getByText(`Atiende de ${member.workingHours.start} a ${member.workingHours.end}`).waitFor();
+      await assertFits(page);
+      await card.getByRole("link", { name: `Reservar con ${member.name}` }).click();
       await page.waitForURL(`**/booking?staffId=${member.id}`);
       await page.getByRole("heading", { name: `¿Qué te hacés con ${member.name}?` }).waitFor();
       await page.getByTestId("staff-link").getByRole("link").first().click();
@@ -5492,6 +5520,19 @@ async function scenarioA(browser) {
       if (await page.getByTestId("gallery-viewer").isVisible()) throw new Error("El corazón no tiene que abrir el visor");
     }, { viewport, session: null });
   }
+
+  await check(browser, "Equipo: con un solo profesional la sección no aparece", async (page) => {
+    await patchMock("businesses", 1, { description: "qa:un-profesional" });
+    // El sitio se rearma cada 30 s: se recarga hasta ver el cambio.
+    const end = Date.now() + 60000;
+    do {
+      await go(page, "/site/glowesthetic");
+      if (!(await page.getByTestId("team").count())) break;
+      await page.waitForTimeout(2000);
+    } while (Date.now() < end);
+    if (await page.getByTestId("team").count()) throw new Error("La sección Equipo sigue visible");
+    await page.getByRole("heading", { level: 1 }).waitFor();
+  }, { session: null });
 
   await check(browser, "Reseñas del sitio: si la base falla la sección se oculta y la página sigue", async (page) => {
     await setServerFault({ match: "/rest/v1/reviews", status: 500, body: "{}" });

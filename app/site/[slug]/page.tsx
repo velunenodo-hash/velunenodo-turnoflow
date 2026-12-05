@@ -69,6 +69,9 @@ export default async function PublicBusinessPage({
   const [freePlan, ratings] = await Promise.all([isFreePlan(slug), getRatings()]);
 
   const allServices = getAllServices(business);
+  // Solo para la prueba automática (esa variable no existe en la página publicada): equipo de una persona.
+  const staff =
+    process.env.NEXT_PUBLIC_QA_REAL_BUSINESSES && business.description === "qa:un-profesional" ? business.staff.slice(0, 1) : business.staff;
 
   // Negocio de muestra con datos de ejemplo: si tiene algo real cargado, se muestra solo eso.
   const demo = tieneDatosDeEjemplo(business);
@@ -266,29 +269,35 @@ export default async function PublicBusinessPage({
         </section>
       )}
 
-      <section className="ui-container ui-reveal py-10 md:py-16">
-        <p className="ui-accent-eyebrow">Equipo</p>
-        <h2 className="ui-serif-title mt-3 text-3xl md:text-5xl">Profesionales</h2>
+      {/* Con una sola persona no hay a quién elegir: la sección no aparece. */}
+      {staff.length > 1 && (
+        <section aria-labelledby="equipo" data-testid="team" className="ui-container ui-reveal py-10 md:py-16">
+          <p className="ui-accent-eyebrow">Equipo</p>
+          <h2 id="equipo" className="ui-serif-title mt-3 text-3xl md:text-5xl">Profesionales</h2>
 
-        <div className="mt-8 grid gap-4">
-          {business.staff.map((member) => (
-            <article key={member.id} data-testid="staff-card" className="ui-card flex items-center gap-4 px-4 py-2 md:px-5">
-              <StaffAvatar name={member.name} image={member.image} />
+          <div className="mt-8 grid gap-4">
+            {staff.map((member) => (
+              <article key={member.id} data-testid="staff-card" className="ui-card flex items-center gap-4 px-4 py-2 md:px-5">
+                <StaffAvatar name={member.name} image={member.image} />
 
-              <div className="min-w-0">
-                <h3 className="ui-serif-title text-2xl">{member.name}</h3>
-                <p className="text-sm text-[var(--ui-muted)]">{member.role}</p>
-                {/* La reserva abre con esta persona ya elegida: solo falta decir qué servicio. */}
-                {allServices.some((service) => service.staffIds.includes(member.id)) && (
-                  <Link href={`/site/${slug}/booking?staffId=${member.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--ui-accent)] underline">
-                    Reservar con {member.name}
-                  </Link>
-                )}
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
+                <div className="min-w-0">
+                  <h3 className="ui-serif-title text-2xl">{member.name}</h3>
+                  <p className="text-sm text-[var(--ui-muted)]">{member.role}</p>
+                  <p data-testid="staff-hours" className="text-sm text-[var(--ui-muted)]">
+                    Atiende de {member.workingHours.start} a {member.workingHours.end}
+                  </p>
+                  {/* La reserva abre con esta persona ya elegida: solo falta decir qué servicio. */}
+                  {allServices.some((service) => service.staffIds.includes(member.id)) && (
+                    <Link href={`/site/${slug}/booking?staffId=${member.id}`} className="ui-btn ui-btn-soft ui-btn-sm mt-1">
+                      Reservar con {member.name}
+                    </Link>
+                  )}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       <Reviews slug={slug} />
 
