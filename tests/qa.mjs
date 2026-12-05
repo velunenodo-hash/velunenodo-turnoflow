@@ -311,7 +311,7 @@ async function assertFits(page) {
       if (box.width <= 1 || el.closest("nextjs-portal, script, style, select")) continue;
       // En el carrusel de la portada las tarjetas vecinas asoman a propósito (se desliza hacia el costado).
       // Lo mismo la fila de zonas y la de estados del panel, que en el celular se deslizan.
-      const scroller = el.closest('[data-testid="week-grid-scroll"], [data-testid="carousel-track"], [data-testid="zone-chips"], [data-testid="rubro-chips"], [data-testid="status-chips"], [data-testid="sheet-days"], [data-testid="sheet-staff"], [data-testid="explore-filters"]');
+      const scroller = el.closest('[data-testid="week-grid-scroll"], [data-testid="carousel-track"], [data-testid="zone-chips"], [data-testid="rubro-chips"], [data-testid="status-chips"], [data-testid="sheet-days"], [data-testid="sheet-staff"]');
       if (scroller && scroller.scrollWidth > scroller.clientWidth) continue;
       const style = getComputedStyle(el);
       const clipped =
@@ -1508,7 +1508,8 @@ async function scenarioA(browser) {
       if (await second.getByRole("button", { name: "Foto siguiente" }).count()) throw new Error("En el celular no van las flechas");
       const { number } = readWhatsApp(await second.getByRole("link", { name: `WhatsApp de ${business.name}` }).getAttribute("href"));
       if (number !== BUSINESS_WHATSAPP[business.slug]) throw new Error(`WhatsApp: número ${number}`);
-      if (!(await second.getByTestId("explore-services").locator("li").count())) throw new Error("No muestra servicios");
+      const price = await second.getByTestId("explore-price").innerText();
+      if (!/^Desde \$/.test(price)) throw new Error(`Precio destacado: ${price}`);
       const noOverflow = await feed.evaluate((el) => el.scrollWidth <= el.clientWidth);
       if (!noOverflow) throw new Error("Hay scroll horizontal");
       // Contraste del texto de la tarjeta (sobre el color del negocio, medido a mano)
@@ -1524,6 +1525,38 @@ async function scenarioA(browser) {
       await dialog.waitFor({ state: "detached" });
     }, { viewport: VIEWPORTS[0], session: null, reducedMotion });
   }
+
+  await check(browser, "Explorar en 390px: la imagen queda despejada y no hay botones repetidos en los 9 negocios", async (page) => {
+    await go(page, "/explorar");
+    await page.waitForLoadState("networkidle");
+    const slides = page.getByTestId("explore-slide");
+    for (let index = 0; index < businesses.length; index++) {
+      await page.getByTestId("explore-feed").evaluate((el, i) => el.scrollTo({ top: i * el.clientHeight, behavior: "instant" }), index);
+      await until(() => page.getByTestId("explore-position").innerText(), `${index + 1} de ${businesses.length}`, "No pasó de negocio");
+      await slides.nth(index).getByTestId("first-slot").waitFor();
+      // Parte de la pantalla tapada por lo que se ve encima de la foto (rectángulos de cada elemento)
+      const covered = await slides.nth(index).evaluate((slide) => {
+        const info = slide.querySelector('[data-testid="explore-info"] > div');
+        const parts = [...info.children].flatMap((el) => (el.matches("figure") ? [el] : [...el.querySelectorAll("a, button, p, h2, span[data-testid=explore-logo]")]).concat());
+        const column = slide.closest('[data-testid="explore-column"]');
+        parts.push(column.querySelector('[data-testid="explore-toolbar"]'), ...column.firstElementChild.querySelectorAll("a, button, [role=status]"));
+        const boxes = parts.map((el) => el.getBoundingClientRect()).filter((box) => box.width > 1 && box.height > 1);
+        let hit = 0;
+        let total = 0;
+        for (let x = 2; x < innerWidth; x += 5) {
+          for (let y = 2; y < innerHeight; y += 5) {
+            total += 1;
+            if (boxes.some((b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom)) hit += 1;
+          }
+        }
+        return hit / total;
+      });
+      if (covered > 0.4) throw new Error(`Negocio ${index + 1}: queda tapado el ${Math.round(covered * 100)}%`);
+      if ((await slides.nth(index).getByTestId("example-tag").count()) > 1) throw new Error("Hay etiquetas 'Ejemplo' repetidas");
+    }
+    if ((await page.getByTestId("explore").getByRole("button", { name: "Reservar", exact: true }).count()) !== 1) throw new Error("'Reservar' repetido");
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[0], session: null });
 
   await check(browser, "Explorar tiene dirección propia: /explorar, /explorar/<negocio>, filtros, Cerrar y 404", async (page) => {
     await go(page, "/explorar?rubro=masajes");
@@ -1600,7 +1633,8 @@ async function scenarioA(browser) {
     await page.keyboard.press("Escape");
     await sheet.waitFor({ state: "detached" });
     const card = page.getByTestId("explore-slide").filter({ has: page.getByRole("heading", { name: "Glow Esthetic" }) });
-    await card.getByTestId("explore-slot").getByText("Reservar").waitFor();
+    await card.getByTestId("explore-slot").waitFor();
+    if (await card.getByRole("button", { name: /Reservar/ }).count()) throw new Error("La píldora del horario repite 'Reservar'");
     // Sin lugar en 14 días: no se muestra ni el horario ni su botón
     await fetch(`http://localhost:${MOCK_PORT}/__fault?match=taken_slots&body=${encodeURIComponent('[{"slot_time":"00:00","duration":1440}]')}`);
     await go(page, "/explorar/glowesthetic");
@@ -1620,7 +1654,8 @@ async function scenarioA(browser) {
     await slide.dblclick({ position: { x: 180, y: 250 } });
     await until(() => heart.getAttribute("aria-pressed"), "true", "El doble toque no guardó");
     await assertFits(page);
-    await page.getByTestId("explore").getByRole("link", { name: "Guardados" }).click();
+    await page.getByTestId("explore-filters").getByRole("button", { name: /^Filtros/ }).click();
+    await page.getByTestId("explore-filter-sheet").getByRole("link", { name: "Guardados" }).click();
     const saved = page.getByTestId("saved-business");
     await saved.getByRole("heading", { name: "Manos de Seda" }).waitFor();
     await page.getByText("Acá vas a ver lo nuevo de los negocios que guardaste").waitFor();
@@ -1685,7 +1720,8 @@ async function scenarioA(browser) {
     await page.waitForLoadState("networkidle");
     const buzz = () => page.evaluate(() => window.buzz.length);
     const toggle = page.getByTestId("explore-vibration");
-    await toggle.waitFor();
+    const filtersButton = page.getByTestId("explore-filters").getByRole("button", { name: /^Filtros/ });
+    const sheet = page.getByTestId("explore-filter-sheet");
     if ((await buzz()) !== 0) throw new Error("Vibró sin que nadie tocara");
     await page.getByTestId("explore-save").click();
     await until(buzz, 1, "Guardar no vibró");
@@ -1694,8 +1730,11 @@ async function scenarioA(browser) {
     await until(buzz, 2, "Pasar de negocio no vibró");
     // El clic en "Guardar" prendió el sonido: ya se está trayendo el tema del que sigue
     await page.getByTestId("explore-audio-next").waitFor({ state: "attached" });
+    await filtersButton.click();
     await toggle.click();
     await until(() => toggle.getAttribute("aria-pressed"), "false", "No se apagó");
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "detached" });
     await page.getByTestId("explore-save").click();
     await page.waitForTimeout(200);
     if ((await buzz()) !== 2) throw new Error("Vibró estando apagada");
@@ -1704,6 +1743,8 @@ async function scenarioA(browser) {
     await page.reload();
     await page.waitForLoadState("networkidle");
     await page.getByTestId("explore-save").click();
+    await filtersButton.click();
+    await sheet.waitFor();
     if (await toggle.count()) throw new Error("Muestra 'Vibración' donde no se puede vibrar");
   }, { viewport: VIEWPORTS[0], session: null });
 
@@ -1741,10 +1782,15 @@ async function scenarioA(browser) {
     const first = page.getByTestId("explore-slide").first();
     await until(() => first.getAttribute("aria-label"), "Brisa Spa", "Explorar no ordenó por distancia");
     await first.getByTestId("distance").waitFor();
-    const button = page.getByRole("button", { name: "Cerca tuyo" });
-    await button.click();
+    const toggleNear = async () => {
+      await page.getByTestId("explore-filters").getByRole("button", { name: /^Filtros/ }).click();
+      const sheet = page.getByTestId("explore-filter-sheet");
+      await sheet.getByRole("button", { name: "Cerca tuyo" }).click();
+      await sheet.getByRole("button", { name: "Aplicar" }).click();
+    };
+    await toggleNear();
     await until(() => page.getByTestId("distance").count(), 0, "No se apagó 'Cerca tuyo'");
-    await button.click();
+    await toggleNear();
     await until(() => first.getAttribute("aria-label"), "Brisa Spa", "No volvió a ordenar");
     await assertFits(page);
   }, { viewport: VIEWPORTS[0], session: null, geolocation: { latitude: -34.544, longitude: -58.463 }, permissions: ["geolocation"] });
@@ -1769,27 +1815,53 @@ async function scenarioA(browser) {
     await go(page, "/explorar");
     await page.waitForLoadState("networkidle");
     const filters = page.getByTestId("explore-filters");
+    const sheet = page.getByTestId("explore-filter-sheet");
     const names = () => page.getByTestId("explore-slide").evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")).join("|"));
     const of = (list) => list.map((b) => b.name).join("|");
     const chip = (name) => filters.getByRole("button", { name, exact: true });
-    const pressed = async (name) => (await chip(name).getAttribute("aria-pressed")) === "true";
-    const box = await chip("Libre hoy").boundingBox();
-    if (box.height < 44) throw new Error("El atajo es chico para el dedo");
+    const open = filters.getByRole("button", { name: /^Filtros/ });
+    // Abre la hoja, toca esos filtros y aplica
+    const apply = async (...options) => {
+      await open.click();
+      for (const name of options) await sheet.getByRole("button", { name, exact: true }).click();
+      await sheet.getByRole("button", { name: "Aplicar" }).click();
+      await sheet.waitFor({ state: "detached" });
+    };
+    const pressed = async (name) => {
+      await open.click();
+      const value = (await sheet.getByRole("button", { name, exact: true }).getAttribute("aria-pressed")) === "true";
+      await page.keyboard.press("Escape");
+      await sheet.waitFor({ state: "detached" });
+      return value;
+    };
+    const box = await open.boundingBox();
+    if (box.height < 44) throw new Error("El botón de filtros es chico para el dedo");
+    if ((await filters.getByRole("button").count()) !== 2) throw new Error("Arriba debe haber solo la lupa y 'Filtros'");
+
+    // Sin "Aplicar" no cambia nada, y Escape cierra solo la hoja
+    await open.click();
+    await sheet.getByRole("button", { name: "Masajes", exact: true }).click();
+    await assertFits(page);
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "detached" });
+    if ((await page.getByTestId("explore-slide").count()) !== businesses.length) throw new Error("Filtró sin 'Aplicar'");
 
     // Rubro, y arriba de todo otra vez
     await page.getByTestId("explore-feed").evaluate((el) => el.scrollTo(0, el.clientHeight));
-    await chip("Masajes").click();
+    await apply("Masajes");
     const massage = businesses.filter((b) => b.rubro === "Masajes");
     await until(async () => (await names()).split("|").sort().join("|"), of(massage).split("|").sort().join("|"), "El rubro no filtró");
     await until(() => page.getByTestId("explore-position").innerText(), `1 de ${massage.length}`, "No volvió al primero");
     if (!(await pressed("Masajes")) || !page.url().includes("rubro=masajes")) throw new Error("El rubro no se ve activo o no quedó en la dirección");
+    await filters.getByRole("button", { name: "Filtros · 1" }).waitFor();
 
     // Mejor puntuados se combina con el rubro
-    await chip("Mejor puntuados").click();
+    await apply("Mejor puntuados");
     await until(names, businesses[2].name, "No se combinó con 'Mejor puntuados'");
-    await chip("Masajes").click();
+    await filters.getByRole("button", { name: "Filtros · 2" }).waitFor();
+    await apply("Masajes");
     await until(names, of([businesses[1], businesses[2]]), "'Mejor puntuados' no ordenó por promedio");
-    await chip("Limpiar").click();
+    await chip("Limpiar filtros").click();
     await until(() => page.getByTestId("explore-slide").count(), businesses.length, "'Limpiar' no limpió");
     if ((await pressed("Mejor puntuados")) || page.url().includes("rubro=")) throw new Error("Quedó un filtro puesto");
 
@@ -1808,11 +1880,11 @@ async function scenarioA(browser) {
     await input.fill(service);
     await until(async () => (await names()).includes(businesses[0].name), true, "No buscó por servicio");
     await page.getByRole("button", { name: "Listo" }).click();
-    await chip("Limpiar").click();
+    await chip("Limpiar filtros").click();
 
     // Libre hoy: sin lugar en ninguno queda vacío, y desde ahí se limpia
     await fetch(`http://localhost:${MOCK_PORT}/__fault?match=taken_slots&body=${encodeURIComponent('[{"slot_time":"00:00","duration":1440}]')}`);
-    await chip("Libre hoy").click();
+    await apply("Libre hoy");
     await page.getByTestId("explore-empty").waitFor();
     if (!(await pressed("Libre hoy"))) throw new Error("'Libre hoy' no se ve activo");
     await fetch(`http://localhost:${MOCK_PORT}/__reset`);
@@ -7019,13 +7091,14 @@ async function scenarioDemoExplore(browser, on) {
       const slide = page.getByTestId("explore-slide").and(page.getByLabel("Glow Esthetic", { exact: true }));
       await slide.waitFor();
       if (!on) {
-        if (await page.getByTestId("explore-stories").count()) throw new Error("Quedó la fila de historias de ejemplo");
+        if (await page.getByRole("button", { name: /^Ver historias de/ }).count()) throw new Error("Quedaron historias de ejemplo");
         if (await page.getByTestId("explore-review").getByTestId("example-tag").count()) throw new Error("Quedaron reseñas de ejemplo");
         return;
       }
-      await slide.getByTestId("explore-review").getByTestId("example-tag").waitFor();
+      await slide.getByTestId("explore-review").waitFor();
+      if ((await slide.getByTestId("example-tag").count()) !== 1) throw new Error("Debe haber una sola etiqueta 'Ejemplo' por negocio");
       await assertFits(page);
-      await page.getByTestId("explore-stories").getByRole("button", { name: "Historias de ejemplo de Glow Esthetic" }).click();
+      await slide.getByRole("button", { name: "Ver historias de Glow Esthetic" }).click();
       const viewer = page.getByTestId("story-viewer");
       await viewer.getByText(/^Ejemplo: /).waitFor();
       await viewer.getByRole("button", { name: "Cerrar" }).click();
@@ -7162,7 +7235,11 @@ async function scenarioStories(browser) {
       const bar = await page.getByTestId("explore-toolbar").boundingBox();
       return box.y + box.height <= bar.y && box.y >= 60;
     }, true, "La reseña tapa los botones");
+    // La que se va y la que llega se cruzan: nunca queda el lugar vacío
+    await slide("Glow Esthetic").getByTestId("explore-review-leaving").waitFor({ state: "attached", timeout: 9000 });
+    if ((await card.count()) !== 1) throw new Error("Quedó el lugar vacío durante el cambio");
     await until(async () => (await card.textContent()).includes("Lucía"), true, "No rotó a la siguiente");
+    await until(() => page.getByTestId("explore-review-leaving").count(), 0, "La anterior no se fue");
     const text = await card.locator("blockquote").textContent();
     if (text.length > 120 || !text.endsWith("…")) throw new Error(`El texto largo no se recortó (${text.length})`);
     if ((await page.getByText("No debería verse").count()) !== 0) throw new Error("Se ve una reseña oculta");
