@@ -19,7 +19,13 @@ import {
   type Review,
 } from "../../../lib/reviews";
 
-const FIRST = 5;
+const STEP = 5;
+// Con menos reseñas que esto: versión compacta, sin barras ni orden.
+const MIN_FOR_SUMMARY = 3;
+const SORTS = [
+  { key: "recent", label: "Más recientes" },
+  { key: "best", label: "Mejor puntuadas" },
+] as const;
 const reportedKey = (id: number) => `tf-resena-reportada-${id}`;
 
 const Stars = ({ rating }: { rating: number }) => (
@@ -114,10 +120,34 @@ function Report({ review }: { review: Review }) {
   );
 }
 
+// Cuántas reseñas hay de cada puntaje, de 5 a 1.
+function Bars({ reviews }: { reviews: Review[] }) {
+  return (
+    <ul data-testid="reviews-bars" aria-label="Reseñas por cantidad de estrellas" className="w-full max-w-sm space-y-1">
+      {[5, 4, 3, 2, 1].map((stars) => {
+        const count = reviews.filter((review) => review.rating === stars).length;
+        return (
+          <li key={stars} className="flex items-center gap-3 text-sm">
+            <span className="w-8 shrink-0">
+              <span aria-hidden="true">{stars} ★</span>
+              <span className="sr-only">{stars} estrellas:</span>
+            </span>
+            <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--ui-border)]">
+              <span className="block h-full rounded-full bg-[var(--ui-accent)]" style={{ width: `${(count / reviews.length) * 100}%` }} />
+            </span>
+            <span className="w-6 shrink-0 text-right text-[var(--ui-muted)]">{count}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /* Opiniones del negocio. Si la base no responde, la sección no aparece. */
 export default function Reviews({ slug }: { slug: string }) {
   const [data, setData] = useState<BusinessReviews | null>(null);
-  const [all, setAll] = useState(false);
+  const [limit, setLimit] = useState(STEP);
+  const [sort, setSort] = useState<(typeof SORTS)[number]["key"]>("recent");
 
   useEffect(() => {
     let alive = true;
@@ -137,7 +167,10 @@ export default function Reviews({ slug }: { slug: string }) {
   const rating = demo
     ? { average: examples.reduce((sum, review) => sum + review.rating, 0) / examples.length, total: examples.length }
     : data.rating;
-  const shown = all ? reviews : reviews.slice(0, FIRST);
+  const full = reviews.length >= MIN_FOR_SUMMARY;
+  // La lista ya llega de la más nueva a la más vieja: el orden por puntaje respeta eso en los empates.
+  const sorted = sort === "best" ? [...reviews].sort((a, b) => b.rating - a.rating) : reviews;
+  const shown = sorted.slice(0, limit);
 
   return (
     <section aria-labelledby="opiniones" data-testid="reviews" className="ui-container py-10 md:py-16">
@@ -147,12 +180,49 @@ export default function Reviews({ slug }: { slug: string }) {
       </h2>
 
       {rating ? (
-        <p data-testid="reviews-average" className="mt-4 text-lg font-semibold">
-          <span aria-hidden="true">★ {formatAverage(rating.average)}</span>
-          <span className="sr-only">{formatAverage(rating.average)} de 5</span> · {rating.total} reseñas{demo && " de ejemplo"}
-        </p>
+        <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-10">
+          <p data-testid="reviews-average" className="shrink-0">
+            <span aria-hidden="true" className="ui-serif-title block text-6xl">
+              {formatAverage(rating.average)}
+            </span>
+            <span aria-hidden="true" data-testid="reviews-stars" className="block text-2xl text-[var(--ui-accent)]">
+              {"★".repeat(Math.round(rating.average)) + "☆".repeat(5 - Math.round(rating.average))}
+            </span>
+            <span className="sr-only">{formatAverage(rating.average)} de 5 · </span>
+            <span className="block font-semibold">
+              {rating.total} reseñas{demo && " de ejemplo"}
+            </span>
+          </p>
+          {full && (
+            <div className="w-full max-w-sm">
+              <Bars reviews={reviews} />
+              {rating.total > reviews.length && (
+                <p className="mt-2 text-sm text-[var(--ui-muted)]">Barras y orden según las últimas {reviews.length} reseñas.</p>
+              )}
+            </div>
+          )}
+        </div>
       ) : (
         <p className="mt-4 text-[var(--ui-muted)]">{reviews.length ? "Primeras opiniones" : "Todavía sin reseñas"}</p>
+      )}
+
+      {full && (
+        <div role="group" aria-label="Ordenar reseñas" className="mt-6 flex flex-wrap gap-2">
+          {SORTS.map((option) => (
+            <button
+              key={option.key}
+              type="button"
+              aria-pressed={sort === option.key}
+              onClick={() => {
+                setSort(option.key);
+                setLimit(STEP);
+              }}
+              className={`ui-btn ui-btn-sm ${sort === option.key ? "ui-btn-primary" : "ui-btn-outline"}`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
       )}
 
       {shown.length > 0 && (
@@ -178,8 +248,8 @@ export default function Reviews({ slug }: { slug: string }) {
         </ul>
       )}
 
-      {!all && reviews.length > FIRST && (
-        <button type="button" onClick={() => setAll(true)} className="ui-btn ui-btn-outline mt-6 w-full sm:w-auto">
+      {reviews.length > limit && (
+        <button type="button" onClick={() => setLimit(limit + STEP)} className="ui-btn ui-btn-outline mt-6 w-full sm:w-auto">
           Ver más
         </button>
       )}

@@ -69,16 +69,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 245. Sitio del negocio: reseñas con promedio, barras por estrellas y ordenar
-- **Qué hacer:** En la sección de reseñas del sitio del negocio: promedio grande con estrellas, cantidad de reseñas, barras de 5 a 1 estrella, orden "Más recientes / Mejor puntuadas", y "Ver más" de a 5. La respuesta del negocio se ve debajo de cada reseña. Las de ejemplo mantienen su etiqueta. Si hay menos de 3 reseñas, versión compacta sin barras.
-- **Archivos permitidos:** `app/site/**`, `lib/demo.ts` (solo leer), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el promedio y las barras coinciden con los datos, el orden y "Ver más" funcionan y qa lo prueba en celular.
-
-### [ ] 246. Sitio del negocio: equipo con "Reservar con ...", en la misma página
-- **Qué hacer:** Sección "Equipo" con una tarjeta por profesional (foto o iniciales, nombre, horario de atención) y botón "Reservar con ..." que abre la reserva con ese profesional ya elegido. Si hay un solo profesional, no se muestra la sección.
-- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el botón abre la reserva con el profesional elegido y la sección se oculta con un solo profesional (qa prueba ambos).
-
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
@@ -101,6 +91,20 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 246. Sitio del negocio: equipo con "Reservar con ...", en la misma página
+- **Qué hacer:** Sección "Equipo" con una tarjeta por profesional (foto o iniciales, nombre, horario de atención) y botón "Reservar con ..." que abre la reserva con ese profesional ya elegido. Si hay un solo profesional, no se muestra la sección.
+- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el botón abre la reserva con el profesional elegido y la sección se oculta con un solo profesional (qa prueba ambos).
+- **Hecho (carril panel):** cada tarjeta muestra horario y botón 'Reservar con ...' (abre la reserva con esa persona); con un solo profesional la sección no aparece.
+
+
+### [x] 245. Sitio del negocio: reseñas con promedio, barras por estrellas y ordenar
+- **Qué hacer:** En la sección de reseñas del sitio del negocio: promedio grande con estrellas, cantidad de reseñas, barras de 5 a 1 estrella, orden "Más recientes / Mejor puntuadas", y "Ver más" de a 5. La respuesta del negocio se ve debajo de cada reseña. Las de ejemplo mantienen su etiqueta. Si hay menos de 3 reseñas, versión compacta sin barras.
+- **Archivos permitidos:** `app/site/**`, `lib/demo.ts` (solo leer), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el promedio y las barras coinciden con los datos, el orden y "Ver más" funcionan y qa lo prueba en celular.
+- **Hecho (carril panel):** promedio grande, barras, orden y 'Ver más' de a 5; con menos de 3 reseñas, versión compacta. Con más de 50 reseñas, las barras y el orden usan las últimas 50 (y se avisa).
+
 
 ### [x] 247. Documento: decisiones pendientes de Matias, con una recomendación para cada una (carril docs)
 - **Qué hacer:** Recorrer `docs/` y `BACKLOG.md` y escribir `docs/decisiones-pendientes.md`: una lista única y corta de todo lo que espera una decisión de Matias (nombre y dominio, precios de los planes, cobro con Mercado Pago, verificación por email para reservar, plantilla de Auth, piloto con negocios reales, textos legales, qué pasar a plan pago, revisión de `docs/notificaciones.md` y `docs/alta-de-negocios.md`). Para cada una: la pregunta en una línea, las opciones, la recomendación, qué desbloquea y qué cuesta no decidirla. Ordenarlas por lo que más destraba.
