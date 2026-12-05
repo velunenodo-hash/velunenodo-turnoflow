@@ -96,6 +96,43 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/revision/**`, `lib/revision-rutas.ts`, `tests/qa.mjs`, `BACKLOG.md`, `docs/guia-de-prueba.md` (agregar un párrafo que explique la galería).
 - **Listo cuando:** `/revision` muestra todas las pantallas agrupadas en celular y escritorio, cada una con su botón para abrirla, y qa falla si se agrega una página nueva sin incluirla.
 
+### [ ] 253. Marca: un solo nombre en toda la página
+- **Contexto:** en la revisión con capturas del 5/12 se ve "Velune Nodo" en la portada, la ayuda y el pie, pero "TurnoFlow" en `/negocios`, en `/negocios/panel-de-ejemplo` y en los términos. Mientras no haya nombre definitivo (decisión de Matias), tiene que ser siempre el mismo.
+- **Qué hacer:** Crear una constante única `NOMBRE_PLATAFORMA` (por ahora "Velune Nodo") en `lib/marca.ts` y usarla en encabezados, pies, panel, "Hecho con ...", títulos de página, textos legales y de ayuda. Cuando Matias decida el nombre, se cambia en un solo lugar. En `tests/qa.mjs`, un chequeo que recorre las pantallas principales y falla si aparece otro nombre de marca.
+- **Archivos permitidos:** `lib/marca.ts`, `app/**` (solo textos de marca), `data/*` (solo textos de marca), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** todas las pantallas muestran el mismo nombre y qa lo comprueba.
+
+### [ ] 254. Sitio del negocio: sacar "Modo oscuro: no" y poner un botón de ícono
+- **Qué hacer:** En el sitio del negocio (portada, servicios, reserva) la barra de arriba tiene el texto "Modo oscuro: no" junto al menú, que ocupa lugar y confunde. Reemplazarlo por un botón de ícono (sol y luna) con nombre accesible, alineado con el menú, sin texto visible.
+- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la barra de arriba queda con solo íconos, el botón cambia el modo y qa lo prueba.
+
+### [ ] 255. Servicios: categorías en una sola fila deslizable y entrada directa sin error
+- **Qué hacer:** (1) En `/site/[slug]/services` las categorías ocupan tres filas de globos grandes; pasarlas a una sola fila con desplazamiento horizontal, que se marque la categoría de la sección visible. (2) Si alguien entra a `/booking` sin servicio elegido (hoy ve un cartel rojo "No encontramos el servicio seleccionado") o a la confirmación sin datos ("Reserva incompleta"), llevarlo directo al catálogo de servicios con un aviso amable, sin pantallas de error.
+- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** las categorías ocupan una sola fila, las entradas directas redirigen al catálogo y qa lo prueba.
+
+### [ ] 256. Panel: aviso de "Modo ejemplo" más chico
+- **Qué hacer:** El cartel amarillo de "MODO EJEMPLO: no se está usando Supabase" ocupa casi media pantalla del celular y empuja el contenido. Convertirlo en una franja de una línea ("Modo ejemplo · datos de muestra") con un botón "Detalles" que despliega el motivo y "Reintentar". Mantener que siempre sea visible y se entienda de dónde salen los datos.
+- **Archivos permitidos:** `app/dashboard/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390px el aviso ocupa una línea, el detalle se despliega y qa verifica los cuatro escenarios de datos.
+
+### [ ] 257. Panel: pantallas de configuración con el mismo estilo que "Hoy"
+- **Contexto:** en las capturas, "Hoy" tiene tarjetas, botones y tipografía cuidados, pero `settings/services`, `settings/staff` y `settings/account` se ven distintas (enlace "Volver" chico y verde, botones "Editar" azules, tarjetas más planas).
+- **Qué hacer:** Llevar esas pantallas al mismo lenguaje visual de "Hoy": mismo encabezado con botón de volver grande, tarjetas con el mismo borde y espaciado, botones principales y secundarios iguales, colores de la plataforma (no verdes ni azules sueltos) y la barra de pestañas de abajo siempre visible.
+- **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** las tres pantallas de configuración se ven coherentes con "Hoy" en 390px y qa las recorre.
+
+### [ ] 258. Portada: fila "9 negocios / Orden" alineada
+- **Qué hacer:** En la portada, la fila con la cantidad de negocios y el selector de orden se ve apretada: "9 negocios" se parte en dos líneas y la etiqueta "Orden" queda desalineada. Ponerlas en una sola fila ordenada (cantidad a la izquierda, selector a la derecha) sin saltos de línea en 390px.
+- **Archivos permitidos:** portada, `app/components/BusinessDirectory*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390px la fila queda en una línea y qa la verifica.
+
+### [ ] 259. Explorar: el aviso de sonido discreto
+- **Qué hacer:** En Explorar, el cuadro grande "Tocá para activar el sonido" aparece en el centro y tapa la imagen. Reemplazarlo por un aviso chico y temporal cerca del botón de sonido (por ejemplo un globo de 3 segundos) que no tape el contenido y no vuelva a aparecer después de que la persona toca el botón de sonido.
+- **Archivos permitidos:** `app/components/Explore*`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el cuadro grande desaparece, el aviso chico aparece una vez y qa lo comprueba.
+
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
