@@ -100,6 +100,17 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el sitio de ejemplo mide menos de 3,5 pantallas de 390x844 y qa lo verifica con una altura máxima de página.
 
+### [ ] 267. Reseñas con círculo de usuario (iniciales hoy, foto mañana)
+- **Qué hacer:** En cada reseña mostrar un círculo a la izquierda del nombre: con las iniciales y un color según el nombre (las de ejemplo, marcadas "Ejemplo"). Dejar el componente listo para recibir una foto (`fotoUrl` opcional, recorte circular, texto alternativo) sin pedirla todavía. Sin cambios en la base ni en el login.
+- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `lib/demo.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** cada reseña muestra su círculo en 390 px, con y sin foto de ejemplo, y qa lo comprueba.
+
+### [ ] 268. Documento: cuentas de clientes (para qué se registraría alguien)
+- **Contexto (idea de Matias, 5/12):** que el cliente pueda crearse un usuario con foto, y que registrarse le sirva de algo para que quiera hacerlo.
+- **Qué hacer:** Escribir `docs/cuentas-de-clientes.md` en lenguaje simple: (1) beneficios posibles para el cliente (ver y repetir sus turnos en cualquier celular, "Reservar de nuevo" en todos los negocios, guardados sincronizados, reseñas con su nombre y foto, avisos de turno, menos fricción al reservar sin código por mail, y a futuro descuentos o puntos que ponga cada negocio); (2) beneficios para el negocio (menos turnos falsos, reseñas verificadas, clientes que vuelven); (3) forma de registro (mail con código, sin clave; Google opcional); (4) qué datos se guardan y qué habría que cambiar en la base (solo describir, sin SQL ejecutado); (5) en qué orden hacerlo y una recomendación de qué entra primero. Marcar qué requiere okey de Matias (base y login).
+- **Archivos permitidos:** `docs/cuentas-de-clientes.md`, `docs/decisiones-pendientes.md`, `BACKLOG.md`.
+- **Listo cuando:** el documento existe, se lee en 5 minutos y deja una decisión clara para Matias.
+
 ### [ ] 253. Marca: un solo nombre en toda la página
 - **Contexto:** en la revisión con capturas del 5/12 se ve "Velune Nodo" en la portada, la ayuda y el pie, pero "TurnoFlow" en `/negocios`, en `/negocios/panel-de-ejemplo` y en los términos. Mientras no haya nombre definitivo (decisión de Matias), tiene que ser siempre el mismo.
 - **Qué hacer:** Crear una constante única `NOMBRE_PLATAFORMA` (por ahora "Velune Nodo") en `lib/marca.ts` y usarla en encabezados, pies, panel, "Hecho con ...", títulos de página, textos legales y de ayuda. Cuando Matias decida el nombre, se cambia en un solo lugar. En `tests/qa.mjs`, un chequeo que recorre las pantallas principales y falla si aparece otro nombre de marca.
