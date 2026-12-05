@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Avatar indie">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9edc9"/><stop offset="1" stop-color="#a3b18a"/></linearGradient><clipPath id="c"><circle cx="128" cy="128" r="128"/></clipPath></defs>
+<g clip-path="url(#c)"><rect width="256" height="256" fill="url(#g)"/>
+<path d="M80 112 C78 160 90 172 100 168 L100 112Z M176 112 C178 160 166 172 156 168 L156 112Z" fill="#8d5a3b"/>
+<path d="M28 256 C28 200 70 186 128 186 C186 186 228 200 228 256 Z" fill="#6a994e"/>
+<rect x="110" y="150" width="36" height="42" rx="14" fill="#f1c9a5"/>
+<ellipse cx="128" cy="116" rx="46" ry="52" fill="#f1c9a5"/>
+<circle cx="82" cy="120" r="9" fill="#f1c9a5"/><circle cx="174" cy="120" r="9" fill="#f1c9a5"/>
+<ellipse cx="111" cy="120" rx="4.5" ry="6" fill="#2a1a1a"/><ellipse cx="145" cy="120" rx="4.5" ry="6" fill="#2a1a1a"/>
+<path d="M114 146 Q128 158 142 146" stroke="#8a3b3b" stroke-width="5" fill="none" stroke-linecap="round"/>
+<ellipse cx="98" cy="138" rx="8" ry="5" fill="#ff8a8a" opacity=".35"/><ellipse cx="158" cy="138" rx="8" ry="5" fill="#ff8a8a" opacity=".35"/>
+<path d="M82 108 C84 70 172 70 176 108 C150 88 106 88 82 108Z" fill="#8d5a3b"/><path d="M82 92 C82 52 174 52 174 92Z" fill="#e76f51"/><rect x="78" y="88" width="100" height="14" rx="7" fill="#c8553d"/><circle cx="128" cy="48" r="9" fill="#e76f51"/><circle cx="111" cy="120" r="15" fill="none" stroke="#333" stroke-width="4"/><circle cx="145" cy="120" r="15" fill="none" stroke="#333" stroke-width="4"/><path d="M126 120 H130" stroke="#333" stroke-width="4"/></g></svg>

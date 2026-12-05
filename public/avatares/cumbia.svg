@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Avatar cumbia">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff6b35"/></linearGradient><clipPath id="c"><circle cx="128" cy="128" r="128"/></clipPath></defs>
+<g clip-path="url(#c)"><rect width="256" height="256" fill="url(#g)"/>
+
+<path d="M28 256 C28 200 70 186 128 186 C186 186 228 200 228 256 Z" fill="#2fb6a0"/><path d="M60 256 L90 200 M96 256 L120 196 M160 256 L140 196 M196 256 L170 200" stroke="#ffd23f" stroke-width="10"/>
+<rect x="110" y="150" width="36" height="42" rx="14" fill="#b9784f"/>
+<ellipse cx="128" cy="116" rx="46" ry="52" fill="#b9784f"/>
+<circle cx="82" cy="120" r="9" fill="#b9784f"/><circle cx="174" cy="120" r="9" fill="#b9784f"/>
+<ellipse cx="111" cy="120" rx="4.5" ry="6" fill="#2a1a1a"/><ellipse cx="145" cy="120" rx="4.5" ry="6" fill="#2a1a1a"/>
+<path d="M114 146 Q128 158 142 146" stroke="#8a3b3b" stroke-width="5" fill="none" stroke-linecap="round"/>
+<ellipse cx="98" cy="138" rx="8" ry="5" fill="#ff8a8a" opacity=".35"/><ellipse cx="158" cy="138" rx="8" ry="5" fill="#ff8a8a" opacity=".35"/>
+<path d="M104 140 Q128 134 152 140 Q128 146 104 140Z" fill="#2a1a1a"/><path d="M82 100 C84 78 172 78 174 100 C150 90 106 90 82 100Z" fill="#1c1c1c"/><ellipse cx="128" cy="86" rx="76" ry="14" fill="#e9c46a"/><path d="M92 86 C92 50 164 50 164 86Z" fill="#f4d98a"/><rect x="92" y="74" width="72" height="9" fill="#1c1c1c"/></g></svg>
