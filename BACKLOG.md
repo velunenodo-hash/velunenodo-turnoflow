@@ -74,11 +74,31 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/components/Explore*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** los textos son más chicos, los fondos más transparentes y el contraste medido pasa AA en las tres imágenes de prueba.
 
-### [ ] 252. Galería de revisión: ver TODAS las pantallas juntas en una sola página (/revision)
-- **Contexto:** Matias (5/12) necesita poder mirar todas las pantallas de un vistazo, sin abrirlas una por una, y que no se le escape ninguna.
-- **Qué hacer:** (1) Crear `/revision` (con `noindex`, fuera del sitemap y sin enlaces desde el resto de la página, solo para uso interno) con una grilla de vistas en vivo: cada una es una miniatura de la pantalla real (iframe a escala, 390px de ancho, carga diferida) con título, la dirección y un botón "Abrir". Agrupar por sección con encabezados: Portada y directorio; Explorar (y sus estados: vacío, con filtros); Sitio de un negocio (portada, servicios, reserva en sus 3 pasos, confirmación, mapa abierto, menú abierto); Mis turnos (con y sin turnos); Panel del negocio en Modo ejemplo (cada sección); `/negocios`, `/ayuda`, `/ayuda/primeros-pasos`, términos, privacidad, `/rubro/...`, `/zona/...`; páginas 404 y de error. Un selector arriba para ver todo en celular (390px) o en escritorio (1280px) y un filtro por sección. (2) Que la lista de pantallas salga de un solo archivo `lib/revision-rutas.ts` (nombre, dirección, sección, tamaño). (3) Prueba de que no se escapa nada: en `tests/qa.mjs`, un chequeo que recorre las carpetas de `app/` y falla si existe una ruta de página que no esté en ese archivo ni en una lista explícita de excluidas (con el motivo). Así, cada pantalla nueva obliga a agregarla a la galería. (4) Que cada miniatura use los 9 negocios de ejemplo y el Modo ejemplo del panel, sin tocar Supabase. (5) Mostrar al pie la fecha y el sitio que se está viendo.
-- **Archivos permitidos:** `app/revision/**`, `lib/revision-rutas.ts`, `tests/qa.mjs`, `BACKLOG.md`, `docs/guia-de-prueba.md` (agregar un párrafo que explique la galería).
-- **Listo cuando:** `/revision` muestra todas las pantallas agrupadas en celular y escritorio, cada una con su botón para abrirla, y qa falla si se agrega una página nueva sin incluirla.
+### [ ] 262. Sitio del negocio: primera pantalla "para pedir el turno" (PRIORIDAD ALTA)
+- **Contexto (pedido de Matias, 5/12):** el sitio es larguísimo (unas 8 pantallas). Los clientes que ya conocen el negocio solo quieren pedir turno, rápido. La info extra tiene que estar disponible, pero abajo y sin molestar.
+- **Qué hacer:** Reordenar `/site/[slug]` en dos zonas. **Zona 1 (lo que se ve al entrar):** encabezado compacto (logo chico, nombre, rubro, barrio, "Próximo turno libre") sin el botón "Servicios" repetido, y enseguida los servicios para reservar. **Zona 2 (debajo, "Más información"):** lo demás (tarea 264). Que la primera pantalla de un celular de 390x844 muestre el encabezado y al menos el primer servicio con su botón Reservar. Mantener el botón fijo "Reservar turno" de abajo.
+- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390x844 se ve el encabezado y un servicio reservable sin hacer scroll, y qa lo comprueba.
+
+### [ ] 263. Servicios en filas finas y agrupados por categoría desplegable
+- **Qué hacer:** Reemplazar las tarjetas grandes por filas finas: nombre, duración, precio y botón "Reservar" chico, con un "+" para ver la descripción. Agrupar por categoría en desplegables: la primera abierta y las demás cerradas, con el nombre y la cantidad de servicios. Mostrar todas las categorías (no solo 3 servicios) sin el botón "Ver todos los servicios". Con un solo servicio o una sola categoría, sin desplegables.
+- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se ven todas las categorías de un vistazo, se abren y cierran, cada fila reserva ese servicio y qa lo prueba.
+
+### [ ] 264. Información extra en pestañas bajo los servicios (Trabajos · Reseñas · Equipo · Info)
+- **Qué hacer:** Debajo de los servicios, una barra de pestañas y se ve una sola a la vez: **Trabajos** (galería en una fila deslizable + un solo "Antes y después" con el slider), **Reseñas** (promedio y dos reseñas, con "Ver más"), **Equipo** (chips chicos con "Reservar con ..."), **Info** (dirección, "Cómo llegar", horarios por profesional y preguntas frecuentes desplegables). Si un negocio no tiene contenido para una pestaña, no se muestra. Con "Ejemplo" visible donde corresponda. Que la pestaña activa se pueda enlazar (`?tab=resenas`) para compartir.
+- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** la página completa mide unas 3 pantallas de celular, cada pestaña muestra su contenido y qa recorre las cuatro.
+
+### [ ] 265. Clientes que vuelven: "Reservar de nuevo" sin cuenta
+- **Qué hacer:** Al confirmar un turno, guardar en el navegador (sin datos sensibles) el último servicio y profesional elegidos por negocio. Al volver a entrar al sitio de ese negocio, arriba de los servicios aparece una tarjeta chica: "Tu último turno: Corte de pelo con Julieta · Reservar de nuevo", que lleva directo al paso de elegir fecha. Con un botón para ocultarla. Sin nada guardado, no aparece.
+- **Archivos permitidos:** `app/site/**`, `app/booking/**`, `lib/**` (solo ayudas del navegador), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** después de reservar y volver, la tarjeta aparece y lleva al paso de fecha; qa lo prueba y comprueba que no aparece en un navegador limpio.
+
+### [ ] 266. Sitio del negocio: encabezado y bloques más compactos
+- **Qué hacer:** Bajar tamaños y espacios en el sitio del negocio: encabezado a la mitad de alto, títulos de sección más chicos, menos relleno entre bloques, tarjetas de oferta ("20% en tu primera visita") en una línea. Sin perder legibilidad (texto de cuerpo ≥14px, contraste AA).
+- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el sitio de ejemplo mide menos de 3,5 pantallas de 390x844 y qa lo verifica con una altura máxima de página.
 
 ### [ ] 253. Marca: un solo nombre en toda la página
 - **Contexto:** en la revisión con capturas del 5/12 se ve "Velune Nodo" en la portada, la ayuda y el pie, pero "TurnoFlow" en `/negocios`, en `/negocios/panel-de-ejemplo` y en los términos. Mientras no haya nombre definitivo (decisión de Matias), tiene que ser siempre el mismo.
