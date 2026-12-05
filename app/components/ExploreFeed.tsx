@@ -20,7 +20,6 @@ import BeforeAfterViewer from "./BeforeAfterViewer";
 import type { BeforeAfterPairs } from "../../lib/beforeAfter";
 import ExploreShare from "./ExploreShare";
 import ExploreSlot from "./ExploreSlot";
-import ExploreStoriesBar from "./ExploreStoriesBar";
 import Heart from "./Heart";
 import { ExampleTag } from "./ExampleNotice";
 import Icon from "./Icon";
@@ -252,7 +251,8 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
 
   const current = businesses[active] ?? businesses[0];
   const isDemo = (business: Business) => Boolean(stories[business.slug]?.[0]?.id.startsWith("demo-"));
-  const demoStories = businesses.filter(isDemo);
+  const hasExample = (business: Business) => Boolean(business.example || isDemo(business) || reviews[business.slug]?.some((review) => "example" in review && review.example));
+  const small = "pointer-events-auto inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/40 bg-black/50 px-4 text-sm font-semibold";
   const round = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/25 bg-[color-mix(in_srgb,var(--explore-accent)_75%,transparent)] text-white";
 
   return (
@@ -276,9 +276,6 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
           >
             {businesses.length ? active + 1 : 0} de {businesses.length}
           </p>
-          <Link href="/guardados" aria-label="Guardados" className="pointer-events-auto ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/50">
-            <Heart filled className="h-5 w-5" />
-          </Link>
           <button
             ref={closeRef}
             type="button"
@@ -306,15 +303,6 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
               Limpiar
             </button>
           </div>
-        )}
-
-        {demoStories.length > 0 && !notice && businesses.length > 0 && location.status === "idle" && (
-          <ExploreStoriesBar
-            businesses={demoStories}
-            stories={stories}
-            onPick={setWatching}
-            className={`top-[calc(7rem+env(safe-area-inset-top))] ${vibration === null ? "right-5" : "right-28"}`}
-          />
         )}
 
         {vibration !== null && businesses.length > 0 && (
@@ -370,7 +358,8 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
           className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain"
         >
           {businesses.map((business, index) => {
-            const services = getAllServices(business).slice(0, 2);
+            const prices = getAllServices(business).map((service) => service.price);
+            const price = prices.length ? Math.min(...prices) : null;
             const whatsapp = business.example ? null : buildWhatsAppLink(
               business.whatsapp ?? "",
               `Hola ${business.name}, vi su página y quiero hacer una consulta.`,
@@ -400,29 +389,16 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
                 {/* Degradé oscuro desde abajo: el texto se lee sobre cualquier foto. Deja pasar el dedo. */}
                 <div
                   data-testid="explore-info"
-                  className="explore-shade group-data-paused:opacity-0 motion-safe:transition-opacity pointer-events-none absolute inset-x-0 bottom-0 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-20 [text-shadow:0_1px_2px_rgb(0_0_0/0.8)]"
+                  className="explore-shade group-data-paused:opacity-0 motion-safe:transition-opacity pointer-events-none absolute inset-x-0 bottom-0 px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-12 [text-shadow:0_1px_2px_rgb(0_0_0/0.8)]"
                 >
                   <div className={`motion-safe:transition-transform motion-safe:duration-300 ${index === active ? "" : "motion-safe:translate-y-4"}`}>
                   {reviews[business.slug] && <ExploreReview reviews={reviews[business.slug]} active={index === active && !held && !booking && !watching && !comparing} />}
-                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold">
-                    <span className="flex items-center gap-1.5">
-                      <Icon name={rubroIcon(business.rubro)} className="h-4 w-4" />
-                      {business.rubro}
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <Icon name="pin" className="h-4 w-4" />
-                      {business.zona ?? business.city}
-                    </span>
-                    {distances.has(business.slug) && <span data-testid="distance">{formatDistance(distances.get(business.slug)!)}</span>}
-                    {business.example && <ExampleTag />}
-                  </p>
-
-                  <div className="mt-1 flex items-center gap-3">
+                  <div className="flex items-center gap-3">
                     {!stories[business.slug] && (
                       <span
                         aria-hidden="true"
                         data-testid="explore-logo"
-                        className="ui-serif-title flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-4 border-white bg-[var(--slide-accent)] text-lg [text-shadow:none]"
+                        className="ui-serif-title flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-white bg-[var(--slide-accent)] text-base [text-shadow:none]"
                       >
                         {initials(business.name)}
                       </span>
@@ -432,65 +408,60 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
                         type="button"
                         aria-label={`Ver historias de ${business.name}`}
                         onClick={() => setWatching(business)}
-                        className="pointer-events-auto rounded-full"
+                        className="pointer-events-auto shrink-0 rounded-full"
                       >
                         <ExploreStoryRing business={business} unseen={stories[business.slug].some((story) => !seen.includes(story.id))} />
                       </button>
                     )}
                     <div className="min-w-0">
-                      <h2 className="ui-serif-title text-3xl leading-tight break-words">{business.name}</h2>
-                      <p className="text-sm">{business.category}</p>
+                      {/* Una sola etiqueta "Ejemplo" por pantalla: acá, junto al nombre */}
+                      <div className="flex min-w-0 items-center gap-2">
+                        <h2 className="ui-serif-title min-w-0 text-2xl leading-tight break-words">{business.name}</h2>
+                        {hasExample(business) && <ExampleTag className="shrink-0" />}
+                      </div>
+                      <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold">
+                        <span className="flex items-center gap-1">
+                          <Icon name={rubroIcon(business.rubro)} className="h-4 w-4" />
+                          {business.rubro}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <Icon name="pin" className="h-4 w-4" />
+                          {business.zona ?? business.city}
+                        </span>
+                        {distances.has(business.slug) && <span data-testid="distance">{formatDistance(distances.get(business.slug)!)}</span>}
+                      </p>
                     </div>
                   </div>
 
-                  <div className="mt-2 w-fit">
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                     <ExploreSlot
                       business={business}
                       active={Math.abs(index - active) <= 1}
                       version={version}
                       onPick={(preset) => setBooking({ business, preset })}
                     />
+                    {price !== null && (
+                      <p data-testid="explore-price" className="text-sm font-bold">
+                        Desde {formatPrice(price)}
+                      </p>
+                    )}
                   </div>
 
-                  {services.length > 0 && (
-                    <ul data-testid="explore-services" className="mt-2 text-sm [@media(max-height:600px)]:hidden">
-                      {services.map((service) => (
-                        <li key={service.id}>
-                          {service.name} · <span className="font-semibold">{formatPrice(service.price)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  <Link
-                    href={`/site/${business.slug}`}
-                    className="pointer-events-auto mr-4 mt-1 inline-flex min-h-11 items-center text-sm font-semibold underline"
-                  >
-                    Ver su página
-                  </Link>
-
-                  {pairs[business.slug] && (
-                    <button
-                      type="button"
-                      onClick={() => setComparing(business)}
-                      className="pointer-events-auto mr-4 mt-1 inline-flex min-h-11 items-center text-sm font-semibold underline"
-                    >
-                      Antes y después
-                    </button>
-                  )}
-
-                  {whatsapp && (
-                    <a
-                      href={whatsapp}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`WhatsApp de ${business.name}`}
-                      className="pointer-events-auto mt-1 inline-flex min-h-11 items-center gap-2 text-sm font-semibold underline"
-                    >
-                      <Icon name="chat" className="h-4 w-4" />
-                      WhatsApp
-                    </a>
-                  )}
+                  <div className="mr-3 mt-2 flex items-center gap-2">
+                    <Link href={`/site/${business.slug}`} className={small}>
+                      Ver su página
+                    </Link>
+                    {pairs[business.slug] && (
+                      <button type="button" onClick={() => setComparing(business)} className={small}>
+                        Antes y después
+                      </button>
+                    )}
+                    {whatsapp && (
+                      <a href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp de ${business.name}`} className={`${small} w-11 px-0!`}>
+                        <Icon name="chat" className="h-5 w-5" />
+                      </a>
+                    )}
+                  </div>
                   </div>
                 </div>
               </article>

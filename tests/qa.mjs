@@ -1508,7 +1508,8 @@ async function scenarioA(browser) {
       if (await second.getByRole("button", { name: "Foto siguiente" }).count()) throw new Error("En el celular no van las flechas");
       const { number } = readWhatsApp(await second.getByRole("link", { name: `WhatsApp de ${business.name}` }).getAttribute("href"));
       if (number !== BUSINESS_WHATSAPP[business.slug]) throw new Error(`WhatsApp: número ${number}`);
-      if (!(await second.getByTestId("explore-services").locator("li").count())) throw new Error("No muestra servicios");
+      const price = await second.getByTestId("explore-price").innerText();
+      if (!/^Desde \$/.test(price)) throw new Error(`Precio destacado: ${price}`);
       const noOverflow = await feed.evaluate((el) => el.scrollWidth <= el.clientWidth);
       if (!noOverflow) throw new Error("Hay scroll horizontal");
       // Contraste del texto de la tarjeta (sobre el color del negocio, medido a mano)
@@ -1524,6 +1525,38 @@ async function scenarioA(browser) {
       await dialog.waitFor({ state: "detached" });
     }, { viewport: VIEWPORTS[0], session: null, reducedMotion });
   }
+
+  await check(browser, "Explorar en 390px: la imagen queda despejada y no hay botones repetidos en los 9 negocios", async (page) => {
+    await go(page, "/explorar");
+    await page.waitForLoadState("networkidle");
+    const slides = page.getByTestId("explore-slide");
+    for (let index = 0; index < businesses.length; index++) {
+      await page.getByTestId("explore-feed").evaluate((el, i) => el.scrollTo({ top: i * el.clientHeight, behavior: "instant" }), index);
+      await until(() => page.getByTestId("explore-position").innerText(), `${index + 1} de ${businesses.length}`, "No pasó de negocio");
+      await slides.nth(index).getByTestId("first-slot").waitFor();
+      // Parte de la pantalla tapada por lo que se ve encima de la foto (rectángulos de cada elemento)
+      const covered = await slides.nth(index).evaluate((slide) => {
+        const info = slide.querySelector('[data-testid="explore-info"] > div');
+        const parts = [...info.children].flatMap((el) => (el.matches("figure") ? [el] : [...el.querySelectorAll("a, button, p, h2, span[data-testid=explore-logo]")]).concat());
+        const column = slide.closest('[data-testid="explore-column"]');
+        parts.push(column.querySelector('[data-testid="explore-toolbar"]'), ...column.firstElementChild.querySelectorAll("a, button, [role=status]"));
+        const boxes = parts.map((el) => el.getBoundingClientRect()).filter((box) => box.width > 1 && box.height > 1);
+        let hit = 0;
+        let total = 0;
+        for (let x = 2; x < innerWidth; x += 5) {
+          for (let y = 2; y < innerHeight; y += 5) {
+            total += 1;
+            if (boxes.some((b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom)) hit += 1;
+          }
+        }
+        return hit / total;
+      });
+      if (covered > 0.4) throw new Error(`Negocio ${index + 1}: queda tapado el ${Math.round(covered * 100)}%`);
+      if ((await slides.nth(index).getByTestId("example-tag").count()) > 1) throw new Error("Hay etiquetas 'Ejemplo' repetidas");
+    }
+    if ((await page.getByTestId("explore").getByRole("button", { name: "Reservar", exact: true }).count()) !== 1) throw new Error("'Reservar' repetido");
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[0], session: null });
 
   await check(browser, "Explorar tiene dirección propia: /explorar, /explorar/<negocio>, filtros, Cerrar y 404", async (page) => {
     await go(page, "/explorar?rubro=masajes");
@@ -1600,7 +1633,8 @@ async function scenarioA(browser) {
     await page.keyboard.press("Escape");
     await sheet.waitFor({ state: "detached" });
     const card = page.getByTestId("explore-slide").filter({ has: page.getByRole("heading", { name: "Glow Esthetic" }) });
-    await card.getByTestId("explore-slot").getByText("Reservar").waitFor();
+    await card.getByTestId("explore-slot").waitFor();
+    if (await card.getByRole("button", { name: /Reservar/ }).count()) throw new Error("La píldora del horario repite 'Reservar'");
     // Sin lugar en 14 días: no se muestra ni el horario ni su botón
     await fetch(`http://localhost:${MOCK_PORT}/__fault?match=taken_slots&body=${encodeURIComponent('[{"slot_time":"00:00","duration":1440}]')}`);
     await go(page, "/explorar/glowesthetic");
@@ -7019,13 +7053,14 @@ async function scenarioDemoExplore(browser, on) {
       const slide = page.getByTestId("explore-slide").and(page.getByLabel("Glow Esthetic", { exact: true }));
       await slide.waitFor();
       if (!on) {
-        if (await page.getByTestId("explore-stories").count()) throw new Error("Quedó la fila de historias de ejemplo");
+        if (await page.getByRole("button", { name: /^Ver historias de/ }).count()) throw new Error("Quedaron historias de ejemplo");
         if (await page.getByTestId("explore-review").getByTestId("example-tag").count()) throw new Error("Quedaron reseñas de ejemplo");
         return;
       }
-      await slide.getByTestId("explore-review").getByTestId("example-tag").waitFor();
+      await slide.getByTestId("explore-review").waitFor();
+      if ((await slide.getByTestId("example-tag").count()) !== 1) throw new Error("Debe haber una sola etiqueta 'Ejemplo' por negocio");
       await assertFits(page);
-      await page.getByTestId("explore-stories").getByRole("button", { name: "Historias de ejemplo de Glow Esthetic" }).click();
+      await slide.getByRole("button", { name: "Ver historias de Glow Esthetic" }).click();
       const viewer = page.getByTestId("story-viewer");
       await viewer.getByText(/^Ejemplo: /).waitFor();
       await viewer.getByRole("button", { name: "Cerrar" }).click();

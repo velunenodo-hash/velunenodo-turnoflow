@@ -69,12 +69,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 248. Explorar: menos elementos sobre la imagen (limpieza de la pantalla)
-- **Contexto:** Matias (5/12) vio la captura de Piel Suave: hay demasiados elementos flotando y tapan la foto o el video. Hoy se repiten cosas: el corazón aparece arriba y abajo, "Reservar" aparece en la píldora "Libre hoy" y en la barra de abajo, y hay una fila de globos de filtro, una fila de historias, etiquetas "Ejemplo" por todos lados, dos líneas de precios y dos enlaces.
-- **Qué hacer:** Dejar sobre la imagen solo lo esencial. Arriba: contador chico ("1 de 9"), buscar y cerrar. Quitar el corazón de arriba (queda el de abajo). La píldora "Libre hoy 09:00" pasa a ser solo informativa (sin segundo botón Reservar; tocarla abre la reserva con ese horario). Mostrar un solo precio destacado ("Desde $9.000") en lugar de dos líneas. Los enlaces "Ver su página" y "Antes y después" pasan a una fila de dos botones chicos o a un solo "Ver más". Las historias: una fila más baja y chica, o que solo aparezca si el negocio tiene historias nuevas. Una sola etiqueta "Ejemplo" por pantalla (junto al nombre), no una por elemento. El objetivo es que se vea al menos 60% de la imagen sin nada encima.
-- **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390px la imagen queda libre en al menos el 60% de la pantalla, no hay botones repetidos y qa recorre los 9 negocios.
-
 ### [ ] 249. Explorar: los filtros en un solo botón "Filtros" (menos globos arriba)
 - **Qué hacer:** Reemplazar la fila de globos (Libre hoy, Cerca tuyo, Estética, Vibración y los rubros) por un único botón "Filtros" arriba que abre una hoja desde abajo con todos los filtros (libre hoy, cerca tuyo, rubro, mejor puntuados) y un botón "Aplicar". Cuando hay filtros activos, el botón muestra un número ("Filtros · 2") y un toque para limpiar. "Vibración" pasa a ser un ajuste dentro de esa hoja o del botón de sonido, no un globo suelto. El buscador queda como ícono.
 - **Archivos permitidos:** `app/components/Explore*`, `app/explorar/**`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -167,6 +161,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 248. Explorar: menos elementos sobre la imagen (limpieza de la pantalla) (carril explorar)
+- Sobre la imagen quedó lo esencial: contador y cerrar arriba, horario informativo, precio "Desde", botones chicos y una sola etiqueta "Ejemplo". La fila de historias se sacó (el anillo junto al nombre ya las abre).
 
 ### [x] 246. Sitio del negocio: equipo con "Reservar con ...", en la misma página
 - **Qué hacer:** Sección "Equipo" con una tarjeta por profesional (foto o iniciales, nombre, horario de atención) y botón "Reservar con ..." que abre la reserva con ese profesional ya elegido. Si hay un solo profesional, no se muestra la sección.

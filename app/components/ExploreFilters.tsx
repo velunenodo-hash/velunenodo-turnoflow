@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { clearLocation, requestLocation, useLocation } from "../../lib/location";
 import { ALL } from "./directory";
@@ -79,6 +80,9 @@ export default function ExploreFilters({ rubros, rubro, search, freeToday, topRa
       <button type="button" aria-label="Buscar" aria-pressed={search !== ""} onClick={() => setOpen(true)} className={`${chip} w-11 justify-center px-0!`}>
         <Icon name="search" className="h-5 w-5" />
       </button>
+      <Link href="/guardados" className={chip}>
+        Guardados
+      </Link>
       {filtering && (
         <button type="button" onClick={() => { setText(""); onClear(); }} className={`${chip} underline`}>
           Limpiar

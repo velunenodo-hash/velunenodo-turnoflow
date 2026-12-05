@@ -17,7 +17,7 @@ type ExploreSlotProps = {
   onPick: (slot: FirstSlot) => void;
 };
 
-// "Libre hoy 17:30 · Reservar": abre la reserva con ese horario ya elegido, sin salir de Explorar.
+// "Libre hoy 17:30": informa; al tocarlo abre la reserva con ese horario ya elegido, sin salir de Explorar.
 // Sin lugar en 14 días no se muestra nada.
 export default function ExploreSlot({ business, active, version, onPick }: ExploreSlotProps) {
   // undefined: todavía no se sabe; null: no hay lugar
@@ -43,13 +43,12 @@ export default function ExploreSlot({ business, active, version, onPick }: Explo
       type="button"
       data-testid="explore-slot"
       onClick={() => onPick(slot)}
-      className="pointer-events-auto flex min-h-11 items-center gap-2 rounded-full bg-white py-1 pl-4 pr-1 text-sm font-bold text-[#14532d] [text-shadow:none]"
+      className="pointer-events-auto flex min-h-11 items-center gap-2 rounded-full bg-white px-4 py-1 text-sm font-bold text-[#14532d] [text-shadow:none]"
     >
       <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-green-600" />
       <span data-testid="first-slot">
         Libre {dayLabel(slot.date).toLowerCase()} {slot.time}
       </span>
-      <span className="rounded-full bg-[var(--slide-accent)] px-3 py-1.5 text-white">Reservar</span>
     </button>
   );
 }
