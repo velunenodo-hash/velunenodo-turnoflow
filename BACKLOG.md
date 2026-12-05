@@ -112,6 +112,37 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `lib/avatares.ts`, `app/site/**`, `lib/demo.ts`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** cada reseña de ejemplo muestra un avatar distinto y estable, y qa lo comprueba.
 
+### [ ] 270. Panel: "Mi link" y código QR del negocio
+- **Qué hacer:** En el panel, una sección "Mi link" con la dirección del sitio del negocio, botón "Copiar link", botón "Compartir" y botón "Descargar QR" (imagen PNG con el nombre del negocio, lista para imprimir en un cartel o poner en la bio de Instagram). Generar el QR en el navegador, sin servicios externos ni dependencias nuevas si es posible (si hace falta una, frenar y avisar).
+- **Archivos permitidos:** `app/dashboard/**`, `lib/**` (solo ayudas de QR), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el link se copia, el QR se descarga y abre el sitio correcto, y qa lo prueba.
+
+### [ ] 271. Panel: asistente de armado de 5 pasos para negocios nuevos
+- **Qué hacer:** Cuando un negocio recién creado entra al panel por primera vez, un asistente: (1) nombre y rubro, (2) servicios sugeridos según el rubro, que puede aceptar, editar o borrar (precio y duración), (3) horarios de atención, (4) foto o logo y WhatsApp, (5) "Listo, este es tu link" con el "Mi link" de la 270. Barra de avance, se puede salir y retomar, y no pide nada que ya tenga cargado. Usa solo las tablas y acciones que ya existen (sin SQL nuevo); si algo necesita cambios en la base, documentarlo y frenar.
+- **Archivos permitidos:** `app/dashboard/**`, `data/*` (servicios sugeridos por rubro), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** un negocio vacío llega en 5 pasos a tener sitio publicado con servicios y horarios, y qa recorre el asistente.
+
+### [ ] 272. Reserva: botón "Agregar al calendario" en la confirmación
+- **Qué hacer:** En la pantalla de turno confirmado, botones "Agregar a Google Calendar" (enlace con los datos del turno) y "Descargar para otro calendario" (archivo .ics). Con servicio, profesional, dirección, hora y zona horaria de Argentina.
+- **Archivos permitidos:** `app/booking/**`, `app/site/**`, `lib/**` (solo ayudas de calendario), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** ambos botones abren o descargan el turno con los datos correctos y qa lo comprueba.
+
+### [ ] 273. Panel: "Mi negocio en números" (simple)
+- **Qué hacer:** Una pantalla o tarjeta con: turnos del mes (y comparación con el mes anterior), servicio más pedido, profesional con más turnos, clientes que repiten y turnos cancelados. Con los datos que ya existen, sin SQL nuevo, en modo ejemplo también. Números grandes y un gráfico simple por semana; sin tablas largas.
+- **Archivos permitidos:** `app/dashboard/**`, `lib/**` (solo cálculos), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** se ven los cinco datos en 390 px, con un negocio vacío se muestra un mensaje amable, y qa lo prueba.
+
+### [ ] 274. Panel: recordatorio por WhatsApp con un toque (sin API ni pago)
+- **Contexto (idea de Matias, 5/12):** no pagar WhatsApp Business. Un botón que abre el WhatsApp del dueño con el chat del cliente y un mensaje ya escrito, y el dueño decide si lo envía o lo cambia.
+- **Qué hacer:** (1) En "Hoy" y en cada turno, un botón "Recordar por WhatsApp" que abre `https://wa.me/<teléfono del cliente>?text=<mensaje>` (el link funciona en el celular del dueño con su WhatsApp, sin cuenta ni API). (2) Una lista "Recordatorios de mañana" con todos los turnos del día siguiente y un botón por cada uno; el turno ya recordado se marca "Recordado" (se guarda en el navegador o en la acción existente, sin SQL nuevo). (3) Mensajes ya escritos que el dueño puede editar en Configuración: recordatorio ("Hola {nombre}, te recordamos tu turno de {servicio} mañana {día} a las {hora} en {negocio}. ¿Confirmás? Si no podés venir avisanos."), confirmación y cancelación; con variables que se reemplazan. (4) Si el cliente no tiene teléfono válido, el botón no aparece y se explica por qué.
+- **Archivos permitidos:** `app/dashboard/**`, `lib/whatsapp.ts`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el botón arma el link con número y mensaje correctos, la lista de mañana funciona y qa verifica el link generado (sin abrir WhatsApp).
+
+### [ ] 275. Reserva: WhatsApp del cliente obligatorio y bien escrito
+- **Qué hacer:** En el paso de datos de la reserva, el WhatsApp es obligatorio, con aviso claro: "Lo usa el negocio para recordarte el turno y avisarte si hay algún cambio". Aceptar números argentinos escritos de varias formas (11 1234-5678, 011..., +54 9 11...) y guardarlos normalizados (+549...) para el link de la 274. Mostrar el error amable si el número no parece válido. No cambia la base: usa el campo de teléfono que ya existe; si hace falta otro, documentarlo y frenar.
+- **Archivos permitidos:** `app/booking/**`, `lib/**` (solo teléfono), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** no se puede reservar sin un número válido, distintos formatos se normalizan igual y qa lo prueba.
+
 ### [ ] 253. Marca: un solo nombre en toda la página
 - **Contexto:** en la revisión con capturas del 5/12 se ve "Velune Nodo" en la portada, la ayuda y el pie, pero "TurnoFlow" en `/negocios`, en `/negocios/panel-de-ejemplo` y en los términos. Mientras no haya nombre definitivo (decisión de Matias), tiene que ser siempre el mismo.
 - **Qué hacer:** Crear una constante única `NOMBRE_PLATAFORMA` (por ahora "Velune Nodo") en `lib/marca.ts` y usarla en encabezados, pies, panel, "Hecho con ...", títulos de página, textos legales y de ayuda. Cuando Matias decida el nombre, se cambia en un solo lugar. En `tests/qa.mjs`, un chequeo que recorre las pantallas principales y falla si aparece otro nombre de marca.
