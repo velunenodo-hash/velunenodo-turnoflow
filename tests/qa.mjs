@@ -1676,7 +1676,7 @@ async function scenarioA(browser) {
     await fetch(`http://localhost:${MOCK_PORT}/__fault?match=taken_slots&body=${encodeURIComponent('[{"slot_time":"00:00","duration":1440}]')}`);
     await go(page, "/explorar/glowesthetic");
     await page.waitForLoadState("networkidle");
-    await until(() => card.locator('[data-testid="explore-slot"], span.min-h-9').count(), 0, "Sin lugar igual muestra algo");
+    await until(() => card.locator('[data-testid="explore-slot"], span.min-h-10').count(), 0, "Sin lugar igual muestra algo");
   }, { viewport: VIEWPORTS[0], session: null, data: [{ customer: "Ocupa Camila", service_id: 103, staff_id: 2, date: isoDay(0), time: "09:00" }] });
 
   await check(browser, "Explorar: guardar con el botón y con doble toque, y Guardados lo recuerda", async (page) => {

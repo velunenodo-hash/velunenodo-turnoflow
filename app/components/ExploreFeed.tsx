@@ -252,7 +252,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
   const isDemo = (business: Business) => Boolean(stories[business.slug]?.[0]?.id.startsWith("demo-"));
   const hasExample = (business: Business) => Boolean(business.example || isDemo(business) || reviews[business.slug]?.some((review) => "example" in review && review.example));
   // Se ven bajas, pero el lugar para el dedo es más alto (after).
-  const small = "pointer-events-auto relative inline-flex min-h-9 min-w-11 items-center justify-center rounded-full border border-white/30 bg-black/45 px-3 text-xs font-semibold backdrop-blur-sm after:absolute after:inset-x-0 after:-inset-y-1";
+  const small = "pointer-events-auto relative inline-flex min-h-10 min-w-11 items-center justify-center rounded-full border border-white/30 bg-black/45 px-3 text-xs font-semibold backdrop-blur-sm after:absolute after:inset-x-0 after:-inset-y-0.5";
   const round = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/25 bg-[color-mix(in_srgb,var(--explore-accent)_75%,transparent)] text-white";
 
   return (
