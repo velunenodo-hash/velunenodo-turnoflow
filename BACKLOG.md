@@ -69,48 +69,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 262. Sitio del negocio: primera pantalla "para pedir el turno" (PRIORIDAD ALTA)
-- **Contexto (pedido de Matias, 5/12):** el sitio es larguísimo (unas 8 pantallas). Los clientes que ya conocen el negocio solo quieren pedir turno, rápido. La info extra tiene que estar disponible, pero abajo y sin molestar.
-- **Qué hacer:** Reordenar `/site/[slug]` en dos zonas. **Zona 1 (lo que se ve al entrar):** encabezado compacto (logo chico, nombre, rubro, barrio, "Próximo turno libre") sin el botón "Servicios" repetido, y enseguida los servicios para reservar. **Zona 2 (debajo, "Más información"):** lo demás (tarea 264). Que la primera pantalla de un celular de 390x844 muestre el encabezado y al menos el primer servicio con su botón Reservar. Mantener el botón fijo "Reservar turno" de abajo.
-- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390x844 se ve el encabezado y un servicio reservable sin hacer scroll, y qa lo comprueba.
-
-### [ ] 263. Servicios en filas finas y agrupados por categoría desplegable
-- **Qué hacer:** Reemplazar las tarjetas grandes por filas finas: nombre, duración, precio y botón "Reservar" chico, con un "+" para ver la descripción. Agrupar por categoría en desplegables: la primera abierta y las demás cerradas, con el nombre y la cantidad de servicios. Mostrar todas las categorías (no solo 3 servicios) sin el botón "Ver todos los servicios". Con un solo servicio o una sola categoría, sin desplegables.
-- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se ven todas las categorías de un vistazo, se abren y cierran, cada fila reserva ese servicio y qa lo prueba.
-
-### [ ] 264. Información extra en pestañas bajo los servicios (Trabajos · Reseñas · Equipo · Info)
-- **Qué hacer:** Debajo de los servicios, una barra de pestañas y se ve una sola a la vez: **Trabajos** (primero el "Antes y después" con su slider, que es lo entretenido: el dueño sube dos fotos en su panel y el cliente desliza para comparar; si hay varios, van en un carrusel horizontal: fichas de ~85% del ancho con un pedacito de la siguiente a la vista, que se deslizan con el dedo y encajan una por una (scroll-snap), con puntitos que marcan cuál se ve. Cada ficha es interactiva por sí sola: la línea del medio se arrastra y muestra más del antes o más del después. Para que no se pisen los gestos, solo la línea y su botón (zona de ~44px) capturan el arrastre; deslizar en cualquier otro lugar de la ficha mueve el carrusel. Con teclado, la línea se mueve con las flechas. Es otra idea distinta de la galería de fotos (que son miniaturas chicas), para que no se repitan. Cada ficha tiene alto fijo y bajo (unos 220-260 px). La galería de fotos va chica, en una fila deslizable de hasta 6 fotos, con un enlace "Ver más en Explorar" que lleva al negocio en Explorar, porque las fotos principales viven ahí), **Reseñas** (promedio y dos reseñas, con "Ver más"), **Equipo** (chips chicos con "Reservar con ..."), **Info** (dirección, "Cómo llegar", horarios por profesional y preguntas frecuentes desplegables). Si un negocio no tiene contenido para una pestaña, no se muestra. Con "Ejemplo" visible donde corresponda. Que la pestaña activa se pueda enlazar (`?tab=resenas`) para compartir.
-- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la página completa mide unas 3 pantallas de celular, cada pestaña muestra su contenido y qa recorre las cuatro.
-
-### [ ] 265. Clientes que vuelven: "Reservar de nuevo" sin cuenta
-- **Qué hacer:** Al confirmar un turno, guardar en el navegador (sin datos sensibles) el último servicio y profesional elegidos por negocio. Al volver a entrar al sitio de ese negocio, arriba de los servicios aparece una tarjeta chica: "Tu último turno: Corte de pelo con Julieta · Reservar de nuevo", que lleva directo al paso de elegir fecha. Con un botón para ocultarla. Sin nada guardado, no aparece.
-- **Archivos permitidos:** `app/site/**`, `app/booking/**`, `lib/**` (solo ayudas del navegador), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** después de reservar y volver, la tarjeta aparece y lleva al paso de fecha; qa lo prueba y comprueba que no aparece en un navegador limpio.
-
-### [ ] 266. Sitio del negocio: encabezado y bloques más compactos
-- **Qué hacer:** Bajar tamaños y espacios en el sitio del negocio: encabezado a la mitad de alto, títulos de sección más chicos, menos relleno entre bloques, tarjetas de oferta ("20% en tu primera visita") en una línea. Sin perder legibilidad (texto de cuerpo ≥14px, contraste AA).
-- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el sitio de ejemplo mide menos de 3,5 pantallas de 390x844 y qa lo verifica con una altura máxima de página.
-
-### [ ] 267. Reseñas con círculo de usuario (iniciales hoy, foto mañana)
-- **Qué hacer:** En cada reseña mostrar un círculo a la izquierda del nombre: con las iniciales y un color según el nombre (las de ejemplo, marcadas "Ejemplo"). Dejar el componente listo para recibir una foto (`fotoUrl` opcional, recorte circular, texto alternativo) sin pedirla todavía. Sin cambios en la base ni en el login.
-- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `lib/demo.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** cada reseña muestra su círculo en 390 px, con y sin foto de ejemplo, y qa lo comprueba.
-
-### [ ] 269. Usar los 12 avatares ilustrados (ya están en `public/avatares/`)
-- **Contexto (idea de Matias, 5/12):** avatares de distintos estilos musicales (pop, cumbia, urbano, K-pop, rock, electrónica, reggaetón, folklore, indie, trap, tango, cuarteto) que rotan para todos, así pesan poco. Son dibujos propios (SVG, ~2-3 KB cada uno), sin personas ni marcas reales.
-- **Qué hacer:** Crear `lib/avatares.ts` con la lista y una función que asigne un avatar de forma estable según el nombre o el id (el mismo usuario siempre ve el mismo). Usarlos en las reseñas de ejemplo en lugar de iniciales (con "Ejemplo" visible) y dejarlos listos como opción de "elegir avatar" para las cuentas de clientes (sin pedir login todavía). Texto alternativo en español ("Avatar estilo pop").
-- **Archivos permitidos:** `lib/avatares.ts`, `app/site/**`, `lib/demo.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** cada reseña de ejemplo muestra un avatar distinto y estable, y qa lo comprueba.
-
-### [ ] 270. Panel: "Mi link" y código QR del negocio
-- **Qué hacer:** En el panel, una sección "Mi link" con la dirección del sitio del negocio, botón "Copiar link", botón "Compartir" y botón "Descargar QR" (imagen PNG con el nombre del negocio, lista para imprimir en un cartel o poner en la bio de Instagram). Generar el QR en el navegador, sin servicios externos ni dependencias nuevas si es posible (si hace falta una, frenar y avisar).
-- **Archivos permitidos:** `app/dashboard/**`, `lib/**` (solo ayudas de QR), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el link se copia, el QR se descarga y abre el sitio correcto, y qa lo prueba.
-
 ### [ ] 271. Panel: asistente de armado de 5 pasos para negocios nuevos
 - **Qué hacer:** Cuando un negocio recién creado entra al panel por primera vez, un asistente: (1) nombre y rubro, (2) servicios sugeridos según el rubro, que puede aceptar, editar o borrar (precio y duración), (3) horarios de atención, (4) foto o logo y WhatsApp, (5) "Listo, este es tu link" con el "Mi link" de la 270. Barra de avance, se puede salir y retomar, y no pide nada que ya tenga cargado. Usa solo las tablas y acciones que ya existen (sin SQL nuevo); si algo necesita cambios en la base, documentarlo y frenar.
 - **Archivos permitidos:** `app/dashboard/**`, `data/*` (servicios sugeridos por rubro), `tests/qa.mjs`, `BACKLOG.md`.
@@ -126,32 +84,11 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/dashboard/**`, `lib/**` (solo cálculos), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** se ven los cinco datos en 390 px, con un negocio vacío se muestra un mensaje amable, y qa lo prueba.
 
-### [ ] 274. Panel: recordatorio por WhatsApp con un toque (sin API ni pago)
-- **Contexto (idea de Matias, 5/12):** no pagar WhatsApp Business. Un botón que abre el WhatsApp del dueño con el chat del cliente y un mensaje ya escrito, y el dueño decide si lo envía o lo cambia.
-- **Qué hacer:** (1) En "Hoy" y en cada turno, un botón "Recordar por WhatsApp" que abre `https://wa.me/<teléfono del cliente>?text=<mensaje>` (el link funciona en el celular del dueño con su WhatsApp, sin cuenta ni API). (2) Una lista "Recordatorios de mañana" con todos los turnos del día siguiente y un botón por cada uno; el turno ya recordado se marca "Recordado" (se guarda en el navegador o en la acción existente, sin SQL nuevo). (3) Mensajes ya escritos que el dueño puede editar en Configuración: recordatorio ("Hola {nombre}, te recordamos tu turno de {servicio} mañana {día} a las {hora} en {negocio}. ¿Confirmás? Si no podés venir avisanos."), confirmación y cancelación; con variables que se reemplazan. (4) Si el cliente no tiene teléfono válido, el botón no aparece y se explica por qué.
-- **Archivos permitidos:** `app/dashboard/**`, `lib/whatsapp.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el botón arma el link con número y mensaje correctos, la lista de mañana funciona y qa verifica el link generado (sin abrir WhatsApp).
-
-### [ ] 275. Reserva: WhatsApp del cliente obligatorio y bien escrito
-- **Qué hacer:** En el paso de datos de la reserva, el WhatsApp es obligatorio, con aviso claro: "Lo usa el negocio para recordarte el turno y avisarte si hay algún cambio". Aceptar números argentinos escritos de varias formas (11 1234-5678, 011..., +54 9 11...) y guardarlos normalizados (+549...) para el link de la 274. Mostrar el error amable si el número no parece válido. No cambia la base: usa el campo de teléfono que ya existe; si hace falta otro, documentarlo y frenar.
-- **Archivos permitidos:** `app/booking/**`, `lib/**` (solo teléfono), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** no se puede reservar sin un número válido, distintos formatos se normalizan igual y qa lo prueba.
-
 ### [ ] 253. Marca: un solo nombre en toda la página
 - **Contexto:** en la revisión con capturas del 5/12 se ve "Velune Nodo" en la portada, la ayuda y el pie, pero "TurnoFlow" en `/negocios`, en `/negocios/panel-de-ejemplo` y en los términos. Mientras no haya nombre definitivo (decisión de Matias), tiene que ser siempre el mismo.
 - **Qué hacer:** Crear una constante única `NOMBRE_PLATAFORMA` (por ahora "Velune Nodo") en `lib/marca.ts` y usarla en encabezados, pies, panel, "Hecho con ...", títulos de página, textos legales y de ayuda. Cuando Matias decida el nombre, se cambia en un solo lugar. En `tests/qa.mjs`, un chequeo que recorre las pantallas principales y falla si aparece otro nombre de marca.
 - **Archivos permitidos:** `lib/marca.ts`, `app/**` (solo textos de marca), `data/*` (solo textos de marca), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** todas las pantallas muestran el mismo nombre y qa lo comprueba.
-
-### [ ] 254. Sitio del negocio: sacar "Modo oscuro: no" y poner un botón de ícono
-- **Qué hacer:** En el sitio del negocio (portada, servicios, reserva) la barra de arriba tiene el texto "Modo oscuro: no" junto al menú, que ocupa lugar y confunde. Reemplazarlo por un botón de ícono (sol y luna) con nombre accesible, alineado con el menú, sin texto visible.
-- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la barra de arriba queda con solo íconos, el botón cambia el modo y qa lo prueba.
-
-### [ ] 255. Servicios: categorías en una sola fila deslizable y entrada directa sin error
-- **Qué hacer:** (1) En `/site/[slug]/services` las categorías ocupan tres filas de globos grandes; pasarlas a una sola fila con desplazamiento horizontal, que se marque la categoría de la sección visible. (2) Si alguien entra a `/booking` sin servicio elegido (hoy ve un cartel rojo "No encontramos el servicio seleccionado") o a la confirmación sin datos ("Reserva incompleta"), llevarlo directo al catálogo de servicios con un aviso amable, sin pantallas de error.
-- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** las categorías ocupan una sola fila, las entradas directas redirigen al catálogo y qa lo prueba.
 
 ### [ ] 256. Panel: aviso de "Modo ejemplo" más chico
 - **Qué hacer:** El cartel amarillo de "MODO EJEMPLO: no se está usando Supabase" ocupa casi media pantalla del celular y empuja el contenido. Convertirlo en una franja de una línea ("Modo ejemplo · datos de muestra") con un botón "Detalles" que despliega el motivo y "Reintentar". Mantener que siempre sea visible y se entienda de dónde salen los datos.
@@ -169,12 +106,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Qué hacer:** Desde ~900 px, el sitio del negocio usa dos columnas (portada y datos a un lado; servicios, galería y equipo al otro) o un ancho máximo ~1100 px con grillas de 2-3 tarjetas. En la portada del directorio, mostrar el título a la izquierda y una imagen o grilla de negocios a la derecha. En Explorar, mantener la columna central pero sumar fondo difuminado de la imagen en los costados.
 - **Archivos permitidos:** `app/site/**`, portada, `app/components/Explore*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** a 1280 px no hay columnas vacías grandes, y a 390 px nada cambia; qa recorre ambos anchos.
-
-### [ ] 261. Galería "Trabajos recientes" sin cuadros vacíos
-- **Contexto:** en modo ejemplo los cuadros de la galería se ven rosa liso con solo el título.
-- **Qué hacer:** Usar imágenes de ejemplo (o degradados con ícono del rubro, marcados "Ejemplo") para que se vea cómo queda una galería real. Si un negocio no cargó fotos, ocultar la sección en vez de mostrar cuadros vacíos.
-- **Archivos permitidos:** `app/site/**`, `lib/demo.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** ninguna galería muestra cuadros lisos y qa lo comprueba.
 
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
@@ -198,6 +129,45 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 261. Galería "Trabajos recientes" sin cuadros vacíos (carril panel)
+- Las miniaturas de la galería muestran un degradado con ícono cuando la foto no carga (nunca un cuadro liso con solo el título), la galería de un negocio de muestra queda marcada 'Ejemplo' y, sin fotos, la sección no aparece.
+
+### [x] 255. Servicios: categorías en una sola fila deslizable y entrada directa sin error (carril panel)
+- Las categorías de /services van en una sola fila deslizable que marca la categoría de la sección que se ve; entrar a /booking sin servicio (o con uno inexistente) o a la confirmación sin datos lleva directo al catálogo con un aviso amable (sin cartel rojo ni 'Reserva incompleta').
+
+### [x] 254. Sitio del negocio: sacar "Modo oscuro: no" y poner un botón de ícono (carril panel)
+- En el sitio del negocio (portada, servicios, reserva) y en el ingreso se quitó el texto 'Modo oscuro: no': ahora es un botón de ícono (sol o luna) de 44 px con nombre accesible 'Modo oscuro', alineado con el menú.
+
+### [x] 270. Panel: "Mi link" y código QR del negocio (carril panel)
+- 'Compartir mi página' ya tenía el link, 'Copiar link', el QR y el cartel; ahora suma 'Compartir' (abre el menú del teléfono; sin él copia el link) y 'Descargar QR': una imagen PNG de 1080x1350 con el nombre del negocio, el QR (de la página o de un servicio o profesional puntual) y el link, lista para imprimir o subir a Instagram. QR hecho en el navegador, sin dependencias nuevas.
+
+### [x] 274. Panel: recordatorio por WhatsApp con un toque (sin API ni pago) (carril panel)
+- Recordatorios de mañana (y de hoy) ya existían; ahora el turno recordado se marca 'Recordado' (solo en este navegador) y el botón pasa a 'Recordar de nuevo'; cada turno de hoy o mañana tiene 'Recordar por WhatsApp' en su menú 'Más' (sin teléfono válido se explica por qué no aparece); y en Configuración hay un tercer mensaje editable de cancelación, con las mismas variables.
+
+### [x] 275. Reserva: WhatsApp del cliente obligatorio y bien escrito (carril panel)
+- El WhatsApp del cliente es obligatorio en la reserva, con el aviso 'Lo usa el negocio para recordarte el turno y avisarte si hay algún cambio'. Acepta formatos argentinos (11 1234-5678, 011..., +54 9 11...) y lo guarda normalizado (+549...) en el campo de teléfono que ya existe (sin cambios en la base). Número inválido: mensaje amable y no reserva.
+
+### [x] 265. Clientes que vuelven: "Reservar de nuevo" sin cuenta (carril panel)
+- Al confirmar un turno se guarda en el navegador (sin nombre ni teléfono) el último servicio y profesional de cada negocio; al volver al sitio aparece 'Tu último turno: ... · Reservar de nuevo' que lleva directo al paso de elegir fecha, con un botón para ocultarla. Sin nada guardado (o si el servicio ya no existe) no aparece.
+
+### [x] 269. Usar los 12 avatares ilustrados (ya están en `public/avatares/`) (carril panel)
+- lib/avatares.ts con los 12 avatares (asignación estable por nombre, sin repetir en una lista de hasta 12) usados en las reseñas de ejemplo; listos como opción de 'elegir avatar' para las cuentas de clientes. Texto alternativo 'Avatar estilo pop'.
+
+### [x] 267. Reseñas con círculo de usuario (iniciales hoy, foto mañana) (carril panel)
+- Cada reseña muestra un círculo a la izquierda del nombre: iniciales sobre un color que sale del nombre (las reseñas reales) o avatar ilustrado (las de ejemplo, con 'Ejemplo'). El componente ya acepta fotoUrl (recorte circular y texto alternativo) sin pedirla todavía.
+
+### [x] 266. Sitio del negocio: encabezado y bloques más compactos (carril panel)
+- Encabezado a la mitad de alto, títulos y espacios más chicos, promo en una línea y se quitó el bloque 'Reserva online' repetido; qa verifica que el sitio mida menos de 3,5 pantallas de 390x844.
+
+### [x] 264. Información extra en pestañas bajo los servicios (Trabajos · Reseñas · Equipo · Info) (carril panel)
+- 'Más información' en pestañas bajo los servicios: Trabajos (Antes y después en carrusel con scroll-snap, puntitos y fichas de ~85 % con alto fijo; solo la línea captura el arrastre y se mueve con flechas; galería chica de hasta 6 fotos con 'Ver más en Explorar'), Reseñas (promedio y de a 2, con 'Ver más'), Equipo (chips 'Reservar con ...') e Info (descripción, dirección, horarios y preguntas). Se enlaza con ?tab=. Pestañas vacías no aparecen.
+
+### [x] 263. Servicios en filas finas y agrupados por categoría desplegable (carril panel)
+- Servicios en filas finas (nombre, duración, precio y Reservar chico, con un '+' que muestra seña y quién lo hace; los servicios no tienen descripción cargada). Con varias categorías van en desplegables (la primera abierta, con nombre y cantidad); con una sola, sin desplegables. Sin 'Ver todos los servicios'.
+
+### [x] 262. Sitio del negocio: primera pantalla "para pedir el turno" (PRIORIDAD ALTA) (carril panel)
+- La primera pantalla del sitio muestra un encabezado compacto (logo chico, nombre, rubro, barrio, próximo turno libre) y enseguida los servicios con su botón Reservar; se quitó el botón 'Servicios' repetido y el fijo 'Reservar turno' queda siempre a la vista en el celular. qa lo comprueba en 390x844.
 
 ### [x] 258. Portada: fila "9 negocios / Orden" alineada (carril explorar)
 - La cantidad de negocios y el selector de orden entran en una sola línea en 390px.

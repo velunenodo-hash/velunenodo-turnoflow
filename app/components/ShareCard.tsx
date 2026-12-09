@@ -45,6 +45,18 @@ export default function ShareCard({
     }
   }
 
+  // "Compartir": el menú del teléfono (WhatsApp, Instagram, mensajes...); sin él, copia el link.
+  async function share() {
+    if (typeof navigator.share !== "function") return copy(link, "Link copiado.");
+    try {
+      await navigator.share({ title: businessName, text: `Reservá tu turno online en ${businessName}`, url: link });
+      onShared();
+    } catch (error) {
+      // Cerrar el menú sin elegir no es un error
+      if (!(error instanceof DOMException && error.name === "AbortError")) await copy(link, "Link copiado.");
+    }
+  }
+
   return (
     <section data-testid="share-card" className="panel-card p-4 sm:p-6">
       <h2 id="share-title" tabIndex={-1} className="panel-title">
@@ -66,6 +78,10 @@ export default function ShareCard({
           className="ui-btn ui-btn-sm ui-btn-primary"
         >
           Copiar link
+        </button>
+
+        <button type="button" onClick={share} className="ui-btn ui-btn-sm ui-btn-outline">
+          Compartir
         </button>
       </div>
 

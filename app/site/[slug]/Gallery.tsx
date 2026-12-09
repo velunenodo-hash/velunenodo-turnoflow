@@ -1,9 +1,11 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
 import type { GalleryItem } from "../../../data/businesses";
 import Heart from "../../components/Heart";
+import Icon from "../../components/Icon";
 import SoftImage from "./SoftImage";
 import { toggleLike, useLikes } from "../../../lib/favorites";
 
@@ -12,7 +14,11 @@ import { toggleLike, useLikes } from "../../../lib/favorites";
   cierra con Escape y devuelve el foco a la foto que se tocó. Flechas del teclado, botones y
   deslizar con el dedo para pasar de foto.
 */
-export default function Gallery({ items }: { items: GalleryItem[] }) {
+const MAX_PHOTOS = 6;
+
+export default function Gallery({ items: all, slug }: { items: GalleryItem[]; slug: string }) {
+  // Chicas y pocas: las fotos principales viven en Explorar.
+  const items = all.slice(0, MAX_PHOTOS);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [current, setCurrent] = useState<number | null>(null);
   const touchStart = useRef<number | null>(null);
@@ -55,25 +61,29 @@ export default function Gallery({ items }: { items: GalleryItem[] }) {
 
   return (
     <>
-      <div className="mt-8 grid grid-cols-2 gap-4">
+      <ul data-testid="gallery-row" className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {items.map((entry, index) => (
-          <div key={entry.title} className="relative">
+          <li key={entry.title} className="relative w-32 shrink-0">
           <button
             type="button"
             data-testid="gallery-photo"
             aria-label={`Ampliar foto: ${entry.title}`}
             onClick={() => open(index)}
-            className="relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-3xl bg-[var(--biz-accent-soft)] text-left"
+            className="relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-2xl bg-[image:var(--ui-gradient)] text-left"
           >
+            {/* Si la foto no carga, queda este degradado con el ícono (nunca un cuadro liso con solo el título). */}
+            <span aria-hidden="true" data-testid="gallery-fallback" className="absolute inset-0 flex items-center justify-center text-white/80">
+              <Icon name="sparkles" className="h-9 w-9" />
+            </span>
             <SoftImage
               src={entry.image}
               alt=""
               fill
-              sizes="(max-width: 767px) 50vw, 256px"
+              sizes="128px"
               className="object-cover"
             />
 
-            <span className="absolute bottom-2 left-2 right-2 w-fit rounded-xl bg-white/95 px-3 py-1.5 text-xs font-semibold text-neutral-900 md:bottom-3 md:left-3 md:text-sm">
+            <span className="absolute bottom-1.5 left-1.5 right-1.5 w-fit max-w-[calc(100%-0.75rem)] rounded-lg bg-white/95 px-2 py-1 text-xs leading-tight [overflow-wrap:anywhere] font-semibold text-neutral-900">
               {entry.title}
             </span>
           </button>
@@ -84,14 +94,17 @@ export default function Gallery({ items }: { items: GalleryItem[] }) {
             aria-pressed={likes.includes(entry.image)}
             aria-label={`Me gusta: ${entry.title}`}
             onClick={() => toggleLike(entry.image)}
-            className="absolute right-2 top-2 flex h-11 min-w-11 items-center justify-center gap-1 rounded-full bg-white/95 px-2 text-sm font-semibold text-neutral-900"
+            className="absolute right-1 top-1 flex h-11 min-w-11 items-center justify-center gap-1 rounded-full bg-white/95 px-2 text-sm font-semibold text-neutral-900"
           >
             <Heart filled={likes.includes(entry.image)} className="h-5 w-5" />
             {likes.includes(entry.image) && <span aria-hidden="true">1</span>}
           </button>
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
+      <Link href={`/explorar/${slug}`} data-testid="gallery-explorar" className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--ui-accent)] underline underline-offset-4">
+        Ver más en Explorar
+      </Link>
 
       <dialog
         ref={dialogRef}

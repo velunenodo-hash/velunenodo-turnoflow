@@ -1,15 +1,16 @@
 "use client";
 
-import { DEFAULT_CONFIRMATION_TEMPLATE, DEFAULT_RESCHEDULE_TEMPLATE, templateMessage } from "../../lib/whatsapp";
+import { DEFAULT_CANCELLATION_TEMPLATE, DEFAULT_CONFIRMATION_TEMPLATE, DEFAULT_RESCHEDULE_TEMPLATE, templateMessage } from "../../lib/whatsapp";
 
-export type MessagePrefs = { confirmation: string; reschedule: string };
+export type MessagePrefs = { confirmation: string; reschedule: string; cancellation: string };
 
 const FIELDS: { key: keyof MessagePrefs; label: string; original: string }[] = [
   { key: "confirmation", label: "Mensaje de confirmación", original: DEFAULT_CONFIRMATION_TEMPLATE },
   { key: "reschedule", label: "Mensaje de cambio de horario", original: DEFAULT_RESCHEDULE_TEMPLATE },
+  { key: "cancellation", label: "Mensaje de cancelación", original: DEFAULT_CANCELLATION_TEMPLATE },
 ];
 
-// Los otros dos mensajes de WhatsApp. Como el recordatorio, se guardan solos en este navegador.
+// Los otros mensajes de WhatsApp (confirmación, cambio y cancelación). Como el recordatorio, se guardan solos en este navegador.
 export default function MessageTemplates({
   prefs,
   onChange,
@@ -21,7 +22,7 @@ export default function MessageTemplates({
 }) {
   return (
     <section data-testid="message-templates" className="panel-card mt-6 p-4 sm:mt-8 sm:p-6">
-      <h2 className="panel-title">Confirmación y cambios</h2>
+      <h2 className="panel-title">Confirmación, cambios y cancelación</h2>
 
       <p className="mt-1 text-sm text-[var(--ui-muted)]">
         Podés usar {"{nombre}, {servicio}, {fecha}, {hora} y {negocio}"}. Se guardan en este navegador.
@@ -35,11 +36,11 @@ export default function MessageTemplates({
 
           <textarea
             id={`template-${field.key}`}
-            rows={4}
+            rows={6}
             maxLength={600}
             value={prefs[field.key]}
             onChange={(event) => onChange({ ...prefs, [field.key]: event.target.value })}
-            className="ui-field panel-field mt-2 min-h-28"
+            className="ui-field panel-field mt-2 min-h-36"
           />
 
           <p className="panel-item mt-2 whitespace-pre-wrap break-words p-4 text-sm">

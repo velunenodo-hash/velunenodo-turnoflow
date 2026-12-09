@@ -25,6 +25,10 @@ export const reminderDayKey = (slug: string) => `tf-recordatorio-dia-${slug}`;
 
 export const confirmationTemplateKey = (slug: string) => `tf-confirmacion-texto-${slug}`;
 export const rescheduleTemplateKey = (slug: string) => `tf-cambio-texto-${slug}`;
+export const cancellationTemplateKey = (slug: string) => `tf-cancelacion-texto-${slug}`;
+
+// Turnos a los que ya se les tocó "Recordar por WhatsApp" desde este navegador (clave "id|fecha|hora").
+export const remindedKey = (slug: string) => `tf-recordados-${slug}`;
 
 // Sonido al entrar un turno nuevo (apagado si no se eligió).
 export const newSoundKey = (slug: string) => `tf-sonido-turno-${slug}`;

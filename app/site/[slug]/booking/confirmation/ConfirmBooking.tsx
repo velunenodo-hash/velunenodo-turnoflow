@@ -294,11 +294,16 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
           </label>
 
           <label className="block">
-            <span className="text-sm font-semibold">Tu teléfono</span>
+            <span className="text-sm font-semibold">Tu WhatsApp</span>
+            <span id="phone-help" className="mt-0.5 block text-sm text-[var(--ui-muted)]">
+              Lo usa el negocio para recordarte el turno y avisarte si hay algún cambio.
+            </span>
             <input
               type="tel"
               name="phone"
               {...fieldProps("phone")}
+              aria-required="true"
+              {...(invalid === "phone" ? {} : { "aria-describedby": "phone-help" })}
               maxLength={MAX_PHONE}
               value={phone}
               onChange={(event) => setPhone(event.target.value)}

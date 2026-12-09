@@ -1,6 +1,7 @@
 // Pasos de confirmar una reserva del público, iguales en la reserva del sitio y en Explorar.
 import { HONEYPOT_MESSAGE, LIMIT_MESSAGE, countBooking, limitReached, remainingWait } from "./bookingGuard";
 import { createPublicBooking, validateBookingDetails, type BookingInput, type BookingResult } from "./bookings";
+import { saveLastBooking } from "./lastBooking";
 import { bookingCode, saveMyBooking, type SavedBooking } from "./myBookings";
 import { bookingMemoryKey, readPref, writePref } from "./panelPrefs";
 
@@ -42,5 +43,7 @@ export async function sendBooking(options: {
   // Para la página "Mis turnos": sin nombre ni teléfono, solo en este navegador.
   const { slug, date, time, staffId, serviceId } = input;
   saveMyBooking({ code: bookingCode({ slug, date, time, staffId, serviceId }), slug, date, time, ...details });
+  // Para "Reservar de nuevo" en el sitio del negocio: el último servicio y profesional.
+  saveLastBooking(slug, { serviceId, staffId, service: details.service, staff: details.staff });
   return result;
 }

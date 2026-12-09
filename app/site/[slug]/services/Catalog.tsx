@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Breadcrumbs from "../../../components/Breadcrumbs";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Business } from "../../../../data/businesses";
 import ServiceIcon from "../ServiceIcon";
 import { formatPrice } from "../../../../lib/format";
@@ -44,6 +44,41 @@ export default function Catalog({ slug, business, whatsapp }: { slug: string; bu
       .filter((category) => category.services.length > 0);
   }, [searchTerm, categories]);
 
+  // Aviso amable cuando se llegó desde una reserva sin servicio elegido (/booking sin datos).
+  const search = useSyncExternalStore(
+    () => () => {},
+    () => window.location.search,
+    () => "",
+  );
+  const notice = { servicio: "Primero elegí el servicio que querés reservar.", incompleta: "Para confirmar un turno, primero elegí el servicio, la profesional y el horario." }[
+    new URLSearchParams(search).get("aviso") ?? ""
+  ];
+
+  // Categoría de la sección que se está viendo: el chip se marca y se desliza hasta quedar a la vista.
+  const [activeId, setActiveId] = useState<number | null>(null);
+  const chips = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const ids = filteredCategories.map((category) => category.id);
+    function update() {
+      let current: number | null = null;
+      for (const id of ids) {
+        const top = document.getElementById(`categoria-${id}`)?.getBoundingClientRect().top;
+        if (top !== undefined && top <= 140) current = id;
+      }
+      // Al llegar al final de la página la última categoría ya no puede subir más: queda marcada igual.
+      if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2 && window.scrollY > 0) current = ids[ids.length - 1] ?? current;
+      setActiveId(current ?? ids[0] ?? null);
+    }
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [filteredCategories, openIds]);
+  useEffect(() => {
+    const row = chips.current;
+    const chip = row?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (row && chip) row.scrollTo({ left: chip.offsetLeft - 16, behavior: "smooth" });
+  }, [activeId]);
+
   function toggleCategory(categoryId: number) {
     setOpenIds((ids) => (ids.includes(categoryId) ? ids.filter((id) => id !== categoryId) : [...ids, categoryId]));
   }
@@ -51,7 +86,9 @@ export default function Catalog({ slug, business, whatsapp }: { slug: string; bu
   // El chip abre su categoría y baja hasta ella.
   function jumpTo(categoryId: number) {
     setOpenIds((ids) => (ids.includes(categoryId) ? ids : [...ids, categoryId]));
-    document.getElementById(`categoria-${categoryId}`)?.scrollIntoView({ block: "start" });
+    setActiveId(categoryId);
+    // Después de abrirla (si no, el contenido todavía no está y la página baja a medias).
+    setTimeout(() => document.getElementById(`categoria-${categoryId}`)?.scrollIntoView({ block: "start" }));
   }
 
   if (!business) {
@@ -112,6 +149,12 @@ export default function Catalog({ slug, business, whatsapp }: { slug: string; bu
           </p>
         </div>
 
+        {notice && (
+          <p role="status" data-testid="booking-notice" className="mt-4 rounded-2xl bg-[var(--biz-accent-soft)] px-4 py-3 text-sm font-semibold">
+            {notice}
+          </p>
+        )}
+
         {categories.length === 0 ? (
           <div data-testid="no-services" className="ui-card mt-6 p-6 text-center">
             <p className="font-semibold">Pronto habrá servicios para reservar.</p>
@@ -141,9 +184,20 @@ export default function Catalog({ slug, business, whatsapp }: { slug: string; bu
         </div>
 
         {categories.length > 1 && filteredCategories.length > 0 && (
-          <nav aria-label="Categorías" data-testid="category-chips" className="mt-3 flex flex-wrap gap-2">
+          <nav
+            ref={chips}
+            aria-label="Categorías"
+            data-testid="category-chips"
+            className="relative -mx-4 mt-3 flex flex-nowrap gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
             {filteredCategories.map((category) => (
-              <button key={category.id} type="button" onClick={() => jumpTo(category.id)} className="ui-btn ui-btn-soft ui-btn-sm">
+              <button
+                key={category.id}
+                type="button"
+                aria-current={activeId === category.id ? "true" : undefined}
+                onClick={() => jumpTo(category.id)}
+                className={`ui-btn ui-btn-sm shrink-0 whitespace-nowrap ${activeId === category.id ? "ui-btn-primary" : "ui-btn-soft"}`}
+              >
                 {category.name}
               </button>
             ))}
