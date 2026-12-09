@@ -13,7 +13,8 @@ import SocialImages from "./SocialImages";
 import EditPageCard from "./EditPageCard";
 import StoriesCard from "./StoriesCard";
 import BeforeAfterCard from "./BeforeAfterCard";
-import Icon, { type IconName } from "./Icon";
+import Icon from "./Icon";
+import { rememberedTabs, TABS, type Tab } from "./panelTabs";
 import { StaffDot, StaffLegend } from "./StaffColors";
 import MessageTemplates, { type MessagePrefs } from "./MessageTemplates";
 import ReminderSettings, { type ReminderPrefs } from "./ReminderSettings";
@@ -67,6 +68,7 @@ import { logWarning } from "../../lib/log";
 import { hasEnded, isReviewable } from "../../lib/visits";
 import { closingState, mondayOf, tracksClosing, type ClosingState } from "../../lib/closing";
 import ClosingTotals from "./ClosingTotals";
+import BusinessNumbers from "./BusinessNumbers";
 import ExampleMonth from "./ExampleMonth";
 import { resenasDeEjemplo, tieneDatosDeEjemplo, turnosDeEjemplo } from "../../lib/demo";
 
@@ -139,21 +141,6 @@ function matchesSearch(appointment: Appointment, term: string) {
   const onlyPhone = /^[\d\s()+.-]+$/.test(term.trim());
   return onlyPhone && digits.length >= 3 && (appointment.customerPhone ?? "").replace(/\D/g, "").includes(digits);
 }
-
-type Tab = "today" | "week" | "services" | "business" | "more";
-
-const TABS: { value: Tab; label: string; icon: IconName }[] = [
-  { value: "today", label: "Hoy", icon: "clock" },
-  { value: "week", label: "Turnos", icon: "calendar" },
-  { value: "services", label: "Servicios", icon: "scissors" },
-  { value: "business", label: "Mi página", icon: "panel" },
-  // Lo que se usa menos: clientes, mensajes y recordatorios.
-  { value: "more", label: "Más", icon: "grid" },
-];
-
-// La pestaña elegida de cada negocio se recuerda mientras la página esté abierta
-// (también al ir a "Editar turno" y volver). Solo se escribe en el navegador, al tocarla.
-const rememberedTabs = new Map<string, Tab>();
 
 // Para buscar sin que importen las mayúsculas ni las tildes ("maria" encuentra "María").
 function normalizeText(text: string) {
@@ -2421,6 +2408,13 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
           {tab === "more" && (
             <>
+            <BusinessNumbers
+              appointments={dashboardAppointments}
+              services={dashboardServices}
+              staff={dashboardStaff}
+              today={getTodayDate()}
+              example={showSample}
+            />
             <section data-testid="print-card" aria-labelledby="print-card-title" className="panel-card mb-6 p-4 sm:mb-8 sm:p-6">
               <h2 id="print-card-title" className="panel-title">Agenda en papel</h2>
               <p className="mt-1 text-sm text-[var(--ui-muted)]">Para imprimir o guardar como PDF: hora, cliente, teléfono, servicio y estado, una hoja por profesional.</p>

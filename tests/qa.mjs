@@ -22,6 +22,7 @@ import { checkContrast } from "./contrast.mjs";
 import { activePromo } from "../lib/promo.ts";
 import { describeError, cleanRoute } from "../lib/log.ts";
 import { NOMBRE_PLATAFORMA, NOMBRES_VIEJOS } from "../lib/marca.ts";
+import { negocioEnNumeros } from "../lib/negocioEnNumeros.ts";
 import { AVATARES, avatarPara, avatarParaCada } from "../lib/avatares.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
@@ -2590,7 +2591,7 @@ async function scenarioA(browser) {
   }, { session: null, data: [{ customer: "Ocupa Camila", service_id: 103, staff_id: 2, date: isoDay(0), time: "09:00" }] });
 
   for (const viewport of VIEWPORTS) {
-    await check(browser, `Sitio en ${viewport.width}px, columna: portada, servicios y reserva centrados y sin elementos estirados`, async (page) => {
+    await check(browser, `Sitio en ${viewport.width}px, columna: servicios y reserva centrados (el inicio, en dos columnas desde 900px) y sin elementos estirados`, async (page) => {
       for (const route of ["", "/services", `/booking?serviceId=${businesses[0].categories[0].services[0].id}`]) {
         await go(page, `/site/glowesthetic${route}`);
         await page.locator("main h1").waitFor();
@@ -2598,7 +2599,7 @@ async function scenarioA(browser) {
         const box = await page.locator("main").boundingBox();
         if (viewport.width < 768) {
           if (Math.abs(box.width - viewport.width) > 16) throw new Error(`${route}: en el celular la pantalla mide ${box.width}`);
-        } else if (box.width > (route === "" ? 1100 : 562) || Math.abs(box.x * 2 + box.width - viewport.width) > 24) {
+        } else if (box.width > (route === "" && viewport.width >= 900 ? 1100 : 562) || Math.abs(box.x * 2 + box.width - viewport.width) > 24) {
           throw new Error(`${route}: no es una columna centrada (x=${box.x}, ancho=${box.width})`);
         }
       }
@@ -2751,14 +2752,15 @@ async function scenarioA(browser) {
   }
 
   // La zona horaria del navegador no tiene que correr la hora del turno: se prueba lejos de Argentina.
-  await check(browser, "Reserva confirmada: 'Agregar a mi calendario' descarga el turno y 'Compartir por WhatsApp' lleva el resumen", async (page) => {
+  await check(browser, "Reserva confirmada: 'Agregar a Google Calendar' y 'Descargar para otro calendario' llevan el turno, y 'Compartir por WhatsApp' el resumen", async (page) => {
     const date = isoDay(8);
     const compact = date.replaceAll("-", "");
     await go(page, `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${date}&time=10:00`);
-    const calendar = page.getByRole("button", { name: "Agregar a mi calendario" });
+    const calendar = page.getByRole("button", { name: "Descargar para otro calendario" });
+    const google = page.getByRole("link", { name: "Agregar a Google Calendar" });
     const share = page.getByRole("link", { name: "Compartir por WhatsApp" });
     await page.locator('input[name="customer"]').fill("Clienta Calendario");
-    if ((await calendar.count()) + (await share.count()) > 0) throw new Error("Ofrece calendario o compartir antes de confirmar");
+    if ((await calendar.count()) + (await google.count()) + (await share.count()) > 0) throw new Error("Ofrece calendario o compartir antes de confirmar");
     await page.locator('input[name="phone"]').fill("11 2345 6789");
     await page.getByRole("button", { name: "Confirmar reserva" }).click();
     await page.getByText("Reserva confirmada").waitFor();
@@ -2786,6 +2788,16 @@ async function scenarioA(browser) {
     // DTSTAMP es la hora actual y puede contener "2345" de casualidad: no se mira.
     const content = ics.replace(/^DTSTAMP:.*$/m, "");
     if (content.includes("Clienta Calendario") || content.includes("2345")) throw new Error("El .ics lleva datos personales");
+
+    // Google Calendar: mismos datos y misma zona horaria, sin datos personales
+    const g = new URL(await google.getAttribute("href"));
+    if (g.origin !== "https://calendar.google.com" || g.pathname !== "/calendar/render" || g.searchParams.get("action") !== "TEMPLATE") throw new Error(`Link de Google Calendar: ${g.href}`);
+    if (g.searchParams.get("text") !== `${service.name} en ${business.name}`) throw new Error(`Título de Google: ${g.searchParams.get("text")}`);
+    if (g.searchParams.get("dates") !== `${compact}T100000/${compact}T${hhmm}00`) throw new Error(`Fechas de Google: ${g.searchParams.get("dates")}`);
+    if (g.searchParams.get("ctz") !== "America/Argentina/Buenos_Aires") throw new Error(`Zona de Google: ${g.searchParams.get("ctz")}`);
+    if (!g.searchParams.get("location").includes(business.name) || !g.searchParams.get("details").includes(staff.name)) throw new Error("A Google le faltan el lugar o el profesional");
+    if (g.href.includes("Clienta") || g.href.includes("2345")) throw new Error("El link de Google lleva datos personales");
+    await assertFits(page);
 
     const url = new URL(await share.getAttribute("href"));
     if (url.origin !== "https://wa.me" || url.pathname !== "/") throw new Error(`Link para compartir: ${url.href}`);
@@ -4228,6 +4240,36 @@ async function scenarioA(browser) {
     if (count.x + count.width > label.x || select.x + select.width > 390) throw new Error("La cantidad y el selector se pisan o se salen");
     await assertFits(page);
   }, { viewport: VIEWPORTS[0], session: null });
+
+  await check(browser, "Configuración en 390px: mismo estilo que Hoy (fondo, botón de volver grande, tarjetas) y barra de pestañas abajo", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByTestId("panel-tabbar").waitFor();
+    const hoyBackground = await page.locator("main").first().evaluate((el) => getComputedStyle(el).backgroundColor);
+    for (const [route, ready] of [["settings", () => page.getByRole("heading", { level: 1 })],
+      ["settings/services", () => page.getByText("Nail Art").first()],
+      ["settings/staff", () => page.getByText("Sofía").first()],
+      ["settings/account", () => page.locator('input[name="current-password"]')]]) {
+      await go(page, `/dashboard/glowesthetic/${route}`);
+      await ready().waitFor({ state: "attached" });
+      const shell = page.getByTestId("settings-shell");
+      const background = await shell.evaluate((el) => getComputedStyle(el).backgroundColor);
+      if (background !== hoyBackground) throw new Error(`${route}: el fondo es ${background} y el de Hoy ${hoyBackground}`);
+      const back = await page.getByTestId("settings-back").boundingBox();
+      if (!back || back.height < 44) throw new Error(`${route}: el botón de volver mide ${back?.height}px de alto`);
+      const bar = page.getByTestId("settings-tabbar");
+      const links = await bar.getByRole("link").allInnerTexts();
+      if (links.map((t) => t.trim()).join("|") !== "Hoy|Turnos|Servicios|Mi página|Más") throw new Error(`${route}: pestañas ${links.join(", ")}`);
+      const box = await bar.boundingBox();
+      if (Math.abs(box.y + box.height - 844) > 2) throw new Error(`${route}: la barra no está pegada abajo (${box.y + box.height})`);
+      if ((await page.locator("main [class*='bg-slate-'], main [class*='text-emerald-'], main [class*='text-sky-']").count()) !== 0) throw new Error(`${route}: quedan colores sueltos`);
+      await assertFits(page);
+    }
+    // La barra de abajo vuelve al panel en la pestaña elegida
+    await go(page, "/dashboard/glowesthetic/settings");
+    await page.getByTestId("settings-tabbar").getByRole("link", { name: "Turnos" }).click();
+    await page.waitForURL("**/dashboard/glowesthetic");
+    await page.getByRole("tab", { name: "Turnos", selected: true }).waitFor();
+  }, { viewport: VIEWPORTS[0] });
 
   await check(browser, "Cambiar clave: claves cortas o distintas muestran error", async (page) => {
     await go(page, "/dashboard/glowesthetic/settings");
@@ -7027,6 +7069,45 @@ async function scenarioA(browser) {
     await strip.getByRole("button", { name: "Ocultar" }).click();
     if ((await strip.getByText(/Motivo/).count()) !== 0) throw new Error("No se cerró el detalle");
   }, { viewport: VIEWPORTS[0] });
+
+  await check(browser, "Panel en 390px, 'Más': 'Mi negocio en números' con los cinco datos, el gráfico por semana y las cuentas bien hechas", async (page) => {
+    // Las cuentas (funciones puras), con fechas fijas
+
+    const t = (date, status, serviceId, staffId, customer, customerPhone) => ({ date, status, serviceId, staffId, customer, customerPhone });
+    const turnos = [
+      t("2026-12-09", "confirmed", 1, 1, "Ana Paz", "11 5555-0001"),
+      t("2026-12-02", "confirmed", 1, 1, "ana paz", "+54 9 11 5555 0001"),
+      t("2026-12-03", "pending", 2, 2, "Bea Sol"),
+      t("2026-12-04", "cancelled", 2, 2, "Cris Luz"),
+      t("2026-11-20", "confirmed", 1, 1, "Dani Rey"),
+      t("2026-11-03", "confirmed", 2, 2, "Eva Mar"),
+    ];
+    const n = negocioEnNumeros(turnos, [{ id: 1, name: "Uñas" }, { id: 2, name: "Gel" }], [{ id: 1, name: "Sofía" }, { id: 2, name: "Camila" }], "2026-12-09");
+    const expected = { mes: 3, mesAnterior: 2, cancelados: 1, repiten: 1 };
+    for (const [key, value] of Object.entries(expected)) if (n[key] !== value) throw new Error(`${key}: ${n[key]} y se esperaba ${value}`);
+    if (n.servicioTop?.name !== "Uñas" || n.servicioTop.total !== 2) throw new Error(`Servicio más pedido: ${JSON.stringify(n.servicioTop)}`);
+    if (n.personaTop?.name !== "Sofía") throw new Error(`Profesional con más turnos: ${JSON.stringify(n.personaTop)}`);
+    if (n.semanas.length !== 4 || n.semanas[3].desde !== "2026-12-07" || n.semanas[3].total !== 1 || n.semanas[2].desde !== "2026-11-30" || n.semanas[2].total !== 2) throw new Error(`Semanas: ${JSON.stringify(n.semanas)}`);
+    if (negocioEnNumeros([], [], [], "2026-01-15").vacio !== true) throw new Error("Sin turnos tiene que ser vacío");
+    // Enero mira diciembre del año anterior
+    if (negocioEnNumeros([t("2025-12-30", "confirmed", 1, 1, "Z")], [], [], "2026-01-15").mesAnterior !== 1) throw new Error("Enero no compara con diciembre");
+    await go(page, "/dashboard/glowesthetic");
+    await openTab(page, "Más");
+    const box = page.getByTestId("business-numbers");
+    await box.waitFor();
+    for (const id of ["number-month", "number-top-service", "number-top-staff", "number-repeat", "number-cancelled"]) await box.getByTestId(id).waitFor();
+    if ((await box.getByTestId("number-cancelled").innerText()).replace(/\s+/g, " ").trim() !== "Cancelados del mes 1") throw new Error(`Cancelados: ${await box.getByTestId("number-cancelled").innerText()}`);
+    if ((await box.getByTestId("numbers-week-bar").count()) !== 4) throw new Error("El gráfico tiene que tener 4 semanas");
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[0] });
+
+  await check(browser, "Panel de un negocio sin turnos, 'Más': 'Mi negocio en números' muestra un mensaje amable", async (page) => {
+    await go(page, "/dashboard/calma-masajes");
+    await openTab(page, "Más");
+    await page.getByTestId("numbers-empty").waitFor();
+    if ((await page.getByTestId("number-month").count()) !== 0) throw new Error("Muestra números sin turnos");
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[0], session: "calma-masajes" });
 
   await check(browser, "Panel en modo ejemplo: el CSV avisa en el nombre que son datos de ejemplo", async (page) => {
     await page.route("**/rest/v1/appointments*", (route) => route.abort());

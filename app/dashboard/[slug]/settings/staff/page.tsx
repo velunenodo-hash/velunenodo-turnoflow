@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { getBusinessBySlug } from "../../../../../data/businesses";
+import SettingsShell from "../SettingsShell";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { businessDbId } from "../../../../../lib/dbIds";
@@ -42,52 +44,41 @@ export default function StaffPage() {
   }, [businessId]);
 
   return (
-    <main className="min-h-screen bg-slate-950 px-6 py-8 text-white">
-      <section className="mx-auto max-w-5xl">
-        <Link
-          href={`/dashboard/${slug}/settings`}
-          className="text-sm text-emerald-300"
-        >
-          ← Volver a configuración
-        </Link>
-
-        <div className="mt-6">
-          <h1 className="text-3xl font-bold">
-            Personal
-          </h1>
-
-          <p className="mt-2 text-slate-400">
-            Administrá empleados y horarios.
-          </p>
-        </div>
-
+    <SettingsShell
+      slug={slug}
+      backHref={`/dashboard/${slug}/settings`}
+      backLabel="Volver a Configuración"
+      eyebrow={getBusinessBySlug(slug)?.name}
+      title="Personal"
+      subtitle="Administrá empleados y horarios."
+    >
         {!isLoaded ? (
-          <ListSkeleton label="Cargando personal..." className="mt-8" />
+          <ListSkeleton label="Cargando personal..." />
         ) : staff.length === 0 ? (
-          <div className="mt-8 rounded-2xl border border-dashed border-white/25 p-6 text-center">
+          <div className="panel-empty">
             <p className="font-semibold">Todavía no hay personal cargado</p>
-            <p className="mt-1 text-sm text-slate-300">Cuando esté cargado, acá vas a poder cambiar sus horarios.</p>
+            <p className="mt-1 text-sm text-[var(--ui-muted)]">Cuando esté cargado, acá vas a poder cambiar sus horarios.</p>
             <Link
               href={`/dashboard/${slug}`}
-              className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full border border-white/25 px-5 text-sm font-semibold"
+              className="ui-btn ui-btn-outline ui-btn-sm mt-4"
             >
               Volver al panel
             </Link>
           </div>
         ) : (
-          <div className="mt-8 grid gap-4">
+          <div className="grid gap-4">
             {staff.map((employee) => (
               <div
                 key={employee.id}
-                className="rounded-2xl bg-slate-900 p-6"
+                className="panel-card p-5 sm:p-6"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-xl font-semibold">
+                    <h2 className="panel-title">
                       {employee.name}
                     </h2>
 
-                    <p className="mt-2 text-slate-400">
+                    <p className="mt-1 text-[var(--ui-muted)]">
                       Horario: {formatTime(employee.workingHours.start)} - {formatTime(employee.workingHours.end)}
                     </p>
                   </div>
@@ -100,7 +91,7 @@ export default function StaffPage() {
                     }}
                     id={`editar-employee-${employee.id}`}
                     aria-label={`Editar ${employee.name}`}
-                    className="min-h-11 rounded-xl bg-sky-400/10 px-4 py-2 text-sm text-sky-300"
+                    className="ui-btn ui-btn-outline ui-btn-sm shrink-0"
                   >
                     Editar
                   </button>
@@ -109,7 +100,7 @@ export default function StaffPage() {
                 {editingStaffId === employee.id && (
                   <div className="mt-6 grid gap-4 md:grid-cols-3">
                     <div>
-                      <label htmlFor={`personal-${employee.id}-nombre`} className="text-sm text-slate-300">
+                      <label htmlFor={`personal-${employee.id}-nombre`} className="text-sm font-semibold text-[var(--ui-muted)]">
                         Nombre
                       </label>
 
@@ -128,12 +119,12 @@ export default function StaffPage() {
                             )
                           );
                         }}
-                        className="mt-2 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white"
+                        className="ui-field panel-field mt-2 w-full"
                       />
                     </div>
 
                     <div>
-                      <label htmlFor={`personal-${employee.id}-inicio`} className="text-sm text-slate-300">
+                      <label htmlFor={`personal-${employee.id}-inicio`} className="text-sm font-semibold text-[var(--ui-muted)]">
                         Inicio
                       </label>
 
@@ -157,12 +148,12 @@ export default function StaffPage() {
                             )
                           );
                         }}
-                        className="mt-2 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white"
+                        className="ui-field panel-field mt-2 w-full"
                       />
                     </div>
 
                     <div>
-                      <label htmlFor={`personal-${employee.id}-fin`} className="text-sm text-slate-300">
+                      <label htmlFor={`personal-${employee.id}-fin`} className="text-sm font-semibold text-[var(--ui-muted)]">
                         Fin
                       </label>
 
@@ -186,7 +177,7 @@ export default function StaffPage() {
                             )
                           );
                         }}
-                        className="mt-2 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white"
+                        className="ui-field panel-field mt-2 w-full"
                       />
                     </div>
 
@@ -229,7 +220,7 @@ export default function StaffPage() {
                         setEditingStaffId(null);
                         document.getElementById(`editar-employee-${employee.id}`)?.focus();
                       }}
-                      className="rounded-xl bg-emerald-400 px-4 py-3 font-semibold text-slate-950 disabled:cursor-wait disabled:opacity-60 md:col-span-3"
+                      className="ui-btn ui-btn-primary disabled:cursor-wait disabled:opacity-60 md:col-span-3"
                     >
                       {isSaving && <Spinner />}
                       {isSaving ? "Guardando..." : "Guardar cambios"}
@@ -246,7 +237,6 @@ export default function StaffPage() {
             ))}
           </div>
         )}
-      </section>
-    </main>
+    </SettingsShell>
   );
 }
