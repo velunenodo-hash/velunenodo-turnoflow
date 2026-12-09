@@ -84,12 +84,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/dashboard/**`, `lib/**` (solo cálculos), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** se ven los cinco datos en 390 px, con un negocio vacío se muestra un mensaje amable, y qa lo prueba.
 
-### [ ] 253. Marca: un solo nombre en toda la página
-- **Contexto:** en la revisión con capturas del 5/12 se ve "Velune Nodo" en la portada, la ayuda y el pie, pero "TurnoFlow" en `/negocios`, en `/negocios/panel-de-ejemplo` y en los términos. Mientras no haya nombre definitivo (decisión de Matias), tiene que ser siempre el mismo.
-- **Qué hacer:** Crear una constante única `NOMBRE_PLATAFORMA` (por ahora "Velune Nodo") en `lib/marca.ts` y usarla en encabezados, pies, panel, "Hecho con ...", títulos de página, textos legales y de ayuda. Cuando Matias decida el nombre, se cambia en un solo lugar. En `tests/qa.mjs`, un chequeo que recorre las pantallas principales y falla si aparece otro nombre de marca.
-- **Archivos permitidos:** `lib/marca.ts`, `app/**` (solo textos de marca), `data/*` (solo textos de marca), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** todas las pantallas muestran el mismo nombre y qa lo comprueba.
-
 ### [ ] 256. Panel: aviso de "Modo ejemplo" más chico
 - **Qué hacer:** El cartel amarillo de "MODO EJEMPLO: no se está usando Supabase" ocupa casi media pantalla del celular y empuja el contenido. Convertirlo en una franja de una línea ("Modo ejemplo · datos de muestra") con un botón "Detalles" que despliega el motivo y "Reintentar". Mantener que siempre sea visible y se entienda de dónde salen los datos.
 - **Archivos permitidos:** `app/dashboard/**`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -123,6 +117,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 253. Marca: un solo nombre en toda la página (carril panel)
+- Nuevo lib/marca.ts con NOMBRE_PLATAFORMA (hoy "Velune Nodo"); encabezados, pies, títulos, manifiesto, tarjetas para compartir, textos legales, ayuda y links de WhatsApp lo usan. Ya no aparece TurnoFlow en ninguna pantalla; qa recorre 13 pantallas y falla si vuelve un nombre viejo. Cuando Matias decida el nombre, se cambia en un solo lugar.
 
 ### [x] 260. Sitio del negocio en computadora: aprovechar el ancho (carril panel)
 - Desde ~900 px el sitio del negocio usa dos columnas (portada y datos a la izquierda, servicios y más información a la derecha); la portada del directorio muestra dos negocios a la derecha del título y Explorar suma un fondo difuminado con el color del negocio a los costados. En celular nada cambia.

@@ -5,8 +5,9 @@ import SiteHeader from "../components/SiteHeader";
 import InstallHint from "../dashboard/InstallHint";
 import MyBookings from "./MyBookings";
 
+import { NOMBRE_PLATAFORMA } from "../../lib/marca";
 export const metadata: Metadata = {
-  title: "Mis turnos | Velune Nodo",
+  title: `Mis turnos | ${NOMBRE_PLATAFORMA}`,
   description: "Los turnos que reservaste desde este dispositivo.",
   robots: { index: false, follow: false },
 };
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 export default function MisTurnosPage() {
   return (
     <div className="theme-dark min-h-screen overflow-x-clip">
-      <SiteHeader brand="Velune Nodo">
+      <SiteHeader brand={NOMBRE_PLATAFORMA}>
         <ButtonLink href="/" variant="outline" size="sm">
           Ver negocios
         </ButtonLink>
@@ -40,7 +41,7 @@ export default function MisTurnosPage() {
           { href: "/privacidad", label: "Privacidad" },
         ]}
       >
-        Velune Nodo · Turnos online de cuidado personal
+        {NOMBRE_PLATAFORMA} · Turnos online de cuidado personal
       </SiteFooter>
     </div>
   );

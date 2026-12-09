@@ -5,6 +5,7 @@ import ServiceWorker from "./components/ServiceWorker";
 import InlineScript from "./components/InlineScript";
 import { THEME_SCRIPT } from "../lib/theme";
 
+import { NOMBRE_PLATAFORMA } from "../lib/marca";
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -23,11 +24,11 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "Velune Nodo | Reservá tu turno online",
+  title: `${NOMBRE_PLATAFORMA} | Reservá tu turno online`,
   description:
     "Encontrá negocios de cuidado personal y reservá tu turno online: estética, masajes, manicura, depilación y más.",
   // Nombre al agregar a la pantalla de inicio en iPhone.
-  appleWebApp: { title: "Velune Nodo" },
+  appleWebApp: { title: `${NOMBRE_PLATAFORMA}` },
 };
 
 // Color de la barra del navegador en el celular (el mismo fondo oscuro de la portada y el panel)

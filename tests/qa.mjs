@@ -21,6 +21,7 @@ import { estimatedIncome, freeGaps } from "../lib/todaySummary.ts";
 import { checkContrast } from "./contrast.mjs";
 import { activePromo } from "../lib/promo.ts";
 import { describeError, cleanRoute } from "../lib/log.ts";
+import { NOMBRE_PLATAFORMA, NOMBRES_VIEJOS } from "../lib/marca.ts";
 import { AVATARES, avatarPara, avatarParaCada } from "../lib/avatares.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
@@ -1401,7 +1402,7 @@ async function scenarioA(browser) {
     const chips = page.locator("#negocios button[aria-pressed]");
     if ((await chips.locator("svg").count()) !== (await chips.count())) throw new Error("Hay un rubro sin ícono");
     if ((await page.getByRole("contentinfo").getByRole("link", { name: "Para negocios" }).getAttribute("href")) !== "/negocios") throw new Error("El pie no lleva a /negocios");
-    await page.getByRole("link", { name: "Conocer TurnoFlow" }).click();
+    await page.getByRole("link", { name: `Conocer ${NOMBRE_PLATAFORMA}` }).click();
     await page.waitForURL("**/negocios");
   });
 
@@ -3393,7 +3394,7 @@ async function scenarioA(browser) {
   for (const viewport of VIEWPORTS) {
     await check(browser, `/negocios en ${viewport.width}px: frase, 3 beneficios, demostración, 2 planes, preguntas y un solo botón`, async (page) => {
       await go(page, "/negocios");
-      await page.getByText("TurnoFlow").first().waitFor();
+      await page.getByText(NOMBRE_PLATAFORMA).first().waitFor();
       const h1 = page.getByRole("heading", { level: 1 });
       if ((await h1.count()) !== 1 || !(await h1.innerText()).includes("Tus turnos se reservan")) throw new Error("Falta el título principal");
       for (const title of ["Miralo funcionando", "Dos planes", "Preguntas frecuentes"]) {
@@ -3407,7 +3408,7 @@ async function scenarioA(browser) {
       const box = await cta.boundingBox();
       if (!box || box.y + box.height > viewport.height) throw new Error("El botón no se ve al abrir");
       const href = await cta.getAttribute("href");
-      if (href !== "https://wa.me/5491157501801?text=Hola%2C%20quiero%20mi%20p%C3%A1gina%20en%20TurnoFlow") throw new Error(`Link de WhatsApp incorrecto: ${href}`);
+      if (href !== `https://wa.me/5491157501801?text=Hola%2C%20quiero%20mi%20p%C3%A1gina%20en%20${encodeURIComponent(NOMBRE_PLATAFORMA)}`) throw new Error(`Link de WhatsApp incorrecto: ${href}`);
       if ((await page.locator("main .ui-btn-primary").count()) !== 1) throw new Error("Hay más de un botón principal");
       if ((await page.getByText(/\$\s?\d/).count()) > 0) throw new Error("Muestra precios o montos inventados");
       const questions = page.locator("#preguntas details");
@@ -3462,10 +3463,24 @@ async function scenarioA(browser) {
     if ((await page.locator('input[name="customer"]').inputValue()) !== "Ana Prueba") throw new Error("Se perdió lo escrito");
   }, { session: null });
 
+  await check(browser, "Marca: todas las pantallas principales muestran el mismo nombre y ninguno viejo", async (page) => {
+    const routes = ["/", "/negocios", "/negocios/panel-de-ejemplo", "/terminos", "/privacidad", "/ayuda", "/para-negocios", "/planes", "/para-clientes", "/mis-turnos", "/ingresar", "/guardados", "/site/glowesthetic"];
+    for (const route of routes) {
+      await go(page, route);
+      const text = await page.evaluate(() => [document.title, document.querySelector('meta[name="description"]')?.content ?? "", document.body.innerText].join("\n"));
+      for (const old of NOMBRES_VIEJOS) {
+        if (text.toLowerCase().includes(old.toLowerCase())) throw new Error(`${route}: aparece el nombre "${old}" en vez de ${NOMBRE_PLATAFORMA}`);
+      }
+      if (route !== "/site/glowesthetic" && !text.includes(NOMBRE_PLATAFORMA)) throw new Error(`${route}: no aparece ${NOMBRE_PLATAFORMA}`);
+    }
+    const manifest = await (await page.request.get(`${BASE}/manifest.webmanifest`)).json();
+    if (manifest.name !== NOMBRE_PLATAFORMA || manifest.short_name !== NOMBRE_PLATAFORMA) throw new Error(`Manifiesto: ${manifest.name} / ${manifest.short_name}`);
+  }, { session: null });
+
   await check(browser, "SEO: cada pantalla pública tiene su título y descripción", async (page) => {
     const expected = [
       ["/", "Velune Nodo | Turnos online de estética, masajes y manicura"],
-      ["/negocios", "TurnoFlow | Turnos online para tu negocio"],
+      ["/negocios", `${NOMBRE_PLATAFORMA} | Turnos online para tu negocio`],
       ...businesses.map((b) => [`/site/${b.slug}`, `${b.name} · ${b.rubro} en ${b.city}`]),
     ];
     const descriptions = new Set();

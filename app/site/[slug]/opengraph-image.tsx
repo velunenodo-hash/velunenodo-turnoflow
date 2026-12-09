@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 import { notFound } from "next/navigation";
 import { getSiteBusiness } from "../../../lib/siteBusiness";
 
+import { NOMBRE_PLATAFORMA } from "../../../lib/marca";
 // Tarjeta que se ve al compartir el link de un negocio: nombre, rubro, barrio y su color.
 export const alt = "Reservá tu turno online";
 export const size = { width: 1200, height: 630 };
@@ -52,7 +53,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           >
             Reservá tu turno online
           </div>
-          <div style={{ display: "flex", fontSize: 32 }}>TurnoFlow</div>
+          <div style={{ display: "flex", fontSize: 32 }}>{NOMBRE_PLATAFORMA}</div>
         </div>
       </div>
     ),

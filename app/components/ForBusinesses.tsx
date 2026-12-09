@@ -1,6 +1,7 @@
 import ButtonLink from "./ButtonLink";
 import Icon, { type IconName } from "./Icon";
 
+import { NOMBRE_PLATAFORMA } from "../../lib/marca";
 const steps: { icon: IconName; title: string; text: string }[] = [
   {
     icon: "grid",
@@ -72,7 +73,7 @@ export default function ForBusinesses() {
             <ButtonLink href="/para-negocios">Quiero sumar mi negocio</ButtonLink>
 
             <ButtonLink href="/negocios" variant="outline">
-              Conocer TurnoFlow
+              Conocer {NOMBRE_PLATAFORMA}
             </ButtonLink>
           </div>
         </div>

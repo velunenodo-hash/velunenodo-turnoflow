@@ -2,19 +2,20 @@ import ButtonLink from "../components/ButtonLink";
 import SiteFooter from "../components/SiteFooter";
 import SiteHeader from "../components/SiteHeader";
 
+import { NOMBRE_PLATAFORMA } from "../../lib/marca";
 // WhatsApp de contacto de TurnoFlow
-const WHATSAPP_URL = "https://wa.me/5491157501801?text=Hola%2C%20tengo%20una%20consulta%20sobre%20TurnoFlow";
+const WHATSAPP_URL = `https://wa.me/5491157501801?text=Hola%2C%20tengo%20una%20consulta%20sobre%20${encodeURIComponent(NOMBRE_PLATAFORMA)}`;
 
 export const metadata = {
-  title: "Términos de uso | Velune Nodo",
-  description: "Cómo funcionan las reservas de turnos en Velune Nodo y TurnoFlow.",
+  title: `Términos de uso | ${NOMBRE_PLATAFORMA}`,
+  description: `Cómo funcionan las reservas de turnos en ${NOMBRE_PLATAFORMA}.`,
 };
 
 const sections = [
   {
     title: "Qué es este servicio",
     paragraphs: [
-      "Velune Nodo reúne negocios de cuidado personal. TurnoFlow es el sistema con el que esos negocios reciben y ordenan sus turnos.",
+      `${NOMBRE_PLATAFORMA} reúne negocios de cuidado personal y es el sistema con el que esos negocios reciben y ordenan sus turnos.`,
       "Cada servicio lo presta el negocio que elegís, que es quien fija sus precios, horarios y condiciones.",
     ],
   },
@@ -66,7 +67,7 @@ const sections = [
   {
     title: "Contacto",
     paragraphs: [
-      "Ante cualquier duda, escribinos por WhatsApp al contacto de TurnoFlow.",
+      `Ante cualquier duda, escribinos por WhatsApp al contacto de ${NOMBRE_PLATAFORMA}.`,
     ],
   },
 ];
@@ -74,7 +75,7 @@ const sections = [
 export default function TermsPage() {
   return (
     <div className="theme-dark min-h-screen overflow-x-clip">
-      <SiteHeader brand="Velune Nodo">
+      <SiteHeader brand={NOMBRE_PLATAFORMA}>
         <ButtonLink href="/" variant="outline" size="sm">
           Ver negocios
         </ButtonLink>
@@ -113,7 +114,7 @@ export default function TermsPage() {
           { href: "/privacidad", label: "Privacidad" },
         ]}
       >
-        Velune Nodo · Turnos online de cuidado personal
+        {NOMBRE_PLATAFORMA} · Turnos online de cuidado personal
       </SiteFooter>
     </div>
   );

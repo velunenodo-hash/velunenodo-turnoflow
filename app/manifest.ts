@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
 
+import { NOMBRE_PLATAFORMA } from "../lib/marca";
 // Permite instalar la página en el celular. Sin conexión solo aparece el aviso de public/sw.js:
 // los turnos nunca se guardan en el dispositivo.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Velune Nodo | TurnoFlow",
-    short_name: "Velune Nodo",
+    name: NOMBRE_PLATAFORMA,
+    short_name: NOMBRE_PLATAFORMA,
     description: "Reservá tu turno online o manejá la agenda de tu negocio.",
     lang: "es-AR",
     start_url: "/",

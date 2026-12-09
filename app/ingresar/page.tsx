@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import SignInForm from "./SignInForm";
 import ThemeToggle from "../components/ThemeToggle";
 
-export const metadata: Metadata = { title: "Ingreso para negocios | Velune Nodo" };
+import { NOMBRE_PLATAFORMA } from "../../lib/marca";
+export const metadata: Metadata = { title: `Ingreso para negocios | ${NOMBRE_PLATAFORMA}` };
 
 type SignInPageProps = {
   searchParams: Promise<{ negocio?: string }>;

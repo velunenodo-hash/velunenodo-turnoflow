@@ -3,7 +3,8 @@ import ButtonLink from "../components/ButtonLink";
 import SiteFooter from "../components/SiteFooter";
 import SiteHeader from "../components/SiteHeader";
 
-const title = "Reservar por Velune Nodo | Para clientes";
+import { NOMBRE_PLATAFORMA } from "../../lib/marca";
+const title = `Reservar por ${NOMBRE_PLATAFORMA} | Para clientes`;
 const description = "Mirá los horarios libres, reservá sin crear una cuenta y encontrá tus turnos en «Mis turnos».";
 
 export const metadata: Metadata = {
@@ -23,7 +24,7 @@ const reasons = [
 export default function ForClientsPage() {
   return (
     <div className="theme-dark min-h-screen overflow-x-clip">
-      <SiteHeader brand="Velune Nodo" />
+      <SiteHeader brand={NOMBRE_PLATAFORMA} />
 
       <main className="ui-container pb-14 pt-8 lg:pt-16">
         <p className="ui-badge">Para clientes</p>
@@ -50,7 +51,7 @@ export default function ForClientsPage() {
           { href: "/privacidad", label: "Privacidad" },
         ]}
       >
-        Velune Nodo · Turnos online de cuidado personal
+        {NOMBRE_PLATAFORMA} · Turnos online de cuidado personal
       </SiteFooter>
     </div>
   );

@@ -5,9 +5,10 @@ import BusinessCard from "./BusinessCard";
 import SiteFooter from "./SiteFooter";
 import SiteHeader from "./SiteHeader";
 
+import { NOMBRE_PLATAFORMA } from "../../lib/marca";
 export function landingMetadata(page: Landing | null): Metadata {
-  if (!page) return { title: "Página no encontrada | Velune Nodo" };
-  const title = `${page.heading} | Velune Nodo`;
+  if (!page) return { title: `Página no encontrada | ${NOMBRE_PLATAFORMA}` };
+  const title = `${page.heading} | ${NOMBRE_PLATAFORMA}`;
   return {
     title,
     description: page.description,
@@ -19,7 +20,7 @@ export function landingMetadata(page: Landing | null): Metadata {
 export default function LandingPage({ page }: { page: Landing }) {
   return (
     <div className="theme-dark min-h-screen overflow-x-clip">
-      <SiteHeader brand="Velune Nodo" />
+      <SiteHeader brand={NOMBRE_PLATAFORMA} />
 
       <main className="ui-container pb-14 pt-8 lg:pt-14">
         <h1 className="ui-hero-title max-w-3xl">{page.heading}</h1>
@@ -61,7 +62,7 @@ export default function LandingPage({ page }: { page: Landing }) {
           { href: "/privacidad", label: "Privacidad" },
         ]}
       >
-        Velune Nodo · Turnos online de cuidado personal
+        {NOMBRE_PLATAFORMA} · Turnos online de cuidado personal
       </SiteFooter>
     </div>
   );

@@ -4,11 +4,12 @@ import SiteFooter from "../components/SiteFooter";
 import SiteHeader from "../components/SiteHeader";
 import FaqList from "./FaqList";
 
+import { NOMBRE_PLATAFORMA } from "../../lib/marca";
 // WhatsApp de contacto de TurnoFlow (si queda vacío, no se muestra el botón)
-const WHATSAPP_URL = "https://wa.me/5491157501801?text=Hola%2C%20necesito%20ayuda%20con%20Velune%20Nodo";
+const WHATSAPP_URL = `https://wa.me/5491157501801?text=Hola%2C%20necesito%20ayuda%20con%20${encodeURIComponent(NOMBRE_PLATAFORMA)}`;
 
-const title = "Ayuda y preguntas frecuentes | Velune Nodo";
-const description = "Respuestas para quienes reservan turnos y para quienes tienen un negocio en Velune Nodo.";
+const title = `Ayuda y preguntas frecuentes | ${NOMBRE_PLATAFORMA}`;
+const description = `Respuestas para quienes reservan turnos y para quienes tienen un negocio en ${NOMBRE_PLATAFORMA}.`;
 
 export const metadata: Metadata = {
   title,
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
 export default function HelpPage() {
   return (
     <div className="theme-dark min-h-screen overflow-x-clip">
-      <SiteHeader brand="Velune Nodo">
+      <SiteHeader brand={NOMBRE_PLATAFORMA}>
         <ButtonLink href="/" variant="outline" size="sm">
           Ver negocios
         </ButtonLink>
@@ -47,7 +48,7 @@ export default function HelpPage() {
           { href: "/privacidad", label: "Privacidad" },
         ]}
       >
-        Velune Nodo · Turnos online de cuidado personal
+        {NOMBRE_PLATAFORMA} · Turnos online de cuidado personal
       </SiteFooter>
     </div>
   );

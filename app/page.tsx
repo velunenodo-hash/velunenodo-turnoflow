@@ -11,7 +11,8 @@ import SiteHeader from "./components/SiteHeader";
 import { businesses, getFeaturedBusinesses } from "../data/businesses";
 import { getRatings } from "../lib/ratings";
 
-const title = "Velune Nodo | Turnos online de estética, masajes y manicura";
+import { NOMBRE_PLATAFORMA } from "../lib/marca";
+const title = `${NOMBRE_PLATAFORMA} | Turnos online de estética, masajes y manicura`;
 const description =
   "Elegí un negocio de cuidado personal, mirá sus servicios y precios y reservá tu turno online.";
 
@@ -37,7 +38,7 @@ export default async function Home() {
 
   return (
     <div className="theme-dark min-h-screen overflow-x-clip">
-      <SiteHeader brand="Velune Nodo">
+      <SiteHeader brand={NOMBRE_PLATAFORMA}>
         <ButtonLink href="/ingresar" variant="outline" size="sm">
           Soy un negocio
         </ButtonLink>
@@ -84,7 +85,7 @@ export default async function Home() {
           {list.some((business) => business.example) && (
             <div className="ui-container relative pb-4">
               <p data-testid="example-banner" className="ui-card px-4 py-3 text-sm leading-6 md:max-w-3xl">
-                Estos negocios son ficticios y están de ejemplo para mostrar cómo funciona Velune Nodo. Los turnos que
+                Estos negocios son ficticios y están de ejemplo para mostrar cómo funciona {NOMBRE_PLATAFORMA}. Los turnos que
                 pidas acá no se atienden de verdad.
               </p>
             </div>
@@ -108,7 +109,7 @@ export default async function Home() {
           { href: "/privacidad", label: "Privacidad" },
         ]}
       >
-        Velune Nodo · Turnos online de cuidado personal
+        {NOMBRE_PLATAFORMA} · Turnos online de cuidado personal
       </SiteFooter>
     </div>
   );

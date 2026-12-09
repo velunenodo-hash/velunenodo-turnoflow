@@ -8,8 +8,9 @@ import { businesses } from "../../data/businesses";
 import { getSiteBusiness } from "../../lib/siteBusiness";
 import { getStories } from "../../lib/stories";
 
+import { NOMBRE_PLATAFORMA } from "../../lib/marca";
 export const metadata: Metadata = {
-  title: "Guardados | Velune Nodo",
+  title: `Guardados | ${NOMBRE_PLATAFORMA}`,
   description: "Los negocios que guardaste en este dispositivo.",
   // Es una lista de cada persona: no tiene sentido en Google.
   robots: { index: false, follow: true },
@@ -22,7 +23,7 @@ export default async function SavedPage() {
 
   return (
     <div className="theme-dark min-h-screen overflow-x-clip">
-      <SiteHeader brand="Velune Nodo">
+      <SiteHeader brand={NOMBRE_PLATAFORMA}>
         <ButtonLink href="/explorar" variant="outline" size="sm">
           Explorar
         </ButtonLink>
@@ -40,7 +41,7 @@ export default async function SavedPage() {
           { href: "/privacidad", label: "Privacidad" },
         ]}
       >
-        Velune Nodo · Turnos online de cuidado personal
+        {NOMBRE_PLATAFORMA} · Turnos online de cuidado personal
       </SiteFooter>
     </div>
   );

@@ -7,10 +7,11 @@ import SiteFooter from "../components/SiteFooter";
 import SiteHeader from "../components/SiteHeader";
 import LostTurnsCalculator from "./LostTurnsCalculator";
 
+import { NOMBRE_PLATAFORMA } from "../../lib/marca";
 // WhatsApp de contacto (el mismo de la portada)
 const WHATSAPP_URL = "https://wa.me/5491157501801?text=Hola%2C%20quiero%20sumar%20mi%20negocio%20a%20Velune%20Nodo";
 
-const title = "Sumá tu negocio | Velune Nodo";
+const title = `Sumá tu negocio | ${NOMBRE_PLATAFORMA}`;
 const description =
   "Tu negocio de cuidado personal con sitio propio, reservas online y un panel para ordenar los turnos. Así es el alta, paso a paso.";
 
@@ -65,7 +66,7 @@ const questions = [
 export default function ParaNegociosPage() {
   return (
     <div className="theme-dark min-h-screen overflow-x-clip">
-      <SiteHeader brand="Velune Nodo">
+      <SiteHeader brand={NOMBRE_PLATAFORMA}>
         <ButtonLink href="/ingresar" variant="outline" size="sm">
           Ingresar
         </ButtonLink>
@@ -78,7 +79,7 @@ export default function ParaNegociosPage() {
           <div className="ui-container relative pb-12 pt-8 lg:py-16">
             <p className="ui-badge">Para negocios de cuidado personal</p>
             <h1 id="titulo" className="ui-hero-title mt-5">
-              Sumá tu negocio a <span className="ui-gradient-text">Velune Nodo</span>
+              Sumá tu negocio a <span className="ui-gradient-text">{NOMBRE_PLATAFORMA}</span>
             </h1>
             <p className="ui-lead mt-5 max-w-xl">
               Un sitio propio para que te encuentren y reserven, y un panel para tener tus turnos en orden.
@@ -208,13 +209,13 @@ export default function ParaNegociosPage() {
       <SiteFooter
         links={[
           { href: "/", label: "Ver negocios" },
-          { href: "/negocios", label: "Conocer TurnoFlow" },
+          { href: "/negocios", label: `Conocer ${NOMBRE_PLATAFORMA}` },
           { href: "/planes", label: "Planes" },
           { href: "/terminos", label: "Términos" },
           { href: "/privacidad", label: "Privacidad" },
         ]}
       >
-        Velune Nodo · Reservá turnos online en negocios de cuidado personal
+        {NOMBRE_PLATAFORMA} · Reservá turnos online en negocios de cuidado personal
       </SiteFooter>
     </div>
   );

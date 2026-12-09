@@ -4,9 +4,10 @@ import SiteFooter from "../components/SiteFooter";
 import SiteHeader from "../components/SiteHeader";
 import { FREE_MONTHLY_BOOKINGS, PLAN_ROWS } from "../../lib/plans";
 
+import { NOMBRE_PLATAFORMA } from "../../lib/marca";
 const WHATSAPP_URL = "https://wa.me/5491157501801?text=Hola%2C%20quiero%20consultar%20por%20los%20planes%20de%20Velune%20Nodo";
 
-const title = "Planes para negocios | Velune Nodo";
+const title = `Planes para negocios | ${NOMBRE_PLATAFORMA}`;
 const description = `Plan gratis con hasta ${FREE_MONTHLY_BOOKINGS} turnos por mes y plan pago sin límite. Borrador: los precios se consultan.`;
 
 export const metadata: Metadata = {
@@ -23,7 +24,7 @@ const plans = [
 export default function PlansPage() {
   return (
     <div className="theme-dark min-h-screen overflow-x-clip">
-      <SiteHeader brand="Velune Nodo">
+      <SiteHeader brand={NOMBRE_PLATAFORMA}>
         <ButtonLink href="/ingresar" variant="outline" size="sm">
           Ingresar
         </ButtonLink>
@@ -69,7 +70,7 @@ export default function PlansPage() {
           { href: "/privacidad", label: "Privacidad" },
         ]}
       >
-        Velune Nodo · Reservá turnos online en negocios de cuidado personal
+        {NOMBRE_PLATAFORMA} · Reservá turnos online en negocios de cuidado personal
       </SiteFooter>
     </div>
   );
