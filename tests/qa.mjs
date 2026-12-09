@@ -4511,6 +4511,46 @@ async function scenarioA(browser) {
   }
 
   for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en ${viewport.width}px: 'Mi link' tiene Compartir y Descargar QR (imagen PNG con el nombre del negocio)`, async (page) => {
+      await page.addInitScript(() => {
+        window.__shared = [];
+        navigator.share = (data) => {
+          window.__shared.push(data);
+          return window.__shareFail ? Promise.reject(new DOMException("cerrado", "AbortError")) : Promise.resolve();
+        };
+      });
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      await openTab(page, "Mi página");
+      const card = page.getByTestId("share-card");
+      const link = `${BASE}/site/glowesthetic`;
+      await card.getByRole("button", { name: "Copiar link" }).waitFor();
+      // Compartir: abre el menú del teléfono con el link; cerrarlo sin elegir no da error
+      await card.getByRole("button", { name: "Compartir", exact: true }).click();
+      const shared = await page.evaluate(() => window.__shared);
+      if (shared.length !== 1 || shared[0].url !== link || !shared[0].title.includes("Glow Esthetic")) throw new Error(`Compartir: ${JSON.stringify(shared)}`);
+      await page.evaluate(() => { window.__shareFail = true; });
+      await card.getByRole("button", { name: "Compartir", exact: true }).click();
+      if (await card.getByText(/No se pudo copiar/).count()) throw new Error("Cerrar el menú sin elegir mostró un error");
+      // Descargar QR: PNG de 1080x1350 con el nombre del negocio; cambia al elegir un servicio
+      const download = async () => {
+        const [file] = await Promise.all([page.waitForEvent("download"), card.getByRole("button", { name: "Descargar QR" }).click()]);
+        if (file.suggestedFilename() !== "qr-glowesthetic.png") throw new Error(`Archivo: ${file.suggestedFilename()}`);
+        const bytes = fs.readFileSync(await file.path());
+        if (bytes.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") throw new Error("No es un PNG");
+        if (bytes.readUInt32BE(16) !== 1080 || bytes.readUInt32BE(20) !== 1350) throw new Error(`Tamaño ${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`);
+        return bytes;
+      };
+      const whole = await download();
+      await card.getByLabel("Servicio").selectOption({ index: 1 });
+      const single = await download();
+      if (whole.equals(single)) throw new Error("El QR de un servicio puntual es igual al del negocio");
+      if ((await card.getByTestId("qr-poster").locator("svg").first().getAttribute("data-link")) === link) throw new Error("El QR mostrado no cambió con el servicio");
+      await assertFits(page);
+    }, { viewport });
+  }
+
+  for (const viewport of VIEWPORTS) {
     // Calma Masajes no tiene nada cargado en la base simulada.
     await check(browser, `Panel en ${viewport.width}px: 'Primeros pasos' aparece en un negocio vacío y avanza con lo que se hace`, async (page) => {
       await go(page, "/dashboard/calma-masajes");

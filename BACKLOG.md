@@ -75,11 +75,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/cuentas-de-clientes.md`, `docs/decisiones-pendientes.md`, `BACKLOG.md`.
 - **Listo cuando:** el documento existe, se lee en 5 minutos y deja una decisión clara para Matias.
 
-### [ ] 270. Panel: "Mi link" y código QR del negocio
-- **Qué hacer:** En el panel, una sección "Mi link" con la dirección del sitio del negocio, botón "Copiar link", botón "Compartir" y botón "Descargar QR" (imagen PNG con el nombre del negocio, lista para imprimir en un cartel o poner en la bio de Instagram). Generar el QR en el navegador, sin servicios externos ni dependencias nuevas si es posible (si hace falta una, frenar y avisar).
-- **Archivos permitidos:** `app/dashboard/**`, `lib/**` (solo ayudas de QR), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el link se copia, el QR se descarga y abre el sitio correcto, y qa lo prueba.
-
 ### [ ] 271. Panel: asistente de armado de 5 pasos para negocios nuevos
 - **Qué hacer:** Cuando un negocio recién creado entra al panel por primera vez, un asistente: (1) nombre y rubro, (2) servicios sugeridos según el rubro, que puede aceptar, editar o borrar (precio y duración), (3) horarios de atención, (4) foto o logo y WhatsApp, (5) "Listo, este es tu link" con el "Mi link" de la 270. Barra de avance, se puede salir y retomar, y no pide nada que ya tenga cargado. Usa solo las tablas y acciones que ya existen (sin SQL nuevo); si algo necesita cambios en la base, documentarlo y frenar.
 - **Archivos permitidos:** `app/dashboard/**`, `data/*` (servicios sugeridos por rubro), `tests/qa.mjs`, `BACKLOG.md`.
@@ -156,6 +151,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 270. Panel: "Mi link" y código QR del negocio (carril panel)
+- 'Compartir mi página' ya tenía el link, 'Copiar link', el QR y el cartel; ahora suma 'Compartir' (abre el menú del teléfono; sin él copia el link) y 'Descargar QR': una imagen PNG de 1080x1350 con el nombre del negocio, el QR (de la página o de un servicio o profesional puntual) y el link, lista para imprimir o subir a Instagram. QR hecho en el navegador, sin dependencias nuevas.
 
 ### [x] 274. Panel: recordatorio por WhatsApp con un toque (sin API ni pago) (carril panel)
 - Recordatorios de mañana (y de hoy) ya existían; ahora el turno recordado se marca 'Recordado' (solo en este navegador) y el botón pasa a 'Recordar de nuevo'; cada turno de hoy o mañana tiene 'Recordar por WhatsApp' en su menú 'Más' (sin teléfono válido se explica por qué no aparece); y en Configuración hay un tercer mensaje editable de cancelación, con las mismas variables.
