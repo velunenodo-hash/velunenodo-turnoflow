@@ -3,6 +3,7 @@
 import { isSupabaseConfigured, supabase } from "./supabase";
 import { withTimeout } from "./storage";
 
+import { NOMBRE_PLATAFORMA } from "./marca";
 export const FREE_MONTHLY_BOOKINGS = 50;
 
 export const PLAN_WHATSAPP_URL = "https://wa.me/5491157501801?text=Hola%2C%20quiero%20consultar%20por%20el%20plan%20pago%20de%20Velune%20Nodo";
@@ -44,6 +45,6 @@ export const PLAN_ROWS: PlanRow[] = [
   { feature: "Estadísticas", free: "No incluidas", paid: "Incluidas" },
   { feature: "Descargar turnos (CSV)", free: "No incluido", paid: "Incluido" },
   { feature: "Vista de la semana", free: "No incluida", paid: "Incluida" },
-  { feature: "Marca en tu sitio", free: "Dice «Hecho con Velune Nodo»", paid: "Sin la marca" },
+  { feature: "Marca en tu sitio", free: `Dice «Hecho con ${NOMBRE_PLATAFORMA}»`, paid: "Sin la marca" },
   { feature: "Recordatorios automáticos", free: "No incluidos", paid: "Próximamente" },
 ];

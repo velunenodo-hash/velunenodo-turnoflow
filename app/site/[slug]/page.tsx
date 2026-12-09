@@ -32,6 +32,7 @@ import ShareButton from "./ShareButton";
 import SoftImage from "./SoftImage";
 import { activePromo } from "../../../lib/promo";
 
+import { NOMBRE_PLATAFORMA } from "../../../lib/marca";
 // Se rearma cada 30 s para que un cambio del dueño se vea rápido.
 export const revalidate = 30;
 
@@ -45,7 +46,7 @@ export async function generateMetadata({ params }: PublicBusinessPageProps): Pro
   const business = await getSiteBusiness((await params).slug);
 
   if (!business) {
-    return { title: "Negocio no encontrado | Velune Nodo" };
+    return { title: `Negocio no encontrado | ${NOMBRE_PLATAFORMA}` };
   }
 
   const title = `${business.name} · ${business.rubro} en ${business.city}`;
@@ -155,14 +156,14 @@ export default async function PublicBusinessPage({
   });
 
   return (
-    <main className="min-h-screen pb-28 md:pb-0">
+    <main data-site-home className="min-h-screen pb-28 md:pb-0">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }}
       />
       <header className="ui-container flex items-center justify-between gap-3 py-1">
         <DirectoryLink className="flex min-h-11 items-center text-sm font-semibold tracking-tight">
-          ← Velune Nodo
+          ← {NOMBRE_PLATAFORMA}
         </DirectoryLink>
 
         <div className="flex items-center gap-2">
@@ -314,7 +315,7 @@ export default async function PublicBusinessPage({
         {freePlan && (
           <p data-testid="made-with">
             <Link href="/para-negocios" className="inline-flex min-h-11 items-center text-xs text-[var(--ui-muted)]">
-              Hecho con Velune Nodo
+              Hecho con {NOMBRE_PLATAFORMA}
             </Link>
           </p>
         )}

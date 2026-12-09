@@ -1,3 +1,4 @@
+import { NOMBRE_PLATAFORMA } from "../../lib/marca";
 // Preguntas de /ayuda. Solo lo que hoy funciona (ver docs/guia-del-negocio.md, /privacidad y /terminos).
 export type Faq = { question: string; answer: string };
 export type FaqSection = { id: string; title: string; items: Faq[] };
@@ -13,7 +14,7 @@ export const FAQ_SECTIONS: FaqSection[] = [
       { question: "¿Dónde veo mis turnos?", answer: "En «Mis turnos», desde el mismo celular o computadora donde reservaste. Si borrás los datos del navegador o cambiás de dispositivo, no los vas a ver. Ante la duda, consultale al negocio." },
       { question: "¿Cómo cambio o cancelo un turno?", answer: "Comunicate con el negocio: el cambio o la cancelación los hace el negocio." },
       { question: "¿Se paga o se deja seña en la página?", answer: "No: esta página no cobra nada. Si hay seña o devolución, se acuerdan con el negocio." },
-      { question: "¿Quién ve mi nombre y mi teléfono?", answer: "El negocio donde reservaste. TurnoFlow administra el sistema y puede acceder cuando hace falta para mantenerlo. No vendemos tus datos. El detalle está en la política de privacidad." },
+      { question: "¿Quién ve mi nombre y mi teléfono?", answer: `El negocio donde reservaste. ${NOMBRE_PLATAFORMA} administra el sistema y puede acceder cuando hace falta para mantenerlo. No vendemos tus datos. El detalle está en la política de privacidad.` },
       { question: "¿Cómo pido que borren mis datos?", answer: "Escribinos por WhatsApp y contanos en qué negocio reservaste y con qué nombre y teléfono. Podemos pedirte que confirmes que el teléfono es tuyo." },
     ],
   },

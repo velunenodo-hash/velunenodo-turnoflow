@@ -7,8 +7,9 @@ import PanelMockup from "../components/PanelMockup";
 import SiteFooter from "../components/SiteFooter";
 import SiteHeader from "../components/SiteHeader";
 
+import { NOMBRE_PLATAFORMA } from "../../lib/marca";
 // WhatsApp de contacto de TurnoFlow
-const WHATSAPP_URL = "https://wa.me/5491157501801?text=Hola%2C%20quiero%20mi%20p%C3%A1gina%20en%20TurnoFlow";
+const WHATSAPP_URL = `https://wa.me/5491157501801?text=Hola%2C%20quiero%20mi%20p%C3%A1gina%20en%20${encodeURIComponent(NOMBRE_PLATAFORMA)}`;
 
 const benefits: { icon: IconName; title: string; text: string }[] = [
   { icon: "clock", title: "Reservas a toda hora", text: "Te piden turno aunque estés atendiendo o durmiendo." },
@@ -20,7 +21,7 @@ const benefits: { icon: IconName; title: string; text: string }[] = [
 const plans = [
   {
     name: "Gratis",
-    lines: [`Tu página y reservas online, hasta ${FREE_MONTHLY_BOOKINGS} turnos por mes.`, "No vence. Tu página dice «Hecho con Velune Nodo»."],
+    lines: [`Tu página y reservas online, hasta ${FREE_MONTHLY_BOOKINGS} turnos por mes.`, `No vence. Tu página dice «Hecho con ${NOMBRE_PLATAFORMA}».`],
   },
   {
     name: "Pago",
@@ -47,7 +48,7 @@ const questions = [
   },
 ];
 
-const title = "TurnoFlow | Turnos online para tu negocio";
+const title = `${NOMBRE_PLATAFORMA} | Turnos online para tu negocio`;
 const description =
   "Tus clientes reservan online y vos ordenás los turnos desde un panel simple, con avisos por WhatsApp.";
 
@@ -62,7 +63,7 @@ const demoLink = "ui-btn ui-btn-outline w-full sm:w-auto";
 export default function BusinessLandingPage() {
   return (
     <div className="theme-dark min-h-screen overflow-x-clip">
-      <SiteHeader brand="TurnoFlow">
+      <SiteHeader brand={NOMBRE_PLATAFORMA}>
         <ButtonLink href="/ingresar" variant="outline" size="sm">
           Ingresar
         </ButtonLink>
@@ -183,7 +184,7 @@ export default function BusinessLandingPage() {
           { href: "/privacidad", label: "Privacidad" },
         ]}
       >
-        TurnoFlow · Turnos online para negocios de belleza y bienestar
+        {NOMBRE_PLATAFORMA} · Turnos online para negocios de belleza y bienestar
       </SiteFooter>
     </div>
   );

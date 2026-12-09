@@ -84,28 +84,11 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/dashboard/**`, `lib/**` (solo cálculos), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** se ven los cinco datos en 390 px, con un negocio vacío se muestra un mensaje amable, y qa lo prueba.
 
-### [ ] 253. Marca: un solo nombre en toda la página
-- **Contexto:** en la revisión con capturas del 5/12 se ve "Velune Nodo" en la portada, la ayuda y el pie, pero "TurnoFlow" en `/negocios`, en `/negocios/panel-de-ejemplo` y en los términos. Mientras no haya nombre definitivo (decisión de Matias), tiene que ser siempre el mismo.
-- **Qué hacer:** Crear una constante única `NOMBRE_PLATAFORMA` (por ahora "Velune Nodo") en `lib/marca.ts` y usarla en encabezados, pies, panel, "Hecho con ...", títulos de página, textos legales y de ayuda. Cuando Matias decida el nombre, se cambia en un solo lugar. En `tests/qa.mjs`, un chequeo que recorre las pantallas principales y falla si aparece otro nombre de marca.
-- **Archivos permitidos:** `lib/marca.ts`, `app/**` (solo textos de marca), `data/*` (solo textos de marca), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** todas las pantallas muestran el mismo nombre y qa lo comprueba.
-
-### [ ] 256. Panel: aviso de "Modo ejemplo" más chico
-- **Qué hacer:** El cartel amarillo de "MODO EJEMPLO: no se está usando Supabase" ocupa casi media pantalla del celular y empuja el contenido. Convertirlo en una franja de una línea ("Modo ejemplo · datos de muestra") con un botón "Detalles" que despliega el motivo y "Reintentar". Mantener que siempre sea visible y se entienda de dónde salen los datos.
-- **Archivos permitidos:** `app/dashboard/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390px el aviso ocupa una línea, el detalle se despliega y qa verifica los cuatro escenarios de datos.
-
 ### [ ] 257. Panel: pantallas de configuración con el mismo estilo que "Hoy"
 - **Contexto:** en las capturas, "Hoy" tiene tarjetas, botones y tipografía cuidados, pero `settings/services`, `settings/staff` y `settings/account` se ven distintas (enlace "Volver" chico y verde, botones "Editar" azules, tarjetas más planas).
 - **Qué hacer:** Llevar esas pantallas al mismo lenguaje visual de "Hoy": mismo encabezado con botón de volver grande, tarjetas con el mismo borde y espaciado, botones principales y secundarios iguales, colores de la plataforma (no verdes ni azules sueltos) y la barra de pestañas de abajo siempre visible.
 - **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** las tres pantallas de configuración se ven coherentes con "Hoy" en 390px y qa las recorre.
-
-### [ ] 260. Sitio del negocio en computadora: aprovechar el ancho
-- **Contexto:** revisión a 1280 px (5/12). El sitio del negocio es una columna angosta de celular en el medio de una pantalla rosada vacía; la portada del directorio deja la mitad derecha vacía; Explorar es una columna de celular sobre negro.
-- **Qué hacer:** Desde ~900 px, el sitio del negocio usa dos columnas (portada y datos a un lado; servicios, galería y equipo al otro) o un ancho máximo ~1100 px con grillas de 2-3 tarjetas. En la portada del directorio, mostrar el título a la izquierda y una imagen o grilla de negocios a la derecha. En Explorar, mantener la columna central pero sumar fondo difuminado de la imagen en los costados.
-- **Archivos permitidos:** `app/site/**`, portada, `app/components/Explore*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** a 1280 px no hay columnas vacías grandes, y a 390 px nada cambia; qa recorre ambos anchos.
 
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
@@ -129,6 +112,15 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 256. Panel: aviso de Modo ejemplo más chico (carril panel)
+- El cartel amarillo ahora es una franja de una línea ("Modo ejemplo · datos de muestra") con botón Detalles que despliega el motivo y Reintentar; sigue siempre visible. qa lo verifica en 390 px y en los escenarios de datos.
+
+### [x] 253. Marca: un solo nombre en toda la página (carril panel)
+- Nuevo lib/marca.ts con NOMBRE_PLATAFORMA (hoy "Velune Nodo"); encabezados, pies, títulos, manifiesto, tarjetas para compartir, textos legales, ayuda y links de WhatsApp lo usan. Ya no aparece TurnoFlow en ninguna pantalla; qa recorre 13 pantallas y falla si vuelve un nombre viejo. Cuando Matias decida el nombre, se cambia en un solo lugar.
+
+### [x] 260. Sitio del negocio en computadora: aprovechar el ancho (carril panel)
+- Desde ~900 px el sitio del negocio usa dos columnas (portada y datos a la izquierda, servicios y más información a la derecha); la portada del directorio muestra dos negocios a la derecha del título y Explorar suma un fondo difuminado con el color del negocio a los costados. En celular nada cambia.
 
 ### [x] 261. Galería "Trabajos recientes" sin cuadros vacíos (carril panel)
 - Las miniaturas de la galería muestran un degradado con ícono cuando la foto no carga (nunca un cuadro liso con solo el título), la galería de un negocio de muestra queda marcada 'Ejemplo' y, sin fotos, la sección no aparece.

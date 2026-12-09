@@ -200,6 +200,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
   const [isLoaded, setIsLoaded] = useState(false);
   const [loadFailed, setLoadFailed] = useState<string | false>(false);
+  // Detalle del aviso de "Modo ejemplo": cerrado, es una sola línea.
+  const [showDemoDetails, setShowDemoDetails] = useState(false);
   // null: plan pago (o no se sabe): no se limita nada.
   const [freePlan, setFreePlan] = useState<FreePlanUsage | null>(null);
   const [showCsvLocked, setShowCsvLocked] = useState(false);
@@ -1094,19 +1096,29 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
       )}
       <section inert={isDialogOpen} className="relative mx-auto max-w-6xl max-sm:pb-24">
         {loadFailed ? (
-          <div className="mb-5 rounded-2xl border border-amber-300/40 bg-amber-300/10 px-4 py-3 text-sm text-amber-200">
-            <p className="font-semibold">
-              ⚠ MODO EJEMPLO: no se está usando Supabase
-            </p>
-            <p className="mt-1">
-              Se muestran datos de ejemplo y los cambios no se guardan.
-            </p>
-            <p className="mt-1 text-xs">
-              Motivo: {loadFailed}
-            </p>
-            <button type="button" onClick={() => window.location.reload()} className="ui-btn ui-btn-sm ui-btn-outline mt-2">
-              Reintentar
-            </button>
+          // Una línea que siempre se ve; el motivo y "Reintentar" se despliegan con "Detalles".
+          <div data-testid="demo-strip" className="mb-3 rounded-2xl border border-amber-300/40 bg-amber-300/10 px-3 py-1 text-sm text-amber-200">
+            <div className="flex min-h-11 items-center justify-between gap-2">
+              <p className="min-w-0 truncate font-semibold">⚠ Modo ejemplo · datos de muestra</p>
+              <button
+                type="button"
+                aria-expanded={showDemoDetails}
+                aria-controls="demo-details"
+                onClick={() => setShowDemoDetails((open) => !open)}
+                className="flex min-h-11 shrink-0 items-center px-2 text-sm font-semibold underline"
+              >
+                {showDemoDetails ? "Ocultar" : "Detalles"}
+              </button>
+            </div>
+            {showDemoDetails && (
+              <div id="demo-details" className="pb-2">
+                <p>No se está usando Supabase: se muestran datos de ejemplo y los cambios no se guardan.</p>
+                <p className="mt-1 text-xs">Motivo: {loadFailed}</p>
+                <button type="button" onClick={() => window.location.reload()} className="ui-btn ui-btn-sm ui-btn-outline mt-2">
+                  Reintentar
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <p className="max-sm:sr-only mb-3 inline-block rounded-full border border-emerald-300/30 bg-emerald-300/10 px-3 py-1 text-xs font-semibold text-emerald-200">

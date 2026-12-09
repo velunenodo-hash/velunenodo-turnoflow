@@ -21,6 +21,7 @@ import { estimatedIncome, freeGaps } from "../lib/todaySummary.ts";
 import { checkContrast } from "./contrast.mjs";
 import { activePromo } from "../lib/promo.ts";
 import { describeError, cleanRoute } from "../lib/log.ts";
+import { NOMBRE_PLATAFORMA, NOMBRES_VIEJOS } from "../lib/marca.ts";
 import { AVATARES, avatarPara, avatarParaCada } from "../lib/avatares.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
@@ -1401,7 +1402,7 @@ async function scenarioA(browser) {
     const chips = page.locator("#negocios button[aria-pressed]");
     if ((await chips.locator("svg").count()) !== (await chips.count())) throw new Error("Hay un rubro sin ícono");
     if ((await page.getByRole("contentinfo").getByRole("link", { name: "Para negocios" }).getAttribute("href")) !== "/negocios") throw new Error("El pie no lleva a /negocios");
-    await page.getByRole("link", { name: "Conocer TurnoFlow" }).click();
+    await page.getByRole("link", { name: `Conocer ${NOMBRE_PLATAFORMA}` }).click();
     await page.waitForURL("**/negocios");
   });
 
@@ -2157,6 +2158,7 @@ async function scenarioA(browser) {
     const column = await page.getByTestId("explore-column").boundingBox();
     if (Math.round(column.width) !== 480 || Math.abs(column.x - 400) > 1) throw new Error(`En compu la columna mide ${column.width} en x=${column.x}`);
     await page.getByTestId("explore-slide").first().getByRole("button", { name: "Foto siguiente" }).waitFor();
+    if (!(await page.getByTestId("explore-backdrop").isVisible())) throw new Error("Falta el fondo difuminado a los costados");
     await page.keyboard.press("Escape");
   }, { viewport: VIEWPORTS[1], session: null });
 
@@ -2596,7 +2598,7 @@ async function scenarioA(browser) {
         const box = await page.locator("main").boundingBox();
         if (viewport.width < 768) {
           if (Math.abs(box.width - viewport.width) > 16) throw new Error(`${route}: en el celular la pantalla mide ${box.width}`);
-        } else if (box.width > 562 || Math.abs(box.x * 2 + box.width - viewport.width) > 24) {
+        } else if (box.width > (route === "" ? 1100 : 562) || Math.abs(box.x * 2 + box.width - viewport.width) > 24) {
           throw new Error(`${route}: no es una columna centrada (x=${box.x}, ancho=${box.width})`);
         }
       }
@@ -2673,6 +2675,40 @@ async function scenarioA(browser) {
     await page.waitForURL("**/booking?serviceId=*");
     await assertFits(page);
   }, { viewport: VIEWPORTS[1] });
+
+  await check(browser, "Sitio de un negocio en 1280px: dos columnas (portada a un lado, servicios al otro)", async (page) => {
+    await go(page, "/site/glowesthetic");
+    const hero = await page.getByTestId("site-hero").boundingBox();
+    const services = await page.locator("#services").boundingBox();
+    if (!hero || !services) throw new Error("Falta la portada o los servicios");
+    if (services.x < hero.x + hero.width - 1) throw new Error(`Los servicios (x=${Math.round(services.x)}) no están a la derecha de la portada`);
+    if (Math.abs(services.y - hero.y) > 120) throw new Error("Los servicios arrancan mucho más abajo que la portada");
+    if (services.x + services.width > 1280 || services.width < 500) throw new Error(`Columna de servicios de ${Math.round(services.width)}px`);
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[1] });
+
+  await check(browser, "Sitio de un negocio en 390px: una sola columna como siempre", async (page) => {
+    await go(page, "/site/glowesthetic");
+    const hero = await page.getByTestId("site-hero").boundingBox();
+    const services = await page.locator("#services").boundingBox();
+    if (services.y < hero.y + hero.height - 1) throw new Error("En el celular los servicios tienen que ir debajo de la portada");
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[0] });
+
+  await check(browser, "Portada en 1280px: dos negocios a la derecha del título", async (page) => {
+    await go(page, "/");
+    const items = page.getByTestId("home-spotlight-item");
+    if ((await items.count()) !== 2) throw new Error(`Se esperaban 2 negocios y hay ${await items.count()}`);
+    const title = await page.locator("h1").boundingBox();
+    const item = await items.first().boundingBox();
+    if (!item || item.x < title.x + 300) throw new Error("Los negocios no están a la derecha del título");
+    if (item.x + item.width > 1280) throw new Error("Se corta a la derecha");
+  }, { viewport: VIEWPORTS[1], session: null });
+
+  await check(browser, "Portada en 390px: los negocios de la derecha no se muestran", async (page) => {
+    await go(page, "/");
+    if (await page.getByTestId("home-spotlight-item").first().isVisible()) throw new Error("Se ve el panel de escritorio en el celular");
+  }, { viewport: VIEWPORTS[0], session: null });
 
   for (const viewport of VIEWPORTS) {
     await check(browser, `Sitios en ${viewport.width}px: 'Cómo llegar y horarios' y preguntas frecuentes, solo con datos cargados (5 negocios)`, async (page) => {
@@ -3358,7 +3394,7 @@ async function scenarioA(browser) {
   for (const viewport of VIEWPORTS) {
     await check(browser, `/negocios en ${viewport.width}px: frase, 3 beneficios, demostración, 2 planes, preguntas y un solo botón`, async (page) => {
       await go(page, "/negocios");
-      await page.getByText("TurnoFlow").first().waitFor();
+      await page.getByText(NOMBRE_PLATAFORMA).first().waitFor();
       const h1 = page.getByRole("heading", { level: 1 });
       if ((await h1.count()) !== 1 || !(await h1.innerText()).includes("Tus turnos se reservan")) throw new Error("Falta el título principal");
       for (const title of ["Miralo funcionando", "Dos planes", "Preguntas frecuentes"]) {
@@ -3372,7 +3408,7 @@ async function scenarioA(browser) {
       const box = await cta.boundingBox();
       if (!box || box.y + box.height > viewport.height) throw new Error("El botón no se ve al abrir");
       const href = await cta.getAttribute("href");
-      if (href !== "https://wa.me/5491157501801?text=Hola%2C%20quiero%20mi%20p%C3%A1gina%20en%20TurnoFlow") throw new Error(`Link de WhatsApp incorrecto: ${href}`);
+      if (href !== `https://wa.me/5491157501801?text=Hola%2C%20quiero%20mi%20p%C3%A1gina%20en%20${encodeURIComponent(NOMBRE_PLATAFORMA)}`) throw new Error(`Link de WhatsApp incorrecto: ${href}`);
       if ((await page.locator("main .ui-btn-primary").count()) !== 1) throw new Error("Hay más de un botón principal");
       if ((await page.getByText(/\$\s?\d/).count()) > 0) throw new Error("Muestra precios o montos inventados");
       const questions = page.locator("#preguntas details");
@@ -3427,10 +3463,24 @@ async function scenarioA(browser) {
     if ((await page.locator('input[name="customer"]').inputValue()) !== "Ana Prueba") throw new Error("Se perdió lo escrito");
   }, { session: null });
 
+  await check(browser, "Marca: todas las pantallas principales muestran el mismo nombre y ninguno viejo", async (page) => {
+    const routes = ["/", "/negocios", "/negocios/panel-de-ejemplo", "/terminos", "/privacidad", "/ayuda", "/para-negocios", "/planes", "/para-clientes", "/mis-turnos", "/ingresar", "/guardados", "/site/glowesthetic"];
+    for (const route of routes) {
+      await go(page, route);
+      const text = await page.evaluate(() => [document.title, document.querySelector('meta[name="description"]')?.content ?? "", document.body.innerText].join("\n"));
+      for (const old of NOMBRES_VIEJOS) {
+        if (text.toLowerCase().includes(old.toLowerCase())) throw new Error(`${route}: aparece el nombre "${old}" en vez de ${NOMBRE_PLATAFORMA}`);
+      }
+      if (route !== "/site/glowesthetic" && !text.includes(NOMBRE_PLATAFORMA)) throw new Error(`${route}: no aparece ${NOMBRE_PLATAFORMA}`);
+    }
+    const manifest = await (await page.request.get(`${BASE}/manifest.webmanifest`)).json();
+    if (manifest.name !== NOMBRE_PLATAFORMA || manifest.short_name !== NOMBRE_PLATAFORMA) throw new Error(`Manifiesto: ${manifest.name} / ${manifest.short_name}`);
+  }, { session: null });
+
   await check(browser, "SEO: cada pantalla pública tiene su título y descripción", async (page) => {
     const expected = [
       ["/", "Velune Nodo | Turnos online de estética, masajes y manicura"],
-      ["/negocios", "TurnoFlow | Turnos online para tu negocio"],
+      ["/negocios", `${NOMBRE_PLATAFORMA} | Turnos online para tu negocio`],
       ...businesses.map((b) => [`/site/${b.slug}`, `${b.name} · ${b.rubro} en ${b.city}`]),
     ];
     const descriptions = new Set();
@@ -3944,7 +3994,7 @@ async function scenarioA(browser) {
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
     await page.getByText("María López").first().waitFor();
     await page.getByText("Datos reales de Supabase").waitFor();
-    if ((await page.getByText(/MODO EJEMPLO/).count()) > 0) throw new Error("Muestra 'MODO EJEMPLO' aunque hay base de datos");
+    if ((await page.getByText(/Modo ejemplo · datos de muestra/).count()) > 0) throw new Error("Muestra 'Modo ejemplo' aunque hay base de datos");
   }, { session: null });
 
   section("Panel sobre la base: turnos nuevos y edición");
@@ -3994,7 +4044,7 @@ async function scenarioA(browser) {
     await page.waitForURL("**/dashboard/manos-de-seda");
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
     await page.getByText("Datos reales de Supabase").waitFor();
-    if ((await page.getByText(/MODO EJEMPLO/).count()) > 0) throw new Error("Muestra 'MODO EJEMPLO' aunque hay base de datos");
+    if ((await page.getByText(/Modo ejemplo · datos de muestra/).count()) > 0) throw new Error("Muestra 'Modo ejemplo' aunque hay base de datos");
     if ((await page.getByText("María López").count()) > 0) throw new Error("Se mezclaron datos de Glow en otro negocio");
     await openTab(page, "Turnos");
     await until(async () => (await page.getByTestId("stat-week").innerText()).trim(), "0", "Manos de Seda debería empezar sin turnos");
@@ -6959,10 +7009,29 @@ async function scenarioA(browser) {
     { customer: "Imprime Hoy", customer_phone: "11 5000 0001", service_id: 1, staff_id: 1, date: isoDay(0), time: "09:00", status: "confirmed" },
   ] });
 
+  await check(browser, "Panel en modo ejemplo en 390px: el aviso es de una línea y 'Detalles' despliega el motivo", async (page) => {
+    await page.route("**/rest/v1/appointments*", (route) => route.abort());
+    await go(page, "/dashboard/glowesthetic");
+    const strip = page.getByTestId("demo-strip");
+    await strip.getByText(/Modo ejemplo · datos de muestra/).waitFor();
+    const closed = await strip.boundingBox();
+    if (closed.height > 64) throw new Error(`El aviso mide ${Math.round(closed.height)}px de alto: tiene que ser una línea`);
+    if ((await strip.getByText(/Motivo/).count()) !== 0) throw new Error("El motivo se ve sin desplegar");
+    const toggle = strip.getByRole("button", { name: "Detalles" });
+    if ((await toggle.getAttribute("aria-expanded")) !== "false") throw new Error("aria-expanded debería ser false");
+    await toggle.click();
+    await strip.getByText(/Motivo/).waitFor();
+    await strip.getByText(/los cambios no se guardan/).waitFor();
+    await strip.getByRole("button", { name: "Reintentar" }).waitFor();
+    await assertFits(page);
+    await strip.getByRole("button", { name: "Ocultar" }).click();
+    if ((await strip.getByText(/Motivo/).count()) !== 0) throw new Error("No se cerró el detalle");
+  }, { viewport: VIEWPORTS[0] });
+
   await check(browser, "Panel en modo ejemplo: el CSV avisa en el nombre que son datos de ejemplo", async (page) => {
     await page.route("**/rest/v1/appointments*", (route) => route.abort());
     await go(page, "/dashboard/glowesthetic");
-    await page.getByText(/MODO EJEMPLO/).waitFor();
+    await page.getByText(/Modo ejemplo · datos de muestra/).waitFor();
     const [download] = await Promise.all([
       page.waitForEvent("download"),
       page.getByRole("button", { name: "Descargar CSV" }).click(),
@@ -7101,7 +7170,7 @@ async function scenarioA(browser) {
   await check(browser, "Panel con la sesión vencida al cargar (401): avisa en vez de mostrar turnos o quedar en blanco", async (page) => {
     await injectFault(page, "appointments", ["GET"], { status: 401, body: JSON.stringify({ code: "PGRST303", message: "JWT expired" }) });
     await go(page, "/dashboard/glowesthetic");
-    await page.getByText(/MODO EJEMPLO/).waitFor();
+    await page.getByText(/Modo ejemplo · datos de muestra/).waitFor();
     if ((await page.getByText("Datos reales de Supabase").count()) > 0) throw new Error("Dice 'Datos reales' con la sesión vencida");
     if ((await page.getByText(/sesión/i).count()) === 0) throw new Error("No explica que venció la sesión");
   });
@@ -7153,7 +7222,7 @@ async function scenarioB(browser) {
   await check(browser, "Panel sin base de datos: no queda en blanco y avisa", async (page) => {
     await go(page, "/dashboard/glowesthetic");
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
-    await page.getByText(/MODO EJEMPLO/).waitFor();
+    await page.getByText(/Modo ejemplo · datos de muestra/).waitFor();
   });
   await check(browser, "Ingresar sin base de datos avisa que no está disponible", async (page) => {
     await go(page, "/ingresar");
@@ -7164,7 +7233,7 @@ async function scenarioB(browser) {
   }, { session: null });
   await check(browser, "Otro negocio sin base de datos: modo ejemplo con sus propios datos y estadísticas", async (page) => {
     await go(page, "/dashboard/manos-de-seda");
-    await page.getByText(/MODO EJEMPLO/).waitFor();
+    await page.getByText(/Modo ejemplo · datos de muestra/).waitFor();
     await page.getByText("Valentina Ríos").first().waitFor();
     if ((await page.getByText("María López").count()) > 0) throw new Error("Se mezclaron datos de Glow en otro negocio");
     await openTab(page, "Turnos");
@@ -7232,7 +7301,7 @@ async function scenarioC(browser) {
   await check(browser, "Panel con Supabase colgado: sale de 'Cargando' y avisa", async (page) => {
     await go(page, "/dashboard/glowesthetic");
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor({ timeout: 20000 });
-    await page.getByText(/MODO EJEMPLO/).waitFor();
+    await page.getByText(/Modo ejemplo · datos de muestra/).waitFor();
   });
   await check(browser, "Reservar con Supabase colgado avisa y no confirma en falso", async (page) => {
     await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(5), time: "09:00", name: "Cliente QA", phone: "11 2345 6789" });
@@ -7276,18 +7345,20 @@ async function scenarioC(browser) {
 async function scenarioD(browser) {
   section("Supabase con error de permisos");
   console.log("\nEscenario D: Supabase responde con error de permisos");
-  await check(browser, "Panel con error de Supabase: avisa MODO EJEMPLO y el motivo", async (page) => {
+  await check(browser, "Panel con error de Supabase: avisa Modo ejemplo y el motivo", async (page) => {
     await go(page, "/dashboard/glowesthetic");
-    await page.getByText(/MODO EJEMPLO/).waitFor();
+    await page.getByText(/Modo ejemplo · datos de muestra/).waitFor();
+    await page.getByRole("button", { name: "Detalles" }).click();
     await page.getByRole("button", { name: "Reintentar" }).click();
-    await page.getByText(/MODO EJEMPLO/).waitFor();
+    await page.getByText(/Modo ejemplo · datos de muestra/).waitFor();
+    await page.getByRole("button", { name: "Detalles" }).click();
     await page.getByText(/permission denied/).waitFor();
     if ((await page.getByText("Datos reales de Supabase").count()) > 0) throw new Error("Dice 'Datos reales' aunque Supabase falló");
   });
   await check(browser, "Panel con la base fallando: confirmar/cancelar/eliminar/editar avisan y el turno no cambia", async (page) => {
     // Manos de Seda porque sus turnos de ejemplo son de hoy (los de Glow tienen fechas viejas)
     await go(page, "/dashboard/manos-de-seda");
-    await page.getByText(/MODO EJEMPLO/).waitFor();
+    await page.getByText(/Modo ejemplo · datos de muestra/).waitFor();
     const cards = page.getByTestId("appointment-card");
     await cards.first().waitFor();
     const snapshot = () => cards.evaluateAll((els) => els.map((e) => e.querySelector("span").textContent + "|" + e.querySelector("p").textContent));
@@ -7859,7 +7930,7 @@ async function scenarioDemoPanel(browser) {
   for (const viewport of VIEWPORTS) {
     await check(browser, `Panel en modo ejemplo en ${viewport.width}px: turnos, mes, reseñas para responder y avance`, async (page) => {
       await go(page, "/dashboard/manos-de-seda");
-      await page.getByText(/MODO EJEMPLO/).waitFor();
+      await page.getByText(/Modo ejemplo · datos de muestra/).waitFor();
       await until(async () => (await page.getByTestId("appointment-card").count()) >= 5, true, "Hoy no tiene al menos 5 turnos");
       await page.getByTestId("page-checklist").getByText(/de 8 listos/).waitFor();
       await assertFits(page);

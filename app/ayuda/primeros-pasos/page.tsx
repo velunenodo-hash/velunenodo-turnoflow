@@ -4,9 +4,10 @@ import ButtonLink from "../../components/ButtonLink";
 import SiteFooter from "../../components/SiteFooter";
 import SiteHeader from "../../components/SiteHeader";
 
+import { NOMBRE_PLATAFORMA } from "../../../lib/marca";
 const WHATSAPP_URL = "https://wa.me/5491157501801?text=Hola%2C%20quiero%20mi%20p%C3%A1gina%20en%20Velune%20Nodo";
 
-const title = "Armá tu página en 5 minutos | Velune Nodo";
+const title = `Armá tu página en 5 minutos | ${NOMBRE_PLATAFORMA}`;
 const description = "Guía paso a paso para dueños: dejá tu página lista para recibir turnos y compartila.";
 
 export const metadata: Metadata = {
@@ -77,7 +78,7 @@ const steps: { title: string; text: string; drawing: ReactNode }[] = [
 export default function FirstStepsGuidePage() {
   return (
     <div className="theme-dark min-h-screen overflow-x-clip">
-      <SiteHeader brand="Velune Nodo">
+      <SiteHeader brand={NOMBRE_PLATAFORMA}>
         <ButtonLink href="/ayuda" variant="outline" size="sm">
           Ayuda
         </ButtonLink>
@@ -129,7 +130,7 @@ export default function FirstStepsGuidePage() {
           { href: "/privacidad", label: "Privacidad" },
         ]}
       >
-        Velune Nodo · Turnos online de cuidado personal
+        {NOMBRE_PLATAFORMA} · Turnos online de cuidado personal
       </SiteFooter>
     </div>
   );

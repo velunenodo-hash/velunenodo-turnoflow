@@ -3,8 +3,9 @@ import ButtonLink from "../../components/ButtonLink";
 import PanelMockup from "../../components/PanelMockup";
 import SiteHeader from "../../components/SiteHeader";
 
+import { NOMBRE_PLATAFORMA } from "../../../lib/marca";
 export const metadata: Metadata = {
-  title: "Panel de ejemplo | TurnoFlow",
+  title: `Panel de ejemplo | ${NOMBRE_PLATAFORMA}`,
   description: "Así se ve el panel de un negocio, con datos inventados.",
   robots: { index: false },
 };
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 export default function ExamplePanelPage() {
   return (
     <div className="theme-dark min-h-screen overflow-x-clip">
-      <SiteHeader brand="TurnoFlow">
+      <SiteHeader brand={NOMBRE_PLATAFORMA}>
         <ButtonLink href="/negocios" variant="outline" size="sm">
           Volver
         </ButtonLink>
