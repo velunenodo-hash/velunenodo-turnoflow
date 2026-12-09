@@ -84,11 +84,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/dashboard/**`, `lib/**` (solo cálculos), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** se ven los cinco datos en 390 px, con un negocio vacío se muestra un mensaje amable, y qa lo prueba.
 
-### [ ] 256. Panel: aviso de "Modo ejemplo" más chico
-- **Qué hacer:** El cartel amarillo de "MODO EJEMPLO: no se está usando Supabase" ocupa casi media pantalla del celular y empuja el contenido. Convertirlo en una franja de una línea ("Modo ejemplo · datos de muestra") con un botón "Detalles" que despliega el motivo y "Reintentar". Mantener que siempre sea visible y se entienda de dónde salen los datos.
-- **Archivos permitidos:** `app/dashboard/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390px el aviso ocupa una línea, el detalle se despliega y qa verifica los cuatro escenarios de datos.
-
 ### [ ] 257. Panel: pantallas de configuración con el mismo estilo que "Hoy"
 - **Contexto:** en las capturas, "Hoy" tiene tarjetas, botones y tipografía cuidados, pero `settings/services`, `settings/staff` y `settings/account` se ven distintas (enlace "Volver" chico y verde, botones "Editar" azules, tarjetas más planas).
 - **Qué hacer:** Llevar esas pantallas al mismo lenguaje visual de "Hoy": mismo encabezado con botón de volver grande, tarjetas con el mismo borde y espaciado, botones principales y secundarios iguales, colores de la plataforma (no verdes ni azules sueltos) y la barra de pestañas de abajo siempre visible.
@@ -117,6 +112,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 256. Panel: aviso de Modo ejemplo más chico (carril panel)
+- El cartel amarillo ahora es una franja de una línea ("Modo ejemplo · datos de muestra") con botón Detalles que despliega el motivo y Reintentar; sigue siempre visible. qa lo verifica en 390 px y en los escenarios de datos.
 
 ### [x] 253. Marca: un solo nombre en toda la página (carril panel)
 - Nuevo lib/marca.ts con NOMBRE_PLATAFORMA (hoy "Velune Nodo"); encabezados, pies, títulos, manifiesto, tarjetas para compartir, textos legales, ayuda y links de WhatsApp lo usan. Ya no aparece TurnoFlow en ninguna pantalla; qa recorre 13 pantallas y falla si vuelve un nombre viejo. Cuando Matias decida el nombre, se cambia en un solo lugar.

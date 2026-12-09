@@ -3994,7 +3994,7 @@ async function scenarioA(browser) {
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
     await page.getByText("María López").first().waitFor();
     await page.getByText("Datos reales de Supabase").waitFor();
-    if ((await page.getByText(/MODO EJEMPLO/).count()) > 0) throw new Error("Muestra 'MODO EJEMPLO' aunque hay base de datos");
+    if ((await page.getByText(/Modo ejemplo · datos de muestra/).count()) > 0) throw new Error("Muestra 'Modo ejemplo' aunque hay base de datos");
   }, { session: null });
 
   section("Panel sobre la base: turnos nuevos y edición");
@@ -4044,7 +4044,7 @@ async function scenarioA(browser) {
     await page.waitForURL("**/dashboard/manos-de-seda");
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
     await page.getByText("Datos reales de Supabase").waitFor();
-    if ((await page.getByText(/MODO EJEMPLO/).count()) > 0) throw new Error("Muestra 'MODO EJEMPLO' aunque hay base de datos");
+    if ((await page.getByText(/Modo ejemplo · datos de muestra/).count()) > 0) throw new Error("Muestra 'Modo ejemplo' aunque hay base de datos");
     if ((await page.getByText("María López").count()) > 0) throw new Error("Se mezclaron datos de Glow en otro negocio");
     await openTab(page, "Turnos");
     await until(async () => (await page.getByTestId("stat-week").innerText()).trim(), "0", "Manos de Seda debería empezar sin turnos");
@@ -7009,10 +7009,29 @@ async function scenarioA(browser) {
     { customer: "Imprime Hoy", customer_phone: "11 5000 0001", service_id: 1, staff_id: 1, date: isoDay(0), time: "09:00", status: "confirmed" },
   ] });
 
+  await check(browser, "Panel en modo ejemplo en 390px: el aviso es de una línea y 'Detalles' despliega el motivo", async (page) => {
+    await page.route("**/rest/v1/appointments*", (route) => route.abort());
+    await go(page, "/dashboard/glowesthetic");
+    const strip = page.getByTestId("demo-strip");
+    await strip.getByText(/Modo ejemplo · datos de muestra/).waitFor();
+    const closed = await strip.boundingBox();
+    if (closed.height > 64) throw new Error(`El aviso mide ${Math.round(closed.height)}px de alto: tiene que ser una línea`);
+    if ((await strip.getByText(/Motivo/).count()) !== 0) throw new Error("El motivo se ve sin desplegar");
+    const toggle = strip.getByRole("button", { name: "Detalles" });
+    if ((await toggle.getAttribute("aria-expanded")) !== "false") throw new Error("aria-expanded debería ser false");
+    await toggle.click();
+    await strip.getByText(/Motivo/).waitFor();
+    await strip.getByText(/los cambios no se guardan/).waitFor();
+    await strip.getByRole("button", { name: "Reintentar" }).waitFor();
+    await assertFits(page);
+    await strip.getByRole("button", { name: "Ocultar" }).click();
+    if ((await strip.getByText(/Motivo/).count()) !== 0) throw new Error("No se cerró el detalle");
+  }, { viewport: VIEWPORTS[0] });
+
   await check(browser, "Panel en modo ejemplo: el CSV avisa en el nombre que son datos de ejemplo", async (page) => {
     await page.route("**/rest/v1/appointments*", (route) => route.abort());
     await go(page, "/dashboard/glowesthetic");
-    await page.getByText(/MODO EJEMPLO/).waitFor();
+    await page.getByText(/Modo ejemplo · datos de muestra/).waitFor();
     const [download] = await Promise.all([
       page.waitForEvent("download"),
       page.getByRole("button", { name: "Descargar CSV" }).click(),
@@ -7151,7 +7170,7 @@ async function scenarioA(browser) {
   await check(browser, "Panel con la sesión vencida al cargar (401): avisa en vez de mostrar turnos o quedar en blanco", async (page) => {
     await injectFault(page, "appointments", ["GET"], { status: 401, body: JSON.stringify({ code: "PGRST303", message: "JWT expired" }) });
     await go(page, "/dashboard/glowesthetic");
-    await page.getByText(/MODO EJEMPLO/).waitFor();
+    await page.getByText(/Modo ejemplo · datos de muestra/).waitFor();
     if ((await page.getByText("Datos reales de Supabase").count()) > 0) throw new Error("Dice 'Datos reales' con la sesión vencida");
     if ((await page.getByText(/sesión/i).count()) === 0) throw new Error("No explica que venció la sesión");
   });
@@ -7203,7 +7222,7 @@ async function scenarioB(browser) {
   await check(browser, "Panel sin base de datos: no queda en blanco y avisa", async (page) => {
     await go(page, "/dashboard/glowesthetic");
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor();
-    await page.getByText(/MODO EJEMPLO/).waitFor();
+    await page.getByText(/Modo ejemplo · datos de muestra/).waitFor();
   });
   await check(browser, "Ingresar sin base de datos avisa que no está disponible", async (page) => {
     await go(page, "/ingresar");
@@ -7214,7 +7233,7 @@ async function scenarioB(browser) {
   }, { session: null });
   await check(browser, "Otro negocio sin base de datos: modo ejemplo con sus propios datos y estadísticas", async (page) => {
     await go(page, "/dashboard/manos-de-seda");
-    await page.getByText(/MODO EJEMPLO/).waitFor();
+    await page.getByText(/Modo ejemplo · datos de muestra/).waitFor();
     await page.getByText("Valentina Ríos").first().waitFor();
     if ((await page.getByText("María López").count()) > 0) throw new Error("Se mezclaron datos de Glow en otro negocio");
     await openTab(page, "Turnos");
@@ -7282,7 +7301,7 @@ async function scenarioC(browser) {
   await check(browser, "Panel con Supabase colgado: sale de 'Cargando' y avisa", async (page) => {
     await go(page, "/dashboard/glowesthetic");
     await page.getByRole("heading", { name: "Panel del negocio" }).waitFor({ timeout: 20000 });
-    await page.getByText(/MODO EJEMPLO/).waitFor();
+    await page.getByText(/Modo ejemplo · datos de muestra/).waitFor();
   });
   await check(browser, "Reservar con Supabase colgado avisa y no confirma en falso", async (page) => {
     await reservar(page, { slug: "glowesthetic", serviceId: 101, staffId: 1, date: isoDay(5), time: "09:00", name: "Cliente QA", phone: "11 2345 6789" });
@@ -7326,18 +7345,20 @@ async function scenarioC(browser) {
 async function scenarioD(browser) {
   section("Supabase con error de permisos");
   console.log("\nEscenario D: Supabase responde con error de permisos");
-  await check(browser, "Panel con error de Supabase: avisa MODO EJEMPLO y el motivo", async (page) => {
+  await check(browser, "Panel con error de Supabase: avisa Modo ejemplo y el motivo", async (page) => {
     await go(page, "/dashboard/glowesthetic");
-    await page.getByText(/MODO EJEMPLO/).waitFor();
+    await page.getByText(/Modo ejemplo · datos de muestra/).waitFor();
+    await page.getByRole("button", { name: "Detalles" }).click();
     await page.getByRole("button", { name: "Reintentar" }).click();
-    await page.getByText(/MODO EJEMPLO/).waitFor();
+    await page.getByText(/Modo ejemplo · datos de muestra/).waitFor();
+    await page.getByRole("button", { name: "Detalles" }).click();
     await page.getByText(/permission denied/).waitFor();
     if ((await page.getByText("Datos reales de Supabase").count()) > 0) throw new Error("Dice 'Datos reales' aunque Supabase falló");
   });
   await check(browser, "Panel con la base fallando: confirmar/cancelar/eliminar/editar avisan y el turno no cambia", async (page) => {
     // Manos de Seda porque sus turnos de ejemplo son de hoy (los de Glow tienen fechas viejas)
     await go(page, "/dashboard/manos-de-seda");
-    await page.getByText(/MODO EJEMPLO/).waitFor();
+    await page.getByText(/Modo ejemplo · datos de muestra/).waitFor();
     const cards = page.getByTestId("appointment-card");
     await cards.first().waitFor();
     const snapshot = () => cards.evaluateAll((els) => els.map((e) => e.querySelector("span").textContent + "|" + e.querySelector("p").textContent));
@@ -7909,7 +7930,7 @@ async function scenarioDemoPanel(browser) {
   for (const viewport of VIEWPORTS) {
     await check(browser, `Panel en modo ejemplo en ${viewport.width}px: turnos, mes, reseñas para responder y avance`, async (page) => {
       await go(page, "/dashboard/manos-de-seda");
-      await page.getByText(/MODO EJEMPLO/).waitFor();
+      await page.getByText(/Modo ejemplo · datos de muestra/).waitFor();
       await until(async () => (await page.getByTestId("appointment-card").count()) >= 5, true, "Hoy no tiene al menos 5 turnos");
       await page.getByTestId("page-checklist").getByText(/de 8 listos/).waitFor();
       await assertFits(page);
