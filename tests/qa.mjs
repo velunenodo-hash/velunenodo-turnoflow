@@ -3039,7 +3039,7 @@ async function scenarioA(browser) {
     await page.getByText("Reserva confirmada").waitFor();
     await go(page, "/dashboard/glowesthetic");
     await page.getByText("Clienta Panel QA").first().waitFor();
-    await page.getByText("Tel: 11 5555 0000").waitFor();
+    await page.getByText("Tel: +5491155550000").waitFor();
     if ((await page.getByText("Clienta Otro Negocio").count()) > 0) throw new Error("El panel de Glow muestra un turno de otro negocio");
   });
 
@@ -4005,7 +4005,7 @@ async function scenarioA(browser) {
     await page.getByText("Reserva confirmada").waitFor();
     await go(page, "/dashboard/manos-de-seda");
     await page.getByText("Clienta Manos QA").first().waitFor();
-    await page.getByText("Tel: 11 7777 0000").waitFor();
+    await page.getByText("Tel: +5491177770000").waitFor();
     await setSession(page, "calma-masajes");
     await go(page, "/dashboard/calma-masajes");
     await page.getByText("Datos reales de Supabase").waitFor();

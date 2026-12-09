@@ -262,13 +262,13 @@ export default async function PublicBusinessPage({
       </section>
 
       {/* Zona 2: lo demás, debajo y sin molestar */}
-      <section aria-labelledby="mas-info" data-testid="more-info" className="ui-container pb-6">
+      <section aria-labelledby="mas-info" data-testid="more-info" className="ui-container ui-reveal pb-6">
         <h2 id="mas-info" className="ui-serif-title mb-1 text-xl">Más información</h2>
         <SiteTabs tabs={tabs} />
       </section>
 
       {(whatsappLink || instagramLink) && (
-        <section aria-labelledby="contacto" data-testid="business-contact" className="ui-container pb-4">
+        <section aria-labelledby="contacto" data-testid="business-contact" className="ui-container ui-reveal pb-4">
           <div className="ui-card flex flex-col gap-3 p-4">
             <h2 id="contacto" className="ui-serif-title text-lg">
               ¿Tenés una consulta?
