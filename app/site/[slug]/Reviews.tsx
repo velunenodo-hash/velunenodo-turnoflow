@@ -1,9 +1,11 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element -- dibujos .svg propios y fotos ya achicadas */
 import { useEffect, useState, type FormEvent } from "react";
 import { ExampleTag } from "../../components/ExampleNotice";
 import ReviewerSignIn from "../../components/ReviewerSignIn";
 import { getBusinessBySlug } from "../../../data/businesses";
+import { avatarParaCada, colorDeNombre, type Avatar } from "../../../lib/avatares";
 import { resenasDeEjemplo } from "../../../lib/demo";
 import { businessDbId } from "../../../lib/dbIds";
 import { readPref, writePref } from "../../../lib/panelPrefs";
@@ -19,7 +21,7 @@ import {
   type Review,
 } from "../../../lib/reviews";
 
-const STEP = 5;
+const STEP = 2;
 // Con menos reseñas que esto: versión compacta, sin barras ni orden.
 const MIN_FOR_SUMMARY = 3;
 const SORTS = [
@@ -29,11 +31,33 @@ const SORTS = [
 const reportedKey = (id: number) => `tf-resena-reportada-${id}`;
 
 const Stars = ({ rating }: { rating: number }) => (
-  <p className="text-lg text-[var(--ui-accent)]">
+  <p className="text-base leading-none text-[var(--ui-accent)]">
     <span aria-hidden="true">{"★".repeat(rating) + "☆".repeat(5 - rating)}</span>
     <span className="sr-only">{rating} de 5</span>
   </p>
 );
+
+const letters = (name: string) =>
+  name.trim().split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0] ?? "").join("").toLocaleUpperCase("es-AR");
+
+/*
+  Círculo de la persona que opinó. Con foto (`fotoUrl`, todavía no se pide), con avatar ilustrado (reseñas de
+  ejemplo) o, si no hay nada, con sus iniciales sobre un color que sale del nombre.
+*/
+export function ReviewAvatar({ name, fotoUrl, avatar }: { name: string; fotoUrl?: string | null; avatar?: Avatar }) {
+  const image = fotoUrl ? { src: fotoUrl, alt: `Foto de ${name}` } : avatar ? { src: avatar.src, alt: avatar.alt } : null;
+
+  return (
+    <span
+      data-testid="review-avatar"
+      data-kind={fotoUrl ? "foto" : avatar ? "avatar" : "iniciales"}
+      className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-bold text-white"
+      style={{ backgroundColor: colorDeNombre(name) }}
+    >
+      {image ? <img src={image.src} alt={image.alt} width={40} height={40} loading="lazy" className="h-full w-full object-cover" /> : <span aria-hidden="true">{letters(name)}</span>}
+    </span>
+  );
+}
 
 // "Reportar": pide ingresar con email (si hace falta) y un motivo.
 function Report({ review }: { review: Review }) {
@@ -171,21 +195,23 @@ export default function Reviews({ slug }: { slug: string }) {
   // La lista ya llega de la más nueva a la más vieja: el orden por puntaje respeta eso en los empates.
   const sorted = sort === "best" ? [...reviews].sort((a, b) => b.rating - a.rating) : reviews;
   const shown = sorted.slice(0, limit);
+  // Reseñas de ejemplo: un avatar ilustrado distinto para cada una (siempre el mismo para el mismo nombre).
+  const avatars = demo ? avatarParaCada(reviews.map((review) => review.displayName)) : [];
+  const avatarOf = (review: Review) => avatars[reviews.indexOf(review)];
 
   return (
-    <section aria-labelledby="opiniones" data-testid="reviews" className="ui-container py-10 md:py-16">
-      <p className="ui-accent-eyebrow">Opiniones</p>
-      <h2 id="opiniones" className="ui-serif-title mt-3 text-3xl md:text-5xl">
+    <section aria-labelledby="opiniones" data-testid="reviews">
+      <h2 id="opiniones" className="sr-only">
         Reseñas
       </h2>
 
       {rating ? (
-        <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-10">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-10">
           <p data-testid="reviews-average" className="shrink-0">
-            <span aria-hidden="true" className="ui-serif-title block text-6xl">
+            <span aria-hidden="true" className="ui-serif-title block text-5xl">
               {formatAverage(rating.average)}
             </span>
-            <span aria-hidden="true" data-testid="reviews-stars" className="block text-2xl text-[var(--ui-accent)]">
+            <span aria-hidden="true" data-testid="reviews-stars" className="block text-xl text-[var(--ui-accent)]">
               {"★".repeat(Math.round(rating.average)) + "☆".repeat(5 - Math.round(rating.average))}
             </span>
             <span className="sr-only">{formatAverage(rating.average)} de 5 · </span>
@@ -203,11 +229,11 @@ export default function Reviews({ slug }: { slug: string }) {
           )}
         </div>
       ) : (
-        <p className="mt-4 text-[var(--ui-muted)]">{reviews.length ? "Primeras opiniones" : "Todavía sin reseñas"}</p>
+        <p className="text-[var(--ui-muted)]">{reviews.length ? "Primeras opiniones" : "Todavía sin reseñas"}</p>
       )}
 
       {full && (
-        <div role="group" aria-label="Ordenar reseñas" className="mt-6 flex flex-wrap gap-2">
+        <div role="group" aria-label="Ordenar reseñas" className="mt-4 flex flex-wrap gap-2">
           {SORTS.map((option) => (
             <button
               key={option.key}
@@ -226,13 +252,18 @@ export default function Reviews({ slug }: { slug: string }) {
       )}
 
       {shown.length > 0 && (
-        <ul className="mt-6 grid gap-4">
+        <ul className="mt-4 grid gap-3">
           {shown.map((review) => (
-            <li key={review.id} data-testid="review" className="ui-card flex min-w-0 flex-col break-words p-5">
+            <li key={review.id} data-testid="review" className="ui-card flex min-w-0 flex-col break-words p-4">
               {demo && <ExampleTag className="mb-2 self-start" />}
-              <Stars rating={review.rating} />
-              <p className="mt-1 font-bold">{review.displayName}</p>
-              <p className="text-sm text-[var(--ui-muted)]">
+              <div className="flex items-center gap-3">
+                <ReviewAvatar name={review.displayName} fotoUrl={review.fotoUrl} avatar={avatarOf(review)} />
+                <div className="min-w-0">
+                  <p className="font-bold">{review.displayName}</p>
+                  <Stars rating={review.rating} />
+                </div>
+              </div>
+              <p className="mt-1 text-sm text-[var(--ui-muted)]">
                 {[relativeDate(review.createdAt), review.serviceName].filter(Boolean).join(" · ")}
               </p>
               {review.comment && <p className="mt-3 leading-7">{review.comment}</p>}

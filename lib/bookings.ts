@@ -3,6 +3,7 @@ import { businessDbId, serviceDbId, staffDbId } from "./dbIds";
 import { isSupabaseConfigured, supabase } from "./supabase";
 import { withTimeout } from "./storage";
 import { validatePersonName, validatePhoneNumber } from "./validation";
+import { normalizeArPhone } from "./whatsapp";
 import { logWarning } from "./log";
 
 export type BookingInput = {
@@ -44,7 +45,8 @@ export async function createPublicBooking(input: BookingInput): Promise<BookingR
         supabase.from("appointments").insert({
           business_id: businessId,
           customer: input.customer.trim(),
-          customer_phone: input.phone.trim(),
+          // Se guarda normalizado (+549...): el negocio lo usa para el link de WhatsApp.
+          customer_phone: `+${normalizeArPhone(input.phone)}`,
           date: input.date,
           time: input.time,
           status: "pending",

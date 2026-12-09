@@ -21,6 +21,7 @@ import { estimatedIncome, freeGaps } from "../lib/todaySummary.ts";
 import { checkContrast } from "./contrast.mjs";
 import { activePromo } from "../lib/promo.ts";
 import { describeError, cleanRoute } from "../lib/log.ts";
+import { AVATARES, avatarPara, avatarParaCada } from "../lib/avatares.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
 // Puertos por debajo de los que el sistema usa para conexiones salientes (32768 en adelante):
@@ -311,7 +312,7 @@ async function assertFits(page) {
       if (box.width <= 1 || el.closest("nextjs-portal, script, style, select")) continue;
       // En el carrusel de la portada las tarjetas vecinas asoman a propósito (se desliza hacia el costado).
       // Lo mismo la fila de zonas y la de estados del panel, que en el celular se deslizan.
-      const scroller = el.closest('[data-testid="week-grid-scroll"], [data-testid="carousel-track"], [data-testid="zone-chips"], [data-testid="rubro-chips"], [data-testid="status-chips"], [data-testid="sheet-days"], [data-testid="sheet-staff"]');
+      const scroller = el.closest('[data-testid="week-grid-scroll"], [data-testid="carousel-track"], [data-testid="zone-chips"], [data-testid="rubro-chips"], [data-testid="status-chips"], [data-testid="sheet-days"], [data-testid="sheet-staff"], [data-testid="gallery-row"], [data-testid="before-after-carousel"] ul, [role="tablist"], [data-testid="category-chips"]');
       if (scroller && scroller.scrollWidth > scroller.clientWidth) continue;
       const style = getComputedStyle(el);
       const clipped =
@@ -661,11 +662,11 @@ async function patchMock(table, id, body) {
 
 // Lo que muestra hoy el sitio de Glow: descripción, color, botones de WhatsApp y mapa, dirección.
 async function readGlowSite(page) {
-  await go(page, "/site/glowesthetic");
+  await go(page, "/site/glowesthetic?tab=info");
   await page.getByRole("heading", { level: 1 }).first().waitFor();
   const hrefs = await page.getByRole("link", { name: "Escribinos por WhatsApp" }).evaluateAll((els) => els.map((e) => e.getAttribute("href")));
   return {
-    description: (await page.locator("section").first().locator("p.leading-7").innerText()).trim(),
+    description: (await page.getByTestId("more-info").locator("p.leading-7").first().innerText()).trim(),
     metaDescription: await page.locator('meta[name="description"]').getAttribute("content"),
     accent: await page.getByTestId("business-theme").evaluate((el) => el.style.getPropertyValue("--biz-accent")),
     whatsapp: hrefs.map((href) => readWhatsApp(href).number),
@@ -882,6 +883,29 @@ function checkPromo() {
   ].filter(([got, expected]) => got !== expected).map(([, , what]) => what);
   results.push({ name, ok: !wrong.length, detail: wrong.join(" | "), url: "lib/promo.ts" });
   console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
+}
+
+// Avatares ilustrados (lib/avatares): 12 dibujos propios, asignación estable y sin repetir.
+function checkAvatares() {
+  const name = "Avatares: 12 dibujos propios, asignación estable y sin repetir";
+  try {
+    if (AVATARES.length !== 12) throw new Error(`Hay ${AVATARES.length} avatares`);
+    for (const avatar of AVATARES) {
+      if (!fs.existsSync(`public${avatar.src}`)) throw new Error(`Falta ${avatar.src}`);
+      if (fs.statSync(`public${avatar.src}`).size > 6000) throw new Error(`${avatar.src} pesa de más`);
+      if (!/^Avatar estilo \S+/.test(avatar.alt)) throw new Error(`Texto alternativo: ${avatar.alt}`);
+    }
+    if (avatarPara("Lucía M.").id !== avatarPara("  lucía m. ").id) throw new Error("El mismo nombre dio otro avatar");
+    const names = ["Lucía M.", "Martín R.", "Carla S.", "Julieta P.", "Nicolás F.", "Florencia D.", "Diego A.", "Agustina V.", "Romina L.", "Sebastián G.", "Ana", "Beto"];
+    const ids = avatarParaCada(names).map((avatar) => avatar.id);
+    if (new Set(ids).size !== 12) throw new Error(`Se repiten avatares: ${ids.join(", ")}`);
+    if (avatarParaCada(names).map((avatar) => avatar.id).join() !== ids.join()) throw new Error("La asignación cambia entre llamadas");
+    results.push({ name, ok: true, detail: "", url: "lib/avatares.ts" });
+    console.log(`  ✔ ${name}`);
+  } catch (error) {
+    results.push({ name, ok: false, detail: error.message, url: "lib/avatares.ts" });
+    console.log(`  ✘ ${name}\n      → ${error.message}`);
+  }
 }
 
 // Negocios destacados de la portada: reglas de la rotación diaria.
@@ -1237,6 +1261,7 @@ async function scenarioA(browser) {
   checkAllContrast();
   checkFeatured();
   checkPromo();
+  checkAvatares();
 
   for (const viewport of VIEWPORTS) {
     await check(browser, `Promociones en ${viewport.width}px: la vigente se ve en la tarjeta y en el sitio; la vencida no`, async (page) => {
@@ -2149,13 +2174,9 @@ async function scenarioA(browser) {
       await page.locator(`a[href="/site/${slug}"]`).click();
       await page.waitForURL(`**/site/${slug}`);
       if (!(await page.locator("h1").first().innerText()).trim()) throw new Error("El negocio no muestra su nombre");
-      await page.getByRole("link", { name: "Ver servicios" }).first().click();
-      await page.waitForURL("**/services");
       const currentStep = (label) => page.locator('[aria-current="step"]', { hasText: label }).waitFor();
-      await currentStep("1. Servicios");
-      await expectAccent(page.locator('[aria-current="step"]'), slug, "El paso actual");
-      await assertFits(page);
-      await page.locator("article").first().click();
+      // Los servicios están en la primera pantalla: cada fila reserva ese servicio.
+      await page.getByTestId("service-row").first().getByRole("link", { name: /^Reservar/ }).click();
       await page.waitForURL("**/booking?serviceId=*");
       await currentStep("2. Día y hora");
       const serviceName = (await page.locator("h2").first().innerText()).trim();
@@ -2205,7 +2226,7 @@ async function scenarioA(browser) {
       for (const expected of [business.rubro, business.city]) {
         if (!coverText.includes(expected)) throw new Error(`La portada no muestra "${expected}"`);
       }
-      const cards = await page.getByTestId("featured-service").allInnerTexts();
+      const cards = await page.getByTestId("service-row").evaluateAll((els) => els.map((el) => el.textContent ?? ""));
       if (!cards.length || cards.some((t) => !/\$\s?\d/.test(t) || !/\d\s?(h|min)/.test(t))) throw new Error("Hay un servicio sin precio o duración");
       if ((await page.getByTestId("business-contact").getByRole("link", { name: "Escribinos por WhatsApp" }).count()) !== 1) throw new Error("Falta el bloque de contacto");
       if ((await page.getByText(/\+\s?\d+ client/i).count()) > 0) throw new Error("Muestra una cantidad de clientas inventada");
@@ -2215,32 +2236,28 @@ async function scenarioA(browser) {
       for (const href of await page.getByRole("link", { name: "Instagram" }).evaluateAll((els) => els.map((e) => e.href))) {
         if (!/^https:\/\/www\.instagram\.com\/[^/]+\/$/.test(href)) throw new Error(`Link de Instagram inválido: ${href}`);
       }
-      // Portada simple: logo, nombre, frase y los botones se ven sin bajar.
-      const actions = page.getByTestId("site-actions");
-      if ((await actions.getByRole("link", { name: "Reservar un turno" }).getAttribute("href")) !== `/site/${slug}/services`) throw new Error("'Reservar un turno' no lleva a la reserva");
-      if ((await actions.getByRole("link", { name: "Servicios" }).getAttribute("href")) !== "#services") throw new Error("'Servicios' no lleva a los servicios");
-      for (const piece of [page.getByTestId("site-logo"), h1, page.getByTestId("site-hero").getByText(business.category, { exact: true }), ...(await actions.locator("a, button").all())]) {
+      // Sitio corto y rápido (tareas 262/266): logo, nombre, rubro y el primer servicio con su "Reservar" se ven sin bajar.
+      const firstRow = page.getByTestId("service-row").first();
+      for (const piece of [page.getByTestId("site-logo"), h1, page.getByTestId("site-hero").getByText(business.category, { exact: true }), firstRow.getByRole("link", { name: /^Reservar/ })]) {
         const place = await piece.boundingBox();
-        if (!place || place.y + place.height > 844) throw new Error(`La portada no entra en la primera pantalla (${Math.round(place?.y ?? -1)})`);
+        if (!place || place.y + place.height > 844) throw new Error(`La primera pantalla no llega a mostrar el servicio (${Math.round(place?.y ?? -1)})`);
       }
+      if ((await page.getByTestId("site-hero").getByRole("link", { name: "Servicios", exact: true }).count()) !== 0) throw new Error("Quedó el botón 'Servicios' repetido en el encabezado");
+      const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+      if (pageHeight > 3.5 * 844) throw new Error(`El sitio mide ${pageHeight}px: más de 3,5 pantallas de celular`);
       const button = page.getByTestId("book-bar").getByRole("link", { name: "Reservar turno" });
       await expectAccent(button, slug, "El botón fijo");
-      // Arriba se ve el botón principal: el fijo se esconde. Al bajar aparece; al volver arriba se esconde de nuevo.
+      // El botón fijo se ve siempre, arriba y al bajar, dentro de la pantalla.
       const bar = page.getByTestId("book-bar");
-      await until(() => bar.getAttribute("data-hidden"), "true", "Arriba, la barra fija tendría que esconderse");
-      for (const y of [1200, 100000]) {
+      for (const y of [0, 1200, 100000]) {
         await page.evaluate((top) => window.scrollTo(0, top), y);
-        await until(() => bar.getAttribute("data-hidden"), "false", "Al bajar, la barra fija no aparece");
-        await page.waitForTimeout(350); // termina de subir
+        await page.waitForTimeout(250);
+        if ((await bar.getAttribute("data-hidden")) !== "false") throw new Error("La barra fija tendría que verse siempre");
         const box = await button.boundingBox();
         if (!box || box.y < 0 || box.y + box.height > 844) throw new Error("El botón fijo no está a la vista");
       }
       // La barra no tapa el final de la página
       await page.getByRole("link", { name: /Soy el dueño/ }).click({ trial: true });
-      await page.evaluate(() => window.scrollTo(0, 0));
-      await until(() => bar.getAttribute("data-hidden"), "true", "Al volver arriba, la barra no se esconde");
-      await page.evaluate(() => window.scrollTo(0, 100000));
-      await until(() => bar.getAttribute("data-hidden"), "false", "Al bajar de nuevo, la barra no aparece");
       await button.click();
       await page.waitForURL(`**/site/${slug}/services`);
       await page.locator("article").first().waitFor();
@@ -2248,7 +2265,204 @@ async function scenarioA(browser) {
     });
   }
 
-  await check(browser, "Sitios en 390px, ubicación: los 9 con dirección tienen los tres botones y el mapa abre y cierra; sin dirección no hay botón", async (page) => {
+  await check(browser, "Sitio en 390px, servicios en filas finas: categorías desplegables, '+' con el detalle y cada fila reserva su servicio", async (page) => {
+    for (const business of businesses) {
+      await go(page, `/site/${business.slug}`);
+      const categories = business.categories.filter((category) => category.services.length > 0);
+      const all = categories.flatMap((category) => category.services);
+      const rows = page.getByTestId("service-row");
+      if ((await rows.count()) !== all.length) throw new Error(`${business.slug}: se esperaban ${all.length} servicios y hay ${await rows.count()}`);
+      if (await page.getByRole("button", { name: "Ver todos los servicios" }).count()) throw new Error("Quedó 'Ver todos los servicios'");
+      const groups = page.getByTestId("service-category");
+      if (categories.length > 1 && all.length > 1) {
+        if ((await groups.count()) !== categories.length) throw new Error(`${business.slug}: se esperaban ${categories.length} categorías`);
+        for (const [index, category] of categories.entries()) {
+          const group = groups.nth(index);
+          const wanted = `${category.services.length} ${category.services.length === 1 ? "servicio" : "servicios"}`;
+          if (!(await group.locator("summary").innerText()).includes(category.name) || !(await group.locator("summary").innerText()).includes(wanted)) throw new Error(`${business.slug}: la categoría ${category.name} no muestra nombre y cantidad`);
+          if ((await group.evaluate((el) => el.open)) !== (index === 0)) throw new Error(`${business.slug}: solo la primera categoría arranca abierta`);
+        }
+        // Se abre y se cierra con el toque
+        const last = groups.nth(categories.length - 1);
+        await last.locator("summary").click();
+        await until(() => last.evaluate((el) => el.open), true, "No abrió la categoría");
+        await last.locator("summary").click();
+        await until(() => last.evaluate((el) => el.open), false, "No cerró la categoría");
+      } else if (await groups.count()) {
+        throw new Error(`${business.slug}: con una sola categoría no van desplegables`);
+      }
+      await assertFits(page);
+    }
+    // El "+" muestra el detalle y la fila reserva ese servicio
+    await go(page, "/site/glowesthetic");
+    const service = businesses[0].categories[0].services[0];
+    const row = page.getByTestId("service-row").first();
+    await row.getByRole("button", { name: new RegExp(service.name) }).click();
+    await row.getByTestId("service-detail").getByText(/Presencial/).waitFor();
+    await row.getByRole("button", { name: new RegExp(service.name) }).click();
+    await row.getByTestId("service-detail").waitFor({ state: "detached" });
+    await row.getByRole("link", { name: `Reservar ${service.name}` }).click();
+    await page.waitForURL(`**/booking?serviceId=${service.id}`);
+  });
+
+  await check(browser, "Sitio en 390px, pestañas: Trabajos, Reseñas, Equipo e Info se ven de a una, se enlazan con ?tab= y se recorren con flechas", async (page) => {
+    await go(page, "/site/glowesthetic");
+    const tabs = page.getByTestId("site-tabs").getByRole("tab");
+    const names = (await tabs.allInnerTexts()).map((text) => text.trim());
+    if (names.join("|") !== "Trabajos|Reseñas|Equipo|Info") throw new Error(`Pestañas: ${names.join(", ")}`);
+    if ((await page.getByTestId("site-tabs").getByRole("tab", { selected: true }).innerText()) !== "Trabajos") throw new Error("Tendría que arrancar en Trabajos");
+    const visiblePanels = () => page.getByTestId("site-tabs").getByRole("tabpanel").evaluateAll((els) => els.filter((el) => !el.hidden).length);
+    if ((await visiblePanels()) !== 1) throw new Error("Se ve más de una pestaña a la vez");
+    // La galería de fotos es chica (hasta 6) y lleva a Explorar
+    const photos = await page.getByTestId("gallery-photo").count();
+    if (photos < 1 || photos > 6) throw new Error(`La galería muestra ${photos} fotos`);
+    if ((await page.getByTestId("gallery-explorar").getAttribute("href")) !== "/explorar/glowesthetic") throw new Error("'Ver más en Explorar' no lleva al negocio en Explorar");
+    for (const [name, key, visible] of [["Reseñas", "resenas", "reviews"], ["Equipo", "equipo", "team"], ["Info", "info", "business-visit"]]) {
+      await page.getByRole("tab", { name }).click();
+      await page.getByTestId(visible).waitFor();
+      if (new URL(page.url()).searchParams.get("tab") !== key) throw new Error(`La pestaña ${name} no queda en la dirección`);
+      if ((await visiblePanels()) !== 1) throw new Error("Se ve más de una pestaña a la vez");
+    }
+    await assertFits(page);
+    // Compartir: abrir con ?tab= cae en esa pestaña
+    await go(page, "/site/glowesthetic?tab=equipo");
+    await until(() => page.getByRole("tab", { selected: true }).innerText(), "Equipo", "?tab=equipo no abrió Equipo");
+    // Flechas: pasan de una pestaña a la otra
+    await page.getByRole("tab", { name: "Equipo" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await until(() => page.getByRole("tab", { selected: true }).innerText(), "Info", "La flecha derecha no pasó a Info");
+    await page.keyboard.press("ArrowLeft");
+    await until(() => page.getByRole("tab", { selected: true }).innerText(), "Equipo", "La flecha izquierda no volvió");
+    // Una dirección con una pestaña que no existe cae en la primera
+    await go(page, "/site/glowesthetic?tab=nada");
+    await until(() => page.getByRole("tab", { selected: true }).innerText(), "Trabajos", "Una pestaña inexistente tendría que caer en Trabajos");
+  });
+
+  await check(browser, "Sitio en 390px, 'Reservar de nuevo': aparece después de reservar, lleva a la fecha, se oculta y no aparece en un navegador limpio", async (page) => {
+    const service = businesses[0].categories[0].services[0];
+    const staffId = service.staffIds[0];
+    const staffName = businesses[0].staff.find((member) => member.id === staffId).name;
+    const card = page.getByTestId("repeat-booking");
+    // Navegador limpio: sin tarjeta
+    await go(page, "/site/glowesthetic");
+    await page.getByTestId("service-row").first().waitFor();
+    await page.waitForLoadState("networkidle");
+    if (await card.count()) throw new Error("Aparece 'Reservar de nuevo' sin haber reservado");
+    // Otro negocio no la muestra con la reserva de este
+    await reservar(page, { slug: "glowesthetic", serviceId: service.id, staffId, date: isoDay(4), time: "10:00", name: "Cliente QA", phone: "11 2345 6789" });
+    await page.getByText("Reserva confirmada").waitFor();
+    await go(page, "/site/glowesthetic");
+    await card.waitFor();
+    const text = (await card.innerText()).replace(/\s+/g, " ");
+    if (!text.includes(`Tu último turno: ${service.name} con ${staffName}`)) throw new Error(`Tarjeta: ${text}`);
+    if (/Cliente QA|11 2345/.test(await page.evaluate(() => localStorage.getItem("tf-ultimo-turno-glowesthetic") ?? ""))) throw new Error("Guardó datos personales");
+    await assertFits(page);
+    await go(page, "/site/manos-de-seda");
+    await page.getByTestId("service-row").first().waitFor();
+    await page.waitForLoadState("networkidle");
+    if (await card.count()) throw new Error("La tarjeta de un negocio aparece en otro");
+    // Lleva directo al paso de elegir fecha, con servicio y profesional ya elegidos
+    await go(page, "/site/glowesthetic");
+    await card.getByRole("link", { name: "Reservar de nuevo" }).click();
+    await page.waitForURL(`**/booking?serviceId=${service.id}&staffId=${staffId}`);
+    await page.locator('input[type="date"]').waitFor();
+    // Se oculta y sigue oculta al volver
+    await go(page, "/site/glowesthetic");
+    await card.getByRole("button", { name: "Ocultar este aviso" }).click();
+    await card.waitFor({ state: "detached" });
+    await page.reload({ waitUntil: "load" });
+    await page.getByTestId("service-row").first().waitFor();
+    await page.waitForLoadState("networkidle");
+    if (await card.count()) throw new Error("La tarjeta oculta volvió a aparecer");
+    // Una reserva nueva la vuelve a mostrar
+    await reservar(page, { slug: "glowesthetic", serviceId: service.id, staffId, date: isoDay(5), time: "10:00", name: "Cliente QA", phone: "11 2345 6789" });
+    await page.getByText("Reserva confirmada").waitFor();
+    await go(page, "/site/glowesthetic");
+    await card.waitFor();
+    // Un dato guardado que ya no existe en el negocio no muestra nada
+    await page.evaluate(() => localStorage.setItem("tf-ultimo-turno-glowesthetic", JSON.stringify({ serviceId: 999999, staffId: 1, service: "Viejo", staff: "Alguien" })));
+    await page.reload({ waitUntil: "load" });
+    await page.getByTestId("service-row").first().waitFor();
+    await page.waitForLoadState("networkidle");
+    if (await card.count()) throw new Error("Muestra un servicio que ya no existe");
+    await page.evaluate(() => localStorage.setItem("tf-ultimo-turno-glowesthetic", "{roto"));
+    await page.reload({ waitUntil: "load" });
+    await page.getByTestId("service-row").first().waitFor();
+    if (await card.count()) throw new Error("Un dato roto muestra la tarjeta");
+  });
+
+  await check(browser, "Reserva en 390px, WhatsApp obligatorio: con aviso claro, sin número válido no reserva y los formatos se guardan normalizados (+549...)", async (page) => {
+    const service = businesses[0].categories[0].services[0];
+    const staffId = service.staffIds[0];
+    await go(page, `/site/glowesthetic/booking/confirmation?serviceId=${service.id}&staffId=${staffId}&date=${isoDay(6)}&time=10:00`);
+    await page.waitForLoadState("networkidle");
+    await page.getByText("Lo usa el negocio para recordarte el turno y avisarte si hay algún cambio").waitFor();
+    const phone = page.locator('input[name="phone"]');
+    if ((await phone.getAttribute("aria-required")) !== "true") throw new Error("El WhatsApp no figura como obligatorio");
+    await page.locator('input[name="customer"]').fill("Clienta Formato");
+    for (const bad of ["", "5555 0000", "123", "11 1234 56", "+1 305 555 0123", "99 1234 5678"]) {
+      await phone.fill(bad);
+      await page.getByRole("button", { name: "Confirmar reserva" }).click();
+      await page.getByText(/Escribí un teléfono válido/).first().waitFor();
+      if ((await page.getByText("Reserva confirmada").count()) > 0) throw new Error(`Reservó con el número "${bad}"`);
+    }
+    await assertFits(page);
+    const formats = ["11 1234-5678", "011 1234-5678", "+54 9 11 1234 5678", "011 15 1234 5678", "(11) 15-1234-5678"];
+    for (const [index, format] of formats.entries()) {
+      await reservar(page, { slug: "glowesthetic", serviceId: service.id, staffId, date: isoDay(6), time: `${10 + index}:00`, name: "Clienta Formato", phone: format });
+      await page.getByText("Reserva confirmada").waitFor();
+    }
+    const stored = (await dbRows("appointments")).filter((row) => row.customer === "Clienta Formato").map((row) => row.customer_phone);
+    if (stored.length !== formats.length || stored.some((value) => value !== "+5491112345678")) throw new Error(`Guardados: ${stored.join(", ")}`);
+  });
+
+  await check(browser, "Servicios en 390px: las categorías van en una sola fila deslizable y se marca la de la sección que se ve", async (page) => {
+    const wide = businesses.find((business) => business.categories.length >= 4);
+    await go(page, `/site/${wide.slug}/services`);
+    const row = page.getByTestId("category-chips");
+    await row.waitFor();
+    const chips = row.getByRole("button");
+    if ((await chips.count()) !== wide.categories.length) throw new Error(`Hay ${await chips.count()} categorías y se esperaban ${wide.categories.length}`);
+    const tops = await chips.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+    if (Math.max(...tops) - Math.min(...tops) > 2) throw new Error(`Las categorías ocupan más de una fila: ${tops.join(", ")}`);
+    const box = await row.boundingBox();
+    if (box.height > 70) throw new Error(`La fila de categorías mide ${box.height}px de alto`);
+    await until(() => row.getByRole("button", { name: wide.categories[0].name }).getAttribute("aria-current"), "true", "No marcó la primera categoría");
+    // Tocar una categoría la abre y la marca; bajar hasta el final marca la última
+    const last = wide.categories[wide.categories.length - 1];
+    await row.getByRole("button", { name: last.name }).click();
+    await until(() => row.getByRole("button", { name: last.name }).getAttribute("aria-current"), "true", "No marcó la categoría tocada");
+    if ((await row.getByRole("button", { name: wide.categories[0].name }).getAttribute("aria-current")) === "true") throw new Error("Hay dos categorías marcadas");
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await until(() => row.getByRole("button", { name: wide.categories[0].name }).getAttribute("aria-current"), "true", "Al volver arriba no se marcó la primera");
+    await assertFits(page);
+  });
+
+  await check(browser, "Reserva: entrar sin servicio o con datos incompletos lleva al catálogo con un aviso amable, sin pantallas de error", async (page) => {
+    const service = businesses[0].categories[0].services[0];
+    for (const [route, aviso, text] of [
+      ["/booking", "servicio", "Primero elegí el servicio"],
+      ["/booking?serviceId=999999", "servicio", "Primero elegí el servicio"],
+      ["/booking?staffId=999999", "servicio", "Primero elegí el servicio"],
+      ["/booking/confirmation", "incompleta", "primero elegí el servicio, la profesional y el horario"],
+      [`/booking/confirmation?serviceId=${service.id}&staffId=${service.staffIds[0]}`, "incompleta", "primero elegí el servicio, la profesional y el horario"],
+    ]) {
+      await go(page, `/site/glowesthetic${route}`);
+      await page.waitForURL(`**/site/glowesthetic/services?aviso=${aviso}`);
+      await page.getByTestId("booking-notice").getByText(text, { exact: false }).waitFor();
+      if (await page.getByText(/No encontramos el servicio|Reserva incompleta/).count()) throw new Error(`${route}: muestra un cartel de error`);
+      await page.locator("article").first().waitFor();
+      await assertFits(page);
+    }
+    // Con el servicio elegido sigue funcionando, y el catálogo sin aviso no muestra nada
+    await go(page, `/site/glowesthetic/booking?serviceId=${service.id}`);
+    await page.getByRole("heading", { name: "Profesionales disponibles" }).waitFor();
+    await go(page, "/site/glowesthetic/services");
+    await page.locator("article").first().waitFor();
+    if (await page.getByTestId("booking-notice").count()) throw new Error("Muestra aviso sin haber llegado desde la reserva");
+  });
+
+  await check(browser, "Sitios en 390px, ubicación: los 9 con dirección tienen el botón y el mapa abre y cierra; sin dirección no hay botón", async (page) => {
     await page.route("https://www.google.com/**", (route) => route.fulfill({ contentType: "text/html", body: "mapa" }));
     // Sin dirección cargada: dos botones
     await go(page, "/site/glowesthetic");
@@ -2265,10 +2479,8 @@ async function scenarioA(browser) {
         await page.waitForTimeout(1000);
       }
       const actions = page.getByTestId("site-actions");
-      await actions.getByRole("link", { name: "Reservar un turno" }).waitFor();
-      await actions.getByRole("link", { name: "Servicios" }).waitFor();
       const box = await toggle.boundingBox();
-      if (!box || box.y + box.height > 844) throw new Error(`${business.slug}: los tres botones no entran sin bajar (${Math.round(box?.y ?? -1)})`);
+      if (!box || box.y + box.height > 844) throw new Error(`${business.slug}: "Ver ubicación" no entra sin bajar (${Math.round(box?.y ?? -1)})`);
       if ((await toggle.getAttribute("aria-expanded")) !== "false") throw new Error(`${business.slug}: arranca abierto`);
       await toggle.focus();
       await page.keyboard.press("Enter");
@@ -2337,25 +2549,22 @@ async function scenarioA(browser) {
   }
 
   for (const viewport of VIEWPORTS) {
-    await check(browser, `Sitio en ${viewport.width}px, profesionales: cada uno con foto o iniciales al lado del nombre, sin recuadros vacíos (5 negocios)`, async (page) => {
+    await check(browser, `Sitio en ${viewport.width}px, equipo: pestaña con un chip "Reservar con ..." por profesional (9 negocios)`, async (page) => {
       for (const business of businesses) {
-        await go(page, `/site/${business.slug}`);
-        const cards = page.getByTestId("staff-card");
-        if ((await cards.count()) !== business.staff.length) throw new Error(`${business.slug}: se esperaban ${business.staff.length} profesionales y hay ${await cards.count()}`);
-        for (const [index, member] of business.staff.entries()) {
-          const card = cards.nth(index);
-          await card.scrollIntoViewIfNeeded();
-          const avatar = card.getByTestId("staff-avatar");
-          const initials = (await avatar.innerText()).trim();
-          if (initials !== member.name[0]) throw new Error(`${business.slug}: iniciales de ${member.name}: "${initials}"`);
-          const hasPhoto = !member.image.endsWith(".svg");
-          if ((await card.locator("img").count()) !== (hasPhoto ? 1 : 0)) throw new Error(`${business.slug}: ${member.name} ${hasPhoto ? "no muestra su foto" : "no tiene foto y muestra una imagen"}`);
-          if (hasPhoto) await page.waitForFunction((el) => el.complete && el.naturalWidth > 0, await card.locator("img").elementHandle());
-          const [box, circle, name] = await Promise.all([card.boundingBox(), avatar.boundingBox(), card.getByRole("heading", { name: member.name }).boundingBox()]);
-          if (circle.width < 56 || Math.abs(circle.width - circle.height) > 1) throw new Error(`${business.slug}: el círculo mide ${circle.width}×${circle.height}`);
-          if (circle.x + circle.width > name.x) throw new Error(`${business.slug}: el nombre de ${member.name} no está al lado del círculo`);
-          if (box.height > 140) throw new Error(`${business.slug}: la tarjeta de ${member.name} mide ${Math.round(box.height)}px (no es compacta)`);
-          if (!hasPhoto) await expectAccent(avatar, business.slug, "El círculo con iniciales");
+        await go(page, `/site/${business.slug}?tab=equipo`);
+        const team = page.getByTestId("team");
+        if (business.staff.length < 2) {
+          if (await team.count()) throw new Error(`${business.slug}: con una sola persona no hay pestaña Equipo`);
+          continue;
+        }
+        await team.waitFor();
+        const chips = team.getByTestId("staff-card");
+        if ((await chips.count()) !== business.staff.length) throw new Error(`${business.slug}: se esperaban ${business.staff.length} profesionales y hay ${await chips.count()}`);
+        for (const member of business.staff) {
+          const link = team.getByRole("link", { name: `Reservar con ${member.name}` });
+          if (!(await link.getAttribute("href"))?.endsWith(`/booking?staffId=${member.id}`)) throw new Error(`${business.slug}: "Reservar con ${member.name}" no abre la reserva con esa persona`);
+          const box = await link.boundingBox();
+          if (!box || box.height < 40 || box.height > 60) throw new Error(`${business.slug}: el chip de ${member.name} mide ${Math.round(box?.height ?? 0)}px de alto`);
         }
         await assertFits(page);
       }
@@ -2438,8 +2647,6 @@ async function scenarioA(browser) {
       const icons = page.locator("article [data-testid=service-icon]");
       if ((await icons.count()) !== (await page.locator("article").count())) throw new Error(`${business.slug}: hay servicios sin ícono`);
       if ((await icons.first().locator('svg[aria-hidden="true"]').count()) !== 1) throw new Error(`${business.slug}: el ícono no es decorativo`);
-      await go(page, `/site/${business.slug}`);
-      await page.getByTestId("featured-service").first().getByTestId("service-icon").waitFor();
     }
   }, { session: null });
 
@@ -2462,17 +2669,17 @@ async function scenarioA(browser) {
     await go(page, "/site/glowesthetic");
     await assertFits(page);
     if (await page.getByTestId("book-bar").isVisible()) throw new Error("La barra del celular se ve en la compu");
-    await page.getByTestId("site-actions").getByRole("link", { name: "Reservar un turno" }).click();
-    await page.waitForURL("**/services");
+    await page.getByTestId("service-row").first().getByRole("link", { name: /^Reservar/ }).click();
+    await page.waitForURL("**/booking?serviceId=*");
     await assertFits(page);
   }, { viewport: VIEWPORTS[1] });
 
   for (const viewport of VIEWPORTS) {
     await check(browser, `Sitios en ${viewport.width}px: 'Cómo llegar y horarios' y preguntas frecuentes, solo con datos cargados (5 negocios)`, async (page) => {
       for (const business of businesses) {
-        await go(page, `/site/${business.slug}`);
+        await go(page, `/site/${business.slug}?tab=info`);
         const visit = page.getByTestId("business-visit");
-        await visit.getByRole("heading", { level: 2, name: "Cómo llegar y horarios" }).waitFor();
+        await visit.getByRole("heading", { level: 3, name: "Cómo llegar y horarios" }).waitFor();
         const text = await visit.innerText();
         if (!text.includes(business.city)) throw new Error(`${business.slug}: no dice el barrio`);
         // Sin dirección cargada no aparece ni la línea ni el mapa
@@ -2832,7 +3039,7 @@ async function scenarioA(browser) {
     await page.getByText("Reserva confirmada").waitFor();
     await go(page, "/dashboard/glowesthetic");
     await page.getByText("Clienta Panel QA").first().waitFor();
-    await page.getByText("Tel: 11 5555 0000").waitFor();
+    await page.getByText("Tel: +5491155550000").waitFor();
     if ((await page.getByText("Clienta Otro Negocio").count()) > 0) throw new Error("El panel de Glow muestra un turno de otro negocio");
   });
 
@@ -2905,7 +3112,7 @@ async function scenarioA(browser) {
 
   await check(browser, "Reserva con horarios de la base: ofrece los horarios que cargó el dueño (también en formato 09:00:00)", async (page) => {
     await patchMock("staff", 1, { start_hour: "10:00:00", end_hour: "17:00:00" });
-    await go(page, "/site/glowesthetic");
+    await go(page, "/site/glowesthetic?tab=info");
     await page.getByTestId("business-visit").getByText("10:00 a 17:00").waitFor();
     await go(page, `/site/glowesthetic/booking?serviceId=101&staffId=1&date=${isoDay(5)}`);
     await page.locator('a[href*="time="]').first().waitFor();
@@ -2913,7 +3120,7 @@ async function scenarioA(browser) {
     if (times[0] !== "10:00") throw new Error(`El primer horario es ${times[0]} y se esperaba 10:00`);
     if (times.some((time) => time >= "17:00")) throw new Error(`Ofrece horarios fuera del turno: ${times.join(", ")}`);
     // El horario de Camila (otra fila, sin cambios) sigue igual
-    await go(page, "/site/glowesthetic");
+    await go(page, "/site/glowesthetic?tab=info");
     await page.getByTestId("business-visit").getByText("10:00 a 19:00").waitFor();
   });
 
@@ -3251,7 +3458,7 @@ async function scenarioA(browser) {
       ["/terminos", /^Términos de uso/],
       ["/privacidad", /^Política de privacidad/],
       ["/site/glowesthetic/services", /^Servicios · Glow Esthetic/],
-      ["/site/glowesthetic/booking", /^Reservar turno · Glow Esthetic/],
+      ["/site/glowesthetic/booking?serviceId=101", /^Reservar turno · Glow Esthetic/],
       [`/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${isoDay(3)}&time=10:00`, /^Confirmar reserva · Glow Esthetic/],
       ["/dashboard/glowesthetic", /^Panel · Glow Esthetic/],
       ["/dashboard/glowesthetic/new-appointment", /^Nuevo turno · Glow Esthetic/],
@@ -3798,7 +4005,7 @@ async function scenarioA(browser) {
     await page.getByText("Reserva confirmada").waitFor();
     await go(page, "/dashboard/manos-de-seda");
     await page.getByText("Clienta Manos QA").first().waitFor();
-    await page.getByText("Tel: 11 7777 0000").waitFor();
+    await page.getByText("Tel: +5491177770000").waitFor();
     await setSession(page, "calma-masajes");
     await go(page, "/dashboard/calma-masajes");
     await page.getByText("Datos reales de Supabase").waitFor();
@@ -4345,6 +4552,46 @@ async function scenarioA(browser) {
       await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error("bloqueado")); });
       await card.getByRole("button", { name: "Copiar link" }).click();
       await card.getByText(/No se pudo copiar/).waitFor();
+      await assertFits(page);
+    }, { viewport });
+  }
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Panel en ${viewport.width}px: 'Mi link' tiene Compartir y Descargar QR (imagen PNG con el nombre del negocio)`, async (page) => {
+      await page.addInitScript(() => {
+        window.__shared = [];
+        navigator.share = (data) => {
+          window.__shared.push(data);
+          return window.__shareFail ? Promise.reject(new DOMException("cerrado", "AbortError")) : Promise.resolve();
+        };
+      });
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      await openTab(page, "Mi página");
+      const card = page.getByTestId("share-card");
+      const link = `${BASE}/site/glowesthetic`;
+      await card.getByRole("button", { name: "Copiar link" }).waitFor();
+      // Compartir: abre el menú del teléfono con el link; cerrarlo sin elegir no da error
+      await card.getByRole("button", { name: "Compartir", exact: true }).click();
+      const shared = await page.evaluate(() => window.__shared);
+      if (shared.length !== 1 || shared[0].url !== link || !shared[0].title.includes("Glow Esthetic")) throw new Error(`Compartir: ${JSON.stringify(shared)}`);
+      await page.evaluate(() => { window.__shareFail = true; });
+      await card.getByRole("button", { name: "Compartir", exact: true }).click();
+      if (await card.getByText(/No se pudo copiar/).count()) throw new Error("Cerrar el menú sin elegir mostró un error");
+      // Descargar QR: PNG de 1080x1350 con el nombre del negocio; cambia al elegir un servicio
+      const download = async () => {
+        const [file] = await Promise.all([page.waitForEvent("download"), card.getByRole("button", { name: "Descargar QR" }).click()]);
+        if (file.suggestedFilename() !== "qr-glowesthetic.png") throw new Error(`Archivo: ${file.suggestedFilename()}`);
+        const bytes = fs.readFileSync(await file.path());
+        if (bytes.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") throw new Error("No es un PNG");
+        if (bytes.readUInt32BE(16) !== 1080 || bytes.readUInt32BE(20) !== 1350) throw new Error(`Tamaño ${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`);
+        return bytes;
+      };
+      const whole = await download();
+      await card.getByLabel("Servicio").selectOption({ index: 1 });
+      const single = await download();
+      if (whole.equals(single)) throw new Error("El QR de un servicio puntual es igual al del negocio");
+      if ((await card.getByTestId("qr-poster").locator("svg").first().getAttribute("data-link")) === link) throw new Error("El QR mostrado no cambió con el servicio");
       await assertFits(page);
     }, { viewport });
   }
@@ -5306,6 +5553,43 @@ async function scenarioA(browser) {
     }, { viewport, data: TOMORROW_ROWS });
   }
 
+  await check(browser, "Panel: 'Recordado' queda marcado en la lista, el turno tiene su 'Recordar' y la cancelación tiene su propio mensaje", async (page) => {
+    // WhatsApp no se abre de verdad: se cierra lo que se abra y se corta la red
+    await page.context().route("https://wa.me/**", (route) => route.abort());
+    page.context().on("page", (popup) => popup.close().catch(() => {}));
+    await go(page, "/dashboard/glowesthetic");
+    const section = page.getByTestId("reminders");
+    await section.getByRole("heading", { name: "Recordatorios para mañana" }).waitFor();
+    const row = (name) => section.locator("li", { hasText: name });
+    if (await section.getByTestId("reminded").count()) throw new Error("Hay turnos marcados 'Recordado' sin haber tocado nada");
+    await row("Manana Temprano QA").getByRole("link", { name: "Recordar por WhatsApp" }).click();
+    await row("Manana Temprano QA").getByTestId("reminded").waitFor();
+    await row("Manana Temprano QA").getByRole("link", { name: "Recordar de nuevo" }).waitFor();
+    if (await row("Manana Tarde QA").getByTestId("reminded").count()) throw new Error("Marcó otro turno como recordado");
+    await assertFits(page);
+    await page.reload();
+    await row("Manana Temprano QA").getByTestId("reminded").waitFor();
+    // En el turno (menú "Más"): botón con el mensaje del recordatorio; sin teléfono válido se explica por qué no hay
+    await page.getByRole("button", { name: "Día siguiente →" }).click();
+    const card = (name) => page.locator("article", { hasText: name });
+    await card("Manana Temprano QA").getByRole("button", { name: /^Más/ }).click();
+    const remind = card("Manana Temprano QA").getByTestId("card-remind");
+    const { number, text } = readWhatsApp(await remind.getAttribute("href"));
+    if (number !== "5491133330000" || !text.includes("te recordamos") || !text.includes("mañana") || !text.includes("09:00")) throw new Error(`Recordatorio del turno: ${number} ${text}`);
+    if (!(await remind.innerText()).includes("recordar de nuevo")) throw new Error("El turno no figura como recordado");
+    await card("Sofía Ruiz").getByRole("button", { name: /^Más/ }).click();
+    await card("Sofía Ruiz").getByTestId("card-remind-missing").getByText(/falta un teléfono válido/).waitFor();
+    if (await card("Sofía Ruiz").getByTestId("card-remind").count()) throw new Error("Ofrece recordar a alguien sin teléfono");
+    // Mensaje de cancelación editable, con las mismas variables
+    await openTab(page, "Más");
+    const templates = page.getByTestId("message-templates");
+    const field = templates.getByLabel("Mensaje de cancelación");
+    if (!(await field.inputValue()).includes("quedó cancelado")) throw new Error("El mensaje de cancelación original cambió");
+    await field.fill("{nombre}, cancelamos {servicio} del {fecha} a las {hora} ({negocio}).");
+    await templates.getByText(/^Ana, cancelamos .* a las 10:00 \(Glow Esthetic\)\.$/).waitFor();
+    await assertFits(page);
+  }, { data: TOMORROW_ROWS });
+
   await check(browser, "Panel sin turnos para mañana: lo dice", async (page) => {
     await go(page, "/dashboard/brisa-spa");
     await page.getByTestId("reminders").getByText("No hay turnos para mañana").waitFor();
@@ -5556,7 +5840,7 @@ async function scenarioA(browser) {
   section("Reseñas: sitio del negocio");
   for (const viewport of VIEWPORTS) {
     await check(browser, `Reseñas del sitio en ${viewport.width}px: sin reseñas, primeras opiniones, promedio, respuesta y 'Ver más'`, async (page) => {
-      await go(page, "/site/glowesthetic");
+      await go(page, "/site/glowesthetic?tab=resenas");
       await page.getByTestId("reviews").getByText("Todavía sin reseñas").waitFor();
       await addReviews(1, [5, 4]);
       await page.reload({ waitUntil: "load" });
@@ -5568,16 +5852,25 @@ async function scenarioA(browser) {
       await page.getByTestId("reviews-average").waitFor();
       const average = await page.getByTestId("reviews-average").textContent();
       if (!average.includes("4,5 de 5") || !average.includes("6 reseñas")) throw new Error(`Promedio: ${average}`);
-      await until(() => page.getByTestId("review").count(), 5, "Se muestran 5 al principio");
+      await until(() => page.getByTestId("review").count(), 2, "Se muestran 2 al principio");
       await page.getByTestId("review-reply").first().getByText("¡Gracias por venir!").waitFor();
+      // Reseñas reales sin foto: círculo con iniciales, a la izquierda del nombre
+      const circles = page.getByTestId("review-avatar");
+      if ((await circles.count()) !== 2) throw new Error("Cada reseña tendría que tener su círculo");
+      for (const kind of await circles.evaluateAll((els) => els.map((el) => el.dataset.kind))) if (kind !== "iniciales") throw new Error(`Círculo de tipo ${kind}`);
+      const [circleBox, nameBox] = await Promise.all([circles.first().boundingBox(), page.getByTestId("review").first().locator("p.font-bold").first().boundingBox()]);
+      if (circleBox.width < 40 || Math.abs(circleBox.width - circleBox.height) > 1 || circleBox.x + circleBox.width > nameBox.x) throw new Error("El círculo no está a la izquierda del nombre");
+      if (!/^C\d?$/i.test((await circles.first().innerText()).trim())) throw new Error(`Iniciales: ${await circles.first().innerText()}`);
       await assertFits(page);
+      await page.getByRole("button", { name: "Ver más" }).click();
+      await until(() => page.getByTestId("review").count(), 4, "'Ver más' no sumó 2");
       await page.getByRole("button", { name: "Ver más" }).click();
       await until(() => page.getByTestId("review").count(), 6, "'Ver más' no mostró el resto");
     }, { viewport, session: null });
 
-    await check(browser, `Reseñas del sitio en ${viewport.width}px: barras por estrellas, orden y 'Ver más' de a 5`, async (page) => {
+    await check(browser, `Reseñas del sitio en ${viewport.width}px: barras por estrellas, orden y 'Ver más' de a 2`, async (page) => {
       await addReviews(1, [3, 1]);
-      await go(page, "/site/glowesthetic");
+      await go(page, "/site/glowesthetic?tab=resenas");
       await page.getByTestId("reviews").getByText("Primeras opiniones").waitFor();
       if (await page.getByTestId("reviews-bars").count()) throw new Error("Con 2 reseñas no van las barras");
       if (await page.getByRole("button", { name: "Mejor puntuadas" }).count()) throw new Error("Con 2 reseñas no va el orden");
@@ -5588,13 +5881,12 @@ async function scenarioA(browser) {
       const bars = (await page.getByTestId("reviews-bars").getByRole("listitem").allTextContents()).map((text) => Number(text.match(/:(\d+)$/)?.[1]));
       if (bars.join() !== "5,3,2,1,1") throw new Error(`Barras: ${bars.join()}`);
       const names = () => page.getByTestId("review").locator("p.font-bold:not([data-testid])").filter({ hasText: /^Clienta/ }).allTextContents();
-      await until(async () => (await names()).join(" "), "Clienta 1. Clienta 2. Clienta 3. Clienta 4. Clienta 5.", "Orden por fecha");
+      await until(async () => (await names()).join(" "), "Clienta 1. Clienta 2.", "Orden por fecha");
       await page.getByRole("button", { name: "Ver más" }).click();
-      await until(() => page.getByTestId("review").count(), 10, "'Ver más' no sumó 5");
+      await until(() => page.getByTestId("review").count(), 4, "'Ver más' no sumó 2");
       await page.getByRole("button", { name: "Mejor puntuadas" }).click();
-      await until(async () => (await names()).join(" "), "Clienta 2. Clienta 5. Clienta 6. Clienta 9. Clienta 12.", "Orden por puntaje");
-      await page.getByRole("button", { name: "Ver más" }).click();
-      await page.getByRole("button", { name: "Ver más" }).click();
+      await until(async () => (await names()).join(" "), "Clienta 2. Clienta 5.", "Orden por puntaje");
+      for (let i = 0; i < 5; i++) await page.getByRole("button", { name: "Ver más" }).click();
       await until(() => page.getByTestId("review").count(), 12, "No quedaron las 12");
       if (await page.getByRole("button", { name: "Ver más" }).count()) throw new Error("Sobra 'Ver más'");
       await assertFits(page);
@@ -5602,7 +5894,7 @@ async function scenarioA(browser) {
 
     await check(browser, `Reportar una reseña en ${viewport.width}px: sin sesión pide ingresar, pide motivo y confirma`, async (page) => {
       await addReviews(1, [5]);
-      await go(page, "/site/glowesthetic");
+      await go(page, "/site/glowesthetic?tab=resenas");
       await page.getByRole("button", { name: /Reportar la reseña/ }).click();
       await page.getByText("Para reportar hay que ingresar.").waitFor();
       await page.locator('input[name="email"]').fill("clienta@qa.test");
@@ -5622,9 +5914,9 @@ async function scenarioA(browser) {
     await check(browser, `Equipo en ${viewport.width}px: 'Reservar con' abre la reserva con esa persona`, async (page) => {
       const business = business0(businesses, "glowesthetic");
       const member = business.staff[1];
-      await go(page, "/site/glowesthetic");
+      await go(page, "/site/glowesthetic?tab=equipo");
       const card = page.getByTestId("staff-card").filter({ hasText: member.name });
-      await card.getByText(`Atiende de ${member.workingHours.start} a ${member.workingHours.end}`).waitFor();
+      await card.waitFor();
       await assertFits(page);
       await card.getByRole("link", { name: `Reservar con ${member.name}` }).click();
       await page.waitForURL(`**/booking?staffId=${member.id}`);
@@ -6971,7 +7263,7 @@ async function scenarioC(browser) {
   });
   await check(browser, "Sitio con Supabase colgado: a los pocos segundos se muestra completo con los datos del archivo", async (page) => {
     const started = Date.now();
-    await go(page, "/site/glowesthetic");
+    await go(page, "/site/glowesthetic?tab=info");
     await page.getByRole("heading", { level: 1 }).first().waitFor();
     if (Date.now() - started > 20000) throw new Error("El sitio tardó más de 20 s en aparecer");
     await page.getByText(businesses.find((b) => b.slug === "glowesthetic").description).first().waitFor();
@@ -7023,7 +7315,7 @@ async function scenarioD(browser) {
     if (!page.url().includes("/edit-appointment/")) throw new Error("Salió de la pantalla aunque no se guardó");
   }, { session: "manos-de-seda" });
   await check(browser, "Sitio con error de permisos en la base: se muestra completo con los datos del archivo", async (page) => {
-    await go(page, "/site/glowesthetic");
+    await go(page, "/site/glowesthetic?tab=info");
     await page.getByText(businesses.find((b) => b.slug === "glowesthetic").description).first().waitFor();
     await expectAccentColor(page.getByTestId("business-theme"), businesses.find((b) => b.slug === "glowesthetic").accent.main);
     await checkBusinessWhatsApp(page, "glowesthetic", [], 2);
@@ -7119,7 +7411,7 @@ async function scenarioDemo(browser) {
   for (const viewport of VIEWPORTS) {
     await check(browser, `Datos de ejemplo en ${viewport.width}px: cada negocio de muestra enseña reseñas, historias y antes y después marcados`, async (page) => {
       for (const business of businesses) {
-        await go(page, `/site/${business.slug}`);
+        await go(page, `/site/${business.slug}?tab=resenas`);
         await page.getByTestId("demo-data-notice").waitFor();
         const reviews = page.getByTestId("reviews");
         await reviews.getByTestId("review").first().waitFor();
@@ -7136,6 +7428,90 @@ async function scenarioDemo(browser) {
       await page.keyboard.press("Escape");
     }, { viewport });
   }
+}
+
+async function scenarioDemoGallery(browser) {
+  await check(browser, "Datos de ejemplo en 390px: la galería está marcada 'Ejemplo' y, si una foto no carga, queda un degradado con ícono (sin cuadros lisos)", async (page) => {
+    await go(page, "/site/glowesthetic");
+    await page.getByTestId("gallery-row").waitFor();
+    await page.getByTestId("tab-trabajos").getByRole("heading", { name: /Fotos de trabajos/ }).getByTestId("example-tag").waitFor();
+    // Sin imágenes: cada miniatura muestra su degradado con ícono, no un cuadro liso
+    await page.route(/\/_next\/image|\/demo\//, (route) => route.abort());
+    await page.reload({ waitUntil: "load" });
+    await page.getByTestId("gallery-row").waitFor();
+    const photos = page.getByTestId("gallery-photo");
+    const total = await photos.count();
+    if (!total) throw new Error("No hay miniaturas");
+    for (let index = 0; index < total; index++) {
+      const photo = photos.nth(index);
+      await photo.scrollIntoViewIfNeeded();
+      if (!(await photo.getByTestId("gallery-fallback").locator("svg").count())) throw new Error(`La miniatura ${index + 1} queda lisa sin su ícono`);
+      const background = await photo.evaluate((el) => getComputedStyle(el).backgroundImage);
+      if (!background.includes("gradient")) throw new Error(`La miniatura ${index + 1} no tiene degradado: ${background}`);
+    }
+    await assertFits(page);
+  });
+}
+
+async function scenarioDemoAvatars(browser) {
+  await check(browser, "Reseñas de ejemplo en 390px: cada una con un avatar ilustrado distinto, estable y marcada como ejemplo", async (page) => {
+    for (const business of businesses) {
+      await go(page, `/site/${business.slug}?tab=resenas`);
+      const circles = page.getByTestId("review-avatar");
+      await circles.first().waitFor();
+      const read = () => circles.evaluateAll((els) => els.map((el) => `${el.dataset.kind}|${el.querySelector("img")?.getAttribute("src")}|${el.querySelector("img")?.getAttribute("alt")}`));
+      let first = await read();
+      // Se ven de a 2: se pide el resto para ver todas
+      while (await page.getByRole("button", { name: "Ver más" }).count()) await page.getByRole("button", { name: "Ver más" }).click();
+      first = await read();
+      if (first.some((item) => !item.startsWith("avatar|/avatares/") || !/\|Avatar estilo \S+/.test(item))) throw new Error(`${business.slug}: ${first.join(", ")}`);
+      if (new Set(first).size !== first.length) throw new Error(`${business.slug}: hay avatares repetidos`);
+      if ((await page.getByTestId("reviews").getByTestId("example-tag").count()) !== first.length) throw new Error(`${business.slug}: falta "Ejemplo" en alguna reseña`);
+      await page.reload({ waitUntil: "load" });
+      await circles.first().waitFor();
+      while (await page.getByRole("button", { name: "Ver más" }).count()) await page.getByRole("button", { name: "Ver más" }).click();
+      if ((await read()).join() !== first.join()) throw new Error(`${business.slug}: los avatares cambiaron al recargar`);
+      await assertFits(page);
+    }
+  });
+}
+
+async function scenarioDemoCarousel(browser) {
+  await check(browser, "Datos de ejemplo en 390px: 'Antes y después' en carrusel con fichas que se comparan solo con su línea", async (page) => {
+    await go(page, "/site/glowesthetic");
+    const slides = page.getByTestId("before-after-slide");
+    await slides.first().waitFor();
+    const total = await slides.count();
+    if (total < 2) throw new Error("El carrusel de prueba tiene menos de 2 fichas");
+    const track = page.getByTestId("before-after-carousel").locator("ul");
+    const [trackBox, firstBox, secondBox] = await Promise.all([track.boundingBox(), slides.nth(0).boundingBox(), slides.nth(1).boundingBox()]);
+    const share = firstBox.width / (trackBox.width - 40);
+    if (share < 0.8 || share > 0.9) throw new Error(`La ficha mide ${Math.round(share * 100)}% del ancho (tendría que rondar 85%)`);
+    if (secondBox.x >= 390) throw new Error("No se asoma un pedacito de la ficha siguiente");
+    const frame = slides.first().getByTestId("before-after");
+    const height = (await frame.locator("div").first().boundingBox()).height;
+    if (height < 220 || height > 260) throw new Error(`La ficha mide ${height}px de alto`);
+    if ((await page.getByTestId("before-after-carousel").getByRole("button", { name: /^Ver antes y después/ }).count()) !== total) throw new Error("Faltan los puntitos");
+    // La línea: con flechas y arrastrando solo desde su zona
+    const handle = slides.first().getByTestId("before-after-handle");
+    await handle.focus();
+    const start = Number(await handle.getAttribute("aria-valuenow"));
+    await page.keyboard.press("ArrowRight");
+    if (Number(await handle.getAttribute("aria-valuenow")) !== start + 5) throw new Error("La flecha no movió la línea");
+    const box = await handle.boundingBox();
+    if (box.width < 43.5) throw new Error(`La zona de la línea mide ${box.width}px`);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x - 60, box.y + box.height / 2, { steps: 4 });
+    await page.mouse.up();
+    if (Number(await handle.getAttribute("aria-valuenow")) >= start) throw new Error("Arrastrar la línea no movió la comparación");
+    // Deslizar en otro lugar de la ficha mueve el carrusel, no la línea
+    const before = Number(await handle.getAttribute("aria-valuenow"));
+    await track.evaluate((el) => el.scrollTo({ left: el.scrollWidth, behavior: "instant" }));
+    await page.getByTestId("before-after-carousel").getByRole("button", { name: `Ver antes y después ${total} de ${total}` }).and(page.locator('[aria-current="true"]')).waitFor();
+    if (Number(await handle.getAttribute("aria-valuenow")) !== before) throw new Error("Deslizar el carrusel movió la línea");
+    await assertFits(page);
+  });
 }
 
 async function scenarioDemoExplore(browser, on) {
@@ -7235,6 +7611,19 @@ async function scenarioDarkMode(browser) {
     const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
     const toggle = page.getByTestId("theme-toggle");
     await until(theme, "dark", "Con el sistema en oscuro");
+    // Solo íconos arriba: sin el texto "Modo oscuro: no", con nombre accesible, 44 px y alineado con el menú
+    for (const route of ["", "/services", `/booking?serviceId=${businesses[0].categories[0].services[0].id}`]) {
+      await go(page, `/site/glowesthetic${route}`);
+      await toggle.waitFor();
+      if (await page.getByText(/Modo oscuro:/).count()) throw new Error(`${route}: quedó el texto 'Modo oscuro: ...'`);
+      if ((await toggle.innerText()).trim()) throw new Error(`${route}: el botón muestra texto`);
+      await page.getByRole("button", { name: "Modo oscuro" }).waitFor();
+      const [a, b] = await Promise.all([toggle.boundingBox(), page.getByRole("button", { name: "Abrir menú" }).boundingBox()]);
+      if (a.width < 43.5 || a.height < 43.5 || Math.abs(a.y - b.y) > 2 || Math.abs(a.height - b.height) > 1) throw new Error(`${route}: el botón no está alineado con el menú (${JSON.stringify([a, b])})`);
+      if ((await toggle.locator("svg").getAttribute("aria-hidden")) !== "true") throw new Error("El ícono no es decorativo");
+    }
+    await go(page, "/site/glowesthetic");
+    await until(theme, "dark", "Con el sistema en oscuro (de nuevo)");
     await toggle.click();
     await until(theme, "light", "Después de tocar el botón");
     await page.reload({ waitUntil: "load" });
@@ -7545,6 +7934,9 @@ async function main() {
   });
   try {
     await scenarioDemo(browser);
+    await scenarioDemoCarousel(browser);
+    await scenarioDemoGallery(browser);
+    await scenarioDemoAvatars(browser);
     await scenarioDemoExplore(browser, true);
   } finally { await stop(); }
 

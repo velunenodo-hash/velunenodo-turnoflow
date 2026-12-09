@@ -46,6 +46,7 @@ export default function QrPoster({ slug, businessName, link }: { slug: string; b
   const [serviceId, setServiceId] = useState("");
   const [staffId, setStaffId] = useState("");
   const [paper, setPaper] = useState<"a5" | "a4">("a5");
+  const [downloadError, setDownloadError] = useState(false);
   const savedAccent = useSavedAccent(slug);
   const business = getBusinessBySlug(slug);
   if (!business || !isClient) return null;
@@ -101,6 +102,27 @@ export default function QrPoster({ slug, businessName, link }: { slug: string; b
 
         <p data-testid="qr-link" className="select-all break-all text-sm text-[var(--ui-muted)]">{target}</p>
 
+        <button
+          type="button"
+          onClick={async () => {
+            setDownloadError(false);
+            try {
+              await downloadQrPng({ slug, businessName, link: target, detail, accent: savedAccent ?? business.accent.main });
+              writePref(qrDownloadedKey(slug), "1");
+            } catch {
+              setDownloadError(true);
+            }
+          }}
+          className="ui-btn ui-btn-sm ui-btn-primary"
+        >
+          Descargar QR
+        </button>
+        {downloadError && (
+          <p role="alert" className="text-sm font-semibold">
+            No se pudo crear la imagen. Probá imprimir el cartel.
+          </p>
+        )}
+
         <button type="button" onClick={() => {
             writePref(qrDownloadedKey(slug), "1");
             printPoster(paper);
@@ -129,6 +151,67 @@ export default function QrPoster({ slug, businessName, link }: { slug: string; b
       )}
     </div>
   );
+}
+
+// Imagen PNG lista para imprimir o subir a Instagram: nombre del negocio, el QR y el link, sobre fondo blanco.
+async function downloadQrPng({ slug, businessName, link, detail, accent }: { slug: string; businessName: string; link: string; detail: string; accent: string }) {
+  const { size, path } = qrPath(link);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
+  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  try {
+    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const picture = new Image();
+      picture.onload = () => resolve(picture);
+      picture.onerror = () => reject(new Error("No se pudo dibujar el QR"));
+      picture.src = url;
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1350;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Sin lienzo");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = accent;
+    ctx.fillRect(0, 0, canvas.width, 28);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#111";
+    // Nombre del negocio en hasta dos líneas
+    ctx.font = "bold 76px Georgia, 'Times New Roman', serif";
+    const lines: string[] = [];
+    let current = "";
+    for (const word of businessName.trim().split(/\s+/)) {
+      const next = current ? `${current} ${word}` : word;
+      if (current && ctx.measureText(next).width > 940) {
+        lines.push(current);
+        current = word;
+      } else current = next;
+    }
+    lines.push(current);
+    lines.slice(0, 2).forEach((line, index) => ctx.fillText(line, 540, 150 + index * 92, 960));
+    ctx.font = "44px Arial, Helvetica, sans-serif";
+    ctx.fillStyle = "#333";
+    ctx.fillText("Reservá tu turno escaneando", 540, lines.length > 1 ? 340 : 270);
+    if (detail) ctx.fillText(detail, 540, lines.length > 1 ? 400 : 330, 960);
+    const side = 760;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(image, (canvas.width - side) / 2, 420, side, side);
+    ctx.font = "32px Arial, Helvetica, sans-serif";
+    ctx.fillStyle = "#555";
+    ctx.fillText(link.replace(/^https?:\/\//, ""), 540, 1260, 980);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!blob) throw new Error("No se pudo crear la imagen");
+    const file = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = file;
+    anchor.download = `qr-${slug}.png`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(file), 10000);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 // Marca el <body> mientras se imprime, para que salga el cartel y no la agenda del día.

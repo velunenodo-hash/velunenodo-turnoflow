@@ -8,11 +8,12 @@ import { useEffect, useState } from "react";
   vista y se esconde mientras se ve (así no hay dos botones iguales a la vez). Respeta el área segura
   del teléfono. Sin JavaScript queda visible: reservar siempre está a mano.
 */
-export default function BookBar({ slug, anchorId }: { slug: string; anchorId: string }) {
+export default function BookBar({ slug, anchorId }: { slug: string; anchorId?: string }) {
   const [anchorVisible, setAnchorVisible] = useState(false);
 
   useEffect(() => {
-    const anchor = document.getElementById(anchorId);
+    // Sin botón de arriba para vigilar, la barra queda siempre a la vista.
+    const anchor = anchorId ? document.getElementById(anchorId) : null;
     if (!anchor || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(([entry]) => setAnchorVisible(entry.isIntersecting));
     observer.observe(anchor);

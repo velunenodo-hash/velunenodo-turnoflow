@@ -1,8 +1,6 @@
-import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Breadcrumbs from "../../../../components/Breadcrumbs";
 import ConfirmBooking from "./ConfirmBooking";
-import BookingSteps from "../BookingSteps";
 import { formatDateLong } from "../../../../../lib/format";
 import { getAllServices } from "../../../../../data/businesses";
 import { getSiteBusiness } from "../../../../../lib/siteBusiness";
@@ -41,6 +39,9 @@ export default async function ConfirmationPage({
   const completeBooking =
     selectedService && selectedStaff && date && time;
 
+  // Entrada directa o link incompleto: nada de pantallas de error, se lleva al catálogo con un aviso amable.
+  if (!completeBooking) redirect(`/site/${slug}/services?aviso=incompleta`);
+
   return (
     <main className="min-h-screen px-5 py-8">
       <section className="mx-auto max-w-xl">
@@ -49,18 +50,13 @@ export default async function ConfirmationPage({
             items={[
               { label: business.name, href: `/site/${slug}` },
               { label: "Servicios", href: `/site/${slug}/services` },
-              ...(completeBooking
-                ? [
-                    { label: "Reserva", href: `/site/${slug}/booking?serviceId=${selectedService.id}&staffId=${selectedStaff.id}&date=${date}&time=${time}` },
-                    { label: "Confirmar" },
-                  ]
-                : [{ label: "Reserva incompleta" }]),
+              { label: "Reserva", href: `/site/${slug}/booking?serviceId=${selectedService.id}&staffId=${selectedStaff.id}&date=${date}&time=${time}` },
+              { label: "Confirmar" },
             ]}
           />
         </div>
 
-        {completeBooking ? (
-          <ConfirmBooking
+        <ConfirmBooking
             slug={slug}
             businessName={business.name}
             city={business.city}
@@ -80,29 +76,6 @@ export default async function ConfirmationPage({
             price={selectedService.price}
             deposit={selectedService.deposit}
           />
-        ) : (
-          <div className="ui-card p-6">
-            <div className="mb-6">
-              <BookingSteps
-                current={selectedService ? 2 : 1}
-                links={[`/site/${slug}/services`]}
-              />
-            </div>
-
-            <h1 className="ui-serif-title text-3xl">Reserva incompleta</h1>
-
-            <p className="mt-2 text-[var(--ui-muted)]">
-              Faltan datos para confirmar el turno. Elegí el servicio, la profesional, la fecha y la hora.
-            </p>
-
-            <Link
-              href={`/site/${slug}/services`}
-              className="ui-btn ui-btn-primary mt-6 w-full"
-            >
-              Volver a servicios
-            </Link>
-          </div>
-        )}
       </section>
     </main>
   );
