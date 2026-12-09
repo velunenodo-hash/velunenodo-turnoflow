@@ -5467,6 +5467,43 @@ async function scenarioA(browser) {
     }, { viewport, data: TOMORROW_ROWS });
   }
 
+  await check(browser, "Panel: 'Recordado' queda marcado en la lista, el turno tiene su 'Recordar' y la cancelación tiene su propio mensaje", async (page) => {
+    // WhatsApp no se abre de verdad: se cierra lo que se abra y se corta la red
+    await page.context().route("https://wa.me/**", (route) => route.abort());
+    page.context().on("page", (popup) => popup.close().catch(() => {}));
+    await go(page, "/dashboard/glowesthetic");
+    const section = page.getByTestId("reminders");
+    await section.getByRole("heading", { name: "Recordatorios para mañana" }).waitFor();
+    const row = (name) => section.locator("li", { hasText: name });
+    if (await section.getByTestId("reminded").count()) throw new Error("Hay turnos marcados 'Recordado' sin haber tocado nada");
+    await row("Manana Temprano QA").getByRole("link", { name: "Recordar por WhatsApp" }).click();
+    await row("Manana Temprano QA").getByTestId("reminded").waitFor();
+    await row("Manana Temprano QA").getByRole("link", { name: "Recordar de nuevo" }).waitFor();
+    if (await row("Manana Tarde QA").getByTestId("reminded").count()) throw new Error("Marcó otro turno como recordado");
+    await assertFits(page);
+    await page.reload();
+    await row("Manana Temprano QA").getByTestId("reminded").waitFor();
+    // En el turno (menú "Más"): botón con el mensaje del recordatorio; sin teléfono válido se explica por qué no hay
+    await page.getByRole("button", { name: "Día siguiente →" }).click();
+    const card = (name) => page.locator("article", { hasText: name });
+    await card("Manana Temprano QA").getByRole("button", { name: /^Más/ }).click();
+    const remind = card("Manana Temprano QA").getByTestId("card-remind");
+    const { number, text } = readWhatsApp(await remind.getAttribute("href"));
+    if (number !== "5491133330000" || !text.includes("te recordamos") || !text.includes("mañana") || !text.includes("09:00")) throw new Error(`Recordatorio del turno: ${number} ${text}`);
+    if (!(await remind.innerText()).includes("recordar de nuevo")) throw new Error("El turno no figura como recordado");
+    await card("Sofía Ruiz").getByRole("button", { name: /^Más/ }).click();
+    await card("Sofía Ruiz").getByTestId("card-remind-missing").getByText(/falta un teléfono válido/).waitFor();
+    if (await card("Sofía Ruiz").getByTestId("card-remind").count()) throw new Error("Ofrece recordar a alguien sin teléfono");
+    // Mensaje de cancelación editable, con las mismas variables
+    await openTab(page, "Más");
+    const templates = page.getByTestId("message-templates");
+    const field = templates.getByLabel("Mensaje de cancelación");
+    if (!(await field.inputValue()).includes("quedó cancelado")) throw new Error("El mensaje de cancelación original cambió");
+    await field.fill("{nombre}, cancelamos {servicio} del {fecha} a las {hora} ({negocio}).");
+    await templates.getByText(/^Ana, cancelamos .* a las 10:00 \(Glow Esthetic\)\.$/).waitFor();
+    await assertFits(page);
+  }, { data: TOMORROW_ROWS });
+
   await check(browser, "Panel sin turnos para mañana: lo dice", async (page) => {
     await go(page, "/dashboard/brisa-spa");
     await page.getByTestId("reminders").getByText("No hay turnos para mañana").waitFor();

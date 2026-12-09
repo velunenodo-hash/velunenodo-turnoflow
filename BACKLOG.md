@@ -95,12 +95,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/dashboard/**`, `lib/**` (solo cálculos), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** se ven los cinco datos en 390 px, con un negocio vacío se muestra un mensaje amable, y qa lo prueba.
 
-### [ ] 274. Panel: recordatorio por WhatsApp con un toque (sin API ni pago)
-- **Contexto (idea de Matias, 5/12):** no pagar WhatsApp Business. Un botón que abre el WhatsApp del dueño con el chat del cliente y un mensaje ya escrito, y el dueño decide si lo envía o lo cambia.
-- **Qué hacer:** (1) En "Hoy" y en cada turno, un botón "Recordar por WhatsApp" que abre `https://wa.me/<teléfono del cliente>?text=<mensaje>` (el link funciona en el celular del dueño con su WhatsApp, sin cuenta ni API). (2) Una lista "Recordatorios de mañana" con todos los turnos del día siguiente y un botón por cada uno; el turno ya recordado se marca "Recordado" (se guarda en el navegador o en la acción existente, sin SQL nuevo). (3) Mensajes ya escritos que el dueño puede editar en Configuración: recordatorio ("Hola {nombre}, te recordamos tu turno de {servicio} mañana {día} a las {hora} en {negocio}. ¿Confirmás? Si no podés venir avisanos."), confirmación y cancelación; con variables que se reemplazan. (4) Si el cliente no tiene teléfono válido, el botón no aparece y se explica por qué.
-- **Archivos permitidos:** `app/dashboard/**`, `lib/whatsapp.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el botón arma el link con número y mensaje correctos, la lista de mañana funciona y qa verifica el link generado (sin abrir WhatsApp).
-
 ### [ ] 253. Marca: un solo nombre en toda la página
 - **Contexto:** en la revisión con capturas del 5/12 se ve "Velune Nodo" en la portada, la ayuda y el pie, pero "TurnoFlow" en `/negocios`, en `/negocios/panel-de-ejemplo` y en los términos. Mientras no haya nombre definitivo (decisión de Matias), tiene que ser siempre el mismo.
 - **Qué hacer:** Crear una constante única `NOMBRE_PLATAFORMA` (por ahora "Velune Nodo") en `lib/marca.ts` y usarla en encabezados, pies, panel, "Hecho con ...", títulos de página, textos legales y de ayuda. Cuando Matias decida el nombre, se cambia en un solo lugar. En `tests/qa.mjs`, un chequeo que recorre las pantallas principales y falla si aparece otro nombre de marca.
@@ -162,6 +156,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 274. Panel: recordatorio por WhatsApp con un toque (sin API ni pago) (carril panel)
+- Recordatorios de mañana (y de hoy) ya existían; ahora el turno recordado se marca 'Recordado' (solo en este navegador) y el botón pasa a 'Recordar de nuevo'; cada turno de hoy o mañana tiene 'Recordar por WhatsApp' en su menú 'Más' (sin teléfono válido se explica por qué no aparece); y en Configuración hay un tercer mensaje editable de cancelación, con las mismas variables.
 
 ### [x] 275. Reserva: WhatsApp del cliente obligatorio y bien escrito (carril panel)
 - El WhatsApp del cliente es obligatorio en la reserva, con el aviso 'Lo usa el negocio para recordarte el turno y avisarte si hay algún cambio'. Acepta formatos argentinos (11 1234-5678, 011..., +54 9 11...) y lo guarda normalizado (+549...) en el campo de teléfono que ya existe (sin cambios en la base). Número inválido: mensaje amable y no reserva.

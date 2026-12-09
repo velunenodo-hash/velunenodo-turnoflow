@@ -56,6 +56,9 @@ export const DEFAULT_CONFIRMATION_TEMPLATE =
 export const DEFAULT_RESCHEDULE_TEMPLATE =
   "Hola {nombre}, te escribimos de {negocio}. Tu turno de {servicio} cambió: ahora es el {fecha} a las {hora}. ¿Te queda bien?";
 
+export const DEFAULT_CANCELLATION_TEMPLATE =
+  "Hola {nombre}, te escribimos de {negocio}. Tu turno de {servicio} el {fecha} a las {hora} quedó cancelado. Escribinos si querés elegir otro horario.";
+
 // Reemplaza {nombre}, {hora}... Una variable mal escrita queda a la vista, para que se note en la vista previa.
 export function fillTemplate(text: string, values: Record<string, string>) {
   return text.replace(/\{(\p{L}+)\}/gu, (found, name: string) => {

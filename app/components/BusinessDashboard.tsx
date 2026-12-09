@@ -39,12 +39,13 @@ import { businessDbId } from "../../lib/dbIds";
 import { getExampleDashboardData } from "../../lib/exampleData";
 import { staffColor } from "../../lib/staffColors";
 import { estimatedIncome, freeGaps } from "../../lib/todaySummary";
-import { confirmationTemplateKey, rescheduleTemplateKey } from "../../lib/panelPrefs";
+import { cancellationTemplateKey, confirmationTemplateKey, remindedKey, rescheduleTemplateKey } from "../../lib/panelPrefs";
 import { readPref, reminderDayKey, reminderTemplateKey, sharedKey, staffFilterKey, statusFilterKey, weeklySummaryKey, writePref } from "../../lib/panelPrefs";
 import {
   appointmentMessage,
   reviewMessage,
   buildWhatsAppLink,
+  DEFAULT_CANCELLATION_TEMPLATE,
   DEFAULT_CONFIRMATION_TEMPLATE,
   DEFAULT_REMINDER_TEMPLATE,
   DEFAULT_RESCHEDULE_TEMPLATE,
@@ -251,7 +252,17 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   const [messages, setMessages] = useState<MessagePrefs>(() => ({
     confirmation: readPref(confirmationTemplateKey(slug)) ?? DEFAULT_CONFIRMATION_TEMPLATE,
     reschedule: readPref(rescheduleTemplateKey(slug)) ?? DEFAULT_RESCHEDULE_TEMPLATE,
+    cancellation: readPref(cancellationTemplateKey(slug)) ?? DEFAULT_CANCELLATION_TEMPLATE,
   }));
+  // Turnos ya recordados por WhatsApp (solo en este navegador): se marcan "Recordado".
+  const [reminded, setReminded] = useState<string[]>(() => {
+    try {
+      const saved: unknown = JSON.parse(readPref(remindedKey(slug)) ?? "[]");
+      return Array.isArray(saved) ? saved.filter((item): item is string => typeof item === "string") : [];
+    } catch {
+      return [];
+    }
+  });
   // "Primeros pasos": si ya se copió o compartió el link desde este navegador.
   const [hasShared, setHasShared] = useState(() => readPref(sharedKey(slug)) === "1");
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
@@ -345,7 +356,20 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   function changeMessages(next: MessagePrefs) {
     writePref(confirmationTemplateKey(slug), next.confirmation === DEFAULT_CONFIRMATION_TEMPLATE ? null : next.confirmation);
     writePref(rescheduleTemplateKey(slug), next.reschedule === DEFAULT_RESCHEDULE_TEMPLATE ? null : next.reschedule);
+    writePref(cancellationTemplateKey(slug), next.cancellation === DEFAULT_CANCELLATION_TEMPLATE ? null : next.cancellation);
     setMessages(next);
+  }
+
+  const reminderId = (appointment: { id: number; date: string; time: string }) => `${appointment.id}|${appointment.date}|${appointment.time}`;
+  // Se marca al tocar "Recordar por WhatsApp" (el chat se abre en otra pestaña; el negocio decide si lo envía).
+  function markReminded(appointment: { id: number; date: string; time: string }) {
+    const id = reminderId(appointment);
+    setReminded((current) => {
+      if (current.includes(id)) return current;
+      const next = [...current, id].slice(-200);
+      writePref(remindedKey(slug), JSON.stringify(next));
+      return next;
+    });
   }
 
   function goToShareCard() {
@@ -1729,7 +1753,9 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                           appointment.customerPhone,
                           appointment.status === "confirmed"
                             ? templateMessage(messageData, messages.confirmation, DEFAULT_CONFIRMATION_TEMPLATE)
-                            : appointmentMessage({ ...messageData, status: appointment.status })
+                            : appointment.status === "cancelled"
+                              ? templateMessage(messageData, messages.cancellation, DEFAULT_CANCELLATION_TEMPLATE)
+                              : appointmentMessage({ ...messageData, status: appointment.status })
                         )
                       : null;
                     const rescheduleLink =
@@ -1737,6 +1763,17 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                         ? buildWhatsAppLink(
                             appointment.customerPhone,
                             templateMessage(messageData, messages.reschedule, DEFAULT_RESCHEDULE_TEMPLATE)
+                          )
+                        : null;
+
+                    // Recordatorio por WhatsApp de este turno: solo para hoy y mañana, y si no está cancelado.
+                    const remindDay: "hoy" | "mañana" | null =
+                      appointment.status === "cancelled" ? null : appointment.date === getTodayDate() ? "hoy" : appointment.date === addDays(getTodayDate(), 1) ? "mañana" : null;
+                    const cardReminderLink =
+                      remindDay && appointment.customerPhone
+                        ? buildWhatsAppLink(
+                            appointment.customerPhone,
+                            reminderMessage({ ...messageData, status: appointment.status }, { template: reminder.template, day: remindDay })
                           )
                         : null;
 
@@ -1979,6 +2016,23 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                                 </a>
                               )}
 
+                              {remindDay && (cardReminderLink ? (
+                                <a
+                                  href={cardReminderLink}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  data-testid="card-remind"
+                                  onClick={() => markReminded(appointment)}
+                                  className="panel-menu-item"
+                                >
+                                  {reminded.includes(reminderId(appointment)) ? "Recordado · recordar de nuevo" : "Recordar por WhatsApp"}
+                                </a>
+                              ) : (
+                                <p data-testid="card-remind-missing" className="px-3 py-2 text-sm text-[var(--ui-muted)]">
+                                  No se puede recordar por WhatsApp: falta un teléfono válido.
+                                </p>
+                              ))}
+
                               {appointment.status !== "cancelled" && (
                                 <button
                                   type="button"
@@ -2063,14 +2117,22 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                           </div>
 
                           {reminderLink ? (
-                            <a
-                              href={reminderLink}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="ui-btn ui-btn-sm panel-btn-accent shrink-0"
-                            >
-                              Recordar por WhatsApp
-                            </a>
+                            <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
+                              {reminded.includes(reminderId(appointment)) && (
+                                <p data-testid="reminded" className="text-sm font-semibold">
+                                  <span aria-hidden="true">✓ </span>Recordado
+                                </p>
+                              )}
+                              <a
+                                href={reminderLink}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={() => markReminded(appointment)}
+                                className={`ui-btn ui-btn-sm shrink-0 ${reminded.includes(reminderId(appointment)) ? "ui-btn-outline" : "panel-btn-accent"}`}
+                              >
+                                {reminded.includes(reminderId(appointment)) ? "Recordar de nuevo" : "Recordar por WhatsApp"}
+                              </a>
+                            </div>
                           ) : (
                             <p className="text-sm text-yellow-300">
                               Sin un teléfono válido para avisar
