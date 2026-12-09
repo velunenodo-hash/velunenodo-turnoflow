@@ -155,7 +155,7 @@ export default async function PublicBusinessPage({
   });
 
   return (
-    <main className="min-h-screen pb-28 md:pb-0">
+    <main data-site-home className="min-h-screen pb-28 md:pb-0">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }}

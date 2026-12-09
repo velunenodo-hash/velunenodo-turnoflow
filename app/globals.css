@@ -907,6 +907,39 @@ body {
   }
 }
 
+/* Desde ~900 px, el inicio del negocio usa dos columnas: la portada y sus datos a la izquierda, lo demás a la derecha. */
+@media (min-width: 56.25rem) {
+  .site-frame > main[data-site-home] {
+    --width-container: 100%;
+    display: grid;
+    grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr);
+    column-gap: 1.5rem;
+    align-content: start;
+    max-width: 68rem;
+  }
+
+  .site-frame > main[data-site-home] > :not(script) {
+    grid-column: 2;
+  }
+
+  .site-frame > main[data-site-home] > header,
+  .site-frame > main[data-site-home] > footer {
+    grid-column: 1 / -1;
+  }
+
+  .site-frame > main[data-site-home] > [data-testid="site-hero"] {
+    grid-column: 1;
+    grid-row: 2 / span 6;
+    align-self: start;
+    position: sticky;
+    top: 1rem;
+  }
+
+  .site-frame > main[data-site-home] > [data-testid="site-hero"] .ui-accent-panel {
+    height: auto;
+  }
+}
+
 /*
   Movimiento: todo vive dentro de "no-preference", así que quien pide menos movimiento
   no lo recibe. Son detalles cortos (hasta 0,25 s) que no frenan ningún toque.

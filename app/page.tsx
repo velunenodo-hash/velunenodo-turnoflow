@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import { connection } from "next/server";
+import Link from "next/link";
 import BusinessDirectory from "./components/BusinessDirectory";
 import ButtonLink from "./components/ButtonLink";
 import ForBusinesses from "./components/ForBusinesses";
@@ -32,6 +33,7 @@ export default async function Home() {
   );
 
   const ratings = await getRatings();
+  const spotlight = getFeaturedBusinesses(new Date(), list, ratings).slice(0, 2);
 
   return (
     <div className="theme-dark min-h-screen overflow-x-clip">
@@ -45,7 +47,8 @@ export default async function Home() {
         <div className="relative">
           <div className="ui-glow" />
 
-          <section className="ui-container relative pb-8 pt-10 md:pb-10 md:pt-20">
+          <section className="ui-container relative grid items-center gap-10 pb-8 pt-10 md:pb-10 md:pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+            <div>
             <p className="ui-eyebrow ui-enter">Cuidado personal</p>
 
             <h1 className="ui-hero-title ui-enter mt-4 max-w-3xl" style={{ "--enter-delay": "0.1s" } as CSSProperties}>
@@ -56,6 +59,26 @@ export default async function Home() {
               Estética, masajes, manicura, depilación y más. Elegí un negocio,
               mirá sus servicios y reservá sin esperar respuesta por WhatsApp.
             </p>
+            </div>
+
+            {/* Solo en pantalla ancha: la mitad derecha muestra dos negocios en vez de quedar vacía */}
+            <ul data-testid="home-spotlight" className="ui-enter hidden gap-4 lg:grid" style={{ "--enter-delay": "0.3s" } as CSSProperties}>
+              {spotlight.map((business) => (
+                <li key={business.slug}>
+                  <Link
+                    href={`/explorar/${business.slug}`}
+                    data-testid="home-spotlight-item"
+                    style={{ backgroundImage: `linear-gradient(160deg, ${business.accent.main}, ${business.accent.to})` }}
+                    className="ui-card ui-card-hover flex min-h-36 flex-col justify-end p-5 text-white"
+                  >
+                    <span className="ui-serif-title text-2xl leading-tight">{business.name}</span>
+                    <span className="mt-1 text-sm font-semibold">
+                      {business.rubro} · {business.city}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </section>
 
           {list.some((business) => business.example) && (

@@ -2157,6 +2157,7 @@ async function scenarioA(browser) {
     const column = await page.getByTestId("explore-column").boundingBox();
     if (Math.round(column.width) !== 480 || Math.abs(column.x - 400) > 1) throw new Error(`En compu la columna mide ${column.width} en x=${column.x}`);
     await page.getByTestId("explore-slide").first().getByRole("button", { name: "Foto siguiente" }).waitFor();
+    if (!(await page.getByTestId("explore-backdrop").isVisible())) throw new Error("Falta el fondo difuminado a los costados");
     await page.keyboard.press("Escape");
   }, { viewport: VIEWPORTS[1], session: null });
 
@@ -2673,6 +2674,40 @@ async function scenarioA(browser) {
     await page.waitForURL("**/booking?serviceId=*");
     await assertFits(page);
   }, { viewport: VIEWPORTS[1] });
+
+  await check(browser, "Sitio de un negocio en 1280px: dos columnas (portada a un lado, servicios al otro)", async (page) => {
+    await go(page, "/site/glowesthetic");
+    const hero = await page.getByTestId("site-hero").boundingBox();
+    const services = await page.locator("#services").boundingBox();
+    if (!hero || !services) throw new Error("Falta la portada o los servicios");
+    if (services.x < hero.x + hero.width - 1) throw new Error(`Los servicios (x=${Math.round(services.x)}) no están a la derecha de la portada`);
+    if (Math.abs(services.y - hero.y) > 120) throw new Error("Los servicios arrancan mucho más abajo que la portada");
+    if (services.x + services.width > 1280 || services.width < 500) throw new Error(`Columna de servicios de ${Math.round(services.width)}px`);
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[1] });
+
+  await check(browser, "Sitio de un negocio en 390px: una sola columna como siempre", async (page) => {
+    await go(page, "/site/glowesthetic");
+    const hero = await page.getByTestId("site-hero").boundingBox();
+    const services = await page.locator("#services").boundingBox();
+    if (services.y < hero.y + hero.height - 1) throw new Error("En el celular los servicios tienen que ir debajo de la portada");
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[0] });
+
+  await check(browser, "Portada en 1280px: dos negocios a la derecha del título", async (page) => {
+    await go(page, "/");
+    const items = page.getByTestId("home-spotlight-item");
+    if ((await items.count()) !== 2) throw new Error(`Se esperaban 2 negocios y hay ${await items.count()}`);
+    const title = await page.locator("h1").boundingBox();
+    const item = await items.first().boundingBox();
+    if (!item || item.x < title.x + 300) throw new Error("Los negocios no están a la derecha del título");
+    if (item.x + item.width > 1280) throw new Error("Se corta a la derecha");
+  }, { viewport: VIEWPORTS[1], session: null });
+
+  await check(browser, "Portada en 390px: los negocios de la derecha no se muestran", async (page) => {
+    await go(page, "/");
+    if (await page.getByTestId("home-spotlight-item").first().isVisible()) throw new Error("Se ve el panel de escritorio en el celular");
+  }, { viewport: VIEWPORTS[0], session: null });
 
   for (const viewport of VIEWPORTS) {
     await check(browser, `Sitios en ${viewport.width}px: 'Cómo llegar y horarios' y preguntas frecuentes, solo con datos cargados (5 negocios)`, async (page) => {

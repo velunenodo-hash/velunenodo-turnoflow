@@ -101,12 +101,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** las tres pantallas de configuración se ven coherentes con "Hoy" en 390px y qa las recorre.
 
-### [ ] 260. Sitio del negocio en computadora: aprovechar el ancho
-- **Contexto:** revisión a 1280 px (5/12). El sitio del negocio es una columna angosta de celular en el medio de una pantalla rosada vacía; la portada del directorio deja la mitad derecha vacía; Explorar es una columna de celular sobre negro.
-- **Qué hacer:** Desde ~900 px, el sitio del negocio usa dos columnas (portada y datos a un lado; servicios, galería y equipo al otro) o un ancho máximo ~1100 px con grillas de 2-3 tarjetas. En la portada del directorio, mostrar el título a la izquierda y una imagen o grilla de negocios a la derecha. En Explorar, mantener la columna central pero sumar fondo difuminado de la imagen en los costados.
-- **Archivos permitidos:** `app/site/**`, portada, `app/components/Explore*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** a 1280 px no hay columnas vacías grandes, y a 390 px nada cambia; qa recorre ambos anchos.
-
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
@@ -129,6 +123,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 260. Sitio del negocio en computadora: aprovechar el ancho (carril panel)
+- Desde ~900 px el sitio del negocio usa dos columnas (portada y datos a la izquierda, servicios y más información a la derecha); la portada del directorio muestra dos negocios a la derecha del título y Explorar suma un fondo difuminado con el color del negocio a los costados. En celular nada cambia.
 
 ### [x] 261. Galería "Trabajos recientes" sin cuadros vacíos (carril panel)
 - Las miniaturas de la galería muestran un degradado con ícono cuando la foto no carga (nunca un cuadro liso con solo el título), la galería de un negocio de muestra queda marcada 'Ejemplo' y, sin fotos, la sección no aparece.
