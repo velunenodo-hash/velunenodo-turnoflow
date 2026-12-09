@@ -68,6 +68,7 @@ import { logWarning } from "../../lib/log";
 import { hasEnded, isReviewable } from "../../lib/visits";
 import { closingState, mondayOf, tracksClosing, type ClosingState } from "../../lib/closing";
 import ClosingTotals from "./ClosingTotals";
+import BusinessNumbers from "./BusinessNumbers";
 import ExampleMonth from "./ExampleMonth";
 import { resenasDeEjemplo, tieneDatosDeEjemplo, turnosDeEjemplo } from "../../lib/demo";
 
@@ -2407,6 +2408,13 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
           {tab === "more" && (
             <>
+            <BusinessNumbers
+              appointments={dashboardAppointments}
+              services={dashboardServices}
+              staff={dashboardStaff}
+              today={getTodayDate()}
+              example={showSample}
+            />
             <section data-testid="print-card" aria-labelledby="print-card-title" className="panel-card mb-6 p-4 sm:mb-8 sm:p-6">
               <h2 id="print-card-title" className="panel-title">Agenda en papel</h2>
               <p className="mt-1 text-sm text-[var(--ui-muted)]">Para imprimir o guardar como PDF: hora, cliente, teléfono, servicio y estado, una hoja por profesional.</p>

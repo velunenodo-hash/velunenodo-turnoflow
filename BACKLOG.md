@@ -74,11 +74,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/dashboard/**`, `data/*` (servicios sugeridos por rubro), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** un negocio vacío llega en 5 pasos a tener sitio publicado con servicios y horarios, y qa recorre el asistente.
 
-### [ ] 273. Panel: "Mi negocio en números" (simple)
-- **Qué hacer:** Una pantalla o tarjeta con: turnos del mes (y comparación con el mes anterior), servicio más pedido, profesional con más turnos, clientes que repiten y turnos cancelados. Con los datos que ya existen, sin SQL nuevo, en modo ejemplo también. Números grandes y un gráfico simple por semana; sin tablas largas.
-- **Archivos permitidos:** `app/dashboard/**`, `lib/**` (solo cálculos), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** se ven los cinco datos en 390 px, con un negocio vacío se muestra un mensaje amable, y qa lo prueba.
-
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
@@ -101,6 +96,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 273. Panel: Mi negocio en números (simple) (carril panel)
+- En Más hay una tarjeta con turnos del mes (y comparación con el mes pasado), servicio más pedido, profesional con más turnos, clientes que repiten y cancelados, más un gráfico de las últimas 4 semanas. Con un negocio vacío muestra un mensaje amable y en modo ejemplo avisa que son datos de ejemplo.
 
 ### [x] 272. Reserva: botón Agregar al calendario en la confirmación (carril panel)
 - En el turno confirmado hay dos botones: 'Agregar a Google Calendar' (se abre con servicio, lugar, hora y zona de Argentina) y 'Descargar para otro calendario' (archivo .ics). Sin datos personales; qa comprueba ambos.

@@ -22,6 +22,7 @@ import { checkContrast } from "./contrast.mjs";
 import { activePromo } from "../lib/promo.ts";
 import { describeError, cleanRoute } from "../lib/log.ts";
 import { NOMBRE_PLATAFORMA, NOMBRES_VIEJOS } from "../lib/marca.ts";
+import { negocioEnNumeros } from "../lib/negocioEnNumeros.ts";
 import { AVATARES, avatarPara, avatarParaCada } from "../lib/avatares.ts";
 
 const APP_PORT = Number(process.env.QA_APP_PORT || 3199);
@@ -7068,6 +7069,45 @@ async function scenarioA(browser) {
     await strip.getByRole("button", { name: "Ocultar" }).click();
     if ((await strip.getByText(/Motivo/).count()) !== 0) throw new Error("No se cerró el detalle");
   }, { viewport: VIEWPORTS[0] });
+
+  await check(browser, "Panel en 390px, 'Más': 'Mi negocio en números' con los cinco datos, el gráfico por semana y las cuentas bien hechas", async (page) => {
+    // Las cuentas (funciones puras), con fechas fijas
+
+    const t = (date, status, serviceId, staffId, customer, customerPhone) => ({ date, status, serviceId, staffId, customer, customerPhone });
+    const turnos = [
+      t("2026-12-09", "confirmed", 1, 1, "Ana Paz", "11 5555-0001"),
+      t("2026-12-02", "confirmed", 1, 1, "ana paz", "+54 9 11 5555 0001"),
+      t("2026-12-03", "pending", 2, 2, "Bea Sol"),
+      t("2026-12-04", "cancelled", 2, 2, "Cris Luz"),
+      t("2026-11-20", "confirmed", 1, 1, "Dani Rey"),
+      t("2026-11-03", "confirmed", 2, 2, "Eva Mar"),
+    ];
+    const n = negocioEnNumeros(turnos, [{ id: 1, name: "Uñas" }, { id: 2, name: "Gel" }], [{ id: 1, name: "Sofía" }, { id: 2, name: "Camila" }], "2026-12-09");
+    const expected = { mes: 3, mesAnterior: 2, cancelados: 1, repiten: 1 };
+    for (const [key, value] of Object.entries(expected)) if (n[key] !== value) throw new Error(`${key}: ${n[key]} y se esperaba ${value}`);
+    if (n.servicioTop?.name !== "Uñas" || n.servicioTop.total !== 2) throw new Error(`Servicio más pedido: ${JSON.stringify(n.servicioTop)}`);
+    if (n.personaTop?.name !== "Sofía") throw new Error(`Profesional con más turnos: ${JSON.stringify(n.personaTop)}`);
+    if (n.semanas.length !== 4 || n.semanas[3].desde !== "2026-12-07" || n.semanas[3].total !== 1 || n.semanas[2].desde !== "2026-11-30" || n.semanas[2].total !== 2) throw new Error(`Semanas: ${JSON.stringify(n.semanas)}`);
+    if (negocioEnNumeros([], [], [], "2026-01-15").vacio !== true) throw new Error("Sin turnos tiene que ser vacío");
+    // Enero mira diciembre del año anterior
+    if (negocioEnNumeros([t("2025-12-30", "confirmed", 1, 1, "Z")], [], [], "2026-01-15").mesAnterior !== 1) throw new Error("Enero no compara con diciembre");
+    await go(page, "/dashboard/glowesthetic");
+    await openTab(page, "Más");
+    const box = page.getByTestId("business-numbers");
+    await box.waitFor();
+    for (const id of ["number-month", "number-top-service", "number-top-staff", "number-repeat", "number-cancelled"]) await box.getByTestId(id).waitFor();
+    if ((await box.getByTestId("number-cancelled").innerText()).replace(/\s+/g, " ").trim() !== "Cancelados del mes 1") throw new Error(`Cancelados: ${await box.getByTestId("number-cancelled").innerText()}`);
+    if ((await box.getByTestId("numbers-week-bar").count()) !== 4) throw new Error("El gráfico tiene que tener 4 semanas");
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[0] });
+
+  await check(browser, "Panel de un negocio sin turnos, 'Más': 'Mi negocio en números' muestra un mensaje amable", async (page) => {
+    await go(page, "/dashboard/calma-masajes");
+    await openTab(page, "Más");
+    await page.getByTestId("numbers-empty").waitFor();
+    if ((await page.getByTestId("number-month").count()) !== 0) throw new Error("Muestra números sin turnos");
+    await assertFits(page);
+  }, { viewport: VIEWPORTS[0], session: "calma-masajes" });
 
   await check(browser, "Panel en modo ejemplo: el CSV avisa en el nombre que son datos de ejemplo", async (page) => {
     await page.route("**/rest/v1/appointments*", (route) => route.abort());
