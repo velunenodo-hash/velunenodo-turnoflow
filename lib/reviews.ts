@@ -101,6 +101,8 @@ export type Review = {
   comment: string | null;
   reply: string | null;
   createdAt: string;
+  /** Foto de perfil de quien opinó (todavía no se pide: las cuentas de clientes vienen después). */
+  fotoUrl?: string | null;
 };
 
 export type BusinessReviews = { reviews: Review[]; rating: { average: number; total: number } | null };

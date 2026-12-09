@@ -9,7 +9,7 @@ import { getAllServices } from "../../../data/businesses";
 import { getSiteBusiness } from "../../../lib/siteBusiness";
 import { isFreePlan } from "../../../lib/plans";
 import { getRatings } from "../../../lib/ratings";
-import { formatDateShort, formatPrice } from "../../../lib/format";
+import { formatDateShort } from "../../../lib/format";
 import { buildLocalBusinessJsonLd, serializeJsonLd } from "../../../lib/jsonld";
 import { buildWhatsAppLink } from "../../../lib/whatsapp";
 import BookBar from "./BookBar";
@@ -19,15 +19,16 @@ import Gallery from "./Gallery";
 import { initials } from "./initials";
 import Location from "./Location";
 import NextSlot from "./NextSlot";
-import BeforeAfter from "../../components/BeforeAfter";
 import { getBeforeAfter } from "../../../lib/beforeAfter";
 import { antesYDespuesDeEjemplo, historiasDeEjemplo, tieneDatosDeEjemplo } from "../../../lib/demo";
 import { getStories } from "../../../lib/stories";
 import Reviews from "./Reviews";
+import ServiceList from "./ServiceList";
+import SiteTabs, { type SiteTab } from "./SiteTabs";
+import WorkCarousel from "./WorkCarousel";
+import { businessDbId } from "../../../lib/dbIds";
 import ShareButton from "./ShareButton";
-import ServiceIcon from "./ServiceIcon";
 import SoftImage from "./SoftImage";
-import StaffAvatar from "./StaffAvatar";
 import { activePromo } from "../../../lib/promo";
 
 // Se rearma cada 30 s para que un cambio del dueño se vea rápido.
@@ -82,15 +83,6 @@ export default async function PublicBusinessPage({
   const hasRealStories = demo && ((await getStories([business]))[slug] ?? []).some((story) => !story.id.startsWith("ejemplo-"));
   const demoStories = demo && !hasRealStories ? historiasDeEjemplo(business) : [];
 
-  const featuredServices = business.featuredServiceIds.flatMap((id) => {
-    const service = allServices.find((item) => item.id === id);
-    const category = business.categories.find((item) =>
-      item.services.some((categoryService) => categoryService.id === id),
-    );
-
-    return service && category ? [{ ...service, detail: category.name }] : [];
-  });
-
   // El número de un negocio de ejemplo es inventado: no se publica ni como botón ni para Google.
   const promo = activePromo(business.promo);
   const whatsapp = business.example ? undefined : business.whatsapp;
@@ -107,13 +99,64 @@ export default async function PublicBusinessPage({
   // Datos para buscadores: solo lo que el negocio tiene cargado (ver lib/jsonld.ts).
   const structuredData = buildLocalBusinessJsonLd({ ...business, whatsapp, slug }, SITE_URL, instagramLink, ratings[slug]);
 
+  const tabs: SiteTab[] = [];
+  if (pairs.length > 0 || business.gallery.length > 0) {
+    tabs.push({
+      key: "trabajos",
+      label: "Trabajos",
+      content: (
+        <div data-testid="tab-trabajos" className="space-y-5">
+          {pairs.length > 0 && <WorkCarousel pairs={pairs} example={demoPairs} />}
+          {business.gallery.length > 0 && (
+            <div>
+              <h3 className="ui-serif-title mb-2 text-xl">Fotos de trabajos</h3>
+              <Gallery items={business.gallery} slug={slug} />
+            </div>
+          )}
+        </div>
+      ),
+    });
+  }
+  if (businessDbId(slug) !== undefined) tabs.push({ key: "resenas", label: "Reseñas", content: <Reviews slug={slug} /> });
+  // Con una sola persona no hay a quién elegir: la pestaña no aparece.
+  if (staff.length > 1) {
+    tabs.push({
+      key: "equipo",
+      label: "Equipo",
+      content: (
+        <ul data-testid="team" className="flex flex-wrap gap-2">
+          {staff.map((member) =>
+            allServices.some((service) => service.staffIds.includes(member.id)) ? (
+              <li key={member.id} data-testid="staff-card">
+                {/* La reserva abre con esta persona ya elegida: solo falta decir qué servicio. */}
+                <Link href={`/site/${slug}/booking?staffId=${member.id}`} className="ui-btn ui-btn-soft ui-btn-sm">
+                  Reservar con {member.name}
+                </Link>
+              </li>
+            ) : null,
+          )}
+        </ul>
+      ),
+    });
+  }
+  tabs.push({
+    key: "info",
+    label: "Info",
+    content: (
+      <div className="space-y-5">
+        <p className="leading-7 break-words">{business.description}</p>
+        <BusinessInfo business={business} />
+      </div>
+    ),
+  });
+
   return (
     <main className="min-h-screen pb-28 md:pb-0">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }}
       />
-      <header className="ui-container flex items-center justify-between gap-3 py-2">
+      <header className="ui-container flex items-center justify-between gap-3 py-1">
         <DirectoryLink className="flex min-h-11 items-center text-sm font-semibold tracking-tight">
           ← Velune Nodo
         </DirectoryLink>
@@ -124,10 +167,10 @@ export default async function PublicBusinessPage({
         </div>
       </header>
 
-      {/* Portada simple: banner, logo, nombre, una frase, redes y tres botones. Lo demás va debajo. */}
-      <section data-testid="site-hero" className="ui-container pb-4">
-        <div className="ui-accent-panel text-center">
-          <div className="relative h-28 sm:h-48 md:h-60">
+      {/* Encabezado compacto: logo, nombre, rubro, barrio y próximo turno. Enseguida, los servicios. */}
+      <section data-testid="site-hero" className="ui-container pb-3">
+        <div className="ui-accent-panel">
+          <div className="relative h-14 sm:h-24">
             <SoftImage
               src={business.heroImage}
               alt={business.name}
@@ -139,39 +182,40 @@ export default async function PublicBusinessPage({
             />
           </div>
 
-          <div className="relative mx-auto flex max-w-xl flex-col items-center px-5 pb-5 sm:pb-10">
-            {/* Sin logo cargado: las iniciales del negocio */}
-            <span
-              aria-hidden="true"
-              data-testid="site-logo"
-              className="ui-serif-title -mt-10 flex h-20 w-20 items-center justify-center rounded-full border-4 border-white bg-[var(--biz-accent)] text-2xl text-white"
-            >
-              {initials(business.name)}
-            </span>
+          <div className="relative px-4 pb-3">
+            <div className="-mt-6 flex items-end gap-3">
+              {/* Sin logo cargado: las iniciales del negocio */}
+              <span
+                aria-hidden="true"
+                data-testid="site-logo"
+                className="ui-serif-title flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-[3px] border-white bg-[var(--biz-accent)] text-xl text-white"
+              >
+                {initials(business.name)}
+              </span>
+              <h1 className="ui-serif-title min-w-0 pb-0.5 text-2xl leading-tight break-words md:text-4xl">{business.name}</h1>
+            </div>
 
-            <p className="mt-2 flex flex-wrap items-center justify-center gap-2 text-sm font-semibold">
+            <p className="mt-1 text-sm font-semibold">{business.category}</p>
+
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm font-semibold">
               <span className="rounded-full bg-black/30 px-3 py-0.5">{business.rubro}</span>
               <span className="rounded-full border border-white/60 px-3 py-0.5">{business.city}</span>
               {business.example && <ExampleTag />}
             </p>
 
-            <h1 className="ui-serif-title mt-2 text-4xl break-words md:text-6xl">{business.name}</h1>
-
-            <p className="mt-1 font-semibold">{business.category}</p>
-
             <NextSlot business={business} />
 
             {promo && (
-              <p data-testid="promo" className="mt-3 inline-block max-w-full rounded-2xl bg-white px-4 py-2 font-bold text-neutral-900">
+              <p data-testid="promo" className="max-w-full rounded-xl bg-white px-3 py-1.5 text-sm font-bold text-neutral-900">
                 {promo.text}
-                <span className="block text-sm font-normal">Hasta el {formatDateShort(promo.until)}</span>
+                <span className="font-normal"> · hasta el {formatDateShort(promo.until)}</span>
               </p>
             )}
 
-            {(whatsappLink || instagramLink) && (
-              <div data-testid="site-social" className="mt-3 flex justify-center gap-3">
+            {(whatsappLink || instagramLink || business.address) && (
+              <div data-testid="site-actions" className="mt-2 flex flex-wrap items-center gap-2">
                 {whatsappLink && (
-                  <a href={whatsappLink} target="_blank" rel="noopener noreferrer" aria-label="Escribinos por WhatsApp" className={SOCIAL_CLASS}>
+                  <a data-testid="site-social" href={whatsappLink} target="_blank" rel="noopener noreferrer" aria-label="Escribinos por WhatsApp" className={SOCIAL_CLASS}>
                     <Icon name="chat" className="h-5 w-5" />
                   </a>
                 )}
@@ -180,24 +224,12 @@ export default async function PublicBusinessPage({
                     <Icon name="camera" className="h-5 w-5" />
                   </a>
                 )}
+                {business.address && <Location business={business} />}
               </div>
             )}
 
-            <div data-testid="site-actions" className="mt-4 flex w-full flex-col gap-2.5 sm:max-w-sm">
-              <Link id="reservar-principal" href={`/site/${slug}/services`} className="ui-btn ui-btn-light w-full">
-                Reservar un turno
-              </Link>
-              <a href="#services" className="ui-btn ui-btn-on-accent w-full">
-                Servicios
-              </a>
-              {business.address && <Location business={business} />}
-            </div>
-
-            {/* Después de los botones: una descripción larga no los empuja fuera de la pantalla. */}
-            <p className="mt-4 max-w-xl leading-7 break-words">{business.description}</p>
-
             {business.example && (
-              <p data-testid="example-no-whatsapp" className="mt-3 text-sm">
+              <p data-testid="example-no-whatsapp" className="mt-2 text-sm">
                 Negocio ficticio. WhatsApp: {EXAMPLE_NO_WHATSAPP.toLowerCase()}.
               </p>
             )}
@@ -207,12 +239,11 @@ export default async function PublicBusinessPage({
 
       {demoStories.length > 0 && <DemoStories business={business} stories={demoStories} />}
 
-      <section id="services" className="ui-container ui-reveal scroll-mt-4 py-10 md:py-16">
-        <p className="ui-accent-eyebrow">Servicios</p>
-        <h2 className="ui-serif-title mt-3 text-3xl md:text-5xl">Elegí tu próximo turno</h2>
+      <section id="services" className="ui-container scroll-mt-4 pb-6">
+        <h2 className="ui-serif-title mb-2 text-xl">Elegí tu turno</h2>
 
-        {allServices.length === 0 && (
-          <div data-testid="no-services" className="ui-card mt-8 p-6 text-center">
+        {allServices.length === 0 ? (
+          <div data-testid="no-services" className="ui-card p-6 text-center">
             <p className="font-semibold">Pronto habrá servicios para reservar.</p>
             {whatsappLink && (
               <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="ui-btn ui-btn-primary mt-4">
@@ -220,127 +251,33 @@ export default async function PublicBusinessPage({
               </a>
             )}
           </div>
-        )}
-
-        <div className="mt-8 grid gap-4">
-          {featuredServices.map((service) => (
-            <article key={service.id} data-testid="featured-service" className="ui-card ui-card-hover flex flex-col p-6">
-              <ServiceIcon category={service.detail} />
-              <p className="mt-3 text-sm text-[var(--ui-muted)]">{service.detail}</p>
-              <h3 className="ui-serif-title mt-2 text-2xl">{service.name}</h3>
-
-              <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-6">
-                <p className="text-3xl font-bold">{formatPrice(service.price)}</p>
-                <span className="ui-accent-chip">{service.duration}</span>
-              </div>
-
-              <Link href={`/site/${slug}/booking?serviceId=${service.id}`} className="ui-btn ui-btn-soft mt-5">
-                Reservar
-              </Link>
-            </article>
-          ))}
-        </div>
-
-        {allServices.length > 0 && (
-          <Link href={`/site/${slug}/services`} className="ui-btn ui-btn-outline mt-6 w-full sm:w-auto">
-            Ver todos los servicios
-          </Link>
+        ) : (
+          <ServiceList slug={slug} categories={business.categories.filter((category) => category.services.length > 0)} staff={staff} />
         )}
       </section>
 
-      <section className="ui-container ui-reveal py-10 md:py-16">
-        <p className="ui-accent-eyebrow">Galería</p>
-        <h2 className="ui-serif-title mt-3 text-3xl md:text-5xl">Trabajos recientes</h2>
-
-        <Gallery items={business.gallery} />
-      </section>
-
-      {pairs.length > 0 && (
-        <section aria-labelledby="antes-despues" className="ui-container ui-reveal py-10 md:py-16">
-          <h2 id="antes-despues" className="ui-serif-title text-3xl md:text-5xl">Antes y después</h2>
-          <div className="mt-8 grid justify-items-center gap-6 sm:grid-cols-2">
-            {pairs.map((pair) => (
-              <div key={pair.id} className="w-full max-w-[360px]">
-                {demoPairs && <ExampleTag className="mb-2" />}
-                <BeforeAfter pair={pair} />
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Con una sola persona no hay a quién elegir: la sección no aparece. */}
-      {staff.length > 1 && (
-        <section aria-labelledby="equipo" data-testid="team" className="ui-container ui-reveal py-10 md:py-16">
-          <p className="ui-accent-eyebrow">Equipo</p>
-          <h2 id="equipo" className="ui-serif-title mt-3 text-3xl md:text-5xl">Profesionales</h2>
-
-          <div className="mt-8 grid gap-4">
-            {staff.map((member) => (
-              <article key={member.id} data-testid="staff-card" className="ui-card flex items-center gap-4 px-4 py-2 md:px-5">
-                <StaffAvatar name={member.name} image={member.image} />
-
-                <div className="min-w-0">
-                  <h3 className="ui-serif-title text-2xl">{member.name}</h3>
-                  <p className="text-sm text-[var(--ui-muted)]">{member.role}</p>
-                  <p data-testid="staff-hours" className="text-sm text-[var(--ui-muted)]">
-                    Atiende de {member.workingHours.start} a {member.workingHours.end}
-                  </p>
-                  {/* La reserva abre con esta persona ya elegida: solo falta decir qué servicio. */}
-                  {allServices.some((service) => service.staffIds.includes(member.id)) && (
-                    <Link href={`/site/${slug}/booking?staffId=${member.id}`} className="ui-btn ui-btn-soft ui-btn-sm mt-1">
-                      Reservar con {member.name}
-                    </Link>
-                  )}
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <Reviews slug={slug} />
-
-      <BusinessInfo business={business} />
-
-      <section className="ui-container ui-reveal py-6">
-        <div className="ui-accent-panel p-6 md:p-12">
-          <p className="text-sm font-bold uppercase tracking-[0.18em]">Reserva online</p>
-
-          <h2 className="ui-serif-title mt-3 max-w-2xl text-3xl md:text-4xl">
-            Reservá sin esperar respuesta por WhatsApp
-          </h2>
-
-          <p className="mt-4">Elegí servicio, profesional y horario disponible desde un solo lugar.</p>
-
-          <Link href={`/site/${slug}/services`} className="ui-btn ui-btn-light mt-6 w-full sm:w-auto">
-            Ver servicios
-          </Link>
-        </div>
+      {/* Zona 2: lo demás, debajo y sin molestar */}
+      <section aria-labelledby="mas-info" data-testid="more-info" className="ui-container pb-6">
+        <h2 id="mas-info" className="ui-serif-title mb-1 text-xl">Más información</h2>
+        <SiteTabs tabs={tabs} />
       </section>
 
       {(whatsappLink || instagramLink) && (
-        <section aria-labelledby="contacto" data-testid="business-contact" className="ui-container ui-reveal py-6">
-          <div className="ui-card flex flex-col gap-5 p-6 md:p-8">
-            <div className="min-w-0">
-              <p className="ui-accent-eyebrow">Contacto</p>
-              <h2 id="contacto" className="ui-serif-title mt-2 text-2xl md:text-3xl">
-                ¿Tenés una consulta?
-              </h2>
-              <p className="mt-2 text-[var(--ui-muted)]">
-                {business.name} · {business.city}
-              </p>
-            </div>
+        <section aria-labelledby="contacto" data-testid="business-contact" className="ui-container pb-4">
+          <div className="ui-card flex flex-col gap-3 p-4">
+            <h2 id="contacto" className="ui-serif-title text-lg">
+              ¿Tenés una consulta?
+            </h2>
 
-            <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="flex flex-col gap-2 sm:flex-row">
               {whatsappLink && (
-                <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="ui-btn ui-btn-primary">
+                <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="ui-btn ui-btn-primary ui-btn-sm">
                   Escribinos por WhatsApp
                 </a>
               )}
 
               {instagramLink && (
-                <a href={instagramLink} target="_blank" rel="noopener noreferrer" className="ui-btn ui-btn-outline">
+                <a href={instagramLink} target="_blank" rel="noopener noreferrer" className="ui-btn ui-btn-outline ui-btn-sm">
                   Instagram
                 </a>
               )}
@@ -379,7 +316,7 @@ export default async function PublicBusinessPage({
       </footer>
 
       {/* En el celular, el botón de reservar aparece cuando el de arriba sale de la vista */}
-      <BookBar slug={slug} anchorId="reservar-principal" />
+      <BookBar slug={slug} />
     </main>
   );
 }
