@@ -312,7 +312,7 @@ async function assertFits(page) {
       if (box.width <= 1 || el.closest("nextjs-portal, script, style, select")) continue;
       // En el carrusel de la portada las tarjetas vecinas asoman a propósito (se desliza hacia el costado).
       // Lo mismo la fila de zonas y la de estados del panel, que en el celular se deslizan.
-      const scroller = el.closest('[data-testid="week-grid-scroll"], [data-testid="carousel-track"], [data-testid="zone-chips"], [data-testid="rubro-chips"], [data-testid="status-chips"], [data-testid="sheet-days"], [data-testid="sheet-staff"], [data-testid="gallery-row"], [data-testid="before-after-carousel"] ul, [role="tablist"]');
+      const scroller = el.closest('[data-testid="week-grid-scroll"], [data-testid="carousel-track"], [data-testid="zone-chips"], [data-testid="rubro-chips"], [data-testid="status-chips"], [data-testid="sheet-days"], [data-testid="sheet-staff"], [data-testid="gallery-row"], [data-testid="before-after-carousel"] ul, [role="tablist"], [data-testid="category-chips"]');
       if (scroller && scroller.scrollWidth > scroller.clientWidth) continue;
       const style = getComputedStyle(el);
       const clipped =
@@ -2416,6 +2416,52 @@ async function scenarioA(browser) {
     if (stored.length !== formats.length || stored.some((value) => value !== "+5491112345678")) throw new Error(`Guardados: ${stored.join(", ")}`);
   });
 
+  await check(browser, "Servicios en 390px: las categorías van en una sola fila deslizable y se marca la de la sección que se ve", async (page) => {
+    const wide = businesses.find((business) => business.categories.length >= 4);
+    await go(page, `/site/${wide.slug}/services`);
+    const row = page.getByTestId("category-chips");
+    await row.waitFor();
+    const chips = row.getByRole("button");
+    if ((await chips.count()) !== wide.categories.length) throw new Error(`Hay ${await chips.count()} categorías y se esperaban ${wide.categories.length}`);
+    const tops = await chips.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+    if (Math.max(...tops) - Math.min(...tops) > 2) throw new Error(`Las categorías ocupan más de una fila: ${tops.join(", ")}`);
+    const box = await row.boundingBox();
+    if (box.height > 70) throw new Error(`La fila de categorías mide ${box.height}px de alto`);
+    await until(() => row.getByRole("button", { name: wide.categories[0].name }).getAttribute("aria-current"), "true", "No marcó la primera categoría");
+    // Tocar una categoría la abre y la marca; bajar hasta el final marca la última
+    const last = wide.categories[wide.categories.length - 1];
+    await row.getByRole("button", { name: last.name }).click();
+    await until(() => row.getByRole("button", { name: last.name }).getAttribute("aria-current"), "true", "No marcó la categoría tocada");
+    if ((await row.getByRole("button", { name: wide.categories[0].name }).getAttribute("aria-current")) === "true") throw new Error("Hay dos categorías marcadas");
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await until(() => row.getByRole("button", { name: wide.categories[0].name }).getAttribute("aria-current"), "true", "Al volver arriba no se marcó la primera");
+    await assertFits(page);
+  });
+
+  await check(browser, "Reserva: entrar sin servicio o con datos incompletos lleva al catálogo con un aviso amable, sin pantallas de error", async (page) => {
+    const service = businesses[0].categories[0].services[0];
+    for (const [route, aviso, text] of [
+      ["/booking", "servicio", "Primero elegí el servicio"],
+      ["/booking?serviceId=999999", "servicio", "Primero elegí el servicio"],
+      ["/booking?staffId=999999", "servicio", "Primero elegí el servicio"],
+      ["/booking/confirmation", "incompleta", "primero elegí el servicio, la profesional y el horario"],
+      [`/booking/confirmation?serviceId=${service.id}&staffId=${service.staffIds[0]}`, "incompleta", "primero elegí el servicio, la profesional y el horario"],
+    ]) {
+      await go(page, `/site/glowesthetic${route}`);
+      await page.waitForURL(`**/site/glowesthetic/services?aviso=${aviso}`);
+      await page.getByTestId("booking-notice").getByText(text, { exact: false }).waitFor();
+      if (await page.getByText(/No encontramos el servicio|Reserva incompleta/).count()) throw new Error(`${route}: muestra un cartel de error`);
+      await page.locator("article").first().waitFor();
+      await assertFits(page);
+    }
+    // Con el servicio elegido sigue funcionando, y el catálogo sin aviso no muestra nada
+    await go(page, `/site/glowesthetic/booking?serviceId=${service.id}`);
+    await page.getByRole("heading", { name: "Profesionales disponibles" }).waitFor();
+    await go(page, "/site/glowesthetic/services");
+    await page.locator("article").first().waitFor();
+    if (await page.getByTestId("booking-notice").count()) throw new Error("Muestra aviso sin haber llegado desde la reserva");
+  });
+
   await check(browser, "Sitios en 390px, ubicación: los 9 con dirección tienen el botón y el mapa abre y cierra; sin dirección no hay botón", async (page) => {
     await page.route("https://www.google.com/**", (route) => route.fulfill({ contentType: "text/html", body: "mapa" }));
     // Sin dirección cargada: dos botones
@@ -3412,7 +3458,7 @@ async function scenarioA(browser) {
       ["/terminos", /^Términos de uso/],
       ["/privacidad", /^Política de privacidad/],
       ["/site/glowesthetic/services", /^Servicios · Glow Esthetic/],
-      ["/site/glowesthetic/booking", /^Reservar turno · Glow Esthetic/],
+      ["/site/glowesthetic/booking?serviceId=101", /^Reservar turno · Glow Esthetic/],
       [`/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${isoDay(3)}&time=10:00`, /^Confirmar reserva · Glow Esthetic/],
       ["/dashboard/glowesthetic", /^Panel · Glow Esthetic/],
       ["/dashboard/glowesthetic/new-appointment", /^Nuevo turno · Glow Esthetic/],
@@ -7384,6 +7430,29 @@ async function scenarioDemo(browser) {
   }
 }
 
+async function scenarioDemoGallery(browser) {
+  await check(browser, "Datos de ejemplo en 390px: la galería está marcada 'Ejemplo' y, si una foto no carga, queda un degradado con ícono (sin cuadros lisos)", async (page) => {
+    await go(page, "/site/glowesthetic");
+    await page.getByTestId("gallery-row").waitFor();
+    await page.getByTestId("tab-trabajos").getByRole("heading", { name: /Fotos de trabajos/ }).getByTestId("example-tag").waitFor();
+    // Sin imágenes: cada miniatura muestra su degradado con ícono, no un cuadro liso
+    await page.route(/\/_next\/image|\/demo\//, (route) => route.abort());
+    await page.reload({ waitUntil: "load" });
+    await page.getByTestId("gallery-row").waitFor();
+    const photos = page.getByTestId("gallery-photo");
+    const total = await photos.count();
+    if (!total) throw new Error("No hay miniaturas");
+    for (let index = 0; index < total; index++) {
+      const photo = photos.nth(index);
+      await photo.scrollIntoViewIfNeeded();
+      if (!(await photo.getByTestId("gallery-fallback").locator("svg").count())) throw new Error(`La miniatura ${index + 1} queda lisa sin su ícono`);
+      const background = await photo.evaluate((el) => getComputedStyle(el).backgroundImage);
+      if (!background.includes("gradient")) throw new Error(`La miniatura ${index + 1} no tiene degradado: ${background}`);
+    }
+    await assertFits(page);
+  });
+}
+
 async function scenarioDemoAvatars(browser) {
   await check(browser, "Reseñas de ejemplo en 390px: cada una con un avatar ilustrado distinto, estable y marcada como ejemplo", async (page) => {
     for (const business of businesses) {
@@ -7542,6 +7611,19 @@ async function scenarioDarkMode(browser) {
     const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
     const toggle = page.getByTestId("theme-toggle");
     await until(theme, "dark", "Con el sistema en oscuro");
+    // Solo íconos arriba: sin el texto "Modo oscuro: no", con nombre accesible, 44 px y alineado con el menú
+    for (const route of ["", "/services", `/booking?serviceId=${businesses[0].categories[0].services[0].id}`]) {
+      await go(page, `/site/glowesthetic${route}`);
+      await toggle.waitFor();
+      if (await page.getByText(/Modo oscuro:/).count()) throw new Error(`${route}: quedó el texto 'Modo oscuro: ...'`);
+      if ((await toggle.innerText()).trim()) throw new Error(`${route}: el botón muestra texto`);
+      await page.getByRole("button", { name: "Modo oscuro" }).waitFor();
+      const [a, b] = await Promise.all([toggle.boundingBox(), page.getByRole("button", { name: "Abrir menú" }).boundingBox()]);
+      if (a.width < 43.5 || a.height < 43.5 || Math.abs(a.y - b.y) > 2 || Math.abs(a.height - b.height) > 1) throw new Error(`${route}: el botón no está alineado con el menú (${JSON.stringify([a, b])})`);
+      if ((await toggle.locator("svg").getAttribute("aria-hidden")) !== "true") throw new Error("El ícono no es decorativo");
+    }
+    await go(page, "/site/glowesthetic");
+    await until(theme, "dark", "Con el sistema en oscuro (de nuevo)");
     await toggle.click();
     await until(theme, "light", "Después de tocar el botón");
     await page.reload({ waitUntil: "load" });
@@ -7853,6 +7935,7 @@ async function main() {
   try {
     await scenarioDemo(browser);
     await scenarioDemoCarousel(browser);
+    await scenarioDemoGallery(browser);
     await scenarioDemoAvatars(browser);
     await scenarioDemoExplore(browser, true);
   } finally { await stop(); }

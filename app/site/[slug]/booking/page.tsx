@@ -72,6 +72,11 @@ export default async function BookingPage({
   const anyStaff = availableStaff.length > 1 && (staffId === "any" || any === "1");
   const staffChosen = Boolean(selectedStaff) || anyStaff;
 
+  // Sin servicio elegido (o con uno que no existe) no hay pantalla de error: se lleva al catálogo con un aviso amable.
+  if (!selectedService && !(linkedStaff && linkedServices.length > 0)) {
+    redirect(`/site/${slug}/services?aviso=servicio`);
+  }
+
   const today = todayInArgentina();
   const isPastDate = Boolean(date && date < today);
   // Con día y horario elegidos solo falta pasar a "Tus datos".

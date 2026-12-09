@@ -96,16 +96,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `lib/marca.ts`, `app/**` (solo textos de marca), `data/*` (solo textos de marca), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** todas las pantallas muestran el mismo nombre y qa lo comprueba.
 
-### [ ] 254. Sitio del negocio: sacar "Modo oscuro: no" y poner un botón de ícono
-- **Qué hacer:** En el sitio del negocio (portada, servicios, reserva) la barra de arriba tiene el texto "Modo oscuro: no" junto al menú, que ocupa lugar y confunde. Reemplazarlo por un botón de ícono (sol y luna) con nombre accesible, alineado con el menú, sin texto visible.
-- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** la barra de arriba queda con solo íconos, el botón cambia el modo y qa lo prueba.
-
-### [ ] 255. Servicios: categorías en una sola fila deslizable y entrada directa sin error
-- **Qué hacer:** (1) En `/site/[slug]/services` las categorías ocupan tres filas de globos grandes; pasarlas a una sola fila con desplazamiento horizontal, que se marque la categoría de la sección visible. (2) Si alguien entra a `/booking` sin servicio elegido (hoy ve un cartel rojo "No encontramos el servicio seleccionado") o a la confirmación sin datos ("Reserva incompleta"), llevarlo directo al catálogo de servicios con un aviso amable, sin pantallas de error.
-- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** las categorías ocupan una sola fila, las entradas directas redirigen al catálogo y qa lo prueba.
-
 ### [ ] 256. Panel: aviso de "Modo ejemplo" más chico
 - **Qué hacer:** El cartel amarillo de "MODO EJEMPLO: no se está usando Supabase" ocupa casi media pantalla del celular y empuja el contenido. Convertirlo en una franja de una línea ("Modo ejemplo · datos de muestra") con un botón "Detalles" que despliega el motivo y "Reintentar". Mantener que siempre sea visible y se entienda de dónde salen los datos.
 - **Archivos permitidos:** `app/dashboard/**`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -122,12 +112,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Qué hacer:** Desde ~900 px, el sitio del negocio usa dos columnas (portada y datos a un lado; servicios, galería y equipo al otro) o un ancho máximo ~1100 px con grillas de 2-3 tarjetas. En la portada del directorio, mostrar el título a la izquierda y una imagen o grilla de negocios a la derecha. En Explorar, mantener la columna central pero sumar fondo difuminado de la imagen en los costados.
 - **Archivos permitidos:** `app/site/**`, portada, `app/components/Explore*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** a 1280 px no hay columnas vacías grandes, y a 390 px nada cambia; qa recorre ambos anchos.
-
-### [ ] 261. Galería "Trabajos recientes" sin cuadros vacíos
-- **Contexto:** en modo ejemplo los cuadros de la galería se ven rosa liso con solo el título.
-- **Qué hacer:** Usar imágenes de ejemplo (o degradados con ícono del rubro, marcados "Ejemplo") para que se vea cómo queda una galería real. Si un negocio no cargó fotos, ocultar la sección en vez de mostrar cuadros vacíos.
-- **Archivos permitidos:** `app/site/**`, `lib/demo.ts`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** ninguna galería muestra cuadros lisos y qa lo comprueba.
 
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
@@ -151,6 +135,15 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 261. Galería "Trabajos recientes" sin cuadros vacíos (carril panel)
+- Las miniaturas de la galería muestran un degradado con ícono cuando la foto no carga (nunca un cuadro liso con solo el título), la galería de un negocio de muestra queda marcada 'Ejemplo' y, sin fotos, la sección no aparece.
+
+### [x] 255. Servicios: categorías en una sola fila deslizable y entrada directa sin error (carril panel)
+- Las categorías de /services van en una sola fila deslizable que marca la categoría de la sección que se ve; entrar a /booking sin servicio (o con uno inexistente) o a la confirmación sin datos lleva directo al catálogo con un aviso amable (sin cartel rojo ni 'Reserva incompleta').
+
+### [x] 254. Sitio del negocio: sacar "Modo oscuro: no" y poner un botón de ícono (carril panel)
+- En el sitio del negocio (portada, servicios, reserva) y en el ingreso se quitó el texto 'Modo oscuro: no': ahora es un botón de ícono (sol o luna) de 44 px con nombre accesible 'Modo oscuro', alineado con el menú.
 
 ### [x] 270. Panel: "Mi link" y código QR del negocio (carril panel)
 - 'Compartir mi página' ya tenía el link, 'Copiar link', el QR y el cartel; ahora suma 'Compartir' (abre el menú del teléfono; sin él copia el link) y 'Descargar QR': una imagen PNG de 1080x1350 con el nombre del negocio, el QR (de la página o de un servicio o profesional puntual) y el link, lista para imprimir o subir a Instagram. QR hecho en el navegador, sin dependencias nuevas.

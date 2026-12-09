@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
 import type { GalleryItem } from "../../../data/businesses";
 import Heart from "../../components/Heart";
+import Icon from "../../components/Icon";
 import SoftImage from "./SoftImage";
 import { toggleLike, useLikes } from "../../../lib/favorites";
 
@@ -68,8 +69,12 @@ export default function Gallery({ items: all, slug }: { items: GalleryItem[]; sl
             data-testid="gallery-photo"
             aria-label={`Ampliar foto: ${entry.title}`}
             onClick={() => open(index)}
-            className="relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-2xl bg-[var(--biz-accent-soft)] text-left"
+            className="relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-2xl bg-[image:var(--ui-gradient)] text-left"
           >
+            {/* Si la foto no carga, queda este degradado con el ícono (nunca un cuadro liso con solo el título). */}
+            <span aria-hidden="true" data-testid="gallery-fallback" className="absolute inset-0 flex items-center justify-center text-white/80">
+              <Icon name="sparkles" className="h-9 w-9" />
+            </span>
             <SoftImage
               src={entry.image}
               alt=""

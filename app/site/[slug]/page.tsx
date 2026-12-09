@@ -110,7 +110,10 @@ export default async function PublicBusinessPage({
           {pairs.length > 0 && <WorkCarousel pairs={pairs} example={demoPairs} />}
           {business.gallery.length > 0 && (
             <div>
-              <h3 className="ui-serif-title mb-2 text-xl">Fotos de trabajos</h3>
+              <h3 className="ui-serif-title mb-2 flex flex-wrap items-center gap-2 text-xl">
+                Fotos de trabajos
+                {demo && <ExampleTag />}
+              </h3>
               <Gallery items={business.gallery} slug={slug} />
             </div>
           )}
