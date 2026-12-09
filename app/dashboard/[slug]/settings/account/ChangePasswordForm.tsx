@@ -5,7 +5,7 @@ import { changeOwnerPassword, MIN_PASSWORD_LENGTH } from "../../../../../lib/aut
 import { isSupabaseConfigured } from "../../../../../lib/supabase";
 import { Spinner } from "../../../../components/Loading";
 
-const INPUT = "mt-2 w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-white";
+const INPUT = "ui-field panel-field mt-2 w-full";
 
 export default function ChangePasswordForm() {
   const [current, setCurrent] = useState("");
@@ -19,7 +19,7 @@ export default function ChangePasswordForm() {
   // En modo ejemplo (sin Supabase) no hay cuentas.
   if (!isSupabaseConfigured) {
     return (
-      <p data-testid="password-unavailable" className="mt-8 rounded-xl bg-amber-400/10 p-4 text-amber-200">
+      <p data-testid="password-unavailable" className="panel-card border-amber-300/40 bg-amber-300/10 p-4 text-amber-200">
         Modo ejemplo: sin base de datos no hay cuentas, así que no se puede cambiar la clave.
       </p>
     );
@@ -75,7 +75,7 @@ export default function ChangePasswordForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-4">
+    <form onSubmit={handleSubmit} noValidate className="panel-card space-y-4 p-5 sm:p-6">
       <label className="block">
         <span className="text-sm font-semibold">Clave actual</span>
         <input
@@ -100,7 +100,7 @@ export default function ChangePasswordForm() {
           onChange={(event) => edit(setPassword, event.target.value)}
           className={INPUT}
         />
-        <span className="mt-1 block text-sm text-slate-400">Mínimo {MIN_PASSWORD_LENGTH} caracteres.</span>
+        <span className="mt-1 block text-sm text-[var(--ui-muted)]">Mínimo {MIN_PASSWORD_LENGTH} caracteres.</span>
       </label>
 
       <label className="block">
@@ -118,15 +118,15 @@ export default function ChangePasswordForm() {
 
       {error && <p role="alert" id="password-error" data-testid="password-error" className="text-sm font-semibold text-red-400">{error}</p>}
       {done && (
-        <p role="status" data-testid="password-success" className="text-sm font-semibold text-emerald-300">
-          Listo: tu clave se cambió. Usá la nueva la próxima vez que ingreses.
+        <p role="status" data-testid="password-success" className="text-sm font-semibold text-[var(--ui-text)]">
+          ✔ Listo: tu clave se cambió. Usá la nueva la próxima vez que ingreses.
         </p>
       )}
 
       <button
         type="submit"
         disabled={saving}
-        className="w-full rounded-xl bg-emerald-400 px-5 py-3 font-semibold text-slate-950 disabled:opacity-60"
+        className="ui-btn ui-btn-primary w-full disabled:cursor-wait disabled:opacity-60"
       >
         {saving && <Spinner />}
         {saving ? "Guardando..." : "Cambiar clave"}

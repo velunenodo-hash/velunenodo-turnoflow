@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { getBusinessBySlug } from "../../../../../data/businesses";
+import SettingsShell from "../SettingsShell";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { businessDbId } from "../../../../../lib/dbIds";
@@ -36,56 +38,45 @@ export default function ServicesPage() {
   });
 }, [businessId]);
   return (
-    <main className="min-h-screen bg-slate-950 px-6 py-8 text-white">
-      <section className="mx-auto max-w-5xl">
-        <Link
-          href={`/dashboard/${slug}/settings`}
-          className="text-sm text-emerald-300"
-        >
-          ← Volver a configuración
-        </Link>
-
-        <div className="mt-6">
-          <h1 className="text-3xl font-bold">
-            Servicios
-          </h1>
-
-          <p className="mt-2 text-slate-400">
-            Administrá precios y duración de servicios.
-          </p>
-        </div>
-
+    <SettingsShell
+      slug={slug}
+      backHref={`/dashboard/${slug}/settings`}
+      backLabel="Volver a Configuración"
+      eyebrow={getBusinessBySlug(slug)?.name}
+      title="Servicios"
+      subtitle="Administrá precios y duración de servicios."
+    >
         {!isLoaded ? (
-          <ListSkeleton label="Cargando servicios..." className="mt-8" />
+          <ListSkeleton label="Cargando servicios..." />
         ) : services.length === 0 ? (
-          <div className="mt-8 rounded-2xl border border-dashed border-white/25 p-6 text-center">
+          <div className="panel-empty">
             <p className="font-semibold">Todavía no hay servicios cargados</p>
-            <p className="mt-1 text-sm text-slate-300">Cuando estén cargados, acá vas a poder cambiar precios y duración.</p>
+            <p className="mt-1 text-sm text-[var(--ui-muted)]">Cuando estén cargados, acá vas a poder cambiar precios y duración.</p>
             <Link
               href={`/dashboard/${slug}`}
-              className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full border border-white/25 px-5 text-sm font-semibold"
+              className="ui-btn ui-btn-outline ui-btn-sm mt-4"
             >
               Volver al panel
             </Link>
           </div>
         ) : (
-          <div className="mt-8 grid gap-4">
+          <div className="grid gap-4">
             {services.map((service) => (
               <div
                 key={service.id}
-                className="rounded-2xl bg-slate-900 p-6"
+                className="panel-card p-5 sm:p-6"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-xl font-semibold">
+                    <h2 className="panel-title">
                       {service.name}
                     </h2>
 
-                    <p className="mt-2 text-slate-400">
+                    <p className="mt-1 text-[var(--ui-muted)]">
                       Duración: {service.duration} minutos
                     </p>
 
-                    <p className="text-emerald-300">
+                    <p className="font-semibold">
                       Precio: {formatPrice(service.price)}
                     </p>
                   </div>
@@ -95,7 +86,7 @@ export default function ServicesPage() {
                       onClick={() => setEditingServiceId(service.id)}
                       id={`editar-service-${service.id}`}
                       aria-label={`Editar ${service.name}`}
-                      className="min-h-11 rounded-xl bg-sky-400/10 px-4 py-2 text-sm text-sky-300"
+                      className="ui-btn ui-btn-outline ui-btn-sm shrink-0"
                       >
                       Editar
                       </button>
@@ -103,7 +94,7 @@ export default function ServicesPage() {
                 {editingServiceId === service.id && (
     <div className="mt-6 grid gap-4 md:grid-cols-2">
       <div>
-        <label htmlFor={`servicio-${service.id}-duracion`} className="text-sm text-slate-300">
+        <label htmlFor={`servicio-${service.id}-duracion`} className="text-sm font-semibold text-[var(--ui-muted)]">
           Duración
         </label>
 
@@ -121,12 +112,12 @@ export default function ServicesPage() {
               )
             );
           }}
-          className="mt-2 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white"
+          className="ui-field panel-field mt-2 w-full"
         />
       </div>
 
       <div>
-        <label htmlFor={`servicio-${service.id}-precio`} className="text-sm text-slate-300">
+        <label htmlFor={`servicio-${service.id}-precio`} className="text-sm font-semibold text-[var(--ui-muted)]">
           Precio
         </label>
 
@@ -144,7 +135,7 @@ export default function ServicesPage() {
               )
             );
           }}
-          className="mt-2 w-full rounded-xl border border-white/10 bg-slate-800 px-4 py-3 text-white"
+          className="ui-field panel-field mt-2 w-full"
         />
       </div>
 
@@ -166,7 +157,7 @@ export default function ServicesPage() {
         setIsSaving(false);
       }
     }}
-    className="rounded-xl bg-emerald-400 px-4 py-3 font-semibold text-slate-950 disabled:cursor-wait disabled:opacity-60 md:col-span-2"
+    className="ui-btn ui-btn-primary disabled:cursor-wait disabled:opacity-60 md:col-span-2"
   >
     {isSaving && <Spinner />}
     {isSaving ? "Guardando..." : "Guardar cambios"}
@@ -177,7 +168,6 @@ export default function ServicesPage() {
             ))}
           </div>
         )}
-      </section>
-    </main>
+    </SettingsShell>
   );
 }
