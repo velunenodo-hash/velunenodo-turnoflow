@@ -178,11 +178,24 @@ async function settle(page) {
 // `expectedErrors`: errores que la prueba provoca a propósito y no cuentan como falla.
 // `data`: turnos que se cargan en la base simulada antes de empezar.
 async function check(browser, name, fn, options = {}, attempt = 1) {
-  const { session = "glowesthetic", expectedErrors, data, ...contextOptions } = options;
+  const { session = "glowesthetic", expectedErrors, data, armado = false, ...contextOptions } = options;
   if (!matchesOnly(name)) return;
   printSection();
+  // Un negocio vacío (Calma, en la base simulada) va solo al asistente de armado la primera vez (tarea 271):
+  // las pruebas lo dan por visto, salvo las del asistente (`armado: true`).
   const storageState = session
-    ? { cookies: [], origins: [{ origin: BASE, localStorage: [{ name: SESSION_KEY, value: JSON.stringify(qaSession(session)) }] }] }
+    ? {
+        cookies: [],
+        origins: [
+          {
+            origin: BASE,
+            localStorage: [
+              { name: SESSION_KEY, value: JSON.stringify(qaSession(session)) },
+              ...(armado ? [] : [{ name: `tf-armado-visto-${session}`, value: "1" }]),
+            ],
+          },
+        ],
+      }
     : undefined;
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, storageState, ...contextOptions });
   // El botón "N" de Next en modo desarrollo flota abajo a la izquierda y taparía la barra inferior del panel
@@ -7108,6 +7121,91 @@ async function scenarioA(browser) {
     if ((await page.getByTestId("number-month").count()) !== 0) throw new Error("Muestra números sin turnos");
     await assertFits(page);
   }, { viewport: VIEWPORTS[0], session: "calma-masajes" });
+
+  // Asistente de armado (tarea 271). En la base simulada, Calma no tiene servicios ni personal: es un negocio nuevo.
+  await check(browser, "Negocio nuevo: entra solo al asistente y en 5 pasos queda con servicios, horario, WhatsApp y su link", async (page) => {
+    await go(page, "/dashboard/calma-masajes");
+    await page.waitForURL(/\/dashboard\/calma-masajes\/armar$/);
+    const wizard = page.getByTestId("armar");
+    await wizard.waitFor();
+    // Nombre y rubro ya están (no los vuelve a pedir): arranca en Servicios, con los sugeridos para masajes.
+    if ((await wizard.getAttribute("data-paso")) !== "2") throw new Error(`Arrancó en el paso ${await wizard.getAttribute("data-paso")}`);
+    await page.getByRole("progressbar", { name: "Avance del armado" }).waitFor();
+    const rows = page.getByTestId("armar-servicio");
+    await until(() => rows.count(), 3, "servicios sugeridos");
+    if ((await page.locator("#armar-servicio-0").inputValue()) !== "Masaje relajante") throw new Error("No sugiere servicios de masajes");
+    const problems = await accessibilityProblems(page);
+    if (problems.length) throw new Error(`Accesibilidad: ${problems.join(" | ")}`);
+    await assertFits(page);
+    // Vuelve al paso 1: nombre y rubro precargados; se guardan en la base.
+    await page.getByRole("button", { name: "Atrás" }).click();
+    if ((await page.locator("#armar-nombre").inputValue()) !== "Calma Masajes") throw new Error("El nombre no viene precargado");
+    await page.getByTestId("armar-siguiente").click();
+    await until(() => wizard.getAttribute("data-paso"), "2", "paso 2");
+    if ((await dbRows("businesses", "?id=eq.3"))[0]?.rubro !== "Masajes") throw new Error("No guardó el rubro");
+    // Servicios: borra uno, cambia un precio y guarda.
+    await page.getByRole("button", { name: "Borrar Reflexología" }).click();
+    await page.getByLabel("Precio ($)").first().fill("25000");
+    await page.getByTestId("armar-siguiente").click();
+    await until(() => wizard.getAttribute("data-paso"), "3", "paso 3");
+    const services = await dbRows("services", "?business_id=eq.3");
+    if (services.length !== 2 || services[0].price !== 25000) throw new Error(`Servicios guardados: ${JSON.stringify(services)}`);
+    // Horario: hace falta decir quién atiende.
+    await page.getByTestId("armar-siguiente").click();
+    await page.getByRole("alert").filter({ hasText: "quién atiende" }).waitFor();
+    await page.getByLabel("¿Quién atiende?").fill("Ana");
+    await page.getByTestId("armar-siguiente").click();
+    await until(() => wizard.getAttribute("data-paso"), "4", "paso 4");
+    const staff = await dbRows("staff", "?business_id=eq.3");
+    if (staff.length !== 1 || staff[0].start_hour !== "09:00" || staff[0].end_hour !== "18:00") throw new Error(`Horario guardado: ${JSON.stringify(staff)}`);
+    // WhatsApp mal escrito: avisa y no avanza.
+    await page.getByLabel("WhatsApp del negocio").fill("123");
+    await page.getByTestId("armar-siguiente").click();
+    await page.getByRole("alert").filter({ hasText: "código de área" }).waitFor();
+    await page.getByLabel("WhatsApp del negocio").fill("11 5555-1234");
+    await page.getByTestId("armar-siguiente").click();
+    await until(() => wizard.getAttribute("data-paso"), "5", "paso 5");
+    if ((await dbRows("businesses", "?id=eq.3"))[0]?.whatsapp !== "11 5555-1234") throw new Error("No guardó el WhatsApp");
+    // Paso 5: su link, listo para compartir.
+    await page.getByText("¡Listo! Este es tu link").waitFor();
+    if (!(await page.getByTestId("qr-link").innerText()).endsWith("/site/calma-masajes")) throw new Error("El link no es el del negocio");
+    await assertFits(page);
+    await page.getByTestId("armar-terminar").click();
+    await page.waitForURL(/\/dashboard\/calma-masajes$/);
+    await page.getByRole("tab", { name: "Hoy", exact: true }).waitFor();
+    if ((await page.getByTestId("armar-retomar").count()) !== 0) throw new Error("Sigue ofreciendo retomar el asistente terminado");
+    if (page.url().includes("/armar")) throw new Error("Volvió a mandar al asistente");
+  }, { viewport: VIEWPORTS[0], session: "calma-masajes", armado: true });
+
+  await check(browser, "Asistente de armado: se puede salir a mitad y retomar donde quedó", async (page) => {
+    await go(page, "/dashboard/calma-masajes/armar");
+    const wizard = page.getByTestId("armar");
+    await until(() => wizard.getAttribute("data-paso"), "2", "paso 2");
+    await until(() => page.getByTestId("armar-servicio").count(), 3, "servicios sugeridos");
+    await page.getByRole("button", { name: "Borrar Reflexología" }).click();
+    await page.getByTestId("settings-back").click();
+    await page.waitForURL(/\/dashboard\/calma-masajes$/);
+    const resume = page.getByTestId("armar-retomar");
+    await resume.waitFor();
+    if (!(await resume.innerText()).includes("paso 2 de 5")) throw new Error(`Aviso: ${await resume.innerText()}`);
+    await resume.click();
+    await until(() => wizard.getAttribute("data-paso"), "2", "paso 2 al retomar");
+    await until(() => page.getByTestId("armar-servicio").count(), 2, "lo que había armado");
+    if ((await dbRows("services", "?business_id=eq.3")).length !== 0) throw new Error("Guardó servicios sin tocar Guardar");
+  }, { viewport: VIEWPORTS[1], session: "calma-masajes", armado: true });
+
+  await check(browser, "Asistente de armado: un negocio que ya tiene todo no vuelve a pedirlo", async (page) => {
+    await go(page, "/dashboard/glowesthetic/armar");
+    const wizard = page.getByTestId("armar");
+    await wizard.waitFor();
+    // Glow tiene servicios y horarios; sin WhatsApp real en la base, arranca en Foto y WhatsApp.
+    const step = await wizard.getAttribute("data-paso");
+    if (step !== "4" && step !== "5") throw new Error(`Pide de nuevo lo que ya tiene (paso ${step})`);
+    await page.getByRole("button", { name: "Atrás" }).click();
+    await page.getByRole("button", { name: "Atrás" }).click();
+    await page.getByTestId("armar-ya-cargado").waitFor();
+    if ((await page.getByTestId("armar-servicio").count()) !== 0) throw new Error("Ofrece servicios sugeridos a un negocio que ya tiene");
+  }, { viewport: VIEWPORTS[0], armado: true });
 
   await check(browser, "Panel en modo ejemplo: el CSV avisa en el nombre que son datos de ejemplo", async (page) => {
     await page.route("**/rest/v1/appointments*", (route) => route.abort());
