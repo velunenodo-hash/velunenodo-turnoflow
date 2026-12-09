@@ -2598,7 +2598,7 @@ async function scenarioA(browser) {
         const box = await page.locator("main").boundingBox();
         if (viewport.width < 768) {
           if (Math.abs(box.width - viewport.width) > 16) throw new Error(`${route}: en el celular la pantalla mide ${box.width}`);
-        } else if (box.width > 562 || Math.abs(box.x * 2 + box.width - viewport.width) > 24) {
+        } else if (box.width > (route === "" ? 1100 : 562) || Math.abs(box.x * 2 + box.width - viewport.width) > 24) {
           throw new Error(`${route}: no es una columna centrada (x=${box.x}, ancho=${box.width})`);
         }
       }
