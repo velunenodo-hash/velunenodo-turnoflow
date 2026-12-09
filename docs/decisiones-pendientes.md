@@ -40,3 +40,4 @@
 | 17 | Estadísticas de visitas (`medicion.md`) | Después del piloto | Sin esto no se sabe cuánta gente entra |
 | 18 | Video en Explorar (`explorar-video.md`) | Esperar a tener negocios reales | Nada por ahora; evita un gasto |
 | 19 | Cerrar la tarea 136 de rendimiento (`rendimiento.md`) | Cerrarla: las pantallas públicas ya están cerca del mínimo | Limpia la lista de tareas |
+| 20 | Cuentas de clientes con foto o avatar obligatorio (`cuentas-de-clientes.md`) | Mail con código, pedida solo al reseñar, guardar o ver turnos en otro celular (nunca para reservar). Empezar por los avatares ilustrados | Reseñas con persona real, turnos sincronizados | Todo sigue por celular y reseñas con nombre suelto |
