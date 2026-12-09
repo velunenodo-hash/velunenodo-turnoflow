@@ -7,7 +7,7 @@ import { durationToMinutes } from "../../../../../lib/slots";
 import { formatDateLong } from "../../../../../lib/format";
 import { HONEYPOT_FIELD } from "../../../../../lib/bookingGuard";
 import { checkBookingForm, readBookingMemory, sendBooking } from "../../../../../lib/submitBooking";
-import { buildIcs, downloadIcs, shareAppointmentLink } from "../../../../../lib/calendar";
+import { buildIcs, downloadIcs, googleCalendarLink, shareAppointmentLink } from "../../../../../lib/calendar";
 import { formatDateShort, formatPrice } from "../../../../../lib/format";
 import { bookingCode } from "../../../../../lib/myBookings";
 import { bookingMemoryKey, writePref } from "../../../../../lib/panelPrefs";
@@ -411,16 +411,25 @@ export default function ConfirmBooking(props: ConfirmBookingProps) {
       )}
 
       {saved && (
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div data-testid="calendar-actions" className="mt-3 grid gap-3 sm:grid-cols-2">
+          <a
+            href={googleCalendarLink(appointment)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ui-btn ui-btn-outline w-full bg-white"
+          >
+            <Icon name="calendar" className="h-5 w-5" />
+            Agregar a Google Calendar
+          </a>
           <button type="button" onClick={addToCalendar} className="ui-btn ui-btn-outline w-full bg-white">
             <Icon name="calendar" className="h-5 w-5" />
-            Agregar a mi calendario
+            Descargar para otro calendario
           </button>
           <a
             href={shareAppointmentLink(appointment, dateLabel)}
             target="_blank"
             rel="noopener noreferrer"
-            className="ui-btn ui-btn-outline w-full bg-white"
+            className="ui-btn ui-btn-outline w-full bg-white sm:col-span-2"
           >
             <Icon name="chat" className="h-5 w-5" />
             Compartir por WhatsApp

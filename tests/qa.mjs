@@ -2751,14 +2751,15 @@ async function scenarioA(browser) {
   }
 
   // La zona horaria del navegador no tiene que correr la hora del turno: se prueba lejos de Argentina.
-  await check(browser, "Reserva confirmada: 'Agregar a mi calendario' descarga el turno y 'Compartir por WhatsApp' lleva el resumen", async (page) => {
+  await check(browser, "Reserva confirmada: 'Agregar a Google Calendar' y 'Descargar para otro calendario' llevan el turno, y 'Compartir por WhatsApp' el resumen", async (page) => {
     const date = isoDay(8);
     const compact = date.replaceAll("-", "");
     await go(page, `/site/glowesthetic/booking/confirmation?serviceId=101&staffId=1&date=${date}&time=10:00`);
-    const calendar = page.getByRole("button", { name: "Agregar a mi calendario" });
+    const calendar = page.getByRole("button", { name: "Descargar para otro calendario" });
+    const google = page.getByRole("link", { name: "Agregar a Google Calendar" });
     const share = page.getByRole("link", { name: "Compartir por WhatsApp" });
     await page.locator('input[name="customer"]').fill("Clienta Calendario");
-    if ((await calendar.count()) + (await share.count()) > 0) throw new Error("Ofrece calendario o compartir antes de confirmar");
+    if ((await calendar.count()) + (await google.count()) + (await share.count()) > 0) throw new Error("Ofrece calendario o compartir antes de confirmar");
     await page.locator('input[name="phone"]').fill("11 2345 6789");
     await page.getByRole("button", { name: "Confirmar reserva" }).click();
     await page.getByText("Reserva confirmada").waitFor();
@@ -2786,6 +2787,16 @@ async function scenarioA(browser) {
     // DTSTAMP es la hora actual y puede contener "2345" de casualidad: no se mira.
     const content = ics.replace(/^DTSTAMP:.*$/m, "");
     if (content.includes("Clienta Calendario") || content.includes("2345")) throw new Error("El .ics lleva datos personales");
+
+    // Google Calendar: mismos datos y misma zona horaria, sin datos personales
+    const g = new URL(await google.getAttribute("href"));
+    if (g.origin !== "https://calendar.google.com" || g.pathname !== "/calendar/render" || g.searchParams.get("action") !== "TEMPLATE") throw new Error(`Link de Google Calendar: ${g.href}`);
+    if (g.searchParams.get("text") !== `${service.name} en ${business.name}`) throw new Error(`Título de Google: ${g.searchParams.get("text")}`);
+    if (g.searchParams.get("dates") !== `${compact}T100000/${compact}T${hhmm}00`) throw new Error(`Fechas de Google: ${g.searchParams.get("dates")}`);
+    if (g.searchParams.get("ctz") !== "America/Argentina/Buenos_Aires") throw new Error(`Zona de Google: ${g.searchParams.get("ctz")}`);
+    if (!g.searchParams.get("location").includes(business.name) || !g.searchParams.get("details").includes(staff.name)) throw new Error("A Google le faltan el lugar o el profesional");
+    if (g.href.includes("Clienta") || g.href.includes("2345")) throw new Error("El link de Google lleva datos personales");
+    await assertFits(page);
 
     const url = new URL(await share.getAttribute("href"));
     if (url.origin !== "https://wa.me" || url.pathname !== "/") throw new Error(`Link para compartir: ${url.href}`);

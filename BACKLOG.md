@@ -74,11 +74,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/dashboard/**`, `data/*` (servicios sugeridos por rubro), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** un negocio vacío llega en 5 pasos a tener sitio publicado con servicios y horarios, y qa recorre el asistente.
 
-### [ ] 272. Reserva: botón "Agregar al calendario" en la confirmación
-- **Qué hacer:** En la pantalla de turno confirmado, botones "Agregar a Google Calendar" (enlace con los datos del turno) y "Descargar para otro calendario" (archivo .ics). Con servicio, profesional, dirección, hora y zona horaria de Argentina.
-- **Archivos permitidos:** `app/booking/**`, `app/site/**`, `lib/**` (solo ayudas de calendario), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** ambos botones abren o descargan el turno con los datos correctos y qa lo comprueba.
-
 ### [ ] 273. Panel: "Mi negocio en números" (simple)
 - **Qué hacer:** Una pantalla o tarjeta con: turnos del mes (y comparación con el mes anterior), servicio más pedido, profesional con más turnos, clientes que repiten y turnos cancelados. Con los datos que ya existen, sin SQL nuevo, en modo ejemplo también. Números grandes y un gráfico simple por semana; sin tablas largas.
 - **Archivos permitidos:** `app/dashboard/**`, `lib/**` (solo cálculos), `tests/qa.mjs`, `BACKLOG.md`.
@@ -106,6 +101,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 272. Reserva: botón Agregar al calendario en la confirmación (carril panel)
+- En el turno confirmado hay dos botones: 'Agregar a Google Calendar' (se abre con servicio, lugar, hora y zona de Argentina) y 'Descargar para otro calendario' (archivo .ics). Sin datos personales; qa comprueba ambos.
 
 ### [x] 257. Panel: pantallas de configuración con el mismo estilo que Hoy (carril panel)
 - Configuración, Servicios, Personal y Mi cuenta usan el mismo fondo, encabezado con botón de volver grande, tarjetas, botones y campos que Hoy (sin verdes ni azules sueltos) y, en el celular, la barra de pestañas de abajo siempre visible para volver a cualquier vista del panel. qa recorre las cuatro pantallas.

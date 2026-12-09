@@ -103,6 +103,25 @@ export function buildIcs(appointment: BookedAppointment, uid: string, now: Date 
     .join("\r\n") + "\r\n";
 }
 
+/**
+ * Link para agregar el turno a Google Calendar (se abre con los datos cargados). Usa la misma hora
+ * del reloj del negocio y la zona de Argentina, igual que el .ics, y tampoco lleva datos personales.
+ */
+export function googleCalendarLink(appointment: BookedAppointment) {
+  const { business, city, address, service, staff, date, time, duration } = appointment;
+  const title = `${service} en ${business}`;
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: title,
+    dates: `${localStamp(date, time)}/${localStamp(date, time, durationToMinutes(duration))}`,
+    ctz: ZONE,
+    details: `${title}, con ${staff}.\n${PENDING}`,
+    location: [business, address, city].filter(Boolean).join(", "),
+  });
+
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
 /** Descarga el .ics desde el navegador, sin pasar por ningún servidor. */
 export function downloadIcs(filename: string, content: string) {
   const url = URL.createObjectURL(new Blob([content], { type: "text/calendar;charset=utf-8" }));
