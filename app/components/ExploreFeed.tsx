@@ -265,6 +265,13 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
       onKeyDown={handleKeyDown}
       className="theme-dark fixed inset-0 z-50 bg-black text-white"
     >
+      {/* En compu, a los costados de la columna: el color del negocio que se está viendo, difuminado */}
+      <div
+        aria-hidden="true"
+        data-testid="explore-backdrop"
+        className="pointer-events-none absolute inset-0 hidden opacity-50 blur-3xl transition-colors duration-500 md:block"
+        style={{ backgroundImage: `radial-gradient(circle at 20% 30%, ${current?.accent.main ?? "#000"}, transparent 60%), radial-gradient(circle at 80% 70%, ${current?.accent.to ?? "#000"}, transparent 60%)` }}
+      />
       {/* En compu, una columna angosta al centro y fondo oscuro a los costados */}
       <div data-testid="explore-column" inert={Boolean(booking || watching || comparing)} className="explore-tint relative mx-auto h-[100dvh] w-full max-w-[480px] overflow-hidden" style={{ "--explore-accent": current?.accent.main } as CSSProperties}>
         {/* Arriba, discretos sobre la foto: cuántos hay y cómo salir */}

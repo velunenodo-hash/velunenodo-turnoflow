@@ -10,9 +10,10 @@ import { getBeforeAfter } from "../../../lib/beforeAfter";
 import { getExploreReviews } from "../../../lib/exploreReviews";
 import { antesYDespuesDeEjemplo, historiasDeEjemplo, resenasDeExplorar, tieneDatosDeEjemplo } from "../../../lib/demo";
 
+import { NOMBRE_PLATAFORMA } from "../../../lib/marca";
 type ExplorePageProps = { params: Promise<{ slug?: string[] }> };
 
-const title = "Explorar negocios | Velune Nodo";
+const title = `Explorar negocios | ${NOMBRE_PLATAFORMA}`;
 const description = "Mirá fotos de negocios de cuidado personal, uno por pantalla, y reservá tu turno online.";
 
 // /explorar o /explorar/<slug>; cualquier otra cosa no existe.
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: ExplorePageProps): Promise<Me
   const business = found && ((await getSiteBusiness(found.slug)) ?? found);
   if (!business) return { title, description, openGraph: { title, description, type: "website", locale: "es_AR" } };
 
-  const own = `${business.name} | Explorar en Velune Nodo`;
+  const own = `${business.name} | Explorar en ${NOMBRE_PLATAFORMA}`;
   return {
     title: own,
     description: business.description,

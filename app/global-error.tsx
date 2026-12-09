@@ -5,6 +5,7 @@ import { logError } from "../lib/log";
 import "./globals.css";
 import StatusScreen from "./StatusScreen";
 
+import { NOMBRE_PLATAFORMA } from "../lib/marca";
 // Último recurso: se rompió la base de toda la página. Reemplaza al diseño general, por eso trae
 // su propio <html> y sus estilos.
 export default function GlobalError({ error, unstable_retry }: { error: Error & { digest?: string }; unstable_retry: () => void }) {
@@ -15,7 +16,7 @@ export default function GlobalError({ error, unstable_retry }: { error: Error & 
   return (
     <html lang="es">
       <body className="flex min-h-screen flex-col">
-        <title>Algo salió mal | Velune Nodo</title>
+        <title>Algo salió mal | {NOMBRE_PLATAFORMA}</title>
         <StatusScreen
           kind="broken"
           eyebrow="Ups"

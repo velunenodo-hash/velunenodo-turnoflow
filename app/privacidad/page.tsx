@@ -2,11 +2,12 @@ import ButtonLink from "../components/ButtonLink";
 import SiteFooter from "../components/SiteFooter";
 import SiteHeader from "../components/SiteHeader";
 
+import { NOMBRE_PLATAFORMA } from "../../lib/marca";
 // WhatsApp de contacto de TurnoFlow
-const WHATSAPP_URL = "https://wa.me/5491157501801?text=Hola%2C%20quiero%20consultar%20por%20mis%20datos%20en%20TurnoFlow";
+const WHATSAPP_URL = `https://wa.me/5491157501801?text=Hola%2C%20quiero%20consultar%20por%20mis%20datos%20en%20${encodeURIComponent(NOMBRE_PLATAFORMA)}`;
 
 export const metadata = {
-  title: "Política de privacidad | Velune Nodo",
+  title: `Política de privacidad | ${NOMBRE_PLATAFORMA}`,
   description: "Qué datos se guardan al reservar un turno, quién los ve y cómo pedir que se borren.",
 };
 
@@ -63,7 +64,7 @@ const sections = [
     title: "Quién puede verlos",
     paragraphs: [
       "Tus datos los ve el negocio donde reservaste, desde su panel con email y clave. Los otros negocios no los ven.",
-      "TurnoFlow administra el sistema y puede acceder a la base de datos cuando hace falta para mantenerlo o resolver un problema.",
+      `${NOMBRE_PLATAFORMA} administra el sistema y puede acceder a la base de datos cuando hace falta para mantenerlo o resolver un problema.`,
       "Los datos se guardan y la página funciona con proveedores de tecnología: Supabase (base de datos e ingreso de los negocios) y Vercel (publicación del sitio). Como cualquier servicio web, pueden registrar datos técnicos de cada visita, como la dirección IP y el tipo de navegador.",
       "En tu página de reserva se muestra qué horarios están ocupados, sin nombres ni teléfonos.",
     ],
@@ -85,7 +86,7 @@ const sections = [
   {
     title: "Cómo pedir que se borren",
     paragraphs: [
-      "Escribinos por WhatsApp al contacto de TurnoFlow, contanos en qué negocio reservaste y con qué nombre y teléfono, y pedí que se borren tus datos. Podemos pedirte que confirmes que el teléfono es tuyo.",
+      `Escribinos por WhatsApp al contacto de ${NOMBRE_PLATAFORMA}, contanos en qué negocio reservaste y con qué nombre y teléfono, y pedí que se borren tus datos. Podemos pedirte que confirmes que el teléfono es tuyo.`,
       "Por el mismo medio podés pedir ver o corregir tus datos.",
     ],
   },
@@ -94,7 +95,7 @@ const sections = [
 export default function PrivacyPage() {
   return (
     <div className="theme-dark min-h-screen overflow-x-clip">
-      <SiteHeader brand="Velune Nodo">
+      <SiteHeader brand={NOMBRE_PLATAFORMA}>
         <ButtonLink href="/" variant="outline" size="sm">
           Ver negocios
         </ButtonLink>
@@ -133,7 +134,7 @@ export default function PrivacyPage() {
           { href: "/terminos", label: "Términos" },
         ]}
       >
-        Velune Nodo · Turnos online de cuidado personal
+        {NOMBRE_PLATAFORMA} · Turnos online de cuidado personal
       </SiteFooter>
     </div>
   );

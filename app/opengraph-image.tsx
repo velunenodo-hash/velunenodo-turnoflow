@@ -1,8 +1,9 @@
 import { ImageResponse } from "next/og";
 
+import { NOMBRE_PLATAFORMA } from "../lib/marca";
 // Tarjeta que se ve al compartir un link de TurnoFlow por WhatsApp o redes.
 // Mismos colores que --tf-bg y --tf-gradient (acá no se pueden usar variables CSS).
-export const alt = "TurnoFlow: turnos online de estética, masajes y manicura en Velune Nodo";
+export const alt = `${NOMBRE_PLATAFORMA}: turnos online de estética, masajes y manicura`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -23,10 +24,10 @@ export default function Image() {
           color: "#f5f4fb",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", fontSize: 34, color: "#cbc8dc" }}>Velune Nodo</div>
+        <div style={{ display: "flex", alignItems: "center", fontSize: 34, color: "#cbc8dc" }}>{NOMBRE_PLATAFORMA}</div>
 
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ display: "flex", fontSize: 132, letterSpacing: -4, lineHeight: 1.05 }}>TurnoFlow</div>
+          <div style={{ display: "flex", fontSize: 132, letterSpacing: -4, lineHeight: 1.05 }}>{NOMBRE_PLATAFORMA}</div>
           <div
             style={{
               display: "flex",

@@ -2,6 +2,7 @@
 // solo si tiene al menos un negocio.
 import { businesses, type Business } from "../data/businesses";
 
+import { NOMBRE_PLATAFORMA } from "./marca";
 // "Núñez" → "nunez"; "Manicura y pedicura" → "manicura-y-pedicura"
 export const toPathPart = (text: string) =>
   text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -51,7 +52,7 @@ export function getRubroLanding(part: string, all: Business[] = businesses): Lan
     path: rubroPath(rubro),
     heading: `${name}: turnos online`,
     description: `${name} en ${zones.join(", ")}. Mirá servicios y precios y reservá tu turno online.`,
-    intro: `Estos son los negocios de ${rubro.toLowerCase()} en Velune Nodo. Entrá a cada uno para ver sus servicios, precios y horarios libres.`,
+    intro: `Estos son los negocios de ${rubro.toLowerCase()} en ${NOMBRE_PLATAFORMA}. Entrá a cada uno para ver sus servicios, precios y horarios libres.`,
     list,
     related: [
       ...zones.map((zone) => ({ href: comboPath(rubro, zone), label: `${name} en ${zone}` })),
