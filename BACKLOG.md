@@ -69,11 +69,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 271. Panel: asistente de armado de 5 pasos para negocios nuevos
-- **Qué hacer:** Cuando un negocio recién creado entra al panel por primera vez, un asistente: (1) nombre y rubro, (2) servicios sugeridos según el rubro, que puede aceptar, editar o borrar (precio y duración), (3) horarios de atención, (4) foto o logo y WhatsApp, (5) "Listo, este es tu link" con el "Mi link" de la 270. Barra de avance, se puede salir y retomar, y no pide nada que ya tenga cargado. Usa solo las tablas y acciones que ya existen (sin SQL nuevo); si algo necesita cambios en la base, documentarlo y frenar.
-- **Archivos permitidos:** `app/dashboard/**`, `data/*` (servicios sugeridos por rubro), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** un negocio vacío llega en 5 pasos a tener sitio publicado con servicios y horarios, y qa recorre el asistente.
-
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
@@ -96,6 +91,10 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 271. Panel: asistente de armado de 5 pasos para negocios nuevos (carril panel)
+- **Hecho (9/12):** `/dashboard/<negocio>/armar`: (1) nombre y rubro, (2) servicios sugeridos según el rubro (`data/serviciosSugeridos.ts`) para aceptar, editar o borrar, (3) quién atiende y horario, (4) WhatsApp y acceso a subir una foto desde Mi página, (5) "Listo, este es tu link" con la tarjeta de Mi link y el QR (270). Barra de avance; el avance queda guardado en el navegador para salir y retomar (aviso "Seguí armando tu negocio" arriba del panel); arranca en el primer paso que falta y muestra como "ya cargado" lo que el negocio ya tiene. Un negocio sin servicios ni personal en la base entra solo al asistente la primera vez. Usa solo tablas y permisos existentes (dueño: `businesses` update, `services` y `staff` insert); sin SQL nuevo. Pruebas en `tests/qa.mjs` (recorrido completo con Calma, salir y retomar, negocio que ya tiene todo).
+- **Límites para Matias:** (a) la foto o logo no tiene columna propia en la base: el paso 4 lleva a subir una foto en Mi página (historias); un logo fijo necesita una columna nueva (ver `docs/alta-de-negocios.md`). (b) El sitio público todavía toma nombre, rubro y servicios de `data/businesses.ts` para los negocios cargados a mano; lo que guarda el asistente lo ven el panel y las reservas que leen la base. Hasta pasar los sitios a la base (alta de negocios), un negocio realmente nuevo necesita su entrada en ese archivo. (c) Los servicios nuevos no quedan asociados a un profesional (la relación servicio-profesional hoy está en el código, `lib/staffServices.ts`).
 
 ### [x] 273. Panel: Mi negocio en números (simple) (carril panel)
 - En Más hay una tarjeta con turnos del mes (y comparación con el mes pasado), servicio más pedido, profesional con más turnos, clientes que repiten y cancelados, más un gráfico de las últimas 4 semanas. Con un negocio vacío muestra un mensaje amable y en modo ejemplo avisa que son datos de ejemplo.
