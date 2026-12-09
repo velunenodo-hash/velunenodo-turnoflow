@@ -2338,6 +2338,84 @@ async function scenarioA(browser) {
     await until(() => page.getByRole("tab", { selected: true }).innerText(), "Trabajos", "Una pestaña inexistente tendría que caer en Trabajos");
   });
 
+  await check(browser, "Sitio en 390px, 'Reservar de nuevo': aparece después de reservar, lleva a la fecha, se oculta y no aparece en un navegador limpio", async (page) => {
+    const service = businesses[0].categories[0].services[0];
+    const staffId = service.staffIds[0];
+    const staffName = businesses[0].staff.find((member) => member.id === staffId).name;
+    const card = page.getByTestId("repeat-booking");
+    // Navegador limpio: sin tarjeta
+    await go(page, "/site/glowesthetic");
+    await page.getByTestId("service-row").first().waitFor();
+    await page.waitForLoadState("networkidle");
+    if (await card.count()) throw new Error("Aparece 'Reservar de nuevo' sin haber reservado");
+    // Otro negocio no la muestra con la reserva de este
+    await reservar(page, { slug: "glowesthetic", serviceId: service.id, staffId, date: isoDay(4), time: "10:00", name: "Cliente QA", phone: "11 2345 6789" });
+    await page.getByText("Reserva confirmada").waitFor();
+    await go(page, "/site/glowesthetic");
+    await card.waitFor();
+    const text = (await card.innerText()).replace(/\s+/g, " ");
+    if (!text.includes(`Tu último turno: ${service.name} con ${staffName}`)) throw new Error(`Tarjeta: ${text}`);
+    if (/Cliente QA|11 2345/.test(await page.evaluate(() => localStorage.getItem("tf-ultimo-turno-glowesthetic") ?? ""))) throw new Error("Guardó datos personales");
+    await assertFits(page);
+    await go(page, "/site/manos-de-seda");
+    await page.getByTestId("service-row").first().waitFor();
+    await page.waitForLoadState("networkidle");
+    if (await card.count()) throw new Error("La tarjeta de un negocio aparece en otro");
+    // Lleva directo al paso de elegir fecha, con servicio y profesional ya elegidos
+    await go(page, "/site/glowesthetic");
+    await card.getByRole("link", { name: "Reservar de nuevo" }).click();
+    await page.waitForURL(`**/booking?serviceId=${service.id}&staffId=${staffId}`);
+    await page.locator('input[type="date"]').waitFor();
+    // Se oculta y sigue oculta al volver
+    await go(page, "/site/glowesthetic");
+    await card.getByRole("button", { name: "Ocultar este aviso" }).click();
+    await card.waitFor({ state: "detached" });
+    await page.reload({ waitUntil: "load" });
+    await page.getByTestId("service-row").first().waitFor();
+    await page.waitForLoadState("networkidle");
+    if (await card.count()) throw new Error("La tarjeta oculta volvió a aparecer");
+    // Una reserva nueva la vuelve a mostrar
+    await reservar(page, { slug: "glowesthetic", serviceId: service.id, staffId, date: isoDay(5), time: "10:00", name: "Cliente QA", phone: "11 2345 6789" });
+    await page.getByText("Reserva confirmada").waitFor();
+    await go(page, "/site/glowesthetic");
+    await card.waitFor();
+    // Un dato guardado que ya no existe en el negocio no muestra nada
+    await page.evaluate(() => localStorage.setItem("tf-ultimo-turno-glowesthetic", JSON.stringify({ serviceId: 999999, staffId: 1, service: "Viejo", staff: "Alguien" })));
+    await page.reload({ waitUntil: "load" });
+    await page.getByTestId("service-row").first().waitFor();
+    await page.waitForLoadState("networkidle");
+    if (await card.count()) throw new Error("Muestra un servicio que ya no existe");
+    await page.evaluate(() => localStorage.setItem("tf-ultimo-turno-glowesthetic", "{roto"));
+    await page.reload({ waitUntil: "load" });
+    await page.getByTestId("service-row").first().waitFor();
+    if (await card.count()) throw new Error("Un dato roto muestra la tarjeta");
+  });
+
+  await check(browser, "Reserva en 390px, WhatsApp obligatorio: con aviso claro, sin número válido no reserva y los formatos se guardan normalizados (+549...)", async (page) => {
+    const service = businesses[0].categories[0].services[0];
+    const staffId = service.staffIds[0];
+    await go(page, `/site/glowesthetic/booking/confirmation?serviceId=${service.id}&staffId=${staffId}&date=${isoDay(6)}&time=10:00`);
+    await page.waitForLoadState("networkidle");
+    await page.getByText("Lo usa el negocio para recordarte el turno y avisarte si hay algún cambio").waitFor();
+    const phone = page.locator('input[name="phone"]');
+    if ((await phone.getAttribute("aria-required")) !== "true") throw new Error("El WhatsApp no figura como obligatorio");
+    await page.locator('input[name="customer"]').fill("Clienta Formato");
+    for (const bad of ["", "5555 0000", "123", "11 1234 56", "+1 305 555 0123", "99 1234 5678"]) {
+      await phone.fill(bad);
+      await page.getByRole("button", { name: "Confirmar reserva" }).click();
+      await page.getByText(/Escribí un teléfono válido/).first().waitFor();
+      if ((await page.getByText("Reserva confirmada").count()) > 0) throw new Error(`Reservó con el número "${bad}"`);
+    }
+    await assertFits(page);
+    const formats = ["11 1234-5678", "011 1234-5678", "+54 9 11 1234 5678", "011 15 1234 5678", "(11) 15-1234-5678"];
+    for (const [index, format] of formats.entries()) {
+      await reservar(page, { slug: "glowesthetic", serviceId: service.id, staffId, date: isoDay(6), time: `${10 + index}:00`, name: "Clienta Formato", phone: format });
+      await page.getByText("Reserva confirmada").waitFor();
+    }
+    const stored = (await dbRows("appointments")).filter((row) => row.customer === "Clienta Formato").map((row) => row.customer_phone);
+    if (stored.length !== formats.length || stored.some((value) => value !== "+5491112345678")) throw new Error(`Guardados: ${stored.join(", ")}`);
+  });
+
   await check(browser, "Sitios en 390px, ubicación: los 9 con dirección tienen el botón y el mapa abre y cierra; sin dirección no hay botón", async (page) => {
     await page.route("https://www.google.com/**", (route) => route.fulfill({ contentType: "text/html", body: "mapa" }));
     // Sin dirección cargada: dos botones

@@ -23,6 +23,7 @@ import { getBeforeAfter } from "../../../lib/beforeAfter";
 import { antesYDespuesDeEjemplo, historiasDeEjemplo, tieneDatosDeEjemplo } from "../../../lib/demo";
 import { getStories } from "../../../lib/stories";
 import Reviews from "./Reviews";
+import RepeatBooking from "./RepeatBooking";
 import ServiceList from "./ServiceList";
 import SiteTabs, { type SiteTab } from "./SiteTabs";
 import WorkCarousel from "./WorkCarousel";
@@ -240,6 +241,7 @@ export default async function PublicBusinessPage({
       {demoStories.length > 0 && <DemoStories business={business} stories={demoStories} />}
 
       <section id="services" className="ui-container scroll-mt-4 pb-6">
+        <RepeatBooking slug={slug} serviceIds={allServices.map((service) => service.id)} staffIds={staff.map((member) => member.id)} />
         <h2 className="ui-serif-title mb-2 text-xl">Elegí tu turno</h2>
 
         {allServices.length === 0 ? (

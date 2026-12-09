@@ -69,11 +69,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 265. Clientes que vuelven: "Reservar de nuevo" sin cuenta
-- **Qué hacer:** Al confirmar un turno, guardar en el navegador (sin datos sensibles) el último servicio y profesional elegidos por negocio. Al volver a entrar al sitio de ese negocio, arriba de los servicios aparece una tarjeta chica: "Tu último turno: Corte de pelo con Julieta · Reservar de nuevo", que lleva directo al paso de elegir fecha. Con un botón para ocultarla. Sin nada guardado, no aparece.
-- **Archivos permitidos:** `app/site/**`, `app/booking/**`, `lib/**` (solo ayudas del navegador), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** después de reservar y volver, la tarjeta aparece y lleva al paso de fecha; qa lo prueba y comprueba que no aparece en un navegador limpio.
-
 ### [ ] 268. Documento: cuentas de clientes (para qué se registraría alguien)
 - **Contexto (idea de Matias, 5/12):** que el cliente pueda crearse un usuario con foto, y que registrarse le sirva de algo para que quiera hacerlo.
 - **Qué hacer:** Escribir `docs/cuentas-de-clientes.md` en lenguaje simple: (1) beneficios posibles para el cliente (ver y repetir sus turnos en cualquier celular, "Reservar de nuevo" en todos los negocios, guardados sincronizados, reseñas con su nombre y foto, avisos de turno, menos fricción al reservar sin código por mail, y a futuro descuentos o puntos que ponga cada negocio); (2) beneficios para el negocio (menos turnos falsos, reseñas verificadas, clientes que vuelven); (3) forma de registro (mail con código, sin clave; Google opcional); (4) qué datos se guardan y qué habría que cambiar en la base (solo describir, sin SQL ejecutado); (4b) **foto de perfil obligatoria al crear la cuenta (pedido de Matias, 5/12: que no haya usuarios "fantasma" con solo iniciales, y que cada reseña se vea como de una persona distinta):** evaluar cómo hacerla fácil (cámara o galería, recorte circular automático, achicarla en el celular a ~256 px para ahorrar espacio gratis), que pueda ser cualquier imagen (paisaje, club, mascota) y no solo la cara, una opción de avatares ilustrados para quien no quiera subir foto propia, cómo moderar (botón "Reportar" y revisión del negocio o de Matias, sin imágenes ofensivas), y qué pasa con las reseñas de ejemplo (siguen con "Ejemplo"); dejar claro el costo en fricción de registro y en espacio (Supabase gratis 1 GB); (5) en qué orden hacerlo y una recomendación de qué entra primero. Marcar qué requiere okey de Matias (base y login).
@@ -105,11 +100,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Qué hacer:** (1) En "Hoy" y en cada turno, un botón "Recordar por WhatsApp" que abre `https://wa.me/<teléfono del cliente>?text=<mensaje>` (el link funciona en el celular del dueño con su WhatsApp, sin cuenta ni API). (2) Una lista "Recordatorios de mañana" con todos los turnos del día siguiente y un botón por cada uno; el turno ya recordado se marca "Recordado" (se guarda en el navegador o en la acción existente, sin SQL nuevo). (3) Mensajes ya escritos que el dueño puede editar en Configuración: recordatorio ("Hola {nombre}, te recordamos tu turno de {servicio} mañana {día} a las {hora} en {negocio}. ¿Confirmás? Si no podés venir avisanos."), confirmación y cancelación; con variables que se reemplazan. (4) Si el cliente no tiene teléfono válido, el botón no aparece y se explica por qué.
 - **Archivos permitidos:** `app/dashboard/**`, `lib/whatsapp.ts`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el botón arma el link con número y mensaje correctos, la lista de mañana funciona y qa verifica el link generado (sin abrir WhatsApp).
-
-### [ ] 275. Reserva: WhatsApp del cliente obligatorio y bien escrito
-- **Qué hacer:** En el paso de datos de la reserva, el WhatsApp es obligatorio, con aviso claro: "Lo usa el negocio para recordarte el turno y avisarte si hay algún cambio". Aceptar números argentinos escritos de varias formas (11 1234-5678, 011..., +54 9 11...) y guardarlos normalizados (+549...) para el link de la 274. Mostrar el error amable si el número no parece válido. No cambia la base: usa el campo de teléfono que ya existe; si hace falta otro, documentarlo y frenar.
-- **Archivos permitidos:** `app/booking/**`, `lib/**` (solo teléfono), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** no se puede reservar sin un número válido, distintos formatos se normalizan igual y qa lo prueba.
 
 ### [ ] 253. Marca: un solo nombre en toda la página
 - **Contexto:** en la revisión con capturas del 5/12 se ve "Velune Nodo" en la portada, la ayuda y el pie, pero "TurnoFlow" en `/negocios`, en `/negocios/panel-de-ejemplo` y en los términos. Mientras no haya nombre definitivo (decisión de Matias), tiene que ser siempre el mismo.
@@ -172,6 +162,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 275. Reserva: WhatsApp del cliente obligatorio y bien escrito (carril panel)
+- El WhatsApp del cliente es obligatorio en la reserva, con el aviso 'Lo usa el negocio para recordarte el turno y avisarte si hay algún cambio'. Acepta formatos argentinos (11 1234-5678, 011..., +54 9 11...) y lo guarda normalizado (+549...) en el campo de teléfono que ya existe (sin cambios en la base). Número inválido: mensaje amable y no reserva.
+
+### [x] 265. Clientes que vuelven: "Reservar de nuevo" sin cuenta (carril panel)
+- Al confirmar un turno se guarda en el navegador (sin nombre ni teléfono) el último servicio y profesional de cada negocio; al volver al sitio aparece 'Tu último turno: ... · Reservar de nuevo' que lleva directo al paso de elegir fecha, con un botón para ocultarla. Sin nada guardado (o si el servicio ya no existe) no aparece.
 
 ### [x] 269. Usar los 12 avatares ilustrados (ya están en `public/avatares/`) (carril panel)
 - lib/avatares.ts con los 12 avatares (asignación estable por nombre, sin repetir en una lista de hasta 12) usados en las reseñas de ejemplo; listos como opción de 'elegir avatar' para las cuentas de clientes. Texto alternativo 'Avatar estilo pop'.

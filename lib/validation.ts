@@ -1,5 +1,7 @@
 // Reglas comunes de los formularios: largos máximos, teléfono y textos sin etiquetas.
 // React ya escapa todo lo que muestra; esto evita guardar basura o texto que parezca HTML.
+import { normalizeArPhone } from "./whatsapp";
+
 export const MAX_PERSON_NAME = 80;
 export const MAX_PHONE = 25;
 export const MAX_EMAIL = 120;
@@ -25,11 +27,13 @@ export function validatePersonName(value: string, noun = "tu nombre"): string | 
   return null;
 }
 
-// Un teléfono con al menos 8 números y solo los signos de siempre (+, espacios, paréntesis y guiones).
+// El WhatsApp del cliente es obligatorio: tiene que ser un número argentino real, escrito como sea
+// (11 1234-5678, 011 15..., +54 9 11 ...). Solo los signos de siempre (+, espacios, paréntesis y guiones).
 export function validatePhoneNumber(value: string): string | null {
   const phone = value.trim();
   const digits = phone.replace(/\D/g, "").length;
   if (phone.length > MAX_PHONE || digits > 15) return "Escribí un teléfono válido (con código de área, sin letras).";
   if (digits < 8 || !/^\+?[0-9 ()-]+$/.test(phone)) return "Escribí un teléfono válido (con código de área, sin letras).";
+  if (!normalizeArPhone(phone)) return "Escribí un teléfono válido (con código de área, sin letras).";
   return null;
 }
