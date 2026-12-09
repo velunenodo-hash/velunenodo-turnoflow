@@ -13,7 +13,8 @@ import SocialImages from "./SocialImages";
 import EditPageCard from "./EditPageCard";
 import StoriesCard from "./StoriesCard";
 import BeforeAfterCard from "./BeforeAfterCard";
-import Icon, { type IconName } from "./Icon";
+import Icon from "./Icon";
+import { rememberedTabs, TABS, type Tab } from "./panelTabs";
 import { StaffDot, StaffLegend } from "./StaffColors";
 import MessageTemplates, { type MessagePrefs } from "./MessageTemplates";
 import ReminderSettings, { type ReminderPrefs } from "./ReminderSettings";
@@ -139,21 +140,6 @@ function matchesSearch(appointment: Appointment, term: string) {
   const onlyPhone = /^[\d\s()+.-]+$/.test(term.trim());
   return onlyPhone && digits.length >= 3 && (appointment.customerPhone ?? "").replace(/\D/g, "").includes(digits);
 }
-
-type Tab = "today" | "week" | "services" | "business" | "more";
-
-const TABS: { value: Tab; label: string; icon: IconName }[] = [
-  { value: "today", label: "Hoy", icon: "clock" },
-  { value: "week", label: "Turnos", icon: "calendar" },
-  { value: "services", label: "Servicios", icon: "scissors" },
-  { value: "business", label: "Mi página", icon: "panel" },
-  // Lo que se usa menos: clientes, mensajes y recordatorios.
-  { value: "more", label: "Más", icon: "grid" },
-];
-
-// La pestaña elegida de cada negocio se recuerda mientras la página esté abierta
-// (también al ir a "Editar turno" y volver). Solo se escribe en el navegador, al tocarla.
-const rememberedTabs = new Map<string, Tab>();
 
 // Para buscar sin que importen las mayúsculas ni las tildes ("maria" encuentra "María").
 function normalizeText(text: string) {

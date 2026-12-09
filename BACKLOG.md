@@ -84,12 +84,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/dashboard/**`, `lib/**` (solo cálculos), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** se ven los cinco datos en 390 px, con un negocio vacío se muestra un mensaje amable, y qa lo prueba.
 
-### [ ] 257. Panel: pantallas de configuración con el mismo estilo que "Hoy"
-- **Contexto:** en las capturas, "Hoy" tiene tarjetas, botones y tipografía cuidados, pero `settings/services`, `settings/staff` y `settings/account` se ven distintas (enlace "Volver" chico y verde, botones "Editar" azules, tarjetas más planas).
-- **Qué hacer:** Llevar esas pantallas al mismo lenguaje visual de "Hoy": mismo encabezado con botón de volver grande, tarjetas con el mismo borde y espaciado, botones principales y secundarios iguales, colores de la plataforma (no verdes ni azules sueltos) y la barra de pestañas de abajo siempre visible.
-- **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** las tres pantallas de configuración se ven coherentes con "Hoy" en 390px y qa las recorre.
-
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
@@ -112,6 +106,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 257. Panel: pantallas de configuración con el mismo estilo que Hoy (carril panel)
+- Configuración, Servicios, Personal y Mi cuenta usan el mismo fondo, encabezado con botón de volver grande, tarjetas, botones y campos que Hoy (sin verdes ni azules sueltos) y, en el celular, la barra de pestañas de abajo siempre visible para volver a cualquier vista del panel. qa recorre las cuatro pantallas.
 
 ### [x] 256. Panel: aviso de Modo ejemplo más chico (carril panel)
 - El cartel amarillo ahora es una franja de una línea ("Modo ejemplo · datos de muestra") con botón Detalles que despliega el motivo y Reintentar; sigue siempre visible. qa lo verifica en 390 px y en los escenarios de datos.

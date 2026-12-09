@@ -2590,7 +2590,7 @@ async function scenarioA(browser) {
   }, { session: null, data: [{ customer: "Ocupa Camila", service_id: 103, staff_id: 2, date: isoDay(0), time: "09:00" }] });
 
   for (const viewport of VIEWPORTS) {
-    await check(browser, `Sitio en ${viewport.width}px, columna: portada, servicios y reserva centrados y sin elementos estirados`, async (page) => {
+    await check(browser, `Sitio en ${viewport.width}px, columna: servicios y reserva centrados (el inicio, en dos columnas desde 900px) y sin elementos estirados`, async (page) => {
       for (const route of ["", "/services", `/booking?serviceId=${businesses[0].categories[0].services[0].id}`]) {
         await go(page, `/site/glowesthetic${route}`);
         await page.locator("main h1").waitFor();
@@ -2598,7 +2598,7 @@ async function scenarioA(browser) {
         const box = await page.locator("main").boundingBox();
         if (viewport.width < 768) {
           if (Math.abs(box.width - viewport.width) > 16) throw new Error(`${route}: en el celular la pantalla mide ${box.width}`);
-        } else if (box.width > 562 || Math.abs(box.x * 2 + box.width - viewport.width) > 24) {
+        } else if (box.width > (route === "" && viewport.width >= 900 ? 1100 : 562) || Math.abs(box.x * 2 + box.width - viewport.width) > 24) {
           throw new Error(`${route}: no es una columna centrada (x=${box.x}, ancho=${box.width})`);
         }
       }
@@ -4228,6 +4228,36 @@ async function scenarioA(browser) {
     if (count.x + count.width > label.x || select.x + select.width > 390) throw new Error("La cantidad y el selector se pisan o se salen");
     await assertFits(page);
   }, { viewport: VIEWPORTS[0], session: null });
+
+  await check(browser, "Configuración en 390px: mismo estilo que Hoy (fondo, botón de volver grande, tarjetas) y barra de pestañas abajo", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByTestId("panel-tabbar").waitFor();
+    const hoyBackground = await page.locator("main").first().evaluate((el) => getComputedStyle(el).backgroundColor);
+    for (const [route, ready] of [["settings", () => page.getByRole("heading", { level: 1 })],
+      ["settings/services", () => page.getByText("Nail Art").first()],
+      ["settings/staff", () => page.getByText("Sofía").first()],
+      ["settings/account", () => page.locator('input[name="current-password"]')]]) {
+      await go(page, `/dashboard/glowesthetic/${route}`);
+      await ready().waitFor({ state: "attached" });
+      const shell = page.getByTestId("settings-shell");
+      const background = await shell.evaluate((el) => getComputedStyle(el).backgroundColor);
+      if (background !== hoyBackground) throw new Error(`${route}: el fondo es ${background} y el de Hoy ${hoyBackground}`);
+      const back = await page.getByTestId("settings-back").boundingBox();
+      if (!back || back.height < 44) throw new Error(`${route}: el botón de volver mide ${back?.height}px de alto`);
+      const bar = page.getByTestId("settings-tabbar");
+      const links = await bar.getByRole("link").allInnerTexts();
+      if (links.map((t) => t.trim()).join("|") !== "Hoy|Turnos|Servicios|Mi página|Más") throw new Error(`${route}: pestañas ${links.join(", ")}`);
+      const box = await bar.boundingBox();
+      if (Math.abs(box.y + box.height - 844) > 2) throw new Error(`${route}: la barra no está pegada abajo (${box.y + box.height})`);
+      if ((await page.locator("main [class*='bg-slate-'], main [class*='text-emerald-'], main [class*='text-sky-']").count()) !== 0) throw new Error(`${route}: quedan colores sueltos`);
+      await assertFits(page);
+    }
+    // La barra de abajo vuelve al panel en la pestaña elegida
+    await go(page, "/dashboard/glowesthetic/settings");
+    await page.getByTestId("settings-tabbar").getByRole("link", { name: "Turnos" }).click();
+    await page.waitForURL("**/dashboard/glowesthetic");
+    await page.getByRole("tab", { name: "Turnos", selected: true }).waitFor();
+  }, { viewport: VIEWPORTS[0] });
 
   await check(browser, "Cambiar clave: claves cortas o distintas muestran error", async (page) => {
     await go(page, "/dashboard/glowesthetic/settings");
