@@ -74,11 +74,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Qué hacer:** (1) Volver a mostrar un aviso **en el centro de la pantalla** (como antes del 5/12), pero más chico y estético: una tarjeta redondeada de ~160 px con ícono de altavoz tachado, el texto "Tocá para activar el sonido", fondo semitransparente con desenfoque, y una animación suave de entrada (sin parpadeos). Al tocar en cualquier parte del aviso se activa el sonido y el aviso se va con un desvanecimiento. (2) Si la persona no lo toca, se va solo a los ~6 segundos y reaparece una sola vez por visita en la próxima historia con video. No vuelve a aparecer después de que activó el sonido. (3) El botón de sonido de la barra de abajo queda como está, para desactivar o activar después. (4) En computadora, desenfocar la imagen en las franjas laterales en vez de fondo marrón liso.
 - **Archivos permitidos:** `app/components/Explore*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** en 390 y 1280 px el aviso se ve en el centro, es más chico que el de antes, no tapa botones, se puede tocar para activar el sonido y qa lo comprueba (aparece, se activa con un toque, no vuelve).
-### [ ] 282. Reserva: encabezado del paso 1 más compacto
-- **Qué hacer:** El paso 1 ocupa media pantalla antes de mostrar un servicio: etiqueta "CATÁLOGO", título grande, explicación, aviso rosa y buscador. Dejar solo el título chico, el buscador y las categorías, y el aviso únicamente cuando se entra sin servicio. Que el primer servicio quede visible sin scroll.
-- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390x844 se ve el primer servicio sin scroll y qa lo verifica.
-
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
@@ -101,6 +96,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 282. Reserva: encabezado del paso 1 más compacto (carril panel)
+- **Hecho (10/12):** el paso 1 de la reserva ya no tiene la etiqueta "Catálogo", el título grande ni la explicación: queda el título chico "Elegí un servicio", el buscador y las categorías, con menos espacio entre bloques; el aviso rosa ya salía solo al entrar sin servicio. En 390x844 el primer servicio (y el segundo) se ven sin bajar; qa lo verifica.
 
 ### [x] 279. Panel: Configuración sin tarjetas "próximamente" que ya existen (carril panel)
 - **Hecho (10/12):** Configuración ya no tiene tarjetas "próximamente": "WhatsApp" lleva a editar los mensajes (pestaña Más) y al número del negocio (Mi página); "Mi link y QR" lleva a la tarjeta de compartir con QR (270); "Datos del negocio" lleva a editar descripción, WhatsApp y dirección, y el nombre y el rubro al asistente. Cada enlace abre la pestaña y deja la tarjeta a la vista; qa recorre cada uno.

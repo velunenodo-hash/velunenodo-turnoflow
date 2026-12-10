@@ -2487,6 +2487,21 @@ async function scenarioA(browser) {
     if (await page.getByTestId("booking-notice").count()) throw new Error("Muestra aviso sin haber llegado desde la reserva");
   });
 
+  await check(browser, "Reserva paso 1 en 390x844: encabezado compacto y el primer servicio a la vista sin bajar", async (page) => {
+    await go(page, "/site/glowesthetic/services");
+    const first = page.locator("article").first();
+    await first.waitFor();
+    if (await page.getByText("Catálogo", { exact: true }).count()) throw new Error("Sigue la etiqueta 'Catálogo'");
+    if (await page.getByText(/explorá las categorías/).count()) throw new Error("Sigue la explicación larga");
+    const box = await first.boundingBox();
+    const navTop = await page.evaluate(() => Math.min(...[...document.querySelectorAll("nav, [data-testid='book-bar']")].map((el) => {
+      const rect = el.getBoundingClientRect();
+      return getComputedStyle(el).position === "fixed" && rect.top > 400 ? rect.top : 844;
+    }), 844));
+    if (!box || box.y + box.height > navTop) throw new Error(`El primer servicio termina en ${Math.round((box?.y ?? 0) + (box?.height ?? 0))}px y la pantalla útil llega a ${Math.round(navTop)}px`);
+    await page.screenshot({ path: "/tmp/claude-0/paso1.png" });
+  }, { viewport: VIEWPORTS[0] });
+
   await check(browser, "Sitios en 390px, ubicación: los 9 con dirección tienen el botón y el mapa abre y cierra; sin dirección no hay botón", async (page) => {
     await page.route("https://www.google.com/**", (route) => route.fulfill({ contentType: "text/html", body: "mapa" }));
     // Sin dirección cargada: dos botones
