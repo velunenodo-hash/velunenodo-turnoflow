@@ -14,7 +14,7 @@ import EditPageCard from "./EditPageCard";
 import StoriesCard from "./StoriesCard";
 import BeforeAfterCard from "./BeforeAfterCard";
 import Icon from "./Icon";
-import { rememberedTabs, TABS, type Tab } from "./panelTabs";
+import { pendingCards, rememberedTabs, TABS, type Tab } from "./panelTabs";
 import { StaffDot, StaffLegend } from "./StaffColors";
 import MessageTemplates, { type MessagePrefs } from "./MessageTemplates";
 import ReminderSettings, { type ReminderPrefs } from "./ReminderSettings";
@@ -272,6 +272,24 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   useEffect(() => {
     void loadFreePlanUsage(businessId).then(setFreePlan);
   }, [businessId]);
+
+  // Llegó desde Configuración a una tarjeta puntual (mensajes, link y QR, datos): se la muestra.
+  useEffect(() => {
+    const target = pendingCards.get(slug);
+    if (!isLoaded || !target) return;
+    pendingCards.delete(slug);
+    const show = (tries: number) => {
+      const card = document.querySelector<HTMLElement>(`[data-testid="${target}"]`);
+      if (!card) {
+        if (tries > 0) setTimeout(() => show(tries - 1), 100);
+        return;
+      }
+      card.setAttribute("tabindex", "-1");
+      card.focus({ preventScroll: true });
+      card.scrollIntoView({ block: "start" });
+    };
+    setTimeout(() => show(20));
+  }, [isLoaded, slug]);
 
   useEffect(() => {
     queueMicrotask(async () => {

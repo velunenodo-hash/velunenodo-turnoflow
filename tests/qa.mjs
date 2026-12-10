@@ -7263,6 +7263,35 @@ async function scenarioA(browser) {
     if ((await page.getByTestId("armar-servicio").count()) !== 0) throw new Error("Ofrece servicios sugeridos a un negocio que ya tiene");
   }, { viewport: VIEWPORTS[0], armado: true });
 
+  await check(browser, "Configuración: ninguna tarjeta 'próximamente' y cada enlace lleva a su lugar del panel", async (page) => {
+    const open = async () => {
+      await go(page, "/dashboard/glowesthetic/settings");
+      await page.getByRole("heading", { level: 1 }).waitFor();
+    };
+    await open();
+    if (await page.getByText(/próximamente/i).count()) throw new Error("Sigue diciendo 'próximamente'");
+    const goes = [
+      [page.getByTestId("settings-whatsapp").getByRole("link", { name: "Editar mensajes" }), "message-templates", "Más"],
+      [page.getByTestId("settings-whatsapp").getByRole("link", { name: "Número de WhatsApp" }), "edit-page-card", "Mi página"],
+      [page.getByRole("link", { name: /Mi link y QR/ }), "share-card", "Mi página"],
+      [page.getByTestId("settings-datos").getByRole("link", { name: "Editar datos" }), "edit-page-card", "Mi página"],
+    ];
+    for (const [index, [, card, tab]] of goes.entries()) {
+      if (index > 0) await open();
+      await goes[index][0].click();
+      await page.waitForURL(/\/dashboard\/glowesthetic$/);
+      await page.getByTestId(card).waitFor();
+      if ((await page.getByRole("tab", { name: tab, exact: true }).getAttribute("aria-selected")) !== "true") throw new Error(`No abrió la pestaña ${tab}`);
+      await until(async () => {
+        const box = await page.getByTestId(card).boundingBox();
+        return Boolean(box && box.y < page.viewportSize().height && box.y + box.height > 0);
+      }, true, `La tarjeta ${card} no quedó a la vista`);
+    }
+    await open();
+    await page.getByTestId("settings-datos").getByRole("link", { name: "Nombre y rubro" }).click();
+    await page.waitForURL(/\/dashboard\/glowesthetic\/armar$/);
+  }, { viewport: VIEWPORTS[0] });
+
   await check(browser, "Asistente en Modo ejemplo: se recorren los 5 pasos de muestra sin guardar nada", async (page) => {
     await page.route("**/rest/v1/businesses*", (route) => route.abort());
     const writes = [];

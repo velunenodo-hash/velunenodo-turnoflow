@@ -69,11 +69,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 279. Panel: Configuración sin tarjetas "próximamente" que ya existen
-- **Qué hacer:** En Configuración, las tarjetas "WhatsApp (próximamente)" y "Datos del negocio (próximamente)" quedaron viejas: el recordatorio por WhatsApp ya existe. Reemplazar: "WhatsApp" lleva a editar los mensajes (recordatorio, confirmación, cancelación) y el número del negocio; "Mi link y QR" lleva a la 270; "Datos del negocio" lleva a editar nombre, dirección y teléfono si ya se puede, o queda con "próximamente" solo si no.
-- **Archivos permitidos:** `app/dashboard/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** ninguna tarjeta dice "próximamente" por algo que ya funciona y qa recorre cada enlace.
-
 ### [ ] 280. Explorar: el aviso de sonido vuelve al centro, más chico y lindo (PRIORIDAD, pedido de Matias 10/12)
 - **Contexto:** el aviso chico abajo a la derecha pasa desapercibido y la gente nunca activa el sonido. Además, en celular se superpone con el botón "Antes y después".
 - **Qué hacer:** (1) Volver a mostrar un aviso **en el centro de la pantalla** (como antes del 5/12), pero más chico y estético: una tarjeta redondeada de ~160 px con ícono de altavoz tachado, el texto "Tocá para activar el sonido", fondo semitransparente con desenfoque, y una animación suave de entrada (sin parpadeos). Al tocar en cualquier parte del aviso se activa el sonido y el aviso se va con un desvanecimiento. (2) Si la persona no lo toca, se va solo a los ~6 segundos y reaparece una sola vez por visita en la próxima historia con video. No vuelve a aparecer después de que activó el sonido. (3) El botón de sonido de la barra de abajo queda como está, para desactivar o activar después. (4) En computadora, desenfocar la imagen en las franjas laterales en vez de fondo marrón liso.
@@ -106,6 +101,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 279. Panel: Configuración sin tarjetas "próximamente" que ya existen (carril panel)
+- **Hecho (10/12):** Configuración ya no tiene tarjetas "próximamente": "WhatsApp" lleva a editar los mensajes (pestaña Más) y al número del negocio (Mi página); "Mi link y QR" lleva a la tarjeta de compartir con QR (270); "Datos del negocio" lleva a editar descripción, WhatsApp y dirección, y el nombre y el rubro al asistente. Cada enlace abre la pestaña y deja la tarjeta a la vista; qa recorre cada uno.
 
 ### [x] 276. Sitio del negocio en computadora: dos columnas (carril panel)
 - **Hecho (10/12):** las dos columnas ya existían desde la 260 (portada a la izquierda, fija al bajar; servicios y "Más información" a la derecha). Faltaba: la barra de arriba seguía en una columna de 560 px (ahora todo usa ~1100 px), un botón "Reservar turno" en la columna fija (solo desde 900 px; en el celular sigue la barra de abajo), columna izquierda un poco más ancha y el color del negocio a los costados más suave. A 390 px no cambia nada; qa lo verifica. 276 y 281 quedaron en un mismo commit porque tocan el mismo encabezado.
