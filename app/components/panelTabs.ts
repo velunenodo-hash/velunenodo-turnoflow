@@ -15,3 +15,7 @@ export const TABS: { value: Tab; label: string; icon: IconName }[] = [
 // La pestaña elegida de cada negocio se recuerda mientras la página esté abierta
 // (también al ir a "Editar turno" o a Configuración y volver). Solo se escribe en el navegador, al tocarla.
 export const rememberedTabs = new Map<string, Tab>();
+
+// Una tarjeta del panel a la que hay que llevar al volver (por ejemplo, desde Configuración → WhatsApp).
+// Se usa una sola vez: el panel la busca al cargar, la muestra y la borra.
+export const pendingCards = new Map<string, string>();
