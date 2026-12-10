@@ -14,7 +14,7 @@ import EditPageCard from "./EditPageCard";
 import StoriesCard from "./StoriesCard";
 import BeforeAfterCard from "./BeforeAfterCard";
 import Icon from "./Icon";
-import { rememberedTabs, TABS, type Tab } from "./panelTabs";
+import { pendingCards, rememberedTabs, TABS, type Tab } from "./panelTabs";
 import { StaffDot, StaffLegend } from "./StaffColors";
 import MessageTemplates, { type MessagePrefs } from "./MessageTemplates";
 import ReminderSettings, { type ReminderPrefs } from "./ReminderSettings";
@@ -272,6 +272,24 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   useEffect(() => {
     void loadFreePlanUsage(businessId).then(setFreePlan);
   }, [businessId]);
+
+  // Llegó desde Configuración a una tarjeta puntual (mensajes, link y QR, datos): se la muestra.
+  useEffect(() => {
+    const target = pendingCards.get(slug);
+    if (!isLoaded || !target) return;
+    pendingCards.delete(slug);
+    const show = (tries: number) => {
+      const card = document.querySelector<HTMLElement>(`[data-testid="${target}"]`);
+      if (!card) {
+        if (tries > 0) setTimeout(() => show(tries - 1), 100);
+        return;
+      }
+      card.setAttribute("tabindex", "-1");
+      card.focus({ preventScroll: true });
+      card.scrollIntoView({ block: "start" });
+    };
+    setTimeout(() => show(20));
+  }, [isLoaded, slug]);
 
   useEffect(() => {
     queueMicrotask(async () => {
@@ -820,18 +838,21 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
     )
     .sort((a, b) => a.time.localeCompare(b.time));
 
-  const scheduleConflicts = dashboardAppointments.filter(
-    (appointment, index) => {
-      return dashboardAppointments.some((otherAppointment, otherIndex) => {
-        const isSameAppointment = index === otherIndex;
-        const isSameStaff = appointment.staffId === otherAppointment.staffId;
-        const isSameTime = appointment.time === otherAppointment.time;
-        const isSameDate = appointment.date === otherAppointment.date;
-
-        return !isSameAppointment && isSameStaff && isSameTime && isSameDate;
-      });
-    }
-  );
+  // Un conflicto = misma persona, mismo día y misma hora con más de un turno activo. Se muestra
+  // una sola vez (no una por cada turno que choca) y solo de hoy en adelante.
+  const scheduleConflicts = Object.values(
+    dashboardAppointments
+      .filter((appointment) => appointment.status !== "cancelled" && appointment.date >= getTodayDate())
+      .reduce<Record<string, { id: string; staffId: number; date: string; time: string; count: number }>>((groups, appointment) => {
+        const key = `${appointment.staffId}|${appointment.date}|${formatTime(appointment.time)}`;
+        const group = groups[key] ?? { id: key, staffId: appointment.staffId, date: appointment.date, time: appointment.time, count: 0 };
+        group.count += 1;
+        groups[key] = group;
+        return groups;
+      }, {})
+  )
+    .filter((group) => group.count > 1)
+    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
 
   // Siempre los de hoy de verdad, aunque en el panel se esté mirando otro día.
   const todayPending = dashboardAppointments
@@ -1056,7 +1077,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
             </ul>
 
             <p id="confirm-all-text" className="mt-3 text-sm text-[var(--ui-muted)]">
-              Confirmar no envía ningún aviso: usá “Avisar por WhatsApp” en cada turno.
+              Confirmar no envía ningún aviso: usá “WhatsApp” en el menú “Más” de cada turno.
             </p>
 
             <div className="theme-panel mt-6 grid grid-cols-2 gap-3 sm:flex sm:justify-end">
@@ -1266,7 +1287,9 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
           {tab === "today" && (
             <>
               {showFirstSteps && <FirstSteps steps={firstSteps} />}
-              {showFirstSteps && pageChecklist}
+              {/* "Completá tu página": arriba si el día no tiene turnos; si los tiene, justo después de la lista
+                  (antes de los recordatorios), para que el primer turno siga entrando en la primera pantalla. */}
+              {dayAppointments.length === 0 && pageChecklist}
 
               <TodaySummary
                 shownOnPhone={isSummaryOpen}
@@ -1356,36 +1379,27 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
               </div>
 
               {scheduleConflicts.length > 0 && (
-                <section className="mt-6 rounded-3xl border border-red-400/30 bg-red-400/10 p-4 sm:p-6">
-                  <h2 className="text-xl font-semibold text-red-300">
-                    Alertas de agenda
-                  </h2>
+                <details data-testid="schedule-alerts" className="mt-4 rounded-2xl border border-red-400/30 bg-red-400/10 px-4 py-3 sm:mt-6">
+                  <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold text-red-200">
+                    <span aria-hidden="true">⚠</span>
+                    {scheduleConflicts.length === 1 ? "1 alerta de agenda" : `${scheduleConflicts.length} alertas de agenda`}
+                    <span className="text-sm font-normal text-[var(--ui-muted)] underline">ver</span>
+                  </summary>
 
-                  <div className="mt-4 space-y-3">
+                  <ul className="mt-2 space-y-2">
                     {scheduleConflicts.map((conflict) => {
-                      const employee = dashboardStaff.find(
-                        (staff) => staff.id === conflict.staffId
-                      );
-
+                      const employee = dashboardStaff.find((staff) => staff.id === conflict.staffId);
                       return (
-                        <div
-                          key={conflict.id}
-                          className="rounded-2xl bg-black/30 p-4"
-                        >
-                          <p className="font-semibold text-red-200">
-                            Conflicto de horario
-                          </p>
-
-                          <p className="mt-1 text-sm text-[var(--ui-muted)]">
-                            {employee?.name} tiene más de un turno el día{" "}
-                            {formatDateShort(conflict.date)} a las{" "}
-                                {formatTime(conflict.time)}.
-                          </p>
-                        </div>
+                        <li key={conflict.id} data-testid="schedule-alert" className="rounded-xl bg-black/30 px-3 py-2 text-sm">
+                          <span className="font-semibold text-red-200">Dos turnos a la vez: </span>
+                          <span className="text-[var(--ui-muted)]">
+                            {employee?.name ?? "Alguien del equipo"} tiene {conflict.count} turnos el {formatDateLong(conflict.date).toLowerCase()} a las {formatTime(conflict.time)}.
+                          </span>
+                        </li>
                       );
                     })}
-                  </div>
-                </section>
+                  </ul>
+                </details>
               )}
 
               <div className="panel-card mt-4 min-w-0 p-4 sm:mt-6 sm:p-6">
@@ -1775,6 +1789,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                             reminderMessage({ ...messageData, status: appointment.status }, { template: reminder.template, day: remindDay })
                           )
                         : null;
+                    // Un solo botón "WhatsApp": hoy y mañana manda el recordatorio; si no, el aviso según el estado.
+                    const cardWhatsAppLink = cardReminderLink ?? whatsappLink;
 
                     const isSaving = savingIds.includes(appointment.id);
                 const isMenuOpen = openMenuId === appointment.id && !isSaving;
@@ -1878,9 +1894,9 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                         )}
 
                         <div data-menu={appointment.id} className="theme-panel flex flex-col gap-2">
-                          {/* A la vista, una sola acción principal según el estado; el resto va en "Más". */}
-                          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-                            {appointment.status === "pending" ? (
+                          {/* A la vista: Confirmar (si está pendiente) y Editar; el resto va en "Más". */}
+                          <div data-testid="card-actions" className={`grid gap-2 sm:flex sm:flex-wrap ${appointment.status === "pending" ? "grid-cols-3" : "grid-cols-2"}`}>
+                            {appointment.status === "pending" && (
                               <button
                                 type="button"
                                 onClick={() => {
@@ -1892,11 +1908,11 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                               >
                                 Confirmar
                               </button>
-                            ) : (
-                              <Link href={editHref} className="ui-btn ui-btn-sm panel-btn-accent">
-                                Editar
-                              </Link>
                             )}
+
+                            <Link href={editHref} className="ui-btn ui-btn-sm panel-btn-accent">
+                              Editar
+                            </Link>
 
                             <button
                               type="button"
@@ -1909,27 +1925,6 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                               Más
                               <span aria-hidden="true">{isMenuOpen ? "▴" : "▾"}</span>
                             </button>
-
-                            {whatsappLink && (
-                              <a
-                                href={whatsappLink}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className={`ui-btn ui-btn-sm ui-btn-outline ${appointment.customerPhone ? "" : "col-span-2"}`}
-                              >
-                                Avisar por WhatsApp
-                              </a>
-                            )}
-
-                            {appointment.customerPhone && (
-                              <a
-                                href={`tel:${appointment.customerPhone.replace(/[^\d+]/g, "")}`}
-                                aria-label={`Llamar a ${appointment.customer}`}
-                                className={`ui-btn ui-btn-sm ui-btn-outline ${whatsappLink ? "" : "col-span-2"}`}
-                              >
-                                Llamar
-                              </a>
-                            )}
                           </div>
 
                           {(visit || canClose) && (
@@ -1993,10 +1988,34 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                               aria-label={`Más acciones para el turno de ${appointment.customer}`}
                               className="panel-card ui-appear flex flex-col gap-1 !rounded-2xl p-2 sm:max-w-xs"
                             >
-                              {appointment.status === "pending" && (
-                                <Link href={editHref} className="panel-menu-item">
-                                  Editar
-                                </Link>
+                              {cardWhatsAppLink ? (
+                                <a
+                                  href={cardWhatsAppLink}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  data-testid="card-whatsapp"
+                                  onClick={() => cardReminderLink && markReminded(appointment)}
+                                  className="panel-menu-item"
+                                >
+                                  WhatsApp
+                                  {cardReminderLink && reminded.includes(reminderId(appointment)) && (
+                                    <span className="text-sm font-normal text-[var(--ui-muted)]"> · ✓ recordado</span>
+                                  )}
+                                </a>
+                              ) : (
+                                <p data-testid="card-whatsapp-missing" className="flex min-h-11 items-center px-3 py-2 text-sm text-[var(--ui-muted)]">
+                                  Sin WhatsApp: falta un teléfono válido.
+                                </p>
+                              )}
+
+                              {appointment.customerPhone && (
+                                <a
+                                  href={`tel:${appointment.customerPhone.replace(/[^\d+]/g, "")}`}
+                                  aria-label={`Llamar a ${appointment.customer}`}
+                                  className="panel-menu-item"
+                                >
+                                  Llamar
+                                </a>
                               )}
 
                               {appointment.status === "confirmed" && (
@@ -2014,23 +2033,6 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                                   Avisar cambio de horario
                                 </a>
                               )}
-
-                              {remindDay && (cardReminderLink ? (
-                                <a
-                                  href={cardReminderLink}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  data-testid="card-remind"
-                                  onClick={() => markReminded(appointment)}
-                                  className="panel-menu-item"
-                                >
-                                  {reminded.includes(reminderId(appointment)) ? "Recordado · recordar de nuevo" : "Recordar por WhatsApp"}
-                                </a>
-                              ) : (
-                                <p data-testid="card-remind-missing" className="px-3 py-2 text-sm text-[var(--ui-muted)]">
-                                  No se puede recordar por WhatsApp: falta un teléfono válido.
-                                </p>
-                              ))}
 
                               {appointment.status !== "cancelled" && (
                                 <button
@@ -2059,26 +2061,33 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                 </div>
               </div>
 
-              <section
-                data-testid="reminders"
-                className="panel-card mt-6 p-4 sm:mt-8 sm:p-6"
-              >
-                <h2 className="panel-title">Recordatorios para {reminder.day}</h2>
+              {dayAppointments.length > 0 && <div className="mt-4 sm:mt-6">{pageChecklist}</div>}
 
-                <p className="mt-1 text-sm text-[var(--ui-muted)]">
-                  {formatDateLong(reminderDate)}
-                </p>
-
-                {reminderAppointments.length === 0 ? (
-                  <div className="panel-empty mt-4">
-                    <p className="font-semibold text-[var(--ui-text)]">No hay turnos para {reminder.day}</p>
-                    <p className="mt-1 text-sm">Cuando haya, vas a poder recordárselos por WhatsApp desde acá.</p>
-                    <Link href={`/dashboard/${slug}/new-appointment`} className="ui-btn ui-btn-sm ui-btn-outline mt-4">
-                      Anotar un turno para {reminder.day}
-                    </Link>
+              {reminderAppointments.length === 0 ? (
+                <section data-testid="reminders" className="panel-card mt-4 flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:mt-6">
+                  <div className="min-w-0">
+                    <h2 className="font-semibold">
+                      Recordatorios de {reminder.day}{" "}
+                      <span className="text-sm font-normal text-[var(--ui-muted)]">{formatDateLong(reminderDate)}</span>
+                    </h2>
+                    <p className="text-sm text-[var(--ui-muted)]">
+                      No hay turnos para {reminder.day}. Cuando haya, vas a poder recordárselos por WhatsApp desde acá.
+                    </p>
                   </div>
-                ) : (
-                  <ul className="mt-4 space-y-3">
+                  <Link href={`/dashboard/${slug}/new-appointment`} className="ui-btn ui-btn-sm ui-btn-outline shrink-0">
+                    Anotar un turno para {reminder.day}
+                  </Link>
+                </section>
+              ) : (
+                <details data-testid="reminders" className="panel-card mt-4 px-4 py-3 sm:mt-6">
+                  <summary className="flex min-h-11 cursor-pointer flex-wrap items-baseline gap-x-2">
+                    <h2 className="inline font-semibold">
+                      Recordatorios de {reminder.day} ({reminderAppointments.length})
+                    </h2>
+                    <span className="text-sm text-[var(--ui-muted)]">{formatDateLong(reminderDate)}</span>
+                  </summary>
+
+                  <ul className="mt-2 divide-y divide-[var(--ui-border)]">
                     {reminderAppointments.map((appointment) => {
                       const serviceName =
                         dashboardServices.find(
@@ -2098,53 +2107,42 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                             }, reminder)
                           )
                         : null;
+                      const wasReminded = reminded.includes(reminderId(appointment));
 
                       return (
-                        <li
-                          key={appointment.id}
-                          className="panel-item flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
-                        >
-                          <div className="min-w-0">
-                            <p className="break-words font-semibold">
-                              {formatTime(appointment.time)} - {appointment.customer}
-                            </p>
-
-                            <p className="text-sm text-[var(--ui-muted)]">
-                              {serviceName}
+                        <li key={appointment.id} className="flex items-center justify-between gap-3 py-2">
+                          <p className="min-w-0 break-words text-sm">
+                            <span className="font-semibold">{formatTime(appointment.time)} {appointment.customer}</span>
+                            <span className="text-[var(--ui-muted)]">
+                              {" · "}{serviceName}
                               {appointment.status === "pending" && " · Pendiente"}
-                            </p>
-                          </div>
+                            </span>
+                            {wasReminded && (
+                              <span data-testid="reminded" className="ml-1 font-semibold">
+                                <span aria-hidden="true">✓ </span>Recordado
+                              </span>
+                            )}
+                          </p>
 
                           {reminderLink ? (
-                            <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
-                              {reminded.includes(reminderId(appointment)) && (
-                                <p data-testid="reminded" className="text-sm font-semibold">
-                                  <span aria-hidden="true">✓ </span>Recordado
-                                </p>
-                              )}
-                              <a
-                                href={reminderLink}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={() => markReminded(appointment)}
-                                className={`ui-btn ui-btn-sm shrink-0 ${reminded.includes(reminderId(appointment)) ? "ui-btn-outline" : "panel-btn-accent"}`}
-                              >
-                                {reminded.includes(reminderId(appointment)) ? "Recordar de nuevo" : "Recordar por WhatsApp"}
-                              </a>
-                            </div>
+                            <a
+                              href={reminderLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() => markReminded(appointment)}
+                              className={`ui-btn ui-btn-sm shrink-0 ${wasReminded ? "ui-btn-outline" : "panel-btn-accent"}`}
+                            >
+                              {wasReminded ? "Recordar de nuevo" : "Recordar por WhatsApp"}
+                            </a>
                           ) : (
-                            <p className="text-sm text-yellow-300">
-                              Sin un teléfono válido para avisar
-                            </p>
+                            <p className="shrink-0 text-xs text-yellow-300">Sin teléfono válido</p>
                           )}
                         </li>
                       );
                     })}
                   </ul>
-                )}
-              </section>
-              {/* Un negocio en marcha la ve al final: arriba van los turnos del día. */}
-              {!showFirstSteps && <div className="mt-4 sm:mt-6">{pageChecklist}</div>}
+                </details>
+              )}
             </>
           )}
 

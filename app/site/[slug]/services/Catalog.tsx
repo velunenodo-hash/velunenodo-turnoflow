@@ -127,30 +127,19 @@ export default function Catalog({ slug, business, whatsapp }: { slug: string; bu
           </div>
         </header>
 
-        <div className="mt-4">
+        <div className="mt-3">
           <Breadcrumbs items={[{ label: business.name, href: `/site/${slug}` }, { label: "Servicios" }]} />
         </div>
 
-        <div className="mt-6">
+        <div className="mt-3">
           <BookingSteps current={1} />
         </div>
 
-        <div className="mt-8">
-          <p className="ui-accent-eyebrow">
-            Catálogo
-          </p>
-
-          <h1 className="ui-serif-title mt-2 text-4xl">
-            Elegí un servicio
-          </h1>
-
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--ui-muted)] md:text-base">
-            Buscá por nombre o explorá las categorías, y tocá el servicio que quieras reservar.
-          </p>
-        </div>
+        {/* Paso 1 compacto: título chico, buscador y categorías; el primer servicio entra sin bajar. */}
+        <h1 className="ui-serif-title mt-4 text-2xl">Elegí un servicio</h1>
 
         {notice && (
-          <p role="status" data-testid="booking-notice" className="mt-4 rounded-2xl bg-[var(--biz-accent-soft)] px-4 py-3 text-sm font-semibold">
+          <p role="status" data-testid="booking-notice" className="mt-3 rounded-2xl bg-[var(--biz-accent-soft)] px-4 py-3 text-sm font-semibold">
             {notice}
           </p>
         )}
@@ -171,7 +160,7 @@ export default function Catalog({ slug, business, whatsapp }: { slug: string; bu
           </div>
         ) : (
         <>
-        <div className="mt-6">
+        <div className="mt-3">
           <input
             type="search"
             aria-label="Buscar servicio"

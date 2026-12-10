@@ -48,6 +48,8 @@ export default function Asistente({ slug, siteOrigin }: { slug: string; siteOrig
   const businessId = businessDbId(slug) ?? 0;
   const [estado, setEstado] = useState<EstadoDelNegocio | null>(null);
   const [loadError, setLoadError] = useState(false);
+  // Modo ejemplo: sin base, el asistente se recorre igual con un negocio vacío y no guarda nada.
+  const [ejemplo, setEjemplo] = useState(false);
   const [paso, setPaso] = useState(1);
   const [nombre, setNombre] = useState("");
   const [rubro, setRubro] = useState("");
@@ -62,6 +64,7 @@ export default function Asistente({ slug, siteOrigin }: { slug: string; siteOrig
 
   const cargar = useCallback(async () => {
     setLoadError(false);
+    setEjemplo(false);
     try {
       const leido = await leerNegocio(businessId);
       const nombreInicial = leido.name?.trim() || site?.name || "";
@@ -92,9 +95,9 @@ export default function Asistente({ slug, siteOrigin }: { slug: string; siteOrig
 
   // Cada cambio de paso (y lo que va armando en Servicios) queda guardado para retomar después.
   useEffect(() => {
-    if (!estado) return;
+    if (!estado || ejemplo) return;
     guardarProgreso(slug, { paso, borrador, rubroDelBorrador, terminado: false });
-  }, [estado, paso, borrador, rubroDelBorrador, slug]);
+  }, [estado, ejemplo, paso, borrador, rubroDelBorrador, slug]);
 
   // Al llegar al paso 2 sin servicios, propone los del rubro (si el borrador era de otro rubro, se cambia).
   useEffect(() => {
@@ -112,7 +115,20 @@ export default function Asistente({ slug, siteOrigin }: { slug: string; siteOrig
     window.scrollTo({ top: 0 });
   }
 
+  function recorrerDeMuestra() {
+    setEjemplo(true);
+    setLoadError(false);
+    setEstado({ name: site?.name ?? "", rubro: site?.rubro ?? "", whatsapp: null, services: [], staff: [] });
+    setNombre(site?.name ?? "");
+    setRubro(site?.rubro ?? "");
+    setWhatsapp("");
+    setBorrador([]);
+    setPaso(1);
+  }
+
   async function guardar(accion: () => Promise<void>, siguiente: number) {
+    // De muestra no se guarda nada: solo se avanza.
+    if (ejemplo) return ir(siguiente);
     setSaving(true);
     setError(null);
     try {
@@ -221,13 +237,28 @@ export default function Asistente({ slug, siteOrigin }: { slug: string; siteOrig
       subtitle="Cinco pasos cortos y tu página queda lista para recibir turnos."
       narrow
     >
-      {loadError ? (
-        <div role="alert" className="panel-empty">
-          <p className="font-semibold">No pudimos leer los datos de tu negocio</p>
-          <p className="mt-1 text-sm text-[var(--ui-muted)]">Revisá la conexión y probá de nuevo.</p>
-          <button type="button" onClick={() => void cargar()} className="ui-btn ui-btn-outline ui-btn-sm mt-4">
-            Reintentar
+      {ejemplo && (
+        <p data-testid="armar-ejemplo" role="status" className="panel-item mb-4 p-3 text-sm">
+          <strong>Modo ejemplo:</strong> el asistente es solo de muestra y no guarda nada.{" "}
+          <button type="button" onClick={() => void cargar()} className="font-semibold underline">
+            Reintentar con mis datos
           </button>
+        </p>
+      )}
+      {loadError ? (
+        <div role="alert" data-testid="armar-sin-datos" className="panel-empty">
+          <p className="font-semibold">Modo ejemplo: no pudimos leer los datos de tu negocio</p>
+          <p className="mt-1 text-sm text-[var(--ui-muted)]">
+            Podés recorrer el asistente de muestra (no se guarda nada) o revisar la conexión y probar de nuevo.
+          </p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <button type="button" data-testid="armar-recorrer" onClick={recorrerDeMuestra} className="ui-btn ui-btn-primary ui-btn-sm">
+              Recorrerlo de muestra
+            </button>
+            <button type="button" onClick={() => void cargar()} className="ui-btn ui-btn-outline ui-btn-sm">
+              Reintentar
+            </button>
+          </div>
         </div>
       ) : !estado ? (
         <ListSkeleton label="Cargando tu negocio..." />
@@ -392,7 +423,7 @@ export default function Asistente({ slug, siteOrigin }: { slug: string; siteOrig
                   <Link
                     href={`/dashboard/${slug}`}
                     data-testid="armar-terminar"
-                    onClick={() => guardarProgreso(slug, { paso: 5, terminado: true })}
+                    onClick={() => !ejemplo && guardarProgreso(slug, { paso: 5, terminado: true })}
                     className="ui-btn ui-btn-primary"
                   >
                     Ir al panel
