@@ -155,6 +155,17 @@ export default async function PublicBusinessPage({
     ),
   });
 
+  // Sin logo cargado: las iniciales del negocio
+  const logo = (
+    <span
+      aria-hidden="true"
+      data-testid="site-logo"
+      className="ui-serif-title flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-[3px] border-white bg-[var(--biz-accent)] text-xl text-white"
+    >
+      {initials(business.name)}
+    </span>
+  );
+
   return (
     <main data-site-home className="min-h-screen pb-28 md:pb-0">
       <script
@@ -175,34 +186,42 @@ export default async function PublicBusinessPage({
       {/* Encabezado compacto: logo, nombre, rubro, barrio y próximo turno. Enseguida, los servicios. */}
       <section data-testid="site-hero" className="ui-container pb-3">
         <div className="ui-accent-panel">
-          <div className="relative h-14 sm:h-24">
-            <SoftImage
-              src={business.heroImage}
-              alt={business.name}
-              fill
-              loading="eager"
-              fetchPriority="high"
-              sizes="(max-width: 767px) 100vw, 1100px"
-              className="object-cover"
-            />
-          </div>
+          {/* Con foto: la portada se ve (~160 px) y el logo, el nombre y el rubro van sobre ella, con un
+              degradado oscuro abajo para que el texto se lea. Sin foto: el degradado del negocio, como antes. */}
+          {business.heroImage ? (
+            <div data-testid="site-cover" className="relative h-40 md:h-48">
+              <SoftImage
+                src={business.heroImage}
+                alt={business.name}
+                fill
+                loading="eager"
+                fetchPriority="high"
+                sizes="(max-width: 767px) 100vw, 1100px"
+                className="object-cover"
+              />
+              <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 flex items-end gap-3 px-4 pb-3 text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.6)]">
+                {logo}
+                <div className="min-w-0">
+                  <h1 className="ui-serif-title pb-0.5 text-2xl leading-tight break-words md:text-3xl">{business.name}</h1>
+                  <p className="text-sm font-semibold">{business.category}</p>
+                </div>
+              </div>
+            </div>
+          ) : null}
 
           <div className="relative px-4 pb-3">
-            <div className="-mt-6 flex items-end gap-3">
-              {/* Sin logo cargado: las iniciales del negocio */}
-              <span
-                aria-hidden="true"
-                data-testid="site-logo"
-                className="ui-serif-title flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-[3px] border-white bg-[var(--biz-accent)] text-xl text-white"
-              >
-                {initials(business.name)}
-              </span>
-              <h1 className="ui-serif-title min-w-0 pb-0.5 text-2xl leading-tight break-words md:text-4xl">{business.name}</h1>
-            </div>
+            {!business.heroImage && (
+              <>
+                <div className="flex items-end gap-3 pt-4">
+                  {logo}
+                  <h1 className="ui-serif-title min-w-0 pb-0.5 text-2xl leading-tight break-words md:text-4xl">{business.name}</h1>
+                </div>
+                <p className="mt-1 text-sm font-semibold">{business.category}</p>
+              </>
+            )}
 
-            <p className="mt-1 text-sm font-semibold">{business.category}</p>
-
-            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm font-semibold">
+            <p className="mt-2 flex flex-wrap items-center gap-2 text-sm font-semibold">
               <span className="rounded-full bg-black/30 px-3 py-0.5">{business.rubro}</span>
               <span className="rounded-full border border-white/60 px-3 py-0.5">{business.city}</span>
               {business.example && <ExampleTag />}
@@ -231,6 +250,17 @@ export default async function PublicBusinessPage({
                 )}
                 {business.address && <Location business={business} />}
               </div>
+            )}
+
+            {/* En computadora (dos columnas) el botón queda a mano en la columna fija; en el celular está la barra de abajo. */}
+            {allServices.length > 0 && (
+              <Link
+                href={`/site/${slug}/services`}
+                data-testid="site-hero-book"
+                className="ui-btn mt-3 hidden w-full bg-white font-bold text-neutral-900 hover:bg-white/90 min-[900px]:flex"
+              >
+                Reservar turno
+              </Link>
             )}
 
             {business.example && (

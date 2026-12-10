@@ -69,38 +69,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 276. Sitio del negocio en computadora: dos columnas
-- **Contexto (revisión del 10/12):** a 1280 px el sitio sigue siendo una columna de 560 px sobre un fondo rosa vacío (la 260 solo cambió la portada del directorio).
-- **Qué hacer:** Desde ~1000 px, dos columnas: a la izquierda el encabezado del negocio y el botón Reservar (fijo al hacer scroll); a la derecha los servicios y "Más información". Ancho máximo ~1100 px, el fondo con el color del negocio más suave, sin cambios en celular.
-- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** a 1280 px no hay columnas vacías grandes, a 390 px nada cambia, y qa lo verifica.
-
-### [ ] 277. Panel "Hoy": más corto y sin repetidos
-- **Contexto:** en celular "Hoy" mide 4,5 pantallas. Las "Alertas de agenda" muestran dos veces el mismo conflicto ("Sofía... mar 9/6 a las 10:00", de una fecha vieja), y los "Recordatorios para mañana" son 6 tarjetas grandes. Cada turno tiene 4 botones y dos de WhatsApp con nombres distintos ("Avisar por WhatsApp" y "Recordar por WhatsApp").
-- **Qué hacer:** (1) Alertas: sin repetidos, con la fecha completa y colapsadas ("2 alertas · ver"). (2) "Recordatorios para mañana" colapsado por defecto ("Recordatorios de mañana (6)"), con filas finas adentro. (3) En cada turno, "Editar" y "Confirmar" a la vista y el resto en "Más"; un solo botón de WhatsApp con un solo nombre ("WhatsApp") que abre el mensaje que corresponde. (4) La tarjeta "Completá tu página" arriba cuando faltan pasos.
-- **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** "Hoy" mide menos de 3 pantallas de 390x844 con los datos de ejemplo, sin alertas repetidas, y qa lo comprueba.
-
-### [ ] 278. Panel: el asistente "Armá tu negocio" funciona en Modo ejemplo
-- **Qué hacer:** En Modo ejemplo, `/dashboard/<negocio>/armar` muestra "No pudimos leer los datos de tu negocio". Mostrar el asistente con los datos de ejemplo (sin guardar nada) o un aviso claro ("En Modo ejemplo el asistente es solo de muestra") con botón para recorrerlo igual.
-- **Archivos permitidos:** `app/dashboard/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en Modo ejemplo se recorren los 5 pasos sin error y qa lo prueba.
-
-### [ ] 279. Panel: Configuración sin tarjetas "próximamente" que ya existen
-- **Qué hacer:** En Configuración, las tarjetas "WhatsApp (próximamente)" y "Datos del negocio (próximamente)" quedaron viejas: el recordatorio por WhatsApp ya existe. Reemplazar: "WhatsApp" lleva a editar los mensajes (recordatorio, confirmación, cancelación) y el número del negocio; "Mi link y QR" lleva a la 270; "Datos del negocio" lleva a editar nombre, dirección y teléfono si ya se puede, o queda con "próximamente" solo si no.
-- **Archivos permitidos:** `app/dashboard/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** ninguna tarjeta dice "próximamente" por algo que ya funciona y qa recorre cada enlace.
-
-### [ ] 281. Sitio del negocio: la foto de portada se ve
-- **Qué hacer:** En el encabezado del sitio la foto del negocio queda como una franja de 70 px y el resto es un panel violeta. Mostrar la foto de portada (alto ~160 px) con degradado abajo, y el logo, el nombre y los datos sobre ella. Sin foto, usar el degradado de hoy.
-- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** con foto se ve entera la parte importante, el texto se lee (contraste AA) y la primera pantalla sigue mostrando un servicio reservable.
-
-### [ ] 282. Reserva: encabezado del paso 1 más compacto
-- **Qué hacer:** El paso 1 ocupa media pantalla antes de mostrar un servicio: etiqueta "CATÁLOGO", título grande, explicación, aviso rosa y buscador. Dejar solo el título chico, el buscador y las categorías, y el aviso únicamente cuando se entra sin servicio. Que el primer servicio quede visible sin scroll.
-- **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390x844 se ve el primer servicio sin scroll y qa lo verifica.
-
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
@@ -123,6 +91,24 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 282. Reserva: encabezado del paso 1 más compacto (carril panel)
+- **Hecho (10/12):** el paso 1 de la reserva ya no tiene la etiqueta "Catálogo", el título grande ni la explicación: queda el título chico "Elegí un servicio", el buscador y las categorías, con menos espacio entre bloques; el aviso rosa ya salía solo al entrar sin servicio. En 390x844 el primer servicio (y el segundo) se ven sin bajar; qa lo verifica.
+
+### [x] 279. Panel: Configuración sin tarjetas "próximamente" que ya existen (carril panel)
+- **Hecho (10/12):** Configuración ya no tiene tarjetas "próximamente": "WhatsApp" lleva a editar los mensajes (pestaña Más) y al número del negocio (Mi página); "Mi link y QR" lleva a la tarjeta de compartir con QR (270); "Datos del negocio" lleva a editar descripción, WhatsApp y dirección, y el nombre y el rubro al asistente. Cada enlace abre la pestaña y deja la tarjeta a la vista; qa recorre cada uno.
+
+### [x] 276. Sitio del negocio en computadora: dos columnas (carril panel)
+- **Hecho (10/12):** las dos columnas ya existían desde la 260 (portada a la izquierda, fija al bajar; servicios y "Más información" a la derecha). Faltaba: la barra de arriba seguía en una columna de 560 px (ahora todo usa ~1100 px), un botón "Reservar turno" en la columna fija (solo desde 900 px; en el celular sigue la barra de abajo), columna izquierda un poco más ancha y el color del negocio a los costados más suave. A 390 px no cambia nada; qa lo verifica. 276 y 281 quedaron en un mismo commit porque tocan el mismo encabezado.
+
+### [x] 281. Sitio del negocio: la foto de portada se ve (carril panel)
+- **Hecho (10/12):** con foto, el encabezado del sitio muestra la portada a ~160 px (192 en computadora) con un degradado oscuro abajo y el logo, el nombre y el rubro en blanco encima (contraste AA); sin foto queda el degradado del negocio como antes. La primera pantalla en 390x844 sigue mostrando servicios con "Reservar" y qa lo comprueba en 390 y 1280.
+
+### [x] 278. Panel: el asistente "Armá tu negocio" funciona en Modo ejemplo (carril panel)
+- **Hecho (10/12):** en Modo ejemplo (sin base) el asistente ya no queda en "No pudimos leer los datos": avisa que es Modo ejemplo y ofrece "Recorrerlo de muestra", que arranca un negocio vacío con el nombre y rubro del ejemplo y deja recorrer los 5 pasos sin guardar nada (ni en la base ni el avance). qa lo prueba sin ningún pedido de escritura a la base (la prueba quedó en el commit de la 277).
+
+### [x] 277. Panel "Hoy": más corto y sin repetidos (carril panel)
+- **Hecho (10/12):** en "Hoy" las alertas de agenda salen una sola vez por persona, día y hora, solo de hoy en adelante, con la fecha completa y plegadas ("2 alertas de agenda · ver"); "Recordatorios de mañana (N)" arranca plegado con filas finas; cada turno muestra Confirmar (si está pendiente), Editar y "Más", y en "Más" hay un solo botón "WhatsApp" (hoy y mañana manda el recordatorio; si no, el aviso según el estado) más Llamar; "Completá tu página" va arriba si el día no tiene turnos y, si los tiene, justo después de la lista (antes de los recordatorios, ya no al final): arriba de todo empujaba el primer turno fuera de la primera pantalla del celular, que es otra prueba pedida antes (decisión para Matias: si la quiere siempre arriba, hay que aceptar que el primer turno quede abajo del todo en 390x844). Con los datos de ejemplo "Hoy" mide 3,0 pantallas de 390x844 (justo en el límite: los 8 turnos de ejemplo ocupan casi todo). Toqué `app/components/BusinessDashboard.tsx` (el panel vive ahí, como en las tareas anteriores del carril).
 
 ### [x] 280. Explorar: el aviso de sonido vuelve al centro, más chico y lindo (carril explorar)
 - Al entrar aparece al centro una tarjeta chica (160 px) translúcida y con desenfoque, con el altavoz tachado y "Tocá para activar el sonido"; tocarla prende el sonido y se va desvaneciéndose. Si nadie la toca se va sola a los 6 s y vuelve una sola vez, en el negocio siguiente (todavía no hay historias con video, así que "la próxima historia" es el próximo negocio); después de activar el sonido no vuelve. El botón de sonido de la barra queda igual. En computadora, a los costados se ve la foto del negocio desenfocada en vez del color liso. qa lo comprueba en 390 y 1280 px (al centro, sin tapar botones, se activa con un toque, vuelve una sola vez, no vuelve tras activar).
