@@ -75,11 +75,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** a 1280 px no hay columnas vacías grandes, a 390 px nada cambia, y qa lo verifica.
 
-### [ ] 278. Panel: el asistente "Armá tu negocio" funciona en Modo ejemplo
-- **Qué hacer:** En Modo ejemplo, `/dashboard/<negocio>/armar` muestra "No pudimos leer los datos de tu negocio". Mostrar el asistente con los datos de ejemplo (sin guardar nada) o un aviso claro ("En Modo ejemplo el asistente es solo de muestra") con botón para recorrerlo igual.
-- **Archivos permitidos:** `app/dashboard/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en Modo ejemplo se recorren los 5 pasos sin error y qa lo prueba.
-
 ### [ ] 279. Panel: Configuración sin tarjetas "próximamente" que ya existen
 - **Qué hacer:** En Configuración, las tarjetas "WhatsApp (próximamente)" y "Datos del negocio (próximamente)" quedaron viejas: el recordatorio por WhatsApp ya existe. Reemplazar: "WhatsApp" lleva a editar los mensajes (recordatorio, confirmación, cancelación) y el número del negocio; "Mi link y QR" lleva a la 270; "Datos del negocio" lleva a editar nombre, dirección y teléfono si ya se puede, o queda con "próximamente" solo si no.
 - **Archivos permitidos:** `app/dashboard/**`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -122,6 +117,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 278. Panel: el asistente "Armá tu negocio" funciona en Modo ejemplo (carril panel)
+- **Hecho (10/12):** en Modo ejemplo (sin base) el asistente ya no queda en "No pudimos leer los datos": avisa que es Modo ejemplo y ofrece "Recorrerlo de muestra", que arranca un negocio vacío con el nombre y rubro del ejemplo y deja recorrer los 5 pasos sin guardar nada (ni en la base ni el avance). qa lo prueba sin ningún pedido de escritura a la base (la prueba quedó en el commit de la 277).
 
 ### [x] 277. Panel "Hoy": más corto y sin repetidos (carril panel)
 - **Hecho (10/12):** en "Hoy" las alertas de agenda salen una sola vez por persona, día y hora, solo de hoy en adelante, con la fecha completa y plegadas ("2 alertas de agenda · ver"); "Recordatorios de mañana (N)" arranca plegado con filas finas; cada turno muestra Confirmar (si está pendiente), Editar y "Más", y en "Más" hay un solo botón "WhatsApp" (hoy y mañana manda el recordatorio; si no, el aviso según el estado) más Llamar; "Completá tu página" va arriba. Con los datos de ejemplo "Hoy" mide 3,0 pantallas de 390x844 (justo en el límite: los 8 turnos de ejemplo ocupan casi todo). Toqué `app/components/BusinessDashboard.tsx` (el panel vive ahí, como en las tareas anteriores del carril).
