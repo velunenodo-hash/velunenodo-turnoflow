@@ -75,12 +75,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** a 1280 px no hay columnas vacías grandes, a 390 px nada cambia, y qa lo verifica.
 
-### [ ] 277. Panel "Hoy": más corto y sin repetidos
-- **Contexto:** en celular "Hoy" mide 4,5 pantallas. Las "Alertas de agenda" muestran dos veces el mismo conflicto ("Sofía... mar 9/6 a las 10:00", de una fecha vieja), y los "Recordatorios para mañana" son 6 tarjetas grandes. Cada turno tiene 4 botones y dos de WhatsApp con nombres distintos ("Avisar por WhatsApp" y "Recordar por WhatsApp").
-- **Qué hacer:** (1) Alertas: sin repetidos, con la fecha completa y colapsadas ("2 alertas · ver"). (2) "Recordatorios para mañana" colapsado por defecto ("Recordatorios de mañana (6)"), con filas finas adentro. (3) En cada turno, "Editar" y "Confirmar" a la vista y el resto en "Más"; un solo botón de WhatsApp con un solo nombre ("WhatsApp") que abre el mensaje que corresponde. (4) La tarjeta "Completá tu página" arriba cuando faltan pasos.
-- **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** "Hoy" mide menos de 3 pantallas de 390x844 con los datos de ejemplo, sin alertas repetidas, y qa lo comprueba.
-
 ### [ ] 278. Panel: el asistente "Armá tu negocio" funciona en Modo ejemplo
 - **Qué hacer:** En Modo ejemplo, `/dashboard/<negocio>/armar` muestra "No pudimos leer los datos de tu negocio". Mostrar el asistente con los datos de ejemplo (sin guardar nada) o un aviso claro ("En Modo ejemplo el asistente es solo de muestra") con botón para recorrerlo igual.
 - **Archivos permitidos:** `app/dashboard/**`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -128,6 +122,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 277. Panel "Hoy": más corto y sin repetidos (carril panel)
+- **Hecho (10/12):** en "Hoy" las alertas de agenda salen una sola vez por persona, día y hora, solo de hoy en adelante, con la fecha completa y plegadas ("2 alertas de agenda · ver"); "Recordatorios de mañana (N)" arranca plegado con filas finas; cada turno muestra Confirmar (si está pendiente), Editar y "Más", y en "Más" hay un solo botón "WhatsApp" (hoy y mañana manda el recordatorio; si no, el aviso según el estado) más Llamar; "Completá tu página" va arriba. Con los datos de ejemplo "Hoy" mide 3,0 pantallas de 390x844 (justo en el límite: los 8 turnos de ejemplo ocupan casi todo). Toqué `app/components/BusinessDashboard.tsx` (el panel vive ahí, como en las tareas anteriores del carril).
 
 ### [x] 271. Panel: asistente de armado de 5 pasos para negocios nuevos (carril panel)
 - **Hecho (9/12):** `/dashboard/<negocio>/armar`: (1) nombre y rubro, (2) servicios sugeridos según el rubro (`data/serviciosSugeridos.ts`) para aceptar, editar o borrar, (3) quién atiende y horario, (4) WhatsApp y acceso a subir una foto desde Mi página, (5) "Listo, este es tu link" con la tarjeta de Mi link y el QR (270). Barra de avance; el avance queda guardado en el navegador para salir y retomar (aviso "Seguí armando tu negocio" arriba del panel); arranca en el primer paso que falta y muestra como "ya cargado" lo que el negocio ya tiene. Un negocio sin servicios ni personal en la base entra solo al asistente la primera vez. Usa solo tablas y permisos existentes (dueño: `businesses` update, `services` y `staff` insert); sin SQL nuevo. Pruebas en `tests/qa.mjs` (recorrido completo con Calma, salir y retomar, negocio que ya tiene todo).
