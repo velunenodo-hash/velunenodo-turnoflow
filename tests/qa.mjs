@@ -5681,7 +5681,8 @@ async function scenarioA(browser) {
     const visible = await card("Con Telefono QA").getByTestId("card-actions").locator("a, button").allInnerTexts();
     if (visible.map((t) => t.replace(/[▾▴]/g, "").trim()).join("|") !== "Editar|Más") throw new Error(`Botones a la vista: ${visible.join(" / ")}`);
     await card("Con Telefono QA").getByRole("button", { name: "Más" }).click();
-    if ((await card("Con Telefono QA").getByRole("link", { name: /WhatsApp/ }).count()) !== 1) throw new Error("Hay más de un botón de WhatsApp");
+    // "Pedir reseña por WhatsApp" es otra acción (aparece cuando el turno ya pasó, según la hora en que corre la prueba)
+    if ((await card("Con Telefono QA").getByRole("link", { name: /^WhatsApp/ }).count()) !== 1) throw new Error("Hay más de un botón de WhatsApp");
     const link = card("Con Telefono QA").getByTestId("card-whatsapp");
     if ((await link.innerText()).trim() !== "WhatsApp") throw new Error(`Nombre del botón: ${await link.innerText()}`);
     // Llamar queda en el mismo menú
