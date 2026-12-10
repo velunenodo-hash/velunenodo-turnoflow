@@ -5098,7 +5098,7 @@ async function scenarioA(browser) {
   });
 
 
-  await check(browser, "Panel: cada turno muestra una acción principal y el resto en 'Más' (confirmar, pendiente, cancelar, editar y eliminar)", async (page) => {
+  await check(browser, "Panel: cada turno muestra Confirmar (si está pendiente) y Editar, y el resto en 'Más' (pendiente, cancelar, WhatsApp y eliminar)", async (page) => {
     await go(page, "/dashboard/glowesthetic");
     await page.getByText("Datos reales de Supabase").waitFor();
     const card = (name) => page.getByTestId("appointment-card").filter({ hasText: name });
@@ -5110,16 +5110,16 @@ async function scenarioA(browser) {
     };
     const status = (name, text) => card(name).getByText(text, { exact: true }).waitFor();
     const more = (name) => card(name).getByRole("button", { name: "Más" });
-    await expect("Camila Pérez", "Confirmar | Más", "Pendiente");
+    await expect("Camila Pérez", "Confirmar | Editar | Más", "Pendiente");
     await expect("María López", "Editar | Más", "Confirmado");
     await expect("Lucía Gómez", "Editar | Más", "Cancelado");
     await more("María López").click();
     await expect("María López", "Editar | Más | Marcar como pendiente | Cancelar turno | Eliminar", "Menú de un confirmado");
     await more("Camila Pérez").click(); // abre otro: el primero se cierra
     await expect("María López", "Editar | Más", "Al abrir otro menú");
-    await expect("Camila Pérez", "Confirmar | Más | Editar | Cancelar turno | Eliminar", "Menú de un pendiente");
+    await expect("Camila Pérez", "Confirmar | Editar | Más | Cancelar turno | Eliminar", "Menú de un pendiente");
     await page.keyboard.press("Escape");
-    await expect("Camila Pérez", "Confirmar | Más", "Con Escape");
+    await expect("Camila Pérez", "Confirmar | Editar | Más", "Con Escape");
     if (!(await more("Camila Pérez").evaluate((el) => el === document.activeElement))) throw new Error("Con Escape el foco no vuelve a 'Más'");
     await more("Lucía Gómez").click();
     await expect("Lucía Gómez", "Editar | Más | Eliminar", "Menú de un cancelado");
@@ -8240,12 +8240,13 @@ async function scenarioDemoPanel(browser) {
       await until(async () => (await page.getByTestId("appointment-card").count()) >= 5, true, "Hoy no tiene al menos 5 turnos");
       await page.getByTestId("page-checklist").getByText(/de 8 listos/).waitFor();
       await assertFits(page);
-      // "Hoy" corto: la tarjeta de pasos arriba, alertas sin repetir, recordatorios plegados y menos de 3 pantallas
+      // "Hoy" corto: con turnos, la tarjeta de pasos justo después de la lista (antes de los recordatorios),
+      // alertas sin repetir, recordatorios plegados y menos de 3 pantallas
       const order = await page.evaluate(() => {
         const top = (id) => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect().top ?? -1;
-        return { checklist: top("page-checklist"), firstCard: top("appointment-card") };
+        return { checklist: top("page-checklist"), reminders: top("reminders") };
       });
-      if (order.checklist < 0 || order.checklist > order.firstCard) throw new Error("'Completá tu página' no está arriba de los turnos");
+      if (order.checklist < 0 || order.checklist > order.reminders) throw new Error("'Completá tu página' quedó al final, después de los recordatorios");
       const alerts = await page.getByTestId("schedule-alert").allInnerTexts();
       if (new Set(alerts).size !== alerts.length) throw new Error(`Alertas repetidas: ${alerts.join(" / ")}`);
       if ((await page.getByTestId("reminders").evaluate((el) => el.tagName === "DETAILS" && el.open))) throw new Error("Los recordatorios no arrancan plegados");

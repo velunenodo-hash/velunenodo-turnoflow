@@ -1287,8 +1287,9 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
           {tab === "today" && (
             <>
               {showFirstSteps && <FirstSteps steps={firstSteps} />}
-              {/* "Completá tu página" va arriba: así no queda escondida al final cuando faltan pasos. */}
-              {pageChecklist}
+              {/* "Completá tu página": arriba si el día no tiene turnos; si los tiene, justo después de la lista
+                  (antes de los recordatorios), para que el primer turno siga entrando en la primera pantalla. */}
+              {dayAppointments.length === 0 && pageChecklist}
 
               <TodaySummary
                 shownOnPhone={isSummaryOpen}
@@ -2002,7 +2003,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                                   )}
                                 </a>
                               ) : (
-                                <p data-testid="card-whatsapp-missing" className="px-3 py-2 text-sm text-[var(--ui-muted)]">
+                                <p data-testid="card-whatsapp-missing" className="flex min-h-11 items-center px-3 py-2 text-sm text-[var(--ui-muted)]">
                                   Sin WhatsApp: falta un teléfono válido.
                                 </p>
                               )}
@@ -2059,6 +2060,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                 )}
                 </div>
               </div>
+
+              {dayAppointments.length > 0 && <div className="mt-4 sm:mt-6">{pageChecklist}</div>}
 
               {reminderAppointments.length === 0 ? (
                 <section data-testid="reminders" className="panel-card mt-4 flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:mt-6">
