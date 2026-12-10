@@ -28,3 +28,7 @@ Revisión del planificador con capturas reales (390 px de ancho), 5/12/2026. Se 
 - Explorar es una columna de celular sobre negro. Tarea 260.
 - La galería "Trabajos recientes" muestra cuadros rosa lisos. Tarea 261.
 - El panel muestra el login (no se ve el contenido sin cuenta real).
+
+## Revisión del 10/12 (celular 390 px y computadora 1280 px)
+**Muy bien:** el sitio del negocio pasó de 8 pantallas a 2,6; servicios en desplegables, pestañas, carrusel de antes y después, fila de fotos y "Ver más en Explorar". Explorar quedó limpio (un solo cartel, un botón "Filtros"). La portada en computadora tiene dos columnas. El panel "Hoy" en computadora usa bien el ancho.
+**Para mejorar:** sitio en computadora sigue angosto (276); panel "Hoy" muy largo, con alertas repetidas y dos botones de WhatsApp distintos (277); asistente "Armá tu negocio" con error en Modo ejemplo (278); tarjetas "próximamente" viejas en Configuración (279); cartel de sonido tapa un botón en Explorar (280); foto de portada del negocio apenas se ve (281); paso 1 de la reserva ocupa media pantalla (282).
