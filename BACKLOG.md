@@ -91,11 +91,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/dashboard/**`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** ninguna tarjeta dice "próximamente" por algo que ya funciona y qa recorre cada enlace.
 
-### [ ] 280. Explorar: el aviso de sonido vuelve al centro, más chico y lindo (PRIORIDAD, pedido de Matias 10/12)
-- **Contexto:** el aviso chico abajo a la derecha pasa desapercibido y la gente nunca activa el sonido. Además, en celular se superpone con el botón "Antes y después".
-- **Qué hacer:** (1) Volver a mostrar un aviso **en el centro de la pantalla** (como antes del 5/12), pero más chico y estético: una tarjeta redondeada de ~160 px con ícono de altavoz tachado, el texto "Tocá para activar el sonido", fondo semitransparente con desenfoque, y una animación suave de entrada (sin parpadeos). Al tocar en cualquier parte del aviso se activa el sonido y el aviso se va con un desvanecimiento. (2) Si la persona no lo toca, se va solo a los ~6 segundos y reaparece una sola vez por visita en la próxima historia con video. No vuelve a aparecer después de que activó el sonido. (3) El botón de sonido de la barra de abajo queda como está, para desactivar o activar después. (4) En computadora, desenfocar la imagen en las franjas laterales en vez de fondo marrón liso.
-- **Archivos permitidos:** `app/components/Explore*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390 y 1280 px el aviso se ve en el centro, es más chico que el de antes, no tapa botones, se puede tocar para activar el sonido y qa lo comprueba (aparece, se activa con un toque, no vuelve).
 ### [ ] 281. Sitio del negocio: la foto de portada se ve
 - **Qué hacer:** En el encabezado del sitio la foto del negocio queda como una franja de 70 px y el resto es un panel violeta. Mostrar la foto de portada (alto ~160 px) con degradado abajo, y el logo, el nombre y los datos sobre ella. Sin foto, usar el degradado de hoy.
 - **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -128,6 +123,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 280. Explorar: el aviso de sonido vuelve al centro, más chico y lindo (carril explorar)
+- Al entrar aparece al centro una tarjeta chica (160 px) translúcida y con desenfoque, con el altavoz tachado y "Tocá para activar el sonido"; tocarla prende el sonido y se va desvaneciéndose. Si nadie la toca se va sola a los 6 s y vuelve una sola vez, en el negocio siguiente (todavía no hay historias con video, así que "la próxima historia" es el próximo negocio); después de activar el sonido no vuelve. El botón de sonido de la barra queda igual. En computadora, a los costados se ve la foto del negocio desenfocada en vez del color liso. qa lo comprueba en 390 y 1280 px (al centro, sin tapar botones, se activa con un toque, vuelve una sola vez, no vuelve tras activar).
 
 ### [x] 271. Panel: asistente de armado de 5 pasos para negocios nuevos (carril panel)
 - **Hecho (9/12):** `/dashboard/<negocio>/armar`: (1) nombre y rubro, (2) servicios sugeridos según el rubro (`data/serviciosSugeridos.ts`) para aceptar, editar o borrar, (3) quién atiende y horario, (4) WhatsApp y acceso a subir una foto desde Mi página, (5) "Listo, este es tu link" con la tarjeta de Mi link y el QR (270). Barra de avance; el avance queda guardado en el navegador para salir y retomar (aviso "Seguí armando tu negocio" arriba del panel); arranca en el primer paso que falta y muestra como "ya cargado" lo que el negocio ya tiene. Un negocio sin servicios ni personal en la base entra solo al asistente la primera vez. Usa solo tablas y permisos existentes (dueño: `businesses` update, `services` y `staff` insert); sin SQL nuevo. Pruebas en `tests/qa.mjs` (recorrido completo con Calma, salir y retomar, negocio que ya tiene todo).

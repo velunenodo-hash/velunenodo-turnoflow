@@ -265,13 +265,27 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
       onKeyDown={handleKeyDown}
       className="theme-dark fixed inset-0 z-50 bg-black text-white"
     >
-      {/* En compu, a los costados de la columna: el color del negocio que se está viendo, difuminado */}
+      {/* En compu, a los costados de la columna: la foto del negocio que se está viendo, desenfocada y oscurecida
+          (sin foto, su color difuminado) */}
       <div
         aria-hidden="true"
         data-testid="explore-backdrop"
-        className="pointer-events-none absolute inset-0 hidden opacity-50 blur-3xl transition-colors duration-500 md:block"
-        style={{ backgroundImage: `radial-gradient(circle at 20% 30%, ${current?.accent.main ?? "#000"}, transparent 60%), radial-gradient(circle at 80% 70%, ${current?.accent.to ?? "#000"}, transparent 60%)` }}
-      />
+        className="pointer-events-none absolute inset-0 hidden overflow-hidden md:block"
+      >
+        {current?.gallery[0]?.image ? (
+          <div
+            key={current.gallery[0].image}
+            data-testid="explore-backdrop-photo"
+            className="absolute -inset-16 scale-110 bg-cover bg-center opacity-60 blur-2xl motion-safe:animate-[ui-fade_0.5s_ease-out]"
+            style={{ backgroundImage: `url("${current.gallery[0].image}")` }}
+          />
+        ) : (
+          <div
+            className="absolute inset-0 opacity-50 blur-3xl transition-colors duration-500"
+            style={{ backgroundImage: `radial-gradient(circle at 20% 30%, ${current?.accent.main ?? "#000"}, transparent 60%), radial-gradient(circle at 80% 70%, ${current?.accent.to ?? "#000"}, transparent 60%)` }}
+          />
+        )}
+      </div>
       {/* En compu, una columna angosta al centro y fondo oscuro a los costados */}
       <div data-testid="explore-column" inert={Boolean(booking || watching || comparing)} className="explore-tint relative mx-auto h-[100dvh] w-full max-w-[480px] overflow-hidden" style={{ "--explore-accent": current?.accent.main } as CSSProperties}>
         {/* Arriba, discretos sobre la foto: cuántos hay y cómo salir */}
@@ -490,7 +504,7 @@ export default function ExploreFeed({ businesses, initialIndex = 0, distances, o
               <Heart filled={favorites.includes(current.slug)} />
             </button>
             <ExploreShare business={current} className={round} />
-            <ExploreMusic businessTrack={current.music} nextTrack={businesses[active + 1]?.music} />
+            <ExploreMusic businessTrack={current.music} nextTrack={businesses[active + 1]?.music} slideKey={current.slug} />
           </div>
         )}
       </div>

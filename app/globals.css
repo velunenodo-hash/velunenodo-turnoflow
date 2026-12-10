@@ -1402,6 +1402,28 @@ body {
   animation: review-out 0.6s ease forwards;
 }
 
+/* Explorar: aviso de sonido al centro, chico, translúcido y con desenfoque. Entra suave y se va desvaneciéndose. */
+.explore-sound-prompt {
+  background-color: rgb(0 0 0 / 0.55);
+  border: 1px solid rgb(255 255 255 / 0.25);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
+}
+@keyframes sound-prompt-in {
+  from { opacity: 0; scale: 0.9; }
+}
+@keyframes sound-prompt-out {
+  to { opacity: 0; scale: 0.95; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .explore-sound-prompt-in {
+    animation: sound-prompt-in 0.35s ease-out both;
+  }
+  .explore-sound-prompt-out {
+    animation: sound-prompt-out 0.25s ease-in forwards;
+  }
+}
+
 /* Barra de avance de las historias */
 @keyframes story-progress {
   from {
