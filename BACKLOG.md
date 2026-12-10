@@ -91,11 +91,11 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/dashboard/**`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** ninguna tarjeta dice "próximamente" por algo que ya funciona y qa recorre cada enlace.
 
-### [ ] 280. Explorar: el aviso de sonido no tapa los botones
-- **Qué hacer:** El cartel negro "Activar sonido" se superpone con el botón "Antes y después" en celular. Ponerlo encima del botón de sonido (esquina inferior derecha), sin pisar otros botones, y que se vaya solo a los 3 segundos. En computadora, desenfocar la imagen en las franjas laterales en vez de fondo marrón liso.
+### [ ] 280. Explorar: el aviso de sonido vuelve al centro, más chico y lindo (PRIORIDAD, pedido de Matias 10/12)
+- **Contexto:** el aviso chico abajo a la derecha pasa desapercibido y la gente nunca activa el sonido. Además, en celular se superpone con el botón "Antes y después".
+- **Qué hacer:** (1) Volver a mostrar un aviso **en el centro de la pantalla** (como antes del 5/12), pero más chico y estético: una tarjeta redondeada de ~160 px con ícono de altavoz tachado, el texto "Tocá para activar el sonido", fondo semitransparente con desenfoque, y una animación suave de entrada (sin parpadeos). Al tocar en cualquier parte del aviso se activa el sonido y el aviso se va con un desvanecimiento. (2) Si la persona no lo toca, se va solo a los ~6 segundos y reaparece una sola vez por visita en la próxima historia con video. No vuelve a aparecer después de que activó el sonido. (3) El botón de sonido de la barra de abajo queda como está, para desactivar o activar después. (4) En computadora, desenfocar la imagen en las franjas laterales en vez de fondo marrón liso.
 - **Archivos permitidos:** `app/components/Explore*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390 y 1280 px el aviso no tapa ningún botón y qa lo comprueba.
-
+- **Listo cuando:** en 390 y 1280 px el aviso se ve en el centro, es más chico que el de antes, no tapa botones, se puede tocar para activar el sonido y qa lo comprueba (aparece, se activa con un toque, no vuelve).
 ### [ ] 281. Sitio del negocio: la foto de portada se ve
 - **Qué hacer:** En el encabezado del sitio la foto del negocio queda como una franja de 70 px y el resto es un panel violeta. Mostrar la foto de portada (alto ~160 px) con degradado abajo, y el logo, el nombre y los datos sobre ella. Sin foto, usar el degradado de hoy.
 - **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
