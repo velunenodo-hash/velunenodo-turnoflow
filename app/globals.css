@@ -907,13 +907,23 @@ body {
   }
 }
 
-/* Desde ~900 px, el inicio del negocio usa dos columnas: la portada y sus datos a la izquierda, lo demás a la derecha. */
+/* Desde ~900 px, el inicio del negocio usa dos columnas: la portada, sus datos y "Reservar" a la izquierda
+   (fijos al bajar), los servicios y lo demás a la derecha. Todo el sitio (también la barra de arriba)
+   usa el mismo ancho de ~1100 px, con el color del negocio muy suave a los costados. */
 @media (min-width: 56.25rem) {
+  .site-frame:has(> main[data-site-home]) {
+    background-color: color-mix(in srgb, var(--biz-accent-soft) 45%, var(--biz-bg));
+  }
+
+  .site-frame:has(> main[data-site-home]) > :not(nav, dialog, script) {
+    max-width: 68rem;
+  }
+
   .site-frame > main[data-site-home] {
     --width-container: 100%;
     display: grid;
-    grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr);
-    column-gap: 1.5rem;
+    grid-template-columns: minmax(20rem, 24rem) minmax(0, 1fr);
+    column-gap: 2rem;
     align-content: start;
     max-width: 68rem;
   }

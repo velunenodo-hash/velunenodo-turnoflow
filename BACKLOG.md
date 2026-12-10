@@ -69,12 +69,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 276. Sitio del negocio en computadora: dos columnas
-- **Contexto (revisión del 10/12):** a 1280 px el sitio sigue siendo una columna de 560 px sobre un fondo rosa vacío (la 260 solo cambió la portada del directorio).
-- **Qué hacer:** Desde ~1000 px, dos columnas: a la izquierda el encabezado del negocio y el botón Reservar (fijo al hacer scroll); a la derecha los servicios y "Más información". Ancho máximo ~1100 px, el fondo con el color del negocio más suave, sin cambios en celular.
-- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** a 1280 px no hay columnas vacías grandes, a 390 px nada cambia, y qa lo verifica.
-
 ### [ ] 279. Panel: Configuración sin tarjetas "próximamente" que ya existen
 - **Qué hacer:** En Configuración, las tarjetas "WhatsApp (próximamente)" y "Datos del negocio (próximamente)" quedaron viejas: el recordatorio por WhatsApp ya existe. Reemplazar: "WhatsApp" lleva a editar los mensajes (recordatorio, confirmación, cancelación) y el número del negocio; "Mi link y QR" lleva a la 270; "Datos del negocio" lleva a editar nombre, dirección y teléfono si ya se puede, o queda con "próximamente" solo si no.
 - **Archivos permitidos:** `app/dashboard/**`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -85,11 +79,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Qué hacer:** (1) Volver a mostrar un aviso **en el centro de la pantalla** (como antes del 5/12), pero más chico y estético: una tarjeta redondeada de ~160 px con ícono de altavoz tachado, el texto "Tocá para activar el sonido", fondo semitransparente con desenfoque, y una animación suave de entrada (sin parpadeos). Al tocar en cualquier parte del aviso se activa el sonido y el aviso se va con un desvanecimiento. (2) Si la persona no lo toca, se va solo a los ~6 segundos y reaparece una sola vez por visita en la próxima historia con video. No vuelve a aparecer después de que activó el sonido. (3) El botón de sonido de la barra de abajo queda como está, para desactivar o activar después. (4) En computadora, desenfocar la imagen en las franjas laterales en vez de fondo marrón liso.
 - **Archivos permitidos:** `app/components/Explore*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** en 390 y 1280 px el aviso se ve en el centro, es más chico que el de antes, no tapa botones, se puede tocar para activar el sonido y qa lo comprueba (aparece, se activa con un toque, no vuelve).
-### [ ] 281. Sitio del negocio: la foto de portada se ve
-- **Qué hacer:** En el encabezado del sitio la foto del negocio queda como una franja de 70 px y el resto es un panel violeta. Mostrar la foto de portada (alto ~160 px) con degradado abajo, y el logo, el nombre y los datos sobre ella. Sin foto, usar el degradado de hoy.
-- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** con foto se ve entera la parte importante, el texto se lee (contraste AA) y la primera pantalla sigue mostrando un servicio reservable.
-
 ### [ ] 282. Reserva: encabezado del paso 1 más compacto
 - **Qué hacer:** El paso 1 ocupa media pantalla antes de mostrar un servicio: etiqueta "CATÁLOGO", título grande, explicación, aviso rosa y buscador. Dejar solo el título chico, el buscador y las categorías, y el aviso únicamente cuando se entra sin servicio. Que el primer servicio quede visible sin scroll.
 - **Archivos permitidos:** `app/site/**`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -117,6 +106,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 276. Sitio del negocio en computadora: dos columnas (carril panel)
+- **Hecho (10/12):** las dos columnas ya existían desde la 260 (portada a la izquierda, fija al bajar; servicios y "Más información" a la derecha). Faltaba: la barra de arriba seguía en una columna de 560 px (ahora todo usa ~1100 px), un botón "Reservar turno" en la columna fija (solo desde 900 px; en el celular sigue la barra de abajo), columna izquierda un poco más ancha y el color del negocio a los costados más suave. A 390 px no cambia nada; qa lo verifica. 276 y 281 quedaron en un mismo commit porque tocan el mismo encabezado.
+
+### [x] 281. Sitio del negocio: la foto de portada se ve (carril panel)
+- **Hecho (10/12):** con foto, el encabezado del sitio muestra la portada a ~160 px (192 en computadora) con un degradado oscuro abajo y el logo, el nombre y el rubro en blanco encima (contraste AA); sin foto queda el degradado del negocio como antes. La primera pantalla en 390x844 sigue mostrando servicios con "Reservar" y qa lo comprueba en 390 y 1280.
 
 ### [x] 278. Panel: el asistente "Armá tu negocio" funciona en Modo ejemplo (carril panel)
 - **Hecho (10/12):** en Modo ejemplo (sin base) el asistente ya no queda en "No pudimos leer los datos": avisa que es Modo ejemplo y ofrece "Recorrerlo de muestra", que arranca un negocio vacío con el nombre y rubro del ejemplo y deja recorrer los 5 pasos sin guardar nada (ni en la base ni el avance). qa lo prueba sin ningún pedido de escritura a la base (la prueba quedó en el commit de la 277).

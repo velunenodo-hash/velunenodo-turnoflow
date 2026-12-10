@@ -2707,14 +2707,44 @@ async function scenarioA(browser) {
     if (services.x < hero.x + hero.width - 1) throw new Error(`Los servicios (x=${Math.round(services.x)}) no están a la derecha de la portada`);
     if (Math.abs(services.y - hero.y) > 120) throw new Error("Los servicios arrancan mucho más abajo que la portada");
     if (services.x + services.width > 1280 || services.width < 500) throw new Error(`Columna de servicios de ${Math.round(services.width)}px`);
+    // Sin columnas vacías grandes: el sitio (y la barra de arriba) ocupa ~1100 px, no una columna de 560
+    const widths = await page.evaluate(() => [...document.querySelectorAll(".site-frame > :not(nav, dialog, script)")].map((el) => Math.round(el.getBoundingClientRect().width)));
+    if (widths.some((width) => width < 1000)) throw new Error(`Hay bloques angostos en computadora: ${widths.join(", ")}px`);
+    // "Reservar turno" a la izquierda, fijo al bajar
+    const book = page.getByTestId("site-hero-book");
+    if (!(await book.isVisible())) throw new Error("Falta 'Reservar turno' en la columna de la portada");
+    await page.mouse.wheel(0, 900);
+    await page.waitForTimeout(300);
+    const after = await book.boundingBox();
+    if (!after || after.y < 0 || after.y + after.height > 800) throw new Error("'Reservar turno' no queda a la vista al bajar");
     await assertFits(page);
   }, { viewport: VIEWPORTS[1] });
+
+  for (const viewport of VIEWPORTS) {
+    await check(browser, `Sitio en ${viewport.width}px: la foto de portada se ve, con el nombre encima legible, y un servicio a la vista`, async (page) => {
+      await go(page, "/site/glowesthetic");
+      const cover = page.getByTestId("site-cover");
+      const box = await cover.boundingBox();
+      if (!box || box.height < 150) throw new Error(`La portada mide ${Math.round(box?.height ?? 0)}px de alto`);
+      const title = await cover.locator("h1").boundingBox();
+      if (!title || title.y < box.y || title.y + title.height > box.y + box.height) throw new Error("El nombre no está sobre la foto");
+      const color = await cover.locator("h1").evaluate((el) => getComputedStyle(el).color);
+      if (color !== "rgb(255, 255, 255)") throw new Error(`El nombre no es blanco: ${color}`);
+      // El degradado de abajo llega casi a negro (85 %): con texto blanco el contraste supera AA.
+      if (!(await cover.locator(".from-black\\/85").count())) throw new Error("Falta el degradado oscuro bajo el texto");
+      const service = await page.locator("#services a, #services button").first().boundingBox();
+      if (!service || service.y + 40 > viewport.height) throw new Error("La primera pantalla ya no muestra un servicio reservable");
+      await page.screenshot({ path: `/tmp/claude-0/site-${viewport.width}.png` });
+      await assertFits(page);
+    }, { viewport });
+  }
 
   await check(browser, "Sitio de un negocio en 390px: una sola columna como siempre", async (page) => {
     await go(page, "/site/glowesthetic");
     const hero = await page.getByTestId("site-hero").boundingBox();
     const services = await page.locator("#services").boundingBox();
     if (services.y < hero.y + hero.height - 1) throw new Error("En el celular los servicios tienen que ir debajo de la portada");
+    if (await page.getByTestId("site-hero-book").isVisible()) throw new Error("En el celular el botón de la portada no va (está la barra de abajo)");
     await assertFits(page);
   }, { viewport: VIEWPORTS[0] });
 
