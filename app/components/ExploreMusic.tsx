@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 // Música de fondo de Explorar (temas propios en public/audio, ver LEEME.md). La elige cada negocio;
 // quien mira solo la activa o la silencia. Empieza apagada: los celulares no dejan sonar nada antes
@@ -9,13 +10,18 @@ const DEFAULT_TRACK = "lofi-suave";
 const VOLUME = 0.25;
 const FADE_STEPS = 5;
 const FADE_STEP_MS = 50;
-/** Cuánto se ve el aviso chico */
-const PROMPT_MS = 3000;
+/** Cuánto se ve el aviso del centro si nadie lo toca */
+const PROMPT_MS = 6000;
+/** Cuánto dura el desvanecimiento al irse */
+const LEAVE_MS = 250;
+/** Veces que puede aparecer el aviso en una visita: al entrar y, si no lo tocaron, en el negocio siguiente */
+const MAX_PROMPTS = 2;
 
 // Lo que la persona eligió en esta visita (se pierde al recargar). null: todavía no eligió.
 let visitChoice: boolean | null = null;
-// El aviso aparece una sola vez por visita.
-let hinted = false;
+// Cuántas veces se mostró el aviso en esta visita, y en qué negocio fue la última.
+let shownCount = 0;
+let lastShownOn: string | undefined;
 
 function Speaker({ muted, className }: { muted: boolean; className: string }) {
   return (
@@ -26,12 +32,27 @@ function Speaker({ muted, className }: { muted: boolean; className: string }) {
   );
 }
 
-/** `businessTrack`: tema del negocio que se está viendo; `nextTrack`: el del que sigue, para traerlo antes */
-export default function ExploreMusic({ businessTrack = DEFAULT_TRACK, nextTrack }: { businessTrack?: string; nextTrack?: string }) {
+type ExploreMusicProps = {
+  /** Tema del negocio que se está viendo */
+  businessTrack?: string;
+  /** Tema del que sigue, para traerlo antes */
+  nextTrack?: string;
+  /** Qué negocio está en pantalla: el aviso puede volver una vez al pasar al siguiente */
+  slideKey?: string;
+};
+
+export default function ExploreMusic({ businessTrack = DEFAULT_TRACK, nextTrack, slideKey }: ExploreMusicProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [on, setOn] = useState(false);
-  const [prompt, setPrompt] = useState(false);
+  // "hidden": no está; "shown": en el centro; "leaving": desvaneciéndose
+  const [prompt, setPrompt] = useState<"hidden" | "shown" | "leaving">("hidden");
+  const promptRef = useRef(prompt);
+  useEffect(() => {
+    promptRef.current = prompt;
+  }, [prompt]);
   const [failed, setFailed] = useState<string[]>([]);
+  // Dónde va el aviso: la columna de Explorar (la barra de abajo tiene desenfoque y no deja centrarlo desde ahí).
+  const [host, setHost] = useState<HTMLElement | null>(null);
 
   const current = [businessTrack, DEFAULT_TRACK].find((id) => !failed.includes(id)) ?? null;
 
@@ -42,9 +63,22 @@ export default function ExploreMusic({ businessTrack = DEFAULT_TRACK, nextTrack 
   useEffect(() => {
     queueMicrotask(() => {
       setOn(visitChoice === true);
-      setPrompt(visitChoice === null && !hinted);
+      setHost(audioRef.current?.closest<HTMLElement>("[data-testid=explore-column]") ?? null);
     });
   }, []);
+
+  // Al entrar, y una sola vez más en otro negocio si no lo tocaron. Después de elegir, nunca más.
+  useEffect(() => {
+    if (visitChoice !== null || shownCount >= MAX_PROMPTS || slideKey === lastShownOn) return;
+    queueMicrotask(() => {
+      // Si todavía se ve el de antes, no cuenta como otra vez.
+      // (y si ya se contó para este negocio, por ejemplo porque el efecto corrió dos veces, tampoco)
+      if (visitChoice !== null || promptRef.current !== "hidden" || slideKey === lastShownOn || shownCount >= MAX_PROMPTS) return;
+      shownCount += 1;
+      lastShownOn = slideKey;
+      setPrompt("shown");
+    });
+  }, [slideKey]);
 
   const play = useCallback((audio: HTMLAudioElement) => {
     if (document.hidden) return;
@@ -52,21 +86,24 @@ export default function ExploreMusic({ businessTrack = DEFAULT_TRACK, nextTrack 
     audio.play().catch(() => {});
   }, []);
 
+  // El aviso se va con un desvanecimiento (sin animaciones, al instante).
+  const dismiss = useCallback(() => {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setPrompt((value) => (value === "hidden" ? value : still ? "hidden" : "leaving"));
+  }, []);
+
   const choose = useCallback((value: boolean) => {
     visitChoice = value;
     setOn(value);
-    setPrompt(false);
-  }, []);
+    dismiss();
+  }, [dismiss]);
 
-  // El aviso se va solo.
+  // Si nadie lo toca, se va solo.
   useEffect(() => {
-    if (!prompt) return;
-    const timer = window.setTimeout(() => {
-      hinted = true;
-      setPrompt(false);
-    }, PROMPT_MS);
+    if (prompt === "hidden") return;
+    const timer = window.setTimeout(() => (prompt === "shown" ? dismiss() : setPrompt("hidden")), prompt === "shown" ? PROMPT_MS : LEAVE_MS);
     return () => window.clearTimeout(timer);
-  }, [prompt]);
+  }, [prompt, dismiss]);
 
   // Pone el tema que corresponde, bajando y subiendo el volumen en medio segundo.
   useEffect(() => {
@@ -132,17 +169,25 @@ export default function ExploreMusic({ businessTrack = DEFAULT_TRACK, nextTrack 
       <audio ref={audioRef} data-testid="explore-audio" loop preload="none" onError={onError} />
       {upcoming && <audio data-testid="explore-audio-next" src={`/audio/${upcoming}.mp3`} preload="auto" />}
 
-      {/* Globito sobre el botón de sonido: no tapa la foto */}
-      {current && prompt && (
-        <button
-          type="button"
-          data-testid="sound-prompt"
-          onClick={() => choose(true)}
-          className="absolute bottom-full right-2 mb-2 flex min-h-11 items-center whitespace-nowrap rounded-2xl rounded-br-sm bg-black/85 px-3 text-xs font-semibold text-white motion-safe:animate-[ui-fade_0.3s_ease-out]"
-        >
-          Activar sonido ↓
-        </button>
-      )}
+      {/* Aviso al centro, chico y translúcido: tocarlo prende el sonido */}
+      {current && prompt !== "hidden" && host &&
+        createPortal(
+          <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
+            <button
+              type="button"
+              data-testid="sound-prompt"
+              data-leaving={prompt === "leaving" || undefined}
+              onClick={() => choose(true)}
+              className={`explore-sound-prompt pointer-events-auto flex w-40 flex-col items-center gap-2 rounded-3xl px-4 py-4 text-center text-sm font-semibold leading-tight text-white ${prompt === "leaving" ? "explore-sound-prompt-out" : "explore-sound-prompt-in"}`}
+            >
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15">
+                <Speaker muted className="h-6 w-6" />
+              </span>
+              Tocá para activar el sonido
+            </button>
+          </div>,
+          host,
+        )}
 
       {current && (
         <button

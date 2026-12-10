@@ -2046,7 +2046,30 @@ async function scenarioA(browser) {
     await assertFits(page);
   }, { viewport: VIEWPORTS[0], session: null });
 
-  await check(browser, "Explorar: aviso chico de sonido al entrar, suena el tema de cada negocio (sin selector) y se silencia", async (page) => {
+  // El aviso de sonido: al centro, chico (~160 px) y sin tapar ningún botón.
+  const assertSoundPromptCentered = async (page, prompt) => {
+    const box = await prompt.boundingBox();
+    const view = page.viewportSize();
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    if (box.width > 180 || box.height > 180) throw new Error(`El aviso de sonido es grande: ${box.width}x${box.height}`);
+    if (Math.abs(cx - view.width / 2) > 8 || Math.abs(cy - view.height / 2) > view.height * 0.1) throw new Error(`El aviso de sonido no está al centro: ${cx},${cy}`);
+    const covered = await page.getByTestId("explore").evaluate((root, b) => {
+      const hit = [];
+      for (const el of root.querySelectorAll("button, a")) {
+        if (el.dataset.testid === "sound-prompt" || el.closest("[data-testid=sound-prompt]")) continue;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height || getComputedStyle(el).visibility === "hidden") continue;
+        if (r.right > b.x && r.left < b.x + b.width && r.bottom > b.y && r.top < b.y + b.height) hit.push(el.getAttribute("aria-label") || el.textContent.trim());
+      }
+      return hit;
+    }, box);
+    // Las flechas de foto en compu quedan a los costados de la columna; cualquier otro botón tapado es un error.
+    const real = covered.filter((name) => name && !/^Foto (anterior|siguiente)$/.test(name));
+    if (real.length) throw new Error(`El aviso de sonido tapa: ${real.join(", ")}`);
+  };
+
+  await check(browser, "Explorar: aviso de sonido al centro al entrar, suena el tema de cada negocio (sin selector) y se silencia", async (page) => {
     await go(page, "/?orden=nombre");
     await page.waitForLoadState("networkidle");
     await page.getByTestId("explore-open").click();
@@ -2057,8 +2080,8 @@ async function scenarioA(browser) {
     if ((await state()) !== " pausa") throw new Error(`Empieza con audio: ${await state()}`);
     const prompt = page.getByTestId("sound-prompt");
     await prompt.waitFor();
-    const bubble = await prompt.boundingBox();
-    if (bubble.width > 180 || bubble.height > 56 || bubble.y < 600) throw new Error(`El aviso de sonido tapa la foto: ${bubble.width}x${bubble.height} en y=${bubble.y}`);
+    await assertSoundPromptCentered(page, prompt);
+    if (!/activar el sonido/i.test(await prompt.innerText())) throw new Error("El aviso no dice 'Tocá para activar el sonido'");
     await assertFits(page);
     const label = async (index) => {
       const name = await slides.nth(index).getAttribute("aria-label");
@@ -2095,10 +2118,36 @@ async function scenarioA(browser) {
     await page.waitForLoadState("networkidle");
     await page.getByTestId("explore-open").click();
     await page.getByTestId("sound-prompt").waitFor();
-    await page.getByTestId("sound-prompt").waitFor({ state: "detached", timeout: 8000 });
+    await page.getByTestId("sound-prompt").waitFor({ state: "detached", timeout: 9000 });
     await page.getByRole("button", { name: "Activar sonido" }).waitFor();
     if (!(await page.getByTestId("explore-audio").evaluate((el) => el.paused))) throw new Error("Sonó sin que nadie tocara");
+    // Vuelve una sola vez, en el negocio siguiente
+    const slides = page.getByTestId("explore-slide");
+    await slides.nth(1).evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+    await page.getByTestId("sound-prompt").waitFor({ timeout: 5000 });
+    await page.getByTestId("sound-prompt").waitFor({ state: "detached", timeout: 9000 });
+    await slides.nth(2).evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+    await page.waitForTimeout(800);
+    if (await page.getByTestId("sound-prompt").count()) throw new Error("El aviso apareció una tercera vez");
   }, { viewport: VIEWPORTS[0], session: null, reducedMotion: "reduce" });
+
+  await check(browser, "Explorar en 1280px: el aviso de sonido al centro, se activa con un toque y no vuelve; a los costados la foto desenfocada", async (page) => {
+    await go(page, "/?orden=nombre");
+    await page.waitForLoadState("networkidle");
+    await page.getByTestId("explore-open").click();
+    const prompt = page.getByTestId("sound-prompt");
+    await prompt.waitFor();
+    await assertSoundPromptCentered(page, prompt);
+    if (!(await page.getByTestId("explore-backdrop-photo").isVisible())) throw new Error("A los costados no está la foto desenfocada");
+    const blur = await page.getByTestId("explore-backdrop-photo").evaluate((el) => getComputedStyle(el).filter);
+    if (!/blur/.test(blur)) throw new Error(`La foto de los costados no está desenfocada: ${blur}`);
+    await prompt.click();
+    await prompt.waitFor({ state: "detached" });
+    await until(() => page.getByTestId("explore-audio").evaluate((el) => (el.paused ? "pausa" : "suena")), "suena", "El toque no activó el sonido");
+    await page.getByTestId("explore-slide").nth(1).evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+    await page.waitForTimeout(800);
+    if (await prompt.count()) throw new Error("El aviso volvió después de activar el sonido");
+  }, { viewport: VIEWPORTS[1], session: null });
 
   await check(browser, "Explorar: sin archivos de audio todo funciona y el botón de música desaparece", async (page) => {
     await page.route("**/audio/*.mp3", (route) => route.fulfill({ status: 404, body: "" }));
