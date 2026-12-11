@@ -77,7 +77,7 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ### [ ] 287. Reseñas: fecha clara cuando pasó un tiempo (pedido de Matias, 11/12)
 - **Contexto:** las reseñas dicen "hace 3 días", "hace 11 días"; con el tiempo diría "hace 2 años", que se lee raro y no da confianza.
-- **Qué hacer:** Una sola función `fechaDeResena(fecha)` en `lib/` que devuelve: menos de 1 día "hoy" o "ayer"; hasta 6 días "hace 3 días"; de 7 a 29 días "hace 2 semanas"; desde 30 días la fecha corta "12 nov 2026" (sin año si es del año en curso: "12 nov"). Usarla en las reseñas del sitio, en Explorar y en el panel donde se muestren reseñas. Con la fecha completa disponible al pasar el dedo o en el atributo `title`/`dateTime` (accesible). Usar la zona horaria de Argentina.
+- **Qué hacer:** Una sola función `fechaDeResena(fecha)` en `lib/` que devuelve: menos de 1 día "hoy" o "ayer"; hasta 6 días "hace 3 días"; de 7 a 29 días "hace 2 semanas"; desde 30 días la fecha numérica día/mes/año al estilo argentino, por ejemplo "12/11/2026" (12 de noviembre), siempre con el año de 4 cifras. Usarla en las reseñas del sitio, en Explorar y en el panel donde se muestren reseñas. Con la fecha completa disponible al pasar el dedo o en el atributo `title`/`dateTime` (accesible). Usar la zona horaria de Argentina.
 - **Archivos permitidos:** `lib/**` (solo esa función), `app/site/**`, `app/components/Explore*`, `app/dashboard/**` (solo donde haya reseñas), `lib/demo.ts` (agregar reseñas de ejemplo de hace 40 días y de hace más de un año para verlo), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** las reseñas recientes dicen "hace X días/semanas", las viejas muestran la fecha, hay ejemplos de cada caso en el modo ejemplo y qa lo comprueba.
 
