@@ -93,6 +93,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** en 390 px ningún texto se corta, las tarjetas de números son iguales y qa lo comprueba.
 
+### [ ] 292. Panel: "Archivar" e "Historial" con la base real (el SQL de la 291 ya está aplicado)
+- **Contexto:** el 11/12 el planificador aplicó en Supabase (con okey de Matias) `docs/reseñas-protegidas-sql.md`: columna `appointments.archived_at`, tabla `appointment_status_log` (el dueño la lee), triggers que bloquean cambiar o borrar turnos con reseña y la ventana de 30 minutos para corregir "Realizado" y "No asistió". Hasta ahora el panel lo resolvía solo en el navegador.
+- **Qué hacer:** (1) "Archivar" guarda `archived_at` en el turno y la lista del panel oculta los archivados (con un filtro "Ver archivados"); migrar a la base lo archivado que hoy se guarda en el navegador. (2) "Más → Historial" lee `appointment_status_log` del turno. (3) Si la base rechaza un cambio (mensajes como "Este turno tiene una reseña y no se puede cambiar" o "...el turno quedó cerrado"), mostrar ese mensaje tal cual en un aviso amable en vez de un error genérico, y volver a cargar el turno. (4) La base ya no deja borrar turnos realizados, con "No asistió" o ya pasados: dejar solo "Archivar". (5) Que la base simulada de qa (`tests/mock-supabase.mjs`) rechace los mismos cambios con esos mensajes; en Modo ejemplo, simular lo mismo en pantalla. No usar `select *` sobre `reviews` (hay permisos por columna). Sin SQL nuevo.
+- **Archivos permitidos:** `app/dashboard/**`, `lib/**` (solo turnos y reseñas), `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** archivar y el historial funcionan contra la base simulada de qa, los rechazos de la base se muestran con su mensaje y qa lo comprueba.
+
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.

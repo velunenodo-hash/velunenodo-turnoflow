@@ -1,6 +1,6 @@
 # Reseñas protegidas: reglas en la base (tarea 291)
 
-**Esto es un documento con SQL propuesto. No se ejecutó en Supabase.** Lo revisa y lo aplica Claude (el planificador) **solo con el okey de Matias**. El agente nunca toca la base.
+**APLICADO el 11/12/2026 por el planificador, con okey de Matias (migración `resenas_protegidas_tarea_291`). Las 8 pruebas del documento pasaron sobre un turno de prueba que se deshizo.** Texto original: documento con SQL propuesto. Lo revisa y lo aplica Claude (el planificador) **solo con el okey de Matias**. El agente nunca toca la base.
 
 ## En pocas palabras
 
