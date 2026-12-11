@@ -223,3 +223,19 @@ export const replyToReview = (reviewId: number, reply: string) =>
 
 export const reportReviewAsOwner = (reviewId: number, reason: string) =>
   ownerCall("report_review", { p_review_id: reviewId, p_reason: reason.trim() }, "No pudimos enviar el reporte. Probá de nuevo en un momento.");
+
+// Turnos de su negocio que ya tienen una reseña (cualquier estado): el panel no deja cambiarlos ni borrarlos.
+// null si no se pudo leer (entonces no se bloquea nada por reseña recibida).
+export async function getReviewedAppointmentIds(businessId: number): Promise<number[] | null> {
+  if (!isSupabaseConfigured) return null;
+  try {
+    const { data, error } = await withTimeout(
+      Promise.resolve(supabase.from("reviews").select("appointment_id").eq("business_id", businessId).limit(1000)),
+      8000
+    );
+    if (error || !Array.isArray(data)) return null;
+    return data.map((row) => Number((row as { appointment_id: unknown }).appointment_id)).filter((id) => Number.isFinite(id) && id > 0);
+  } catch {
+    return null;
+  }
+}

@@ -3448,6 +3448,71 @@ async function scenarioA(browser) {
     { customer: "Semana Dos", date: isoDay(lastMonday + 1), time: "12:00" },
   ] });
 
+  await check(browser, "Turnos protegidos: con reseña no se cambia ni se borra, el deshacer vence a los 30 minutos y lo cerrado se archiva", async (page) => {
+    // Como la base real: la columna completed_at existe en todos los turnos.
+    for (const row of await dbRows("appointments")) if (row.id < 900) await patchMock("appointments", row.id, { completed_at: null });
+    await addReviews(1, [5], { appointment_id: 900 });
+    await page.clock.install();
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByText("Datos reales de Supabase").waitFor();
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    const card = (name) => page.getByTestId("appointment-card").filter({ hasText: name });
+    const buttons = async (name) => {
+      const target = card(name);
+      await target.getByRole("button", { name: "Más" }).click();
+      const names = (await target.locator("a, button").allInnerTexts()).map((text) => text.trim().replace(/\s+/g, " "));
+      await target.getByRole("button", { name: "Más" }).click();
+      return names;
+    };
+    const forbidden = /^(Editar|Deshacer|No asistió|Cancelar turno|Eliminar|Archivar|Marcar como pendiente|Confirmar)/;
+
+    // (1) Con reseña recibida: solo el aviso y responder
+    await card("Con Reseña").getByTestId("review-lock").getByText("Este turno tiene una reseña y no se puede cambiar.").waitFor();
+    const reviewed = await buttons("Con Reseña");
+    if (reviewed.some((name) => forbidden.test(name))) throw new Error(`Un turno con reseña ofrece: ${reviewed.join(" | ")}`);
+
+    // (2) Realizado hace más de 30 minutos: cerrado, sin deshacer; se archiva en vez de eliminar
+    await card("Cerrado Viejo").getByTestId("closed-lock").waitFor();
+    const old = await buttons("Cerrado Viejo");
+    if (old.some((name) => /^(Deshacer|No asistió|Cancelar turno|Eliminar|Editar)/.test(name))) throw new Error(`Un turno cerrado hace horas ofrece: ${old.join(" | ")}`);
+    if (!old.includes("Archivar")) throw new Error(`Falta 'Archivar': ${old.join(" | ")}`);
+    await card("Cerrado Viejo").getByRole("link", { name: "¿Fue un error? Escribinos" }).waitFor();
+
+    // (3) Realizado recién: se puede deshacer, y a los 30 minutos ya no
+    const undo = card("Recién Cerrado").getByRole("button", { name: /^Deshacer realizado/ });
+    await undo.waitFor();
+    await page.clock.fastForward("31:00");
+    await card("Recién Cerrado").getByTestId("closed-lock").waitFor();
+    if (await undo.count()) throw new Error("El 'Deshacer realizado' no venció a los 30 minutos");
+
+    // (4) Pedir reseña bloquea el turno
+    const ask = card("Para Pedir").getByRole("link", { name: "Pedir reseña por WhatsApp" });
+    await ask.evaluate((link) => {
+      link.addEventListener("click", (event) => event.preventDefault(), { once: true });
+      link.click();
+    });
+    await card("Para Pedir").getByTestId("review-lock").waitFor();
+    const asked = await buttons("Para Pedir");
+    if (asked.some((name) => forbidden.test(name))) throw new Error(`Un turno con reseña pedida ofrece: ${asked.join(" | ")}`);
+
+    // (5) Archivar oculta el turno sin borrarlo, y queda en el historial
+    await menuAction(card("Cerrado Viejo"), "Archivar");
+    await card("Cerrado Viejo").waitFor({ state: "detached" });
+    if (!(await dbRows("appointments", "?id=eq.901")).length) throw new Error("Archivar borró el turno de la base");
+    await assertFits(page);
+    await page.getByRole("tab", { name: "Más" }).click();
+    const log = page.getByTestId("status-log");
+    await log.getByTestId("status-log-item").filter({ hasText: "Cerrado Viejo" }).filter({ hasText: "Realizado → Archivado" }).waitFor();
+    await log.getByTestId("archived-count").getByText("1 turno archivado").waitFor();
+    await assertFits(page);
+  }, { data: [
+    { customer: "Con Reseña", customer_phone: "+54 9 11 5555 0100", date: isoDay(-2), time: "10:00", completed_at: new Date(Date.now() - 2 * 3600000).toISOString() },
+    { customer: "Cerrado Viejo", customer_phone: "+54 9 11 5555 0101", date: isoDay(-2), time: "12:00", completed_at: new Date(Date.now() - 2 * 3600000).toISOString() },
+    { customer: "Recién Cerrado", customer_phone: "+54 9 11 5555 0102", date: isoDay(-2), time: "14:00", completed_at: new Date().toISOString() },
+    { customer: "Para Pedir", customer_phone: "+54 9 11 5555 0103", date: isoDay(-2), time: "16:00", completed_at: null },
+  ] });
+
   await check(browser, "Mi Explorar: el dueño escucha, guarda la música, queda elegida y suena en el Explorar", async (page) => {
     await go(page, "/dashboard/glowesthetic");
     await page.getByRole("tab", { name: "Mi página" }).click();
