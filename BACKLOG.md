@@ -75,12 +75,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/dashboard/**`, `lib/**` (solo reglas de turnos), `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** un turno con reseña no ofrece ningún botón que lo cambie o borre, el deshacer vence a los 30 minutos, y qa lo prueba con relojes simulados.
 
-### [ ] 291. Documento: reglas en la base para proteger las reseñas (Requiere okey de Matias)
-- **Contexto:** la 290 bloquea los botones, pero la base de datos es la que tiene que garantizarlo (alguien podría llamar a la API directamente).
-- **Qué hacer:** Escribir `docs/reseñas-protegidas-sql.md` con el SQL propuesto (sin ejecutarlo): (1) un trigger que impida cambiar el estado de un turno a "No asistió" o "Cancelado", o borrarlo, si tiene una reseña o si pasaron más de 30 minutos desde que se marcó "Realizado"; (2) cambiar la clave de reseñas hacia turnos para que borrar un turno **nunca** borre su reseña (sin `ON DELETE CASCADE`, y con `RESTRICT`); (3) una tabla `appointment_status_log` con quién y cuándo cambió cada estado (RLS: el negocio la lee, nadie la edita); (4) la política de qué ve y qué no ve el negocio sobre las reseñas (solo puede responder, no editar ni ocultar). Explicar cada regla en lenguaje simple, los riesgos y cómo probarlo. Marcar que lo aplica el planificador con okey de Matias.
-- **Archivos permitidos:** `docs/reseñas-protegidas-sql.md`, `docs/decisiones-pendientes.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento existe, el SQL es seguro (sin borrar datos, con RLS) y deja una decisión clara para Matias.
-
 ### [ ] 288. Reserva paso 2: sin saltos arriba y con un solo "Continuar" al final (PRIORIDAD ALTA, pedido de Matias 11/12)
 - **Contexto:** en "Elegí fecha y hora", cada vez que se elige profesional, fecha u horario la pantalla vuelve arriba de todo, y el botón "Continuar" aparece en el medio de la página (debajo del calendario), aunque abajo ya hay una barra fija "Confirmar reserva". Se siente cortado y poco fluido. Además la barra de pasos tiene "1. Servicios" desalineado respecto de los otros dos pasos.
 - **Qué hacer:** (1) Que elegir profesional, fecha u horario **no cambie la posición de la pantalla**: sin recargar la página ni subir (usar navegación sin scroll, `scroll: false`, o estado del lado del cliente). (2) Al elegir una fecha, desplazar suavemente hasta "Elegí un horario" (que se vean los horarios sin buscar); al elegir un horario, desplazar suavemente hasta el resumen y el botón final. Respetar "reducir movimiento" (sin animación si está activado). (3) Sacar el "Continuar" del medio: el único botón de avance es el de la barra fija de abajo, que dice "Continuar" y queda desactivado con el texto "Elegí fecha y horario" hasta que haya fecha y hora. Al elegir una fecha ya se muestran los horarios, sin botón intermedio. (4) El campo "O escribí la fecha" queda chico y plegado ("Escribir la fecha"). (5) Alinear la barra de pasos (los tres textos a la misma altura, el paso actual resaltado). Lo mismo en el paso 3 si tiene el mismo problema.
@@ -144,6 +138,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 291. Documento: reglas en la base para proteger las reseñas (carril docs) (Requiere okey de Matias para aplicar el SQL)
+- **Hecho (11/12):** `docs/reseñas-protegidas-sql.md` con el SQL propuesto, sin ejecutar: trigger que congela los turnos con reseña (solo se pueden archivar) y cierra "Realizado"/"No asistió" a los 30 minutos con la hora puesta por la base; columna `archived_at` para archivar en vez de borrar; clave de reseñas hacia turnos con `RESTRICT`; tabla `appointment_status_log` (el negocio la lee, nadie la edita); el negocio lee y responde reseñas pero no edita, oculta ni ve el `user_id`. Explica cada regla, riesgos (borrar un negocio entero queda bloqueado) y cómo probarlo. Decisión 4b en `docs/decisiones-pendientes.md`. Lo aplica el planificador con okey de Matias.
 
 ### [x] 282. Reserva: encabezado del paso 1 más compacto (carril panel)
 - **Hecho (10/12):** el paso 1 de la reserva ya no tiene la etiqueta "Catálogo", el título grande ni la explicación: queda el título chico "Elegí un servicio", el buscador y las categorías, con menos espacio entre bloques; el aviso rosa ya salía solo al entrar sin servicio. En 390x844 el primer servicio (y el segundo) se ven sin bajar; qa lo verifica.
