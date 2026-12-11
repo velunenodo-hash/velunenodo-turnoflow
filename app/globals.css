@@ -1422,18 +1422,24 @@ body {
   background-color: color-mix(in srgb, var(--dot-accent, var(--explore-accent)) 35%, white);
 }
 
-/* Explorar: la reseña que se va sube y se desvanece; la que llega entra desde abajo. */
+/* Explorar: cruce de reseñas. La que se va sube ~20 px y queda translúcida (~30%) mientras la nueva entra
+   desde abajo; las dos se ven juntas. Duración y opacidad salen de ExploreReview (--review-swap, --review-leaving-opacity). */
 @keyframes review-in {
-  from { opacity: 0; translate: 0 24px; }
+  from { opacity: 0; translate: 0 20px; }
 }
 @keyframes review-out {
-  to { opacity: 0; translate: 0 -24px; }
+  65% { opacity: var(--review-leaving-opacity, 0.3); translate: 0 -20px; }
+  to { opacity: 0; translate: 0 -20px; }
+}
+@keyframes review-out-fade {
+  65% { opacity: var(--review-leaving-opacity, 0.3); }
+  to { opacity: 0; }
 }
 .explore-review-in {
-  animation: review-in 0.6s ease both;
+  animation: review-in var(--review-swap, 1.4s) ease-in-out both;
 }
 .explore-review-out {
-  animation: review-out 0.6s ease forwards;
+  animation: review-out var(--review-swap, 1.4s) ease-in-out forwards;
 }
 
 /* Explorar: aviso de sonido al centro, chico, translúcido y con desenfoque. Entra suave y se va desvaneciéndose. */
@@ -1486,10 +1492,10 @@ body {
   }
   /* Las reseñas igual se turnan, solo con un fundido y sin moverse. */
   [data-testid="explore"] .explore-review-in {
-    animation: ui-fade 0.6s ease both !important;
+    animation: ui-fade var(--review-swap, 1.4s) ease-in-out both !important;
   }
   [data-testid="explore"] .explore-review-out {
-    animation: ui-fade 0.6s ease reverse forwards !important;
+    animation: review-out-fade var(--review-swap, 1.4s) ease-in-out forwards !important;
   }
 }
 

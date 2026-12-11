@@ -8210,6 +8210,18 @@ async function scenarioStories(browser) {
     // La que se va y la que llega se cruzan: nunca queda el lugar vacío
     await slide("Glow Esthetic").getByTestId("explore-review-leaving").waitFor({ state: "attached", timeout: 9000 });
     if ((await card.count()) !== 1) throw new Error("Quedó el lugar vacío durante el cambio");
+    // Tarea 289: el cruce dura ~1,4 s y en un instante intermedio se ven las dos (la que se va, translúcida).
+    await page.waitForTimeout(500);
+    const swap = await slide("Glow Esthetic").evaluate((el) => {
+      const out = el.querySelector("[data-testid=explore-review-leaving]");
+      const inn = el.querySelector("[data-testid=explore-review]");
+      if (!out || !inn) return null;
+      const a = getComputedStyle(out), b = getComputedStyle(inn);
+      return { out: Number(a.opacity), in: Number(b.opacity), duration: a.animationDuration };
+    });
+    if (!swap) throw new Error("En la mitad del cruce no están las dos reseñas");
+    if (swap.duration !== "1.4s") throw new Error(`El cruce dura ${swap.duration}, se esperaba 1.4s`);
+    if (!(swap.out > 0.2 && swap.out < 1) || !(swap.in > 0.05)) throw new Error(`En la mitad del cruce no se ven las dos: ${JSON.stringify(swap)}`);
     await until(async () => (await card.textContent()).includes("Lucía"), true, "No rotó a la siguiente");
     await until(() => page.getByTestId("explore-review-leaving").count(), 0, "La anterior no se fue");
     const text = await card.locator("blockquote").textContent();
@@ -8217,6 +8229,12 @@ async function scenarioStories(browser) {
     if ((await page.getByText("No debería verse").count()) !== 0) throw new Error("Se ve una reseña oculta");
     if (!(await slide("Manos de Seda").getByTestId("explore-review").textContent()).includes("Única reseña")) throw new Error("Falta la reseña única");
     if ((await page.getByTestId("explore-review").count()) !== 2) throw new Error("Un negocio sin reseñas muestra algo");
+    // Mantener apretado el cartel pausa el ciclo (el dedo pasa a la foto, que pausa).
+    const box = await card.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await until(() => slide("Glow Esthetic").evaluate((el) => el.hasAttribute("data-paused")), true, "Mantener apretada la reseña no pausa el ciclo");
+    await page.mouse.up();
     await assertFits(page);
   }, { session: null });
 
