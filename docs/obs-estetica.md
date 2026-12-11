@@ -36,3 +36,6 @@ Revisión del planificador con capturas reales (390 px de ancho), 5/12/2026. Se 
 ## Revisión del 11/12 (de lo publicado el 10/12)
 **Verificado y bien:** sitio en celular de 2,6 pantallas con foto de portada visible; sitio en computadora en dos columnas con Reservar a mano; panel "Hoy" bajó de 4,5 a 2,7 pantallas, sin alertas repetidas y con un solo botón de WhatsApp (recordatorios de mañana plegados); aviso de sonido de Explorar al centro, chico y translúcido, sin tapar botones.
 **Para pulir:** barra de arriba y hueco bajo la tarjeta del sitio en computadora (283); selector "Todo el equi" cortado y tarjetas de números desparejas en el panel (284).
+
+## Aprendizaje del 11/12
+Las revisiones con capturas se hacían solo en modo claro y se escapó el cartel de oferta ilegible en modo oscuro (tarea 286). Desde ahora cada revisión saca capturas en **los dos modos** (`TEMA=dark node scripts/capturar.mjs ...` guarda `<ancho>-<nombre>-oscuro.png`) y en 390 y 1280 px.
