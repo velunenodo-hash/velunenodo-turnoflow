@@ -69,12 +69,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 283. Sitio del negocio en computadora: barra de arriba alineada y columna izquierda fija
-- **Contexto (revisión del 11/12):** a 1280 px los botones de modo claro/oscuro y menú flotan sueltos (uno sobre el medio, otro a la derecha), "Ver historias" queda centrado sobre la columna derecha y bajo la tarjeta del negocio de la izquierda hay un hueco largo.
-- **Qué hacer:** Una sola fila de arriba con "← Velune Nodo" a la izquierda y los botones (corazón, Compartir, modo, menú) a la derecha, alineados con el borde del contenido. "Ver historias" dentro de la tarjeta del negocio o arriba de los servicios, alineado a la izquierda. La tarjeta de la izquierda queda fija (sticky) mientras se hace scroll, para que el botón Reservar siempre esté a mano. Sin cambios en celular.
-- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** a 1280 px la barra queda en una fila prolija, la tarjeta acompaña el scroll y qa lo verifica.
-
 ### [ ] 284. Panel "Hoy": filtro de equipo sin cortar y tarjetas de números parejas
 - **Qué hacer:** (1) El selector "Todo el equipo" se corta en celular ("Todo el equi"): acortar a "Equipo" o darle el ancho completo. (2) En "Turnos de hoy" el número queda arriba a la derecha y la tarjeta tiene un hueco vacío; alinear las cuatro tarjetas de números con el mismo diseño (título arriba, número grande abajo). (3) Revisar que la barra de abajo no tape el contenido en la última tarjeta.
 - **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
@@ -108,6 +102,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 283. Sitio del negocio en computadora: barra de arriba alineada y columna izquierda fija (carril panel)
+- **Hecho (11/12):** desde 900 px, en el inicio del negocio, arriba queda una sola fila: "← Velune Nodo" a la izquierda y corazón, Compartir, modo claro/oscuro y menú a la derecha, contra el borde de los servicios. "Ver historias" (negocios de muestra) se alinea a la izquierda arriba de los servicios. La tarjeta del negocio ya era fija al bajar (desde la 260/276); ahora qa también comprueba que queda arriba al hacer scroll y que la fila de arriba está alineada. En el celular no cambia nada.
 
 ### [x] 282. Reserva: encabezado del paso 1 más compacto (carril panel)
 - **Hecho (10/12):** el paso 1 de la reserva ya no tiene la etiqueta "Catálogo", el título grande ni la explicación: queda el título chico "Elegí un servicio", el buscador y las categorías, con menos espacio entre bloques; el aviso rosa ya salía solo al entrar sin servicio. En 390x844 el primer servicio (y el segundo) se ven sin bajar; qa lo verifica.
