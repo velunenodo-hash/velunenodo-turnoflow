@@ -48,6 +48,25 @@ export async function getSaveFailure(request: Promise<{ error: SaveError | null 
   }
 }
 
+// Como getSaveFailure, pero distingue cuando la base rechaza el cambio por una de sus reglas
+// (tarea 291: turno con reseña, cerrado hace más de 30 minutos, Realizado que no se borra).
+// Esos mensajes ya están escritos para el negocio: se muestran tal cual.
+export type SaveOutcome = { failure: string | null; rejectedByRule: boolean };
+
+export async function getSaveOutcome(request: Promise<{ error: SaveError | null }>): Promise<SaveOutcome> {
+  try {
+    const { error } = await withTimeout(request);
+    if (!error) return { failure: null, rejectedByRule: false };
+    if (error.code === "P0001" && error.message) return { failure: error.message, rejectedByRule: true };
+    return { failure: `No se pudo guardar: ${saveFailureReason(error)}`, rejectedByRule: false };
+  } catch {
+    return {
+      failure: "No se pudo guardar: el servidor no respondió a tiempo. Recargá la página para ver cómo quedó antes de probar otra vez.",
+      rejectedByRule: false,
+    };
+  }
+}
+
 
 export async function createAppointmentInSupabase(appointment: Appointment, businessId: number) {
   if (!isSupabaseConfigured) {
@@ -115,6 +134,49 @@ export async function setClosingInSupabase(id: number, completedAt: string | nul
     .select("id");
 
   return { data, error: error ?? (data?.length ? null : NO_ROWS) };
+}
+
+// Archivar (o sacar de archivados): el turno sale de la lista del panel pero sigue en la base.
+export async function setArchivedInSupabase(id: number, archivedAt: string | null) {
+  if (!isSupabaseConfigured) {
+    return { data: null, error: NOT_CONFIGURED };
+  }
+
+  const { data, error } = await supabase.from("appointments").update({ archived_at: archivedAt }).eq("id", id).select("id");
+
+  return { data, error: error ?? (data?.length ? null : NO_ROWS) };
+}
+
+// Historial de cambios que anota la base (tabla appointment_status_log, tarea 291). Solo lo lee el dueño.
+export type StatusLogRow = {
+  id: number;
+  appointment_id: number;
+  changed_at: string;
+  field: "status" | "completed" | "no_show" | "archived" | "deleted";
+  old_value: string | null;
+  new_value: string | null;
+};
+
+/** Lo más nuevo primero. null si no se pudo leer (el panel usa entonces lo anotado en este navegador). */
+export async function getStatusLogFromSupabase(businessId: number): Promise<StatusLogRow[] | null> {
+  if (!isSupabaseConfigured) return null;
+  try {
+    const { data, error } = await withTimeout(
+      Promise.resolve(
+        supabase
+          .from("appointment_status_log")
+          .select("id, appointment_id, changed_at, field, old_value, new_value")
+          .eq("business_id", businessId)
+          .order("changed_at", { ascending: false })
+          .limit(200)
+      ),
+      8000
+    );
+    if (error || !Array.isArray(data)) return null;
+    return (data as StatusLogRow[]).slice().sort((a, b) => b.changed_at.localeCompare(a.changed_at) || b.id - a.id);
+  } catch {
+    return null;
+  }
 }
 
 export async function getAppointmentsFromSupabase(businessId: number): Promise<Appointment[]> {
@@ -353,6 +415,8 @@ export async function loadDashboardDataFromSupabase(businessId: number) {
       noShowAt: appointment.no_show_at,
       completedAt: appointment.completed_at,
     })) as Appointment[],
+    // Turnos archivados en la base (columna archived_at): el panel los oculta de la lista.
+    archivedIds: (appointments.data ?? []).filter((appointment) => appointment.archived_at).map((appointment) => Number(appointment.id)),
     services: (services.data ?? []).map((service) => ({
       id: service.id,
       name: service.name,
