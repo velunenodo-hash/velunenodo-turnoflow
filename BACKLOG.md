@@ -69,6 +69,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
+### [ ] 286. Modo oscuro: textos que no se leen (PRIORIDAD ALTA, error que Matias encontró el 11/12)
+- **Contexto:** en el sitio del negocio con modo oscuro, el cartel de oferta ("20% en tu primera visita · hasta el vie 31/12/27") tiene fondo oscuro y letras oscuras: no se lee. Pasa lo mismo con los corazones sobre las fotos de trabajos (casi invisibles) y puede haber más. Ninguna prueba lo detectó porque qa solo recorre el modo claro.
+- **Qué hacer:** (1) Arreglar el cartel de oferta: en modo oscuro fondo claro con letra oscura, o fondo oscuro con letra clara, pero siempre con contraste AA (4,5:1). (2) Arreglar los corazones de las fotos y cualquier otro elemento del sitio, la reserva, Mis turnos e Ingresar que se vea mal en modo oscuro. (3) En `tests/qa.mjs`, repetir un recorrido corto de las pantallas principales con `localStorage tf-theme=dark` y una comprobación automática de contraste: recorrer los textos visibles y fallar si algún texto tiene menos de 4,5:1 contra su fondo (3:1 para texto grande). Que el modo oscuro quede cubierto para siempre.
+- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `app/mis-turnos/**`, `app/ingresar/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el cartel de oferta y los corazones se leen en modo oscuro, y qa recorre el modo oscuro con la comprobación de contraste y pasa.
+
 ### [ ] 283. Sitio del negocio en computadora: barra de arriba alineada y columna izquierda fija
 - **Contexto (revisión del 11/12):** a 1280 px los botones de modo claro/oscuro y menú flotan sueltos (uno sobre el medio, otro a la derecha), "Ver historias" queda centrado sobre la columna derecha y bajo la tarjeta del negocio de la izquierda hay un hueco largo.
 - **Qué hacer:** Una sola fila de arriba con "← Velune Nodo" a la izquierda y los botones (corazón, Compartir, modo, menú) a la derecha, alineados con el borde del contenido. "Ver historias" dentro de la tarjeta del negocio o arriba de los servicios, alineado a la izquierda. La tarjeta de la izquierda queda fija (sticky) mientras se hace scroll, para que el botón Reservar siempre esté a mano. Sin cambios en celular.
