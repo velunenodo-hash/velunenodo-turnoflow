@@ -104,12 +104,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** en 390 px ningún texto se corta, las tarjetas de números son iguales y qa lo comprueba.
 
-### [ ] 285. Portada: la parte de abajo más corta (PRIORIDAD, pedido de Matias 11/12)
-- **Contexto:** debajo de la lista de negocios, la portada mide casi 3 pantallas de celular: "Reservá en 3 pasos" (3 tarjetas grandes), "Preguntas frecuentes" (4 desplegables), un bloque "Para negocios" con otros 3 pasos (que repite la idea de los 3 pasos de arriba) y un pie con 6 enlaces en 3 filas.
-- **Qué hacer:** (1) "Cómo funciona": una sola fila con 3 pasos chicos (ícono, título corto de 2-3 palabras), sin descripciones largas (las descripciones van en `/para-clientes`). (2) "Preguntas frecuentes": dejar solo un enlace "Preguntas frecuentes →" que lleva a `/ayuda`, o 2 preguntas como máximo. (3) "Para negocios": una tarjeta compacta con el título "¿Querés que tu negocio esté acá?", una línea de beneficios y los dos botones, sin repetir los 3 pasos (van en `/para-negocios`). (4) Pie: enlaces en dos filas como máximo, texto chico. Mantener lo que ya está probado por qa (botones y enlaces).
-- **Archivos permitidos:** portada (`app/page.tsx`, `app/components/Home*`), `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** desde el final de la lista de negocios hasta el pie hay menos de 1,3 pantallas de 390x844, todos los enlaces siguen funcionando, y qa lo verifica con una altura máxima.
-
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
@@ -132,6 +126,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 285. Portada: la parte de abajo más corta (PRIORIDAD, pedido de Matias 11/12)
+- **Contexto:** debajo de la lista de negocios, la portada mide casi 3 pantallas de celular: "Reservá en 3 pasos" (3 tarjetas grandes), "Preguntas frecuentes" (4 desplegables), un bloque "Para negocios" con otros 3 pasos (que repite la idea de los 3 pasos de arriba) y un pie con 6 enlaces en 3 filas.
+- **Qué hacer:** (1) "Cómo funciona": una sola fila con 3 pasos chicos (ícono, título corto de 2-3 palabras), sin descripciones largas (las descripciones van en `/para-clientes`). (2) "Preguntas frecuentes": dejar solo un enlace "Preguntas frecuentes →" que lleva a `/ayuda`, o 2 preguntas como máximo. (3) "Para negocios": una tarjeta compacta con el título "¿Querés que tu negocio esté acá?", una línea de beneficios y los dos botones, sin repetir los 3 pasos (van en `/para-negocios`). (4) Pie: enlaces en dos filas como máximo, texto chico. Mantener lo que ya está probado por qa (botones y enlaces).
+- **Archivos permitidos:** portada (`app/page.tsx`, `app/components/Home*`), `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** desde el final de la lista de negocios hasta el pie hay menos de 1,3 pantallas de 390x844, todos los enlaces siguen funcionando, y qa lo verifica con una altura máxima.
+- **Hecho (11/12, carril explorar):** "Cómo funciona" quedó en una fila de 3 pasos chicos con enlaces a /para-clientes y a /ayuda (preguntas frecuentes); "Para negocios" es una tarjeta compacta con una línea de beneficios y los dos botones, sin repetir pasos; el pie de la portada usa texto chico y 2 filas. qa mide que del final de la lista al pie haya menos de 1,3 pantallas de 844.
 
 ### [x] 290. Panel: un turno realizado con reseña no se puede cambiar ni borrar (carril panel)
 - **Hecho (11/12):** (1) un turno con reseña recibida (la base dice qué turnos tienen reseña) o ya pedida por WhatsApp muestra "Este turno tiene una reseña y no se puede cambiar." y solo "Ver y responder reseñas"; no ofrece Editar, Confirmar, Deshacer, No asistió, Marcar como pendiente, Cancelar ni Eliminar. (2) y (3) "Realizado" y "No asistió" se pueden deshacer solo durante 30 minutos (el botón dice cuántos minutos quedan); después queda "ya pasaron 30 minutos y quedó cerrado" con un enlace "¿Fue un error? Escribinos" a /ayuda, y tampoco se puede editar ni cancelar. (4) Un turno realizado o "No asistió" no se elimina: se archiva (sale de la lista, no se borra de la base y sigue contando en los números). (5) Cada cambio de estado (y cada archivado) queda en "Más → Historial" con fecha, hora y de qué a qué. Reglas en `lib/appointmentRules.ts`. Por ahora "reseña pedida", archivados e historial se guardan **solo en este navegador** (en Modo ejemplo, solo mientras la pantalla está abierta): la garantía en la base es la 291. qa lo prueba con reloj simulado.
