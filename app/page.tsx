@@ -4,8 +4,8 @@ import { connection } from "next/server";
 import Link from "next/link";
 import BusinessDirectory from "./components/BusinessDirectory";
 import ButtonLink from "./components/ButtonLink";
-import ForBusinesses from "./components/ForBusinesses";
-import HowItWorks from "./components/HowItWorks";
+import HomeForBusinesses from "./components/HomeForBusinesses";
+import HomeHowItWorks from "./components/HomeHowItWorks";
 import SiteFooter from "./components/SiteFooter";
 import SiteHeader from "./components/SiteHeader";
 import { businesses, getFeaturedBusinesses } from "../data/businesses";
@@ -37,7 +37,7 @@ export default async function Home() {
   const spotlight = getFeaturedBusinesses(new Date(), list, ratings).slice(0, 2);
 
   return (
-    <div className="theme-dark min-h-screen overflow-x-clip">
+    <div className="home-page theme-dark min-h-screen overflow-x-clip">
       <SiteHeader brand={NOMBRE_PLATAFORMA}>
         <ButtonLink href="/ingresar" variant="outline" size="sm">
           Soy un negocio
@@ -94,9 +94,9 @@ export default async function Home() {
           <BusinessDirectory businesses={list} featured={getFeaturedBusinesses(new Date(), list, ratings)} ratings={ratings} />
         </div>
 
-        <HowItWorks />
+        <HomeHowItWorks />
 
-        <ForBusinesses />
+        <HomeForBusinesses />
       </main>
 
       <SiteFooter

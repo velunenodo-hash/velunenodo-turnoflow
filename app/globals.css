@@ -1492,3 +1492,12 @@ body {
     animation: ui-fade 0.6s ease reverse forwards !important;
   }
 }
+
+/* Portada: pie compacto (enlaces en dos filas como máximo). 14 px es el mínimo de texto en el celular. */
+.home-page footer > div {
+  gap: 0.25rem;
+  padding-block: 1rem;
+}
+.home-page footer nav {
+  column-gap: 0.75rem;
+}

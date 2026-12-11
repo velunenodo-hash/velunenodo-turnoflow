@@ -1452,47 +1452,61 @@ async function scenarioA(browser) {
   });
 
   for (const viewport of VIEWPORTS) {
-    await check(browser, `Portada en ${viewport.width}px: 'Reservá en 3 pasos' y preguntas frecuentes, entre la lista y 'Para negocios', sin desbordar`, async (page) => {
+    await check(browser, `Portada en ${viewport.width}px: 'Reservá en 3 pasos' en una fila y enlace a preguntas frecuentes, entre la lista y 'Para negocios', sin desbordar`, async (page) => {
       await go(page, "/");
       await page.waitForLoadState("networkidle");
       const section = page.getByTestId("how-it-works");
       await section.getByRole("heading", { level: 2, name: "Reservá en 3 pasos" }).waitFor();
       const steps = (await section.getByTestId("how-steps").locator("h3").allInnerTexts()).map((t) => t.trim());
-      if (steps.join("|") !== "1. Elegís|2. Elegís horario|3. Listo") throw new Error(`Pasos: ${steps.join(", ")}`);
-      const faq = section.getByTestId("customer-faq").locator("details");
-      if ((await faq.count()) !== 4) throw new Error("Deberían ser 4 preguntas");
-      await faq.first().locator("summary").click();
-      await faq.first().getByText(/no cobra nada/).waitFor();
+      if (steps.join("|") !== "1. Elegís negocio|2. Elegís horario|3. Listo") throw new Error(`Pasos: ${steps.join(", ")}`);
+      const tops = await section.getByTestId("how-steps").locator("li").evaluateAll((items) => items.map((li) => Math.round(li.getBoundingClientRect().top)));
+      if (new Set(tops).size !== 1) throw new Error(`Los 3 pasos no están en una sola fila: ${tops.join(", ")}`);
+      if ((await section.locator("details").count()) > 2) throw new Error("Más de 2 preguntas en la portada");
+      if ((await section.getByTestId("customer-faq").getAttribute("href")) !== "/ayuda") throw new Error("'Preguntas frecuentes' no lleva a /ayuda");
+      if ((await section.getByRole("link", { name: "Cómo funciona →" }).getAttribute("href")) !== "/para-clientes") throw new Error("'Cómo funciona' no lleva a /para-clientes");
       const order = await page.evaluate(() => {
         const a = document.querySelector("#como-funciona"), b = document.querySelector("#para-negocios");
         return !!(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
       });
       if (!order) throw new Error("'Cómo funciona' no está antes de 'Para negocios'");
-      const ld = await page.locator('#como-funciona script[type="application/ld+json"]').innerText();
-      if (JSON.parse(ld)["@type"] !== "FAQPage") throw new Error("Falta FAQPage");
       await assertFits(page);
+      await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
+      await section.getByTestId("customer-faq").click();
+      await page.waitForURL("**/ayuda");
     }, { viewport, session: null });
 
-    await check(browser, `Portada en ${viewport.width}px: el bloque para dueños va al final, con 3 pasos, legible y con botón de WhatsApp`, async (page) => {
+    await check(browser, `Portada en ${viewport.width}px: el bloque para dueños va al final, compacto, legible y sin repetir los pasos`, async (page) => {
       await go(page, "/");
       await page.waitForLoadState("networkidle");
       const section = page.locator("#para-negocios");
       if (!(await page.locator("main > :last-child#para-negocios").count())) throw new Error("No es el último bloque antes del pie");
       await section.getByRole("heading", { level: 2, name: "¿Querés que tu negocio esté acá?" }).waitFor();
-      const steps = (await section.getByTestId("business-steps").locator("h3").allInnerTexts()).map((text) => text.trim());
-      const expected = ["1. Armás tu sitio", "2. Tus clientes reservan solos", "3. Manejás todo desde el panel"];
-      if (steps.join("|") !== expected.join("|")) throw new Error(`Pasos: ${steps.join(", ")}`);
-      if ((await section.getByTestId("business-benefits").locator("li").count()) !== 3) throw new Error("Faltan las 3 ventajas");
+      if (await section.locator("ol, [data-testid='business-steps']").count()) throw new Error("Repite los pasos (van en /para-negocios)");
+      await section.getByTestId("business-benefits").waitFor();
       const text = (await section.innerText()).replace("24 horas", "");
       if (/\$|\d ?%|\d{2,}|gratis|usuarios|opiniones/i.test(text)) throw new Error("Muestra precios, cifras o testimonios");
       // Arriba queda solo el link discreto
       if ((await page.getByRole("banner").getByRole("link").allInnerTexts()).join("|") !== "Velune Nodo|Soy un negocio") throw new Error("El encabezado tiene otros links");
       if ((await section.getByRole("link", { name: "Quiero sumar mi negocio" }).getAttribute("href")) !== "/para-negocios") throw new Error("'Quiero sumar mi negocio' no lleva a /para-negocios");
+      if ((await section.getByRole("link", { name: /^Conocer / }).getAttribute("href")) !== "/negocios") throw new Error("'Conocer' no lleva a /negocios");
       await assertFits(page);
       await page.addStyleTag({ content: "*, *::before, *::after { animation: none !important; transition: none !important; }" });
       const own = await section.innerText();
       const low = (await contrastProblems(page)).filter((p) => own.includes(p.slice(1, p.lastIndexOf('"'))));
       if (low.length) throw new Error(`Poco contraste: ${low.join(", ")}`);
+    }, { viewport, session: null });
+
+    await check(browser, `Portada en ${viewport.width}px: de la lista de negocios al pie hay poco (menos de 1,3 pantallas de 844 en el celular) y el pie ocupa 2 filas como máximo`, async (page) => {
+      await go(page, "/");
+      await page.waitForLoadState("networkidle");
+      const m = await page.evaluate(() => {
+        const how = document.querySelector("#como-funciona"), footer = document.querySelector("footer");
+        const nav = footer?.querySelector("nav");
+        const rows = new Set([...(nav?.querySelectorAll("a") ?? [])].map((a) => Math.round(a.getBoundingClientRect().top)));
+        return { tail: Math.round(footer.getBoundingClientRect().bottom - how.getBoundingClientRect().top), rows: rows.size };
+      });
+      if (m.tail > 844 * 1.3) throw new Error(`Debajo de la lista hay ${m.tail}px (máximo ${Math.round(844 * 1.3)})`);
+      if (m.rows > 2) throw new Error(`El pie usa ${m.rows} filas de enlaces`);
     }, { viewport, session: null });
 
     await check(browser, `Portada en ${viewport.width}px: el bloque para dueños se ve entero SIN bajar (opacidad 1, sin animación y contraste ≥ 4,5:1)`, async (page) => {
