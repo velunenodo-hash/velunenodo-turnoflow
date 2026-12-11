@@ -13,6 +13,8 @@ import NoTurns from "./NoTurns";
 import { durationToMinutes } from "../../../../lib/slots";
 import { todayInArgentina } from "./dates";
 import TimeSlots from "./TimeSlots";
+import DateField from "./DateField";
+import ScrollTo from "./ScrollTo";
 
 type BookingPageProps = {
   params: Promise<{ slug: string }>;
@@ -177,6 +179,7 @@ export default async function BookingPage({
                     <Link
                         key={employee.id}
                         href={`/site/${slug}/booking?serviceId=${serviceId}&staffId=${employee.id}`}
+                        scroll={false}
                         aria-current={!anyStaff && selectedStaff?.id === employee.id ? "true" : undefined}
                         className="ui-card ui-card-hover flex w-full items-center justify-between p-5 text-left aria-[current=true]:border-[var(--ui-accent)] aria-[current=true]:bg-[var(--biz-accent-soft)]"
                         >
@@ -198,6 +201,7 @@ export default async function BookingPage({
                     {availableStaff.length > 1 && (
                     <Link
                         href={`/site/${slug}/booking?serviceId=${serviceId}&staffId=any`}
+                        scroll={false}
                         aria-current={anyStaff ? "true" : undefined}
                         className="ui-card ui-card-hover flex w-full items-center justify-between p-5 text-left aria-[current=true]:border-[var(--ui-accent)] aria-[current=true]:bg-[var(--biz-accent-soft)]"
                         >
@@ -253,42 +257,16 @@ export default async function BookingPage({
                       />
                     </Suspense>
 
-                    <p className="mt-4 text-sm text-[var(--ui-muted)]">O escribí la fecha:</p>
-
-                    <form id="booking-date" method="get" className="mt-2">
-                    <input
-                        type="hidden"
-                        name="serviceId"
-                        value={selectedService.id}
+                    <DateField
+                        serviceId={selectedService.id}
+                        staffParam={anyStaff ? "any" : selectedStaff!.id}
+                        date={date}
+                        today={today}
+                        open={isPastDate}
                     />
-
-                    <input
-                        type="hidden"
-                        name="staffId"
-                        value={anyStaff ? "any" : selectedStaff?.id}
-                    />
-
-                    <input
-                        key={`${anyStaff ? "any" : selectedStaff?.id}-${date ?? ""}`}
-                        type="date"
-                        name="date"
-                        aria-label="Fecha del turno"
-                        defaultValue={date}
-                        min={today}
-                        required
-                        className="ui-field"
-                    />
-
-                    {/* Antes de elegir el día, en el celular este botón está en la barra de abajo. */}
-                    <button
-                        type="submit"
-                        className={`ui-btn ui-btn-primary mt-4 w-full ${date ? "" : "max-md:hidden"}`}
-                    >
-                        Continuar
-                    </button>
-                    </form>
                     {date && (
                         <div id="horarios" className="mt-6 scroll-mt-4">
+                            <ScrollTo target="horarios" when={date} />
                             <p className="ui-accent-eyebrow">
                             Fecha seleccionada: {formatDateLong(date)}
                             </p>
@@ -319,7 +297,8 @@ export default async function BookingPage({
                         </div>
 )}
                     {confirmHref && date && (
-                    <div className="ui-accent-panel mt-6 p-5 max-md:hidden">
+                    <div id="resumen" data-testid="booking-review" className="ui-accent-panel mt-6 scroll-mt-4 p-5">
+                        <ScrollTo target="resumen" when={`${date}-${time}`} />
                         <p className="text-sm font-bold uppercase tracking-[0.18em]">
                         Resumen
                         </p>
@@ -334,11 +313,12 @@ export default async function BookingPage({
                         <p>Fecha: {formatDateLong(date)}</p>
                         <p>Horario: {time}</p>
                         </div>
+                        {/* En el celular el botón es el de la barra fija de abajo */}
                         <Link
                             href={confirmHref}
-                            className="ui-btn ui-btn-light mt-5 w-full"
+                            className="ui-btn ui-btn-light mt-5 w-full max-md:hidden"
                             >
-                            Confirmar reserva
+                            Continuar
                             </Link>
                     </div>
                     )}
@@ -365,20 +345,21 @@ export default async function BookingPage({
           >
             {confirmHref ? (
               <Link href={confirmHref} className="ui-btn ui-btn-primary w-full">
-                Confirmar reserva
+                Continuar
               </Link>
             ) : !staffChosen ? (
               <a href="#profesionales" className="ui-btn ui-btn-primary w-full">
                 Elegir profesional
               </a>
-            ) : !date ? (
-              <button type="submit" form="booking-date" className="ui-btn ui-btn-primary w-full">
-                Continuar
-              </button>
-            ) : (
-              <a href={isPastDate ? "#fecha" : "#horarios"} className="ui-btn ui-btn-primary w-full">
-                {isPastDate ? "Cambiar fecha" : "Elegir horario"}
+            ) : isPastDate ? (
+              <a href="#fecha" className="ui-btn ui-btn-primary w-full">
+                Cambiar fecha
               </a>
+            ) : (
+              // El único botón para avanzar: se activa cuando hay fecha y horario
+              <button type="button" disabled className="ui-btn ui-btn-primary w-full disabled:cursor-not-allowed disabled:opacity-60">
+                Elegí fecha y horario
+              </button>
             )}
           </BookingBar>
         )}

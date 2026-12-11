@@ -39,16 +39,16 @@ export default function BookingSteps({ current, links }: { current: 1 | 2 | 3 | 
             <li
               key={label}
               aria-current={active ? "step" : undefined}
-              className={`text-center text-sm leading-snug sm:text-sm ${
+              className={`flex min-h-11 items-center justify-center text-center text-sm leading-snug ${
                 active
-                  ? "font-bold text-[var(--ui-accent)]"
+                  ? "rounded-full bg-[var(--biz-accent-soft)] px-2 font-bold text-[var(--ui-accent)]"
                   : done
                     ? "font-semibold text-[var(--ui-accent)]"
                     : "font-semibold text-[var(--ui-muted)]"
               }`}
             >
               {done && links?.[index] ? (
-                <Link href={links[index]!} data-testid="step-link" className="inline-flex min-h-11 items-center underline underline-offset-4">
+                <Link href={links[index]!} data-testid="step-link" className="inline-flex min-h-11 items-center justify-center underline underline-offset-4">
                   {step}. {label}
                 </Link>
               ) : (
@@ -56,7 +56,7 @@ export default function BookingSteps({ current, links }: { current: 1 | 2 | 3 | 
                   {step}. {label}
                 </>
               )}
-              {done && <span aria-label="completado" className="max-sm:sr-only"> ✓</span>}
+              {done && <span aria-label="completado" className="ml-1 max-sm:sr-only">✓</span>}
             </li>
           );
         })}

@@ -6,11 +6,11 @@ import {
   MAX_REASON,
   MAX_REPLY,
   MIN_REASON,
-  relativeDate,
   replyToReview,
   reportReviewAsOwner,
   type Review,
 } from "../../lib/reviews";
+import { fechaDeResena } from "../../lib/fechaDeResena";
 
 /*
   Sección "Reseñas" del panel (docs/resenas.md): el negocio lee, responde y reporta.
@@ -135,7 +135,11 @@ function ReviewItem({ review, isExample, onReplied }: { review: Review; isExampl
     <li data-testid="owner-review" className="panel-item min-w-0 p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="min-w-0 break-words font-semibold">{review.displayName}</p>
-        <p className="text-sm text-[var(--ui-muted)]">{relativeDate(review.createdAt)}</p>
+        <p className="text-sm text-[var(--ui-muted)]">
+          <time data-testid="review-date" dateTime={fechaDeResena(review.createdAt).dia} title={fechaDeResena(review.createdAt).completa}>
+            {fechaDeResena(review.createdAt).texto}
+          </time>
+        </p>
       </div>
       <p aria-label={`${review.rating} de 5 estrellas`} role="img" className="text-lg text-amber-300">
         {"★".repeat(review.rating)}
