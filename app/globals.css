@@ -1468,3 +1468,14 @@ body {
     animation: ui-fade 0.6s ease reverse forwards !important;
   }
 }
+
+/* Portada: pie compacto (enlaces en dos filas como máximo, texto chico). */
+.home-page footer > div {
+  gap: 0.5rem;
+  padding-block: 1.25rem;
+  font-size: 0.75rem;
+}
+.home-page footer nav {
+  column-gap: 1rem;
+  font-size: 0.75rem;
+}
