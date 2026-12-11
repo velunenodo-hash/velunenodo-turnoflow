@@ -14,6 +14,7 @@ import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
 import { businesses, getFeaturedBusinesses, meetsFeaturedBar } from "../data/businesses.ts";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../lib/format.ts";
 import { fechaDeResena } from "../lib/fechaDeResena.ts";
+import { ruleRejection, mustArchive, logEntryFromDb, DB_RULE_MESSAGES } from "../lib/appointmentRules.ts";
 import { buildIcs } from "../lib/calendar.ts";
 import { openStatus } from "../lib/openNow.ts";
 import { buildLocalBusinessJsonLd, serializeJsonLd } from "../lib/jsonld.ts";
@@ -902,6 +903,41 @@ function checkFechaDeResena() {
   console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
 }
 
+// Modo ejemplo (tarea 292): el panel simula los mismos rechazos que la base, y el historial de la base se lee bien.
+function checkReglasDeTurnos() {
+  const name = "Reglas de turnos: el Modo ejemplo rechaza lo mismo que la base y el historial se traduce (lib/appointmentRules)";
+  const now = Date.UTC(2026, 11, 11, 15);
+  const today = "2026-12-11";
+  const ago = (minutes) => new Date(now - minutes * 60000).toISOString();
+  const base = { status: "confirmed", date: today, completedAt: null, noShowAt: null };
+  const cases = [
+    [ruleRejection(base, "change", true, today, now), DB_RULE_MESSAGES.reviewedChange, "cambiar con reseña"],
+    [ruleRejection(base, "delete", true, today, now), DB_RULE_MESSAGES.reviewedDelete, "borrar con reseña"],
+    [ruleRejection({ ...base, completedAt: ago(5) }, "delete", false, today, now), DB_RULE_MESSAGES.closedDelete, "borrar realizado"],
+    [ruleRejection({ ...base, date: "2026-12-09" }, "delete", false, today, now), DB_RULE_MESSAGES.pastDelete, "borrar confirmado pasado"],
+    [ruleRejection({ ...base, status: "pending", date: "2026-12-09" }, "delete", false, today, now), null, "borrar pendiente pasado"],
+    [ruleRejection(base, "delete", false, today, now), null, "borrar turno de hoy"],
+    [ruleRejection({ ...base, completedAt: ago(10) }, "change", false, today, now), null, "deshacer a los 10 minutos"],
+    [ruleRejection({ ...base, completedAt: ago(31) }, "change", false, today, now), DB_RULE_MESSAGES.doneSealed, "deshacer a los 31 minutos"],
+    [ruleRejection({ ...base, noShowAt: ago(31) }, "change", false, today, now), DB_RULE_MESSAGES.noShowSealed, "No asistió a los 31 minutos"],
+    [mustArchive({ ...base, date: "2026-12-10" }, today), true, "confirmado de ayer se archiva"],
+    [mustArchive({ ...base, status: "cancelled", date: "2026-12-10" }, today), false, "cancelado se puede borrar"],
+  ];
+  const appointments = [{ id: 7, customer: "Ana", date: today, time: "10:00", status: "confirmed", completedAt: ago(60), noShowAt: null }];
+  const row = (field, old_value, new_value, appointment_id = 7) => logEntryFromDb({ appointment_id, changed_at: ago(1), field, old_value, new_value }, appointments);
+  const text = (entry) => `${entry.customer}: ${entry.from} → ${entry.to}`;
+  cases.push(
+    [text(row("status", "pending", "confirmed")), "Ana: Pendiente → Confirmado", "historial: estado"],
+    [text(row("completed", "no", "sí")), "Ana: Sin cerrar → Realizado", "historial: realizado"],
+    [text(row("no_show", "sí", "no")), "Ana: No asistió → Sin cerrar", "historial: deshacer No asistió"],
+    [text(row("archived", "no", "sí")), "Ana: Realizado → Archivado", "historial: archivado"],
+    [text(row("deleted", "cancelled", null, 99)), "Turno n.º 99: Cancelado → Eliminado", "historial: turno borrado"],
+  );
+  const wrong = cases.filter(([got, expected]) => got !== expected).map(([got, expected, what]) => `${what}: dio ${JSON.stringify(got)} y se esperaba ${JSON.stringify(expected)}`);
+  results.push({ name, ok: !wrong.length, detail: wrong.join(" | "), url: "lib/appointmentRules.ts" });
+  console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
+}
+
 // Ninguna pantalla muestra fechas técnicas, horas con segundos ni precios de 4+ cifras sin separador.
 async function rawFormats(page, where) {
   await page.waitForLoadState("networkidle");
@@ -1331,6 +1367,7 @@ async function scenarioA(browser) {
 
   checkFormats();
   checkFechaDeResena();
+  checkReglasDeTurnos();
   checkOpenNow();
   checkAccents();
   checkAllContrast();
@@ -3702,7 +3739,9 @@ async function scenarioA(browser) {
     // (5) Archivar oculta el turno sin borrarlo, y queda en el historial
     await menuAction(card("Cerrado Viejo"), "Archivar");
     await card("Cerrado Viejo").waitFor({ state: "detached" });
-    if (!(await dbRows("appointments", "?id=eq.901")).length) throw new Error("Archivar borró el turno de la base");
+    const archivedRow = (await dbRows("appointments", "?id=eq.901"))[0];
+    if (!archivedRow) throw new Error("Archivar borró el turno de la base");
+    if (!archivedRow.archived_at) throw new Error("Archivar no guardó archived_at en la base");
     await assertFits(page);
     await page.getByRole("tab", { name: "Más" }).click();
     const log = page.getByTestId("status-log");
@@ -3714,6 +3753,86 @@ async function scenarioA(browser) {
     { customer: "Cerrado Viejo", customer_phone: "+54 9 11 5555 0101", date: isoDay(-2), time: "12:00", completed_at: new Date(Date.now() - 2 * 3600000).toISOString() },
     { customer: "Recién Cerrado", customer_phone: "+54 9 11 5555 0102", date: isoDay(-2), time: "14:00", completed_at: new Date().toISOString() },
     { customer: "Para Pedir", customer_phone: "+54 9 11 5555 0103", date: isoDay(-2), time: "16:00", completed_at: null },
+  ] });
+
+  await check(browser, "Archivar e historial con la base: archived_at, 'Ver archivados', lo del navegador pasa a la base y los rechazos de la base se muestran", async (page) => {
+    for (const row of await dbRows("appointments")) if (row.id < 900) await patchMock("appointments", row.id, { completed_at: null });
+    // Archivado antes solo en este navegador (tarea 290): al abrir el panel pasa a la base.
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem("qa-archivo-viejo")) {
+        sessionStorage.setItem("qa-archivo-viejo", "1");
+        localStorage.setItem("tf-turnos-archivados-glowesthetic", "[901]");
+      }
+    });
+    const openDay = async () => {
+      await go(page, "/dashboard/glowesthetic");
+      await page.getByText("Datos reales de Supabase").waitFor();
+      await page.keyboard.press("ArrowLeft");
+      await page.keyboard.press("ArrowLeft");
+      await card("Sin Cerrar").waitFor();
+    };
+    const card = (name) => page.getByTestId("appointment-card").filter({ hasText: name });
+    await openDay();
+
+    // (1) Lo archivado en el navegador quedó en la base, y el navegador ya no lo guarda
+    await until(async () => Boolean((await dbRows("appointments", "?id=eq.901"))[0].archived_at), true, "No pasó a la base lo archivado en el navegador");
+    await until(() => page.evaluate(() => localStorage.getItem("tf-turnos-archivados-glowesthetic")), null, "El navegador sigue guardando lo archivado");
+    if (await card("Realizado Viejo").count()) throw new Error("Un turno archivado sigue en la lista");
+
+    // (2) Un confirmado que ya pasó no se borra: solo se archiva, y queda en archived_at
+    await card("Viejo Confirmado").getByRole("button", { name: "Más" }).click();
+    if (await card("Viejo Confirmado").getByRole("button", { name: "Eliminar", exact: true }).count()) throw new Error("Un turno que ya pasó ofrece Eliminar");
+    await card("Viejo Confirmado").getByRole("button", { name: "Archivar", exact: true }).click();
+    await card("Viejo Confirmado").waitFor({ state: "detached" });
+    await until(async () => Boolean((await dbRows("appointments", "?id=eq.900"))[0].archived_at), true, "Archivar no guardó archived_at");
+
+    // (3) "Ver archivados" los muestra con su marca y se pueden sacar de archivados
+    const toggle = page.getByTestId("archived-filter").getByRole("button");
+    await until(() => toggle.innerText(), "Ver archivados (2)", "Falta 'Ver archivados'");
+    await toggle.click();
+    await card("Viejo Confirmado").getByTestId("archived-badge").waitFor();
+    await card("Realizado Viejo").getByTestId("archived-badge").waitFor();
+    await assertFits(page);
+    await menuAction(card("Realizado Viejo"), "Sacar de archivados");
+    await until(async () => (await dbRows("appointments", "?id=eq.901"))[0].archived_at, null, "No se sacó de archivados en la base");
+    await page.getByRole("button", { name: "Ocultar archivados" }).click();
+    await card("Viejo Confirmado").waitFor({ state: "detached" });
+    await card("Realizado Viejo").waitFor();
+
+    // (4) Al recargar, lo archivado sigue oculto (viene de la base, no del navegador)
+    await openDay();
+    if (await card("Viejo Confirmado").count()) throw new Error("Al recargar volvió a aparecer el archivado");
+
+    // (5) La base rechaza un cambio que el panel no sabía prohibido: su mensaje tal cual y el turno se recarga
+    await addReviews(1, [5], { appointment_id: 902 });
+    await card("Sin Cerrar").getByRole("button", { name: "No asistió" }).click();
+    await card("Sin Cerrar").getByTestId("rule-notice").getByText("Este turno tiene una reseña y no se puede cambiar.").waitFor();
+    await card("Sin Cerrar").getByTestId("review-lock").waitFor();
+    if ((await dbRows("appointments", "?id=eq.902"))[0].no_show_at) throw new Error("La base simulada guardó un cambio prohibido");
+    if (await card("Sin Cerrar").getByTestId("save-error").count()) throw new Error("Se mostró un error genérico en vez del mensaje de la base");
+    await assertFits(page);
+
+    // (6) La base simulada rechaza borrar un pasado y escribir el historial, como la real
+    const asPanel = { authorization: `Bearer ${qaSession("glowesthetic").access_token}`, apikey: "qa", "content-type": "application/json" };
+    const del = await fetch(`http://localhost:${MOCK_PORT}/rest/v1/appointments?id=eq.900`, { method: "DELETE", headers: asPanel });
+    const delBody = await del.json();
+    if (del.status !== 400 || delBody.message !== "Un turno que ya pasó no se borra: se archiva.") throw new Error(`Borrar un pasado: ${del.status} ${JSON.stringify(delBody)}`);
+    const write = await fetch(`http://localhost:${MOCK_PORT}/rest/v1/appointment_status_log`, { method: "POST", headers: asPanel, body: "{}" });
+    if (write.status !== 403) throw new Error(`El historial se pudo escribir desde la página (${write.status})`);
+
+    // (7) Más → Historial muestra lo que anotó la base
+    await page.getByRole("tab", { name: "Más" }).click();
+    const log = page.getByTestId("status-log");
+    const item = (who, change) => log.getByTestId("status-log-item").filter({ hasText: who }).filter({ hasText: change });
+    await item("Viejo Confirmado", "Confirmado → Archivado").waitFor();
+    await item("Realizado Viejo", "Archivado → Realizado").waitFor();
+    await item("Viejo Confirmado", "guardado en el sistema").first().waitFor();
+    await log.getByTestId("archived-count").getByText("1 turno archivado").waitFor();
+    await assertFits(page);
+  }, { data: [
+    { customer: "Viejo Confirmado", customer_phone: "+54 9 11 5555 0200", date: isoDay(-2), time: "10:00", completed_at: null },
+    { customer: "Realizado Viejo", customer_phone: "+54 9 11 5555 0201", date: isoDay(-2), time: "12:00", completed_at: new Date(Date.now() - 2 * 3600000).toISOString() },
+    { customer: "Sin Cerrar", customer_phone: "+54 9 11 5555 0202", date: isoDay(-2), time: "14:00", completed_at: null },
   ] });
 
   await check(browser, "Mi Explorar: el dueño escucha, guarda la música, queda elegida y suena en el Explorar", async (page) => {
