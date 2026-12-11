@@ -69,6 +69,23 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
+### [ ] 283. Sitio del negocio en computadora: barra de arriba alineada y columna izquierda fija
+- **Contexto (revisión del 11/12):** a 1280 px los botones de modo claro/oscuro y menú flotan sueltos (uno sobre el medio, otro a la derecha), "Ver historias" queda centrado sobre la columna derecha y bajo la tarjeta del negocio de la izquierda hay un hueco largo.
+- **Qué hacer:** Una sola fila de arriba con "← Velune Nodo" a la izquierda y los botones (corazón, Compartir, modo, menú) a la derecha, alineados con el borde del contenido. "Ver historias" dentro de la tarjeta del negocio o arriba de los servicios, alineado a la izquierda. La tarjeta de la izquierda queda fija (sticky) mientras se hace scroll, para que el botón Reservar siempre esté a mano. Sin cambios en celular.
+- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** a 1280 px la barra queda en una fila prolija, la tarjeta acompaña el scroll y qa lo verifica.
+
+### [ ] 284. Panel "Hoy": filtro de equipo sin cortar y tarjetas de números parejas
+- **Qué hacer:** (1) El selector "Todo el equipo" se corta en celular ("Todo el equi"): acortar a "Equipo" o darle el ancho completo. (2) En "Turnos de hoy" el número queda arriba a la derecha y la tarjeta tiene un hueco vacío; alinear las cuatro tarjetas de números con el mismo diseño (título arriba, número grande abajo). (3) Revisar que la barra de abajo no tape el contenido en la última tarjeta.
+- **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390 px ningún texto se corta, las tarjetas de números son iguales y qa lo comprueba.
+
+### [ ] 285. Portada: la parte de abajo más corta (PRIORIDAD, pedido de Matias 11/12)
+- **Contexto:** debajo de la lista de negocios, la portada mide casi 3 pantallas de celular: "Reservá en 3 pasos" (3 tarjetas grandes), "Preguntas frecuentes" (4 desplegables), un bloque "Para negocios" con otros 3 pasos (que repite la idea de los 3 pasos de arriba) y un pie con 6 enlaces en 3 filas.
+- **Qué hacer:** (1) "Cómo funciona": una sola fila con 3 pasos chicos (ícono, título corto de 2-3 palabras), sin descripciones largas (las descripciones van en `/para-clientes`). (2) "Preguntas frecuentes": dejar solo un enlace "Preguntas frecuentes →" que lleva a `/ayuda`, o 2 preguntas como máximo. (3) "Para negocios": una tarjeta compacta con el título "¿Querés que tu negocio esté acá?", una línea de beneficios y los dos botones, sin repetir los 3 pasos (van en `/para-negocios`). (4) Pie: enlaces en dos filas como máximo, texto chico. Mantener lo que ya está probado por qa (botones y enlaces).
+- **Archivos permitidos:** portada (`app/page.tsx`, `app/components/Home*`), `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** desde el final de la lista de negocios hasta el pie hay menos de 1,3 pantallas de 390x844, todos los enlaces siguen funcionando, y qa lo verifica con una altura máxima.
+
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
