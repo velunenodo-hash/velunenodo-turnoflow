@@ -69,6 +69,17 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
+### [ ] 283. Sitio del negocio en computadora: barra de arriba alineada y columna izquierda fija
+- **Contexto (revisión del 11/12):** a 1280 px los botones de modo claro/oscuro y menú flotan sueltos (uno sobre el medio, otro a la derecha), "Ver historias" queda centrado sobre la columna derecha y bajo la tarjeta del negocio de la izquierda hay un hueco largo.
+- **Qué hacer:** Una sola fila de arriba con "← Velune Nodo" a la izquierda y los botones (corazón, Compartir, modo, menú) a la derecha, alineados con el borde del contenido. "Ver historias" dentro de la tarjeta del negocio o arriba de los servicios, alineado a la izquierda. La tarjeta de la izquierda queda fija (sticky) mientras se hace scroll, para que el botón Reservar siempre esté a mano. Sin cambios en celular.
+- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** a 1280 px la barra queda en una fila prolija, la tarjeta acompaña el scroll y qa lo verifica.
+
+### [ ] 284. Panel "Hoy": filtro de equipo sin cortar y tarjetas de números parejas
+- **Qué hacer:** (1) El selector "Todo el equipo" se corta en celular ("Todo el equi"): acortar a "Equipo" o darle el ancho completo. (2) En "Turnos de hoy" el número queda arriba a la derecha y la tarjeta tiene un hueco vacío; alinear las cuatro tarjetas de números con el mismo diseño (título arriba, número grande abajo). (3) Revisar que la barra de abajo no tape el contenido en la última tarjeta.
+- **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390 px ningún texto se corta, las tarjetas de números son iguales y qa lo comprueba.
+
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
