@@ -40,7 +40,8 @@ export default async function BusinessLayout({ children, params }: BusinessLayou
 
   return (
     <div data-testid="business-theme" className="site-frame theme-light flex flex-1 flex-col bg-[var(--biz-bg)] text-[var(--biz-text)]" style={colors}>
-      <div className="ui-container flex items-center gap-3 pt-1">
+      {/* En computadora, en el inicio del negocio, esta barra se sube a la fila de "← Velune Nodo" (ver globals.css). */}
+      <div data-testid="site-topbar" className="ui-container flex items-center gap-3 pt-1">
         {/* El interruptor trae su propio contenedor: acá se le saca el margen para ponerlo al lado del menú. */}
         <div className="min-w-0 flex-1 [&>div]:p-0">
           <ThemeToggle />

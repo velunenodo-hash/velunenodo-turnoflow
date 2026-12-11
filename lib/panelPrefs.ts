@@ -47,3 +47,9 @@ export const bookingMemoryKey = "tf-reserva-datos";
 export const qrDownloadedKey = (slug: string) => `tf-cartel-qr-${slug}`;
 export const photoSeenKey = (slug: string) => `tf-primera-foto-${slug}`;
 export const listoHiddenKey = (slug: string) => `tf-pagina-lista-oculta-${slug}`;
+
+// Turnos protegidos (tarea 290), solo en este navegador hasta que la base lo guarde (tarea 291):
+// a cuáles ya se les pidió reseña, cuáles se archivaron y el historial de cambios de estado.
+export const reviewRequestedKey = (slug: string) => `tf-resena-pedida-${slug}`;
+export const archivedKey = (slug: string) => `tf-turnos-archivados-${slug}`;
+export const statusLogKey = (slug: string) => `tf-historial-turnos-${slug}`;
