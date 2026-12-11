@@ -1705,7 +1705,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                   onChange={(event) =>
                     setSearchTerm(event.target.value)
                   }
-                  className="ui-field panel-field min-w-0 flex-1"
+                  className="ui-field panel-field min-w-[10.5rem] flex-1"
                 />
 
                   <select
@@ -1714,7 +1714,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                     onChange={(event) => chooseStaff(Number(event.target.value))}
                     className="ui-field panel-field !w-auto shrink-0 sm:!w-52"
                   >
-                    <option value={0}>Todo el equipo</option>
+                    {/* "Equipo" (y no "Todo el equipo"): entra entero en el celular al lado del buscador (tarea 284) */}
+                    <option value={0}>Equipo</option>
                     {dashboardStaff.map((member) => (
                       <option key={member.id} value={member.id}>
                         {member.name}

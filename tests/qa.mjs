@@ -3545,7 +3545,7 @@ async function scenarioA(browser) {
       const text = ctx.measureText(el.options[el.selectedIndex].text).width;
       return { text: Math.ceil(text), room: Math.floor(el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)) };
     });
-    if (fit.text > fit.room) throw new Error(`"Todo el equipo" se corta: ${fit.text}px de texto en ${fit.room}px`);
+    if (fit.text > fit.room) throw new Error(`El filtro de equipo se corta: ${fit.text}px de texto en ${fit.room}px`);
     const cards = await page.locator(".panel-stat").evaluateAll((els) => els.map((el) => {
       const label = el.querySelector(".panel-stat-label").getBoundingClientRect();
       const value = el.querySelector(".panel-stat-value").getBoundingClientRect();
