@@ -32,3 +32,10 @@ Revisión del planificador con capturas reales (390 px de ancho), 5/12/2026. Se 
 ## Revisión del 10/12 (celular 390 px y computadora 1280 px)
 **Muy bien:** el sitio del negocio pasó de 8 pantallas a 2,6; servicios en desplegables, pestañas, carrusel de antes y después, fila de fotos y "Ver más en Explorar". Explorar quedó limpio (un solo cartel, un botón "Filtros"). La portada en computadora tiene dos columnas. El panel "Hoy" en computadora usa bien el ancho.
 **Para mejorar:** sitio en computadora sigue angosto (276); panel "Hoy" muy largo, con alertas repetidas y dos botones de WhatsApp distintos (277); asistente "Armá tu negocio" con error en Modo ejemplo (278); tarjetas "próximamente" viejas en Configuración (279); cartel de sonido tapa un botón en Explorar (280); foto de portada del negocio apenas se ve (281); paso 1 de la reserva ocupa media pantalla (282).
+
+## Revisión del 11/12 (de lo publicado el 10/12)
+**Verificado y bien:** sitio en celular de 2,6 pantallas con foto de portada visible; sitio en computadora en dos columnas con Reservar a mano; panel "Hoy" bajó de 4,5 a 2,7 pantallas, sin alertas repetidas y con un solo botón de WhatsApp (recordatorios de mañana plegados); aviso de sonido de Explorar al centro, chico y translúcido, sin tapar botones.
+**Para pulir:** barra de arriba y hueco bajo la tarjeta del sitio en computadora (283); selector "Todo el equi" cortado y tarjetas de números desparejas en el panel (284).
+
+## Aprendizaje del 11/12
+Las revisiones con capturas se hacían solo en modo claro y se escapó el cartel de oferta ilegible en modo oscuro (tarea 286). Desde ahora cada revisión saca capturas en **los dos modos** (`TEMA=dark node scripts/capturar.mjs ...` guarda `<ancho>-<nombre>-oscuro.png`) y en 390 y 1280 px.
