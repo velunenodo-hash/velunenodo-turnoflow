@@ -54,32 +54,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Hecho (2026-11-29):** Paso B de `docs/supabase-schema.md` aplicado (RLS activada + políticas). Verificado: anónimo ve 0 turnos, no puede crear turnos confirmados, sí puede crear pendientes; un dueño ve solo los de su negocio. Avisos que quedan en Supabase (WARN, a propósito): `taken_slots` es pública (la usa la reserva) y falta activar "leaked password protection" (se hace desde el dashboard de Supabase).
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 ### [ ] 291. Documento: reglas en la base para proteger las reseñas (Requiere okey de Matias)
 - **Contexto:** la 290 bloquea los botones, pero la base de datos es la que tiene que garantizarlo (alguien podría llamar a la API directamente).
 - **Qué hacer:** Escribir `docs/reseñas-protegidas-sql.md` con el SQL propuesto (sin ejecutarlo): (1) un trigger que impida cambiar el estado de un turno a "No asistió" o "Cancelado", o borrarlo, si tiene una reseña o si pasaron más de 30 minutos desde que se marcó "Realizado"; (2) cambiar la clave de reseñas hacia turnos para que borrar un turno **nunca** borre su reseña (sin `ON DELETE CASCADE`, y con `RESTRICT`); (3) una tabla `appointment_status_log` con quién y cuándo cambió cada estado (RLS: el negocio la lee, nadie la edita); (4) la política de qué ve y qué no ve el negocio sobre las reseñas (solo puede responder, no editar ni ocultar). Explicar cada regla en lenguaje simple, los riesgos y cómo probarlo. Marcar que lo aplica el planificador con okey de Matias.
 - **Archivos permitidos:** `docs/reseñas-protegidas-sql.md`, `docs/decisiones-pendientes.md`, `BACKLOG.md`.
 - **Listo cuando:** el documento existe, el SQL es seguro (sin borrar datos, con RLS) y deja una decisión clara para Matias.
 
-### [ ] 289. Explorar: la reseña que se va y la que llega se ven juntas un momento (pedido de Matias, 11/12)
-- **Contexto:** al cambiar de reseña el cambio es tan rápido que no se nota si es la misma o ya cambió (la 250 pedía una transición con cruce, pero en el celular se percibe como un corte).
-- **Qué hacer:** Hacer el cruce evidente y más lento: (1) Las dos reseñas existen a la vez durante ~900 ms: la que se va sube ~20 px y baja a ~30% de opacidad (queda translúcida, nunca desaparece de golpe), mientras la nueva entra desde ~20 px más abajo y sube a 100%. (2) Duración total de la transición ~1,4 s con curva suave (ease-in-out); cada reseña se queda quieta ~5 s. (3) Con "reducir movimiento" activado, solo desvanecimiento cruzado (sin subir), con la misma duración. (4) Pausar el ciclo mientras la persona toca o mantiene presionado el cartel. (5) Dejar la duración y la opacidad de la que se va como constantes con nombre en un solo lugar para ajustarlas fácil.
-- **Archivos permitidos:** `app/components/Explore*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en una captura intermedia de la transición se ven las dos reseñas a la vez (la saliente translúcida), la duración es ~1,4 s, y qa lo verifica (en un instante intermedio hay dos reseñas en pantalla).
 
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
@@ -130,6 +110,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/site/[slug]/booking/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** en 390x844 elegir profesional, fecha y horario no cambia la posición de la pantalla ni la sube arriba, hay un solo botón de avance al final, y qa lo comprueba (la posición de scroll no vuelve a 0 después de elegir).
 - **Hecho (11/12, carril panel):** elegir profesional, día u horario ya no sube la pantalla (navegación sin scroll); al elegir un día la pantalla baja suave hasta "Elegí un horario" y al elegir un horario hasta el resumen (sin animación con "reducir movimiento"). Se sacó el "Continuar" del medio: en el celular el único botón de avance es el de la barra de abajo, que dice "Elegí fecha y horario" desactivado hasta tener día y hora, y después "Continuar" (en computadora, el "Continuar" del resumen). "O escribí la fecha" quedó plegado como "Escribir la fecha" y al completarla aparecen los horarios solos. Los tres pasos de arriba quedaron a la misma altura, con el actual resaltado (vale también para el paso 3). qa lo comprueba en 390x844.
+
+### [x] 289. Explorar: la reseña que se va y la que llega se ven juntas un momento (pedido de Matias, 11/12)
+- **Contexto:** al cambiar de reseña el cambio es tan rápido que no se nota si es la misma o ya cambió (la 250 pedía una transición con cruce, pero en el celular se percibe como un corte).
+- **Qué hacer:** Hacer el cruce evidente y más lento: (1) Las dos reseñas existen a la vez durante ~900 ms: la que se va sube ~20 px y baja a ~30% de opacidad (queda translúcida, nunca desaparece de golpe), mientras la nueva entra desde ~20 px más abajo y sube a 100%. (2) Duración total de la transición ~1,4 s con curva suave (ease-in-out); cada reseña se queda quieta ~5 s. (3) Con "reducir movimiento" activado, solo desvanecimiento cruzado (sin subir), con la misma duración. (4) Pausar el ciclo mientras la persona toca o mantiene presionado el cartel. (5) Dejar la duración y la opacidad de la que se va como constantes con nombre en un solo lugar para ajustarlas fácil.
+- **Archivos permitidos:** `app/components/Explore*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en una captura intermedia de la transición se ven las dos reseñas a la vez (la saliente translúcida), la duración es ~1,4 s, y qa lo verifica (en un instante intermedio hay dos reseñas en pantalla).
+- **Hecha (carril explorar, 11/12):** cruce de 1,4 s con curva suave; la que se va sube 20 px y queda al 30% antes de irse, la nueva entra desde abajo; cada reseña queda quieta 5 s; con "reducir movimiento" solo fundido con la misma duración; tocar el cartel pausa. Constantes `REVIEW_STILL_MS`, `REVIEW_SWAP_MS` y `REVIEW_LEAVING_OPACITY` en `ExploreReview.tsx`. qa mide la duración y que a mitad del cruce se vean las dos.
 
 ### [x] 285. Portada: la parte de abajo más corta (PRIORIDAD, pedido de Matias 11/12)
 - **Contexto:** debajo de la lista de negocios, la portada mide casi 3 pantallas de celular: "Reservá en 3 pasos" (3 tarjetas grandes), "Preguntas frecuentes" (4 desplegables), un bloque "Para negocios" con otros 3 pasos (que repite la idea de los 3 pasos de arriba) y un pie con 6 enlaces en 3 filas.
