@@ -653,20 +653,19 @@ body {
     font-size: 0.875rem;
   }
 
-  /* Celular: cada número en una sola línea baja (rótulo a la izquierda, cifra a la derecha) */
+  /* Celular: las cuatro tarjetas iguales, rótulo arriba y cifra grande abajo (tarea 284) */
   @media (max-width: 39.99rem) {
     .panel-stat {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      justify-content: space-between;
-      column-gap: 0.4rem;
-      padding: 0.5rem 0.75rem;
+      padding: 0.45rem 0.75rem;
+    }
+
+    .panel-stat-label {
+      line-height: 1.25;
     }
 
     .panel-stat-value {
-      margin-top: 0;
-      font-size: 1.15rem;
+      margin-top: 0.1rem;
+      font-size: 1.3rem;
     }
   }
 

@@ -3533,6 +3533,32 @@ async function scenarioA(browser) {
     for (const text of expected) if (!ownerTexts.includes(text)) throw new Error(`Panel: falta "${text}" (${ownerTexts.join(", ")})`);
   });
 
+  await check(browser, "Panel 'Hoy' en 390px: el filtro de equipo se lee entero y las 4 tarjetas de números tienen el mismo diseño", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    const select = page.getByLabel("Filtrar por profesional");
+    await select.waitFor();
+    // El texto elegido entra en el selector (descontando el relleno y la flecha)
+    const fit = await select.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const ctx = document.createElement("canvas").getContext("2d");
+      ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const text = ctx.measureText(el.options[el.selectedIndex].text).width;
+      return { text: Math.ceil(text), room: Math.floor(el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)) };
+    });
+    if (fit.text > fit.room) throw new Error(`"Todo el equipo" se corta: ${fit.text}px de texto en ${fit.room}px`);
+    const cards = await page.locator(".panel-stat").evaluateAll((els) => els.map((el) => {
+      const label = el.querySelector(".panel-stat-label").getBoundingClientRect();
+      const value = el.querySelector(".panel-stat-value").getBoundingClientRect();
+      return { label: el.querySelector(".panel-stat-label").textContent, below: value.top >= label.bottom - 1, left: Math.abs(value.left - label.left) <= 1, size: parseFloat(getComputedStyle(el.querySelector(".panel-stat-value")).fontSize) };
+    }));
+    if (cards.length !== 4) throw new Error(`Hay ${cards.length} tarjetas de números`);
+    const odd = cards.filter((card) => !card.below || !card.left);
+    if (odd.length) throw new Error(`El número no queda abajo del título en: ${odd.map((card) => card.label).join(", ")}`);
+    if (new Set(cards.map((card) => card.size)).size !== 1) throw new Error("Los números no tienen el mismo tamaño");
+    if (cards[0].size < 20) throw new Error(`Número chico: ${cards[0].size}px`);
+    await assertFits(page);
+  });
+
   await check(browser, "Reseñas en el panel: filtrar, responder con vista previa y reportar; no hay borrar ni editar", async (page) => {
     await addReviews(1, [5, 2]);
     await patchMock("reviews", 100, { reply: "¡Gracias!" });

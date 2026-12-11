@@ -81,11 +81,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/components/Explore*`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** en una captura intermedia de la transición se ven las dos reseñas a la vez (la saliente translúcida), la duración es ~1,4 s, y qa lo verifica (en un instante intermedio hay dos reseñas en pantalla).
 
-### [ ] 284. Panel "Hoy": filtro de equipo sin cortar y tarjetas de números parejas
-- **Qué hacer:** (1) El selector "Todo el equipo" se corta en celular ("Todo el equi"): acortar a "Equipo" o darle el ancho completo. (2) En "Turnos de hoy" el número queda arriba a la derecha y la tarjeta tiene un hueco vacío; alinear las cuatro tarjetas de números con el mismo diseño (título arriba, número grande abajo). (3) Revisar que la barra de abajo no tape el contenido en la última tarjeta.
-- **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390 px ningún texto se corta, las tarjetas de números son iguales y qa lo comprueba.
-
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
@@ -108,6 +103,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 284. Panel "Hoy": filtro de equipo sin cortar y tarjetas de números parejas
+- **Qué hacer:** (1) El selector "Todo el equipo" se corta en celular ("Todo el equi"): acortar a "Equipo" o darle el ancho completo. (2) En "Turnos de hoy" el número queda arriba a la derecha y la tarjeta tiene un hueco vacío; alinear las cuatro tarjetas de números con el mismo diseño (título arriba, número grande abajo). (3) Revisar que la barra de abajo no tape el contenido en la última tarjeta.
+- **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390 px ningún texto se corta, las tarjetas de números son iguales y qa lo comprueba.
+- **Hecho (11/12, carril panel):** el selector "Todo el equipo" toma el ancho que necesita su texto (el buscador se achica a su lado), así no se corta. En el celular las cuatro tarjetas de números ("Facturación hoy", "Turnos de hoy", "Clientes atendidos", "Cancelados hoy") usan el mismo diseño: título arriba y número grande abajo, sin hueco; se ajustó el relleno para que el primer turno siga viéndose sin bajar en 390x844. La barra de abajo ya no tapaba el final (lo prueba "barra inferior fija… sin tapar el contenido"). qa nuevo: mide que el texto del selector entre y que las cuatro tarjetas tengan el número debajo del título con el mismo tamaño.
 
 ### [x] 287. Reseñas: fecha clara cuando pasó un tiempo (pedido de Matias, 11/12)
 - **Contexto:** las reseñas dicen "hace 3 días", "hace 11 días"; con el tiempo diría "hace 2 años", que se lee raro y no da confianza.

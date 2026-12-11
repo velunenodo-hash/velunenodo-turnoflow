@@ -1705,14 +1705,14 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                   onChange={(event) =>
                     setSearchTerm(event.target.value)
                   }
-                  className="ui-field panel-field min-w-[10.5rem] flex-1"
+                  className="ui-field panel-field min-w-0 flex-1"
                 />
 
                   <select
                     aria-label="Filtrar por profesional"
                     value={activeStaffFilter}
                     onChange={(event) => chooseStaff(Number(event.target.value))}
-                    className="ui-field panel-field !w-32 grow sm:!w-52 sm:grow-0"
+                    className="ui-field panel-field !w-auto shrink-0 sm:!w-52"
                   >
                     <option value={0}>Todo el equipo</option>
                     {dashboardStaff.map((member) => (
