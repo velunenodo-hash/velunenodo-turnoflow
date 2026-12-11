@@ -9,12 +9,12 @@ import { avatarParaCada, colorDeNombre, type Avatar } from "../../../lib/avatare
 import { resenasDeEjemplo } from "../../../lib/demo";
 import { businessDbId } from "../../../lib/dbIds";
 import { readPref, writePref } from "../../../lib/panelPrefs";
+import { fechaDeResena } from "../../../lib/fechaDeResena";
 import { formatAverage } from "../../../lib/ratings";
 import {
   getBusinessReviews,
   MAX_REASON,
   MIN_REASON,
-  relativeDate,
   reportReview,
   reviewerEmail,
   type BusinessReviews,
@@ -22,6 +22,13 @@ import {
 } from "../../../lib/reviews";
 
 const STEP = 2;
+
+// "hace 3 días" o "12/11/2026", con la fecha completa al pasar el dedo y para lectores de pantalla.
+function ReviewDate({ createdAt }: { createdAt: string }) {
+  const { texto, dia, completa } = fechaDeResena(createdAt);
+  if (!texto) return null;
+  return <time data-testid="review-date" dateTime={dia} title={completa}>{texto}</time>;
+}
 // Con menos reseñas que esto: versión compacta, sin barras ni orden.
 const MIN_FOR_SUMMARY = 3;
 const SORTS = [
@@ -264,7 +271,8 @@ export default function Reviews({ slug }: { slug: string }) {
                 </div>
               </div>
               <p className="mt-1 text-sm text-[var(--ui-muted)]">
-                {[relativeDate(review.createdAt), review.serviceName].filter(Boolean).join(" · ")}
+                <ReviewDate createdAt={review.createdAt} />
+                {review.serviceName && ` · ${review.serviceName}`}
               </p>
               {review.comment && <p className="mt-3 leading-7">{review.comment}</p>}
               {review.reply && (

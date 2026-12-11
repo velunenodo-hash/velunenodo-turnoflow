@@ -98,7 +98,8 @@ export default async function BookingCalendar({ slug, serviceId, serviceMinutes,
           return (
             <Link
               key={iso}
-              href={`${base}&date=${iso}#horarios`}
+              href={`${base}&date=${iso}`}
+              scroll={false}
               prefetch={false}
               data-date={iso}
               data-day={day}

@@ -168,19 +168,6 @@ export async function reportReview(reviewId: number, reason: string): Promise<Re
   }
 }
 
-const DAY_MS = 86_400_000;
-
-/** "hoy", "hace 3 días", "hace 2 meses" */
-export function relativeDate(iso: string, now = Date.now()): string {
-  const time = new Date(iso).getTime();
-  if (Number.isNaN(time)) return "";
-  const days = Math.max(0, Math.floor((now - time) / DAY_MS));
-  const format = new Intl.RelativeTimeFormat("es-AR", { numeric: "auto" });
-  if (days < 30) return format.format(-days, "day");
-  if (days < 365) return format.format(-Math.floor(days / 30), "month");
-  return format.format(-Math.floor(days / 365), "year");
-}
-
 // ---- Panel del dueño: leer y responder (con la sesión del negocio, no la de quien reseña) ----
 
 export const MAX_REPLY = 600;

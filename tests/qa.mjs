@@ -13,6 +13,7 @@ import { startMockSupabase, QA_USERS, QA_PASSWORD, qaSession, QA_CODE, QA_REVIEW
 import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
 import { businesses, getFeaturedBusinesses, meetsFeaturedBar } from "../data/businesses.ts";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../lib/format.ts";
+import { fechaDeResena } from "../lib/fechaDeResena.ts";
 import { buildIcs } from "../lib/calendar.ts";
 import { openStatus } from "../lib/openNow.ts";
 import { buildLocalBusinessJsonLd, serializeJsonLd } from "../lib/jsonld.ts";
@@ -301,6 +302,37 @@ async function checkEstado(name, { supabase }) {
 }
 
 const business0 = (list, slug) => list.find((b) => b.slug === slug);
+
+// Colores calculados de un elemento como [r, g, b, a] (el navegador puede darlos en lab/oklab: se pasan por un canvas).
+const textAndBackground = (locator, textSelector) => locator.evaluate((el, sel) => {
+  const ctx = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d");
+  const rgba = (color) => {
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+    return [r, g, b, a / 255];
+  };
+  const text = sel ? el.querySelector(sel) : el;
+  return [rgba(getComputedStyle(text).color), rgba(getComputedStyle(el).backgroundColor)];
+}, textSelector);
+
+// Contraste (WCAG) entre dos colores [r, g, b, a]. Un fondo translúcido se mezcla con el fondo oscuro de la página.
+function contrastRatio([r1, g1, b1], [r2, g2, b2, a2 = 1]) {
+  const under = a2 < 1 ? 18 : 0; // el fondo de la página oscura
+  const mix = (c) => c * a2 + under * (1 - a2);
+  const lum = (r, g, b) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const l1 = lum(r1, g1, b1);
+  const l2 = lum(mix(r2), mix(g2), mix(b2));
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+// Reserva, paso 2: abre "Escribir la fecha" y la completa (los horarios aparecen solos).
+async function typeBookingDate(page, date) {
+  await page.getByText("Escribir la fecha").click();
+  await page.locator('input[type="date"]').fill(date);
+}
 
 async function reservar(page, { slug, serviceId, staffId, date, time, name = "", phone = "" }) {
   await go(page, `/site/${slug}/booking/confirmation?serviceId=${serviceId}&staffId=${staffId}&date=${date}&time=${time}`);
@@ -852,6 +884,24 @@ function checkFormats() {
   console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
 }
 
+// Fecha de las reseñas (tarea 287): días y semanas mientras es reciente; desde 30 días, la fecha completa.
+function checkFechaDeResena() {
+  const name = "Fecha de las reseñas: hoy, ayer, días, semanas y desde 30 días la fecha (lib/fechaDeResena)";
+  const now = Date.UTC(2026, 11, 11, 15); // jueves 11/12/2026, 12:00 en Argentina
+  const cases = [
+    ["2026-12-11T13:00:00Z", "hoy"], ["2026-12-11T02:00:00Z", "ayer"], // 23:00 del día anterior en Argentina
+    ["2026-12-08T15:00:00Z", "hace 3 días"], ["2026-12-05T15:00:00Z", "hace 6 días"], ["2026-12-04T15:00:00Z", "hace 1 semana"],
+    ["2026-11-26T15:00:00Z", "hace 2 semanas"], ["2026-11-12T15:00:00Z", "hace 4 semanas"], ["2026-11-11T15:00:00Z", "11/11/2026"],
+    ["2025-12-01T15:00:00Z", "01/12/2025"], ["2026-12-20T15:00:00Z", "hoy"], ["no es fecha", ""],
+  ];
+  const wrong = cases.map(([iso, expected]) => [fechaDeResena(iso, now).texto, expected, iso]).filter(([got, expected]) => got !== expected)
+    .map(([got, expected, iso]) => `${iso} dio "${got}" y se esperaba "${expected}"`);
+  const full = fechaDeResena("2026-11-12T15:00:00Z", now);
+  if (full.dia !== "2026-11-12" || full.completa !== "12 de noviembre de 2026") wrong.push(`fecha completa: ${JSON.stringify(full)}`);
+  results.push({ name, ok: !wrong.length, detail: wrong.join(" | "), url: "lib/fechaDeResena.ts" });
+  console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
+}
+
 // Ninguna pantalla muestra fechas técnicas, horas con segundos ni precios de 4+ cifras sin separador.
 async function rawFormats(page, where) {
   await page.waitForLoadState("networkidle");
@@ -1280,6 +1330,7 @@ async function scenarioA(browser) {
   }
 
   checkFormats();
+  checkFechaDeResena();
   checkOpenNow();
   checkAccents();
   checkAllContrast();
@@ -2271,14 +2322,13 @@ async function scenarioA(browser) {
       await page.locator('a[href*="staffId="]').first().click();
       await page.waitForURL("**staffId=*");
       await currentStep("2. Día y hora");
-      await page.locator('input[type="date"]').fill(isoDay(3));
-      await page.getByRole("button", { name: "Continuar" }).click(); // en el celular, el de la barra de abajo
+      await typeBookingDate(page, isoDay(3)); // al completar la fecha aparecen los horarios, sin botón
       await page.waitForURL("**date=*");
       await page.locator('a[href*="time="]').first().click();
       await page.waitForURL("**time=*");
       await expectAccent(page.locator('a[aria-current="true"][href*="time="]'), slug, "El horario elegido");
       await assertFits(page);
-      await page.getByRole("link", { name: /Confirmar reserva/ }).click();
+      await page.getByRole("link", { name: "Continuar" }).filter({ visible: true }).click();
       await page.waitForURL("**/confirmation*");
       await currentStep("3. Tus datos");
       await assertFits(page);
@@ -2453,7 +2503,7 @@ async function scenarioA(browser) {
     await go(page, "/site/glowesthetic");
     await card.getByRole("link", { name: "Reservar de nuevo" }).click();
     await page.waitForURL(`**/booking?serviceId=${service.id}&staffId=${staffId}`);
-    await page.locator('input[type="date"]').waitFor();
+    await page.locator('input[type="date"]').waitFor({ state: "attached" });
     // Se oculta y sigue oculta al volver
     await go(page, "/site/glowesthetic");
     await card.getByRole("button", { name: "Ocultar este aviso" }).click();
@@ -2768,6 +2818,45 @@ async function scenarioA(browser) {
     }
   }, { session: null, reducedMotion: "reduce" });
 
+  // Modo oscuro (tarea 286): un recorrido corto con tf-theme=dark y axe midiendo el contraste de cada texto
+  // visible contra su fondo (4,5:1; 3:1 si es grande). Más los corazones de la galería sobre las fotos.
+  await check(browser, "Modo oscuro en 390px: sitio, reserva, Mis turnos e Ingresar con todos los textos legibles (contraste AA)", async (page) => {
+    await page.addInitScript(() => { try { localStorage.setItem("tf-theme", "dark"); } catch {} });
+    const found = [];
+    const routes = [];
+    for (const business of businesses) {
+      const service = business.categories[0].services[0];
+      routes.push(`/site/${business.slug}`);
+      if (business.slug === "glowesthetic") {
+        const query = `serviceId=${service.id}&staffId=${service.staffIds[0]}`;
+        routes.push(`/site/${business.slug}/services`, `/site/${business.slug}/booking?${query}&date=${isoDay(4)}&time=10:00`,
+          `/site/${business.slug}/booking/confirmation?${query}&date=${isoDay(4)}&time=10:00`);
+      }
+    }
+    routes.push("/mis-turnos", "/ingresar");
+    for (const route of routes) {
+      await go(page, route);
+      await page.waitForLoadState("networkidle");
+      if ((await page.evaluate(() => document.documentElement.dataset.theme)) !== "dark") throw new Error(`${route}: no quedó en modo oscuro`);
+      await settle(page);
+      const { violations } = await new AxeBuilder({ page }).withRules(["color-contrast"]).exclude("nextjs-portal").analyze();
+      for (const v of violations) for (const node of v.nodes) found.push(`${route}: ${node.target.join(" ")} (${node.any[0]?.message ?? ""})`.slice(0, 260));
+    }
+    // El cartel de oferta se lee
+    await go(page, "/site/glowesthetic");
+    const promo = page.getByTestId("promo");
+    if (await promo.count()) {
+      const [fg, bg] = await textAndBackground(promo);
+      if (contrastRatio(fg, bg) < 4.5) found.push(`cartel de oferta: ${fg} sobre ${bg}`);
+    }
+    // Corazones de la galería: el dibujo contra el fondo de su botón
+    for (const like of await page.getByTestId("gallery-like").all()) {
+      const [fg, bg] = await textAndBackground(like, "svg");
+      if (contrastRatio(fg, bg) < 3) { found.push(`corazón de la galería: ${fg} sobre ${bg}`); break; }
+    }
+    if (found.length) throw new Error(`Textos que no se leen en modo oscuro: ${found.slice(0, 15).join(" | ")}`);
+  }, { session: null, reducedMotion: "reduce" });
+
   await check(browser, "Sitio de un negocio en 1280px: sin cortes y sin barra fija", async (page) => {
     await go(page, "/site/glowesthetic");
     await assertFits(page);
@@ -3014,17 +3103,18 @@ async function scenarioA(browser) {
     await step(2, "Día y hora", { role: "link", name: "Elegir profesional" }, "Falta elegir profesional");
     await page.locator('a[href*="staffId="]').first().click();
     await page.waitForURL("**staffId=*");
-    await step(2, "Día y hora", { role: "button", name: "Continuar" }, "falta el día");
-    if ((await page.getByRole("button", { name: "Continuar" }).count()) !== 1) throw new Error("Hay dos botones 'Continuar' a la vista");
-    await page.locator('input[type="date"]').fill(isoDay(4));
-    await bar.getByRole("button", { name: "Continuar" }).click();
+    await step(2, "Día y hora", { role: "button", name: "Elegí fecha y horario" }, "falta el día");
+    if (!(await bar.getByRole("button", { name: "Elegí fecha y horario" }).isDisabled())) throw new Error("Sin fecha ni horario el botón de abajo no está desactivado");
+    if ((await page.getByRole("button", { name: "Continuar" }).count()) !== 0) throw new Error("Hay un botón 'Continuar' en el medio de la pantalla");
+    await typeBookingDate(page, isoDay(4));
     await page.waitForURL("**date=*");
-    await step(2, "Día y hora", { role: "link", name: "Elegir horario" }, "falta el horario");
+    await step(2, "Día y hora", { role: "button", name: "Elegí fecha y horario" }, "falta el horario");
     await page.locator('a[href*="time="]').first().click();
     await page.waitForURL("**time=*");
     const time = new URL(page.url()).searchParams.get("time");
-    await step(2, "Día y hora", { role: "link", name: "Confirmar reserva" }, `${formatDateShort(isoDay(4))} · ${time}`);
-    await bar.getByRole("link", { name: "Confirmar reserva" }).click();
+    await step(2, "Día y hora", { role: "link", name: "Continuar" }, `${formatDateShort(isoDay(4))} · ${time}`);
+    if ((await page.getByRole("link", { name: "Continuar" }).filter({ visible: true }).count()) !== 1) throw new Error("Hay más de un 'Continuar' a la vista");
+    await bar.getByRole("link", { name: "Continuar" }).click();
     await page.waitForURL("**/confirmation*");
     await step(3, "Tus datos", { role: "button", name: "Confirmar reserva" }, `${formatDateShort(isoDay(4))} · ${time}`);
     // El aviso de error aparece en la barra, a la vista
@@ -3035,9 +3125,52 @@ async function scenarioA(browser) {
     if ((await bar.evaluate((el) => getComputedStyle(el).position)) !== "static") throw new Error("En compu la barra queda fija");
     if (await page.getByTestId("booking-bar-summary").isVisible()) throw new Error("En compu se repite el resumen");
     await go(page, `/site/glowesthetic/booking?serviceId=${service.id}&staffId=${service.staffIds[0]}&date=${isoDay(4)}&time=${time}`);
-    await page.getByRole("link", { name: "Confirmar reserva" }).waitFor();
+    await page.getByRole("link", { name: "Continuar" }).filter({ visible: true }).waitFor();
     if (await page.getByTestId("booking-bar").isVisible()) throw new Error("En compu se ve la barra del celular");
   }, { session: null });
+
+  await check(browser, "Reserva paso 2 en 390x844: elegir profesional, día y horario no sube la pantalla y hay un solo Continuar al final", async (page) => {
+    const service = businesses.find((b) => b.slug === "glowesthetic").categories[0].services[0];
+    await go(page, `/site/glowesthetic/booking?serviceId=${service.id}`);
+    // Los tres pasos a la misma altura
+    const tops = await page.getByTestId("booking-steps").locator("li").evaluateAll((items) => items.map((li) => Math.round(li.getBoundingClientRect().top)));
+    if (new Set(tops).size !== 1) throw new Error(`Los pasos no están alineados: ${tops.join(", ")}`);
+    const scrollY = () => page.evaluate(() => window.scrollY);
+    const staff = page.locator(`a[href*="staffId=${service.staffIds[0]}"]`).first();
+    await staff.scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollBy({ top: 40, behavior: "instant" }));
+    const before = await scrollY();
+    if (before < 40) throw new Error("La pantalla no bajó para probar");
+    await staff.click();
+    await page.waitForURL("**staffId=*");
+    await page.getByTestId("booking-calendar").waitFor();
+    if ((await scrollY()) === 0) throw new Error("Elegir profesional subió la pantalla arriba de todo");
+    // Sin "Continuar" en el medio: el campo de fecha queda plegado
+    if ((await page.getByRole("button", { name: "Continuar" }).count()) !== 0) throw new Error("Sigue el 'Continuar' en el medio");
+    if (await page.getByLabel("Fecha del turno").isVisible()) throw new Error("'Escribir la fecha' no está plegado");
+    const day = page.locator('[data-testid="booking-calendar"] a[data-date]').nth(1);
+    await day.scrollIntoViewIfNeeded();
+    await day.click();
+    await page.waitForURL("**date=*");
+    await page.locator('a[href*="time="]').first().waitFor();
+    // Se desplaza solo hasta los horarios (con animación suave)
+    await page.waitForFunction(() => {
+      const top = document.getElementById("horarios")?.getBoundingClientRect().top ?? -1;
+      return top >= 0 && top < window.innerHeight / 2;
+    }, null, { timeout: 5000 });
+    if ((await scrollY()) === 0) throw new Error("Elegir el día subió la pantalla arriba de todo");
+    await page.locator('a[href*="time="]').nth(1).click();
+    await page.waitForURL("**time=*");
+    await page.getByTestId("booking-review").waitFor();
+    await page.waitForFunction(() => {
+      const top = document.getElementById("resumen")?.getBoundingClientRect().top ?? -1;
+      return top >= 0 && top < window.innerHeight;
+    }, null, { timeout: 5000 });
+    if ((await scrollY()) === 0) throw new Error("Elegir el horario subió la pantalla arriba de todo");
+    const next = page.getByRole("link", { name: "Continuar" }).filter({ visible: true });
+    if ((await next.count()) !== 1) throw new Error("Tiene que haber un solo 'Continuar' a la vista");
+    if (!(await page.getByTestId("booking-bar").getByRole("link", { name: "Continuar" }).isVisible())) throw new Error("El 'Continuar' no está en la barra de abajo");
+  }, { session: null, viewport: { width: 390, height: 844 } });
 
   await check(browser, "Listas vacías del sitio: el buscador de servicios y un día sin horarios ofrecen cómo seguir", async (page) => {
     await go(page, "/site/glowesthetic/services");
@@ -3369,6 +3502,62 @@ async function scenarioA(browser) {
     { customer: "Pasada Confirmada", customer_phone: "+54 9 11 5555 0000", date: isoDay(-2), time: "10:00" },
     { customer: "Pasada Cancelada", customer_phone: "+54 9 11 5555 0001", date: isoDay(-2), time: "11:00", status: "cancelled" },
   ] });
+
+  await check(browser, "Reseñas con fecha clara: las recientes dicen 'hace X días/semanas' y las de hace un mes o más, la fecha", async (page) => {
+    const day = 86400000;
+    const res = await fetch(`http://localhost:${MOCK_PORT}/rest/v1/reviews`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify([2, 15, 400].map((days, index) => ({ id: 170 + index, business_id: 1, display_name: `Fecha ${index + 1}.`, rating: 5, comment: `Comentario ${index + 1}`, status: "published", reply: null, created_at: new Date(Date.now() - days * day).toISOString() }))),
+    });
+    if (!res.ok) throw new Error(`No se pudieron cargar reseñas (${res.status})`);
+    const old = fechaDeResena(new Date(Date.now() - 400 * day).toISOString());
+    const expected = ["hace 2 días", "hace 2 semanas", old.texto];
+    if (!/^\d{2}\/\d{2}\/\d{4}$/.test(old.texto)) throw new Error(`La de hace 400 días dice "${old.texto}"`);
+    // En el sitio
+    await go(page, "/site/glowesthetic?tab=resenas");
+    const reviews = page.getByTestId("reviews");
+    await reviews.getByText("Fecha 1.").waitFor();
+    while (await reviews.getByRole("button", { name: "Ver más" }).count()) await reviews.getByRole("button", { name: "Ver más" }).click();
+    const dates = reviews.getByTestId("review-date");
+    await until(() => dates.count(), 3, "No se ven las 3 fechas");
+    const texts = (await dates.allInnerTexts()).map((text) => text.trim());
+    if (JSON.stringify(texts) !== JSON.stringify(expected)) throw new Error(`Sitio: ${texts.join(", ")} (se esperaba ${expected.join(", ")})`);
+    if ((await dates.last().getAttribute("dateTime")) !== old.dia || (await dates.last().getAttribute("title")) !== old.completa) throw new Error("La fecha no tiene dateTime y title con la fecha completa");
+    // En el panel
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByRole("tab", { name: "Mi página" }).click();
+    const owner = page.getByTestId("owner-reviews").getByTestId("review-date");
+    await until(() => owner.count(), 3, "El panel no muestra las 3 fechas");
+    const ownerTexts = (await owner.allInnerTexts()).map((text) => text.trim());
+    for (const text of expected) if (!ownerTexts.includes(text)) throw new Error(`Panel: falta "${text}" (${ownerTexts.join(", ")})`);
+  });
+
+  await check(browser, "Panel 'Hoy' en 390px: el filtro de equipo se lee entero y las 4 tarjetas de números tienen el mismo diseño", async (page) => {
+    await go(page, "/dashboard/glowesthetic");
+    const select = page.getByLabel("Filtrar por profesional");
+    await select.waitFor();
+    // El texto elegido entra en el selector (descontando el relleno y la flecha)
+    const fit = await select.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const ctx = document.createElement("canvas").getContext("2d");
+      ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const text = ctx.measureText(el.options[el.selectedIndex].text).width;
+      return { text: Math.ceil(text), room: Math.floor(el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)) };
+    });
+    if (fit.text > fit.room) throw new Error(`El filtro de equipo se corta: ${fit.text}px de texto en ${fit.room}px`);
+    const cards = await page.locator(".panel-stat").evaluateAll((els) => els.map((el) => {
+      const label = el.querySelector(".panel-stat-label").getBoundingClientRect();
+      const value = el.querySelector(".panel-stat-value").getBoundingClientRect();
+      return { label: el.querySelector(".panel-stat-label").textContent, below: value.top >= label.bottom - 1, left: Math.abs(value.left - label.left) <= 1, size: parseFloat(getComputedStyle(el.querySelector(".panel-stat-value")).fontSize) };
+    }));
+    if (cards.length !== 4) throw new Error(`Hay ${cards.length} tarjetas de números`);
+    const odd = cards.filter((card) => !card.below || !card.left);
+    if (odd.length) throw new Error(`El número no queda abajo del título en: ${odd.map((card) => card.label).join(", ")}`);
+    if (new Set(cards.map((card) => card.size)).size !== 1) throw new Error("Los números no tienen el mismo tamaño");
+    if (cards[0].size < 20) throw new Error(`Número chico: ${cards[0].size}px`);
+    await assertFits(page);
+  });
 
   await check(browser, "Reseñas en el panel: filtrar, responder con vista previa y reportar; no hay borrar ni editar", async (page) => {
     await addReviews(1, [5, 2]);
@@ -3934,8 +4123,7 @@ async function scenarioA(browser) {
     await go(page, "/site/glowesthetic/booking?serviceId=102");
     await page.getByRole("link", { name: /Cualquier profesional/ }).click();
     await page.waitForURL("**staffId=any*");
-    await page.locator('input[type="date"]').fill(date);
-    await page.getByRole("button", { name: "Continuar" }).first().click();
+    await typeBookingDate(page, date);
     await page.waitForURL("**date=*");
     const times = await page.locator('a[href*="time="]').evaluateAll((links) => links.map((a) => [new URL(a.href).searchParams.get("time"), new URL(a.href).searchParams.get("staffId")]));
     const byTime = Object.fromEntries(times);
@@ -3948,7 +4136,7 @@ async function scenarioA(browser) {
     await page.waitForURL("**time=10:00*");
     if (!/Cualquier profesional: te atiende Camila/.test(await page.locator("main").innerText())) throw new Error("No dice quién atiende");
     if ((await page.getByRole("link", { name: /Cualquier profesional/ }).getAttribute("aria-current")) !== "true") throw new Error("'Cualquier profesional' no queda marcado");
-    await page.getByRole("link", { name: /Confirmar reserva/ }).first().click();
+    await page.getByRole("link", { name: "Continuar" }).filter({ visible: true }).click();
     await page.waitForURL("**/confirmation*");
     if (new URL(page.url()).searchParams.get("staffId") !== "2") throw new Error("La reserva no quedó con una profesional real");
     await page.locator('input[name="customer"]').fill("Cliente Cualquiera");
@@ -5393,6 +5581,8 @@ async function scenarioA(browser) {
     await page.keyboard.press("Enter");
     await page.waitForURL("**staffId=*");
     const date = isoDay(15);
+    await tabTo(page, page.getByText("Escribir la fecha"));
+    await page.keyboard.press("Enter"); // abre el campo plegado
     await tabTo(page, page.getByLabel("Fecha del turno"));
     await page.keyboard.type(`${date.slice(5, 7)}${date.slice(8)}${date.slice(0, 4)}`); // mes, día y año
     await page.keyboard.press("Enter");
@@ -5400,7 +5590,7 @@ async function scenarioA(browser) {
     await tabTo(page, page.locator('a[href*="time="]').first());
     await page.keyboard.press("Enter");
     await page.waitForURL("**time=*");
-    await tabTo(page, page.getByRole("link", { name: "Confirmar reserva" }));
+    await tabTo(page, page.getByRole("link", { name: "Continuar" }).filter({ visible: true }));
     await page.keyboard.press("Enter");
     await page.waitForURL("**/confirmation*");
     await page.waitForLoadState("networkidle");
@@ -7576,7 +7766,7 @@ async function scenarioA(browser) {
       await setServerFault(params);
       try {
         await go(page, `/site/glowesthetic/booking?serviceId=101&staffId=1&date=${isoDay(5)}`);
-        await page.getByRole("button", { name: "Continuar" }).waitFor();
+        await page.getByRole("heading", { name: "Elegí un horario" }).waitFor();
         await page.locator('a[href*="time="]').first().waitFor({ timeout: 20000 });
       } finally {
         await setServerFault();
@@ -7770,7 +7960,7 @@ async function scenarioC(browser) {
     await page.goto(url, { waitUntil: "commit", timeout: 60000 });
     await expectSkeleton(page, "slots-skeleton", "Buscando horarios libres...");
     // El resto de la pantalla ya se puede usar
-    await page.getByRole("button", { name: "Continuar" }).waitFor();
+    await page.getByRole("heading", { name: "Elegí un horario" }).waitFor();
     await page.locator('a[href*="time="]').first().waitFor({ timeout: 20000 });
     await page.getByTestId("slots-skeleton").waitFor({ state: "hidden" });
   });
@@ -7982,6 +8172,19 @@ async function scenarioDemoGallery(browser) {
 }
 
 async function scenarioDemoAvatars(browser) {
+  await check(browser, "Reseñas de ejemplo: hay recientes y viejas (con fecha), de la más nueva a la más vieja", async (page) => {
+    await go(page, "/site/glowesthetic?tab=resenas");
+    const reviews = page.getByTestId("reviews");
+    await reviews.getByTestId("review-date").first().waitFor();
+    while (await reviews.getByRole("button", { name: "Ver más" }).count()) await reviews.getByRole("button", { name: "Ver más" }).click();
+    await page.waitForTimeout(300);
+    const dates = await reviews.getByTestId("review-date").evaluateAll((els) => els.map((el) => [el.textContent.trim(), el.getAttribute("datetime")]));
+    const texts = dates.map(([text]) => text);
+    if (!texts.some((text) => text.startsWith("hace"))) throw new Error(`Sin reseñas recientes: ${texts.join(", ")}`);
+    if (texts.filter((text) => /^\d{2}\/\d{2}\/\d{4}$/.test(text)).length < 2) throw new Error(`Faltan las de hace 40 días y de más de un año: ${texts.join(", ")}`);
+    if (dates.some(([, day], i) => i && day > dates[i - 1][1])) throw new Error(`No van de la más nueva a la más vieja: ${texts.join(", ")}`);
+  }, { session: null });
+
   await check(browser, "Reseñas de ejemplo en 390px: cada una con un avatar ilustrado distinto, estable y marcada como ejemplo", async (page) => {
     for (const business of businesses) {
       await go(page, `/site/${business.slug}?tab=resenas`);

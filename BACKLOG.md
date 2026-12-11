@@ -56,42 +56,11 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-### [ ] 288. Reserva paso 2: sin saltos arriba y con un solo "Continuar" al final (PRIORIDAD ALTA, pedido de Matias 11/12)
-- **Contexto:** en "Elegí fecha y hora", cada vez que se elige profesional, fecha u horario la pantalla vuelve arriba de todo, y el botón "Continuar" aparece en el medio de la página (debajo del calendario), aunque abajo ya hay una barra fija "Confirmar reserva". Se siente cortado y poco fluido. Además la barra de pasos tiene "1. Servicios" desalineado respecto de los otros dos pasos.
-- **Qué hacer:** (1) Que elegir profesional, fecha u horario **no cambie la posición de la pantalla**: sin recargar la página ni subir (usar navegación sin scroll, `scroll: false`, o estado del lado del cliente). (2) Al elegir una fecha, desplazar suavemente hasta "Elegí un horario" (que se vean los horarios sin buscar); al elegir un horario, desplazar suavemente hasta el resumen y el botón final. Respetar "reducir movimiento" (sin animación si está activado). (3) Sacar el "Continuar" del medio: el único botón de avance es el de la barra fija de abajo, que dice "Continuar" y queda desactivado con el texto "Elegí fecha y horario" hasta que haya fecha y hora. Al elegir una fecha ya se muestran los horarios, sin botón intermedio. (4) El campo "O escribí la fecha" queda chico y plegado ("Escribir la fecha"). (5) Alinear la barra de pasos (los tres textos a la misma altura, el paso actual resaltado). Lo mismo en el paso 3 si tiene el mismo problema.
-- **Archivos permitidos:** `app/site/[slug]/booking/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390x844 elegir profesional, fecha y horario no cambia la posición de la pantalla ni la sube arriba, hay un solo botón de avance al final, y qa lo comprueba (la posición de scroll no vuelve a 0 después de elegir).
-
-### [ ] 286. Modo oscuro: textos que no se leen (PRIORIDAD ALTA, error que Matias encontró el 11/12)
-- **Contexto:** en el sitio del negocio con modo oscuro, el cartel de oferta ("20% en tu primera visita · hasta el vie 31/12/27") tiene fondo oscuro y letras oscuras: no se lee. Pasa lo mismo con los corazones sobre las fotos de trabajos (casi invisibles) y puede haber más. Ninguna prueba lo detectó porque qa solo recorre el modo claro.
-- **Qué hacer:** (1) Arreglar el cartel de oferta: en modo oscuro fondo claro con letra oscura, o fondo oscuro con letra clara, pero siempre con contraste AA (4,5:1). (2) Arreglar los corazones de las fotos y cualquier otro elemento del sitio, la reserva, Mis turnos e Ingresar que se vea mal en modo oscuro. (3) En `tests/qa.mjs`, repetir un recorrido corto de las pantallas principales con `localStorage tf-theme=dark` y una comprobación automática de contraste: recorrer los textos visibles y fallar si algún texto tiene menos de 4,5:1 contra su fondo (3:1 para texto grande). Que el modo oscuro quede cubierto para siempre.
-- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `app/mis-turnos/**`, `app/ingresar/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el cartel de oferta y los corazones se leen en modo oscuro, y qa recorre el modo oscuro con la comprobación de contraste y pasa.
-
-### [ ] 287. Reseñas: fecha clara cuando pasó un tiempo (pedido de Matias, 11/12)
-- **Contexto:** las reseñas dicen "hace 3 días", "hace 11 días"; con el tiempo diría "hace 2 años", que se lee raro y no da confianza.
-- **Qué hacer:** Una sola función `fechaDeResena(fecha)` en `lib/` que devuelve: menos de 1 día "hoy" o "ayer"; hasta 6 días "hace 3 días"; de 7 a 29 días "hace 2 semanas"; desde 30 días la fecha numérica día/mes/año al estilo argentino, por ejemplo "12/11/2026" (12 de noviembre), siempre con el año de 4 cifras. Usarla en las reseñas del sitio, en Explorar y en el panel donde se muestren reseñas. Con la fecha completa disponible al pasar el dedo o en el atributo `title`/`dateTime` (accesible). Usar la zona horaria de Argentina.
-- **Archivos permitidos:** `lib/**` (solo esa función), `app/site/**`, `app/components/Explore*`, `app/dashboard/**` (solo donde haya reseñas), `lib/demo.ts` (agregar reseñas de ejemplo de hace 40 días y de hace más de un año para verlo), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** las reseñas recientes dicen "hace X días/semanas", las viejas muestran la fecha, hay ejemplos de cada caso en el modo ejemplo y qa lo comprueba.
-
-### [ ] 284. Panel "Hoy": filtro de equipo sin cortar y tarjetas de números parejas
-- **Qué hacer:** (1) El selector "Todo el equipo" se corta en celular ("Todo el equi"): acortar a "Equipo" o darle el ancho completo. (2) En "Turnos de hoy" el número queda arriba a la derecha y la tarjeta tiene un hueco vacío; alinear las cuatro tarjetas de números con el mismo diseño (título arriba, número grande abajo). (3) Revisar que la barra de abajo no tape el contenido en la última tarjeta.
-- **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** en 390 px ningún texto se corta, las tarjetas de números son iguales y qa lo comprueba.
+### [ ] 292. Panel: "Archivar" e "Historial" con la base real (el SQL de la 291 ya está aplicado)
+- **Contexto:** el 11/12 el planificador aplicó en Supabase (con okey de Matias) `docs/reseñas-protegidas-sql.md`: columna `appointments.archived_at`, tabla `appointment_status_log` (el dueño la lee), triggers que bloquean cambiar o borrar turnos con reseña y la ventana de 30 minutos para corregir "Realizado" y "No asistió". Hasta ahora el panel lo resolvía solo en el navegador.
+- **Qué hacer:** (1) "Archivar" guarda `archived_at` en el turno y la lista del panel oculta los archivados (con un filtro "Ver archivados"); migrar a la base lo archivado que hoy se guarda en el navegador. (2) "Más → Historial" lee `appointment_status_log` del turno. (3) Si la base rechaza un cambio (mensajes como "Este turno tiene una reseña y no se puede cambiar" o "...el turno quedó cerrado"), mostrar ese mensaje tal cual en un aviso amable en vez de un error genérico, y volver a cargar el turno. (4) La base ya no deja borrar turnos realizados, con "No asistió" o ya pasados: dejar solo "Archivar". (5) Que la base simulada de qa (`tests/mock-supabase.mjs`) rechace los mismos cambios con esos mensajes; en Modo ejemplo, simular lo mismo en pantalla. No usar `select *` sobre `reviews` (hay permisos por columna). Sin SQL nuevo.
+- **Archivos permitidos:** `app/dashboard/**`, `lib/**` (solo turnos y reseñas), `tests/mock-supabase.mjs`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** archivar y el historial funcionan contra la base simulada de qa, los rechazos de la base se muestran con su mensaje y qa lo comprueba.
 
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
@@ -118,6 +87,33 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 ### [x] 291. Documento: reglas en la base para proteger las reseñas (carril docs) (Requiere okey de Matias para aplicar el SQL)
 - **Hecho (11/12):** `docs/reseñas-protegidas-sql.md` con el SQL propuesto, sin ejecutar: trigger que congela los turnos con reseña (solo se pueden archivar) y cierra "Realizado"/"No asistió" a los 30 minutos con la hora puesta por la base; columna `archived_at` para archivar en vez de borrar; clave de reseñas hacia turnos con `RESTRICT`; tabla `appointment_status_log` (el negocio la lee, nadie la edita); el negocio lee y responde reseñas pero no edita, oculta ni ve el `user_id`. Explica cada regla, riesgos (borrar un negocio entero queda bloqueado) y cómo probarlo. Decisión 4b en `docs/decisiones-pendientes.md`. Lo aplica el planificador con okey de Matias.
+
+### [x] 284. Panel "Hoy": filtro de equipo sin cortar y tarjetas de números parejas
+- **Qué hacer:** (1) El selector "Todo el equipo" se corta en celular ("Todo el equi"): acortar a "Equipo" o darle el ancho completo. (2) En "Turnos de hoy" el número queda arriba a la derecha y la tarjeta tiene un hueco vacío; alinear las cuatro tarjetas de números con el mismo diseño (título arriba, número grande abajo). (3) Revisar que la barra de abajo no tape el contenido en la última tarjeta.
+- **Archivos permitidos:** `app/dashboard/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390 px ningún texto se corta, las tarjetas de números son iguales y qa lo comprueba.
+- **Hecho (11/12, carril panel):** el selector de equipo dice "Equipo" (antes "Todo el equipo", que se cortaba) y toma solo el ancho de su texto, al lado del buscador, que sigue mostrando "Buscar cliente..." entero. En el celular las cuatro tarjetas de números ("Facturación hoy", "Turnos de hoy", "Clientes atendidos", "Cancelados hoy") usan el mismo diseño: título arriba y número grande abajo, sin hueco; se ajustó el relleno para que el primer turno siga viéndose sin bajar en 390x844. La barra de abajo ya no tapaba el final (lo prueba "barra inferior fija… sin tapar el contenido"). qa nuevo: mide que el texto del selector entre y que las cuatro tarjetas tengan el número debajo del título con el mismo tamaño.
+
+### [x] 287. Reseñas: fecha clara cuando pasó un tiempo (pedido de Matias, 11/12)
+- **Contexto:** las reseñas dicen "hace 3 días", "hace 11 días"; con el tiempo diría "hace 2 años", que se lee raro y no da confianza.
+- **Qué hacer:** Una sola función `fechaDeResena(fecha)` en `lib/` que devuelve: menos de 1 día "hoy" o "ayer"; hasta 6 días "hace 3 días"; de 7 a 29 días "hace 2 semanas"; desde 30 días la fecha numérica día/mes/año al estilo argentino, por ejemplo "12/11/2026" (12 de noviembre), siempre con el año de 4 cifras. Usarla en las reseñas del sitio, en Explorar y en el panel donde se muestren reseñas. Con la fecha completa disponible al pasar el dedo o en el atributo `title`/`dateTime` (accesible). Usar la zona horaria de Argentina.
+- **Archivos permitidos:** `lib/**` (solo esa función), `app/site/**`, `app/components/Explore*`, `app/dashboard/**` (solo donde haya reseñas), `lib/demo.ts` (agregar reseñas de ejemplo de hace 40 días y de hace más de un año para verlo), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** las reseñas recientes dicen "hace X días/semanas", las viejas muestran la fecha, hay ejemplos de cada caso en el modo ejemplo y qa lo comprueba.
+- **Hecho (11/12, carril panel):** nueva función `fechaDeResena` en `lib/fechaDeResena.ts` (reemplaza a la vieja `relativeDate`): "hoy", "ayer", "hace 3 días", "hace 2 semanas" y desde 30 días la fecha "12/11/2026", contando días en la hora de Argentina. Se usa en las reseñas del sitio y del panel ("Mi página"), dentro de un `<time>` con `dateTime` y `title` con la fecha completa ("12 de noviembre de 2026"). En Explorar las reseñas no muestran fecha, así que no cambió nada ahí. Las reseñas de ejemplo ahora incluyen una de hace 40 días (o algo más) y otra de hace más de un año. qa: prueba de la función con casos de borde (incluido el cambio de día en Argentina), las fechas en el sitio y en el panel, y las de ejemplo.
+
+### [x] 286. Modo oscuro: textos que no se leen (PRIORIDAD ALTA, error que Matias encontró el 11/12)
+- **Contexto:** en el sitio del negocio con modo oscuro, el cartel de oferta ("20% en tu primera visita · hasta el vie 31/12/27") tiene fondo oscuro y letras oscuras: no se lee. Pasa lo mismo con los corazones sobre las fotos de trabajos (casi invisibles) y puede haber más. Ninguna prueba lo detectó porque qa solo recorre el modo claro.
+- **Qué hacer:** (1) Arreglar el cartel de oferta: en modo oscuro fondo claro con letra oscura, o fondo oscuro con letra clara, pero siempre con contraste AA (4,5:1). (2) Arreglar los corazones de las fotos y cualquier otro elemento del sitio, la reserva, Mis turnos e Ingresar que se vea mal en modo oscuro. (3) En `tests/qa.mjs`, repetir un recorrido corto de las pantallas principales con `localStorage tf-theme=dark` y una comprobación automática de contraste: recorrer los textos visibles y fallar si algún texto tiene menos de 4,5:1 contra su fondo (3:1 para texto grande). Que el modo oscuro quede cubierto para siempre.
+- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `app/mis-turnos/**`, `app/ingresar/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el cartel de oferta y los corazones se leen en modo oscuro, y qa recorre el modo oscuro con la comprobación de contraste y pasa.
+- **Hecho (11/12, carril panel):** el cartel de oferta (fondo blanco que en modo oscuro pasaba a gris oscuro con letra casi negra, contraste 1,05:1) ahora usa letra clara sobre el fondo oscuro; los corazones de las fotos de trabajos vuelven a ser burbujas blancas con el dibujo oscuro (antes el dibujo se aclaraba sobre fondo blanco). La regla de `globals.css` quedó general: todo texto oscuro sobre una pieza blanca que en oscuro se oscurece pasa a claro. qa suma "Modo oscuro en 390px": con `tf-theme=dark` recorre los 9 sitios, servicios, reserva con día y hora, Tus datos, Mis turnos e Ingresar, y axe mide el contraste de cada texto visible (4,5:1, o 3:1 si es grande); además mide el cartel de oferta y los corazones. Sin el arreglo, la prueba falla en el cartel.
+
+### [x] 288. Reserva paso 2: sin saltos arriba y con un solo "Continuar" al final (PRIORIDAD ALTA, pedido de Matias 11/12)
+- **Contexto:** en "Elegí fecha y hora", cada vez que se elige profesional, fecha u horario la pantalla vuelve arriba de todo, y el botón "Continuar" aparece en el medio de la página (debajo del calendario), aunque abajo ya hay una barra fija "Confirmar reserva". Se siente cortado y poco fluido. Además la barra de pasos tiene "1. Servicios" desalineado respecto de los otros dos pasos.
+- **Qué hacer:** (1) Que elegir profesional, fecha u horario **no cambie la posición de la pantalla**: sin recargar la página ni subir (usar navegación sin scroll, `scroll: false`, o estado del lado del cliente). (2) Al elegir una fecha, desplazar suavemente hasta "Elegí un horario" (que se vean los horarios sin buscar); al elegir un horario, desplazar suavemente hasta el resumen y el botón final. Respetar "reducir movimiento" (sin animación si está activado). (3) Sacar el "Continuar" del medio: el único botón de avance es el de la barra fija de abajo, que dice "Continuar" y queda desactivado con el texto "Elegí fecha y horario" hasta que haya fecha y hora. Al elegir una fecha ya se muestran los horarios, sin botón intermedio. (4) El campo "O escribí la fecha" queda chico y plegado ("Escribir la fecha"). (5) Alinear la barra de pasos (los tres textos a la misma altura, el paso actual resaltado). Lo mismo en el paso 3 si tiene el mismo problema.
+- **Archivos permitidos:** `app/site/[slug]/booking/**`, `app/globals.css`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** en 390x844 elegir profesional, fecha y horario no cambia la posición de la pantalla ni la sube arriba, hay un solo botón de avance al final, y qa lo comprueba (la posición de scroll no vuelve a 0 después de elegir).
+- **Hecho (11/12, carril panel):** elegir profesional, día u horario ya no sube la pantalla (navegación sin scroll); al elegir un día la pantalla baja suave hasta "Elegí un horario" y al elegir un horario hasta el resumen (sin animación con "reducir movimiento"). Se sacó el "Continuar" del medio: en el celular el único botón de avance es el de la barra de abajo, que dice "Elegí fecha y horario" desactivado hasta tener día y hora, y después "Continuar" (en computadora, el "Continuar" del resumen). "O escribí la fecha" quedó plegado como "Escribir la fecha" y al completarla aparecen los horarios solos. Los tres pasos de arriba quedaron a la misma altura, con el actual resaltado (vale también para el paso 3). qa lo comprueba en 390x844.
 
 ### [x] 289. Explorar: la reseña que se va y la que llega se ven juntas un momento (pedido de Matias, 11/12)
 - **Contexto:** al cambiar de reseña el cambio es tan rápido que no se nota si es la misma o ya cambió (la 250 pedía una transición con cruce, pero en el celular se percibe como un corte).
