@@ -1370,8 +1370,12 @@ body {
   background-color: var(--biz-surface);
 }
 
-:root[data-theme="dark"] .theme-light [class*="bg-white/95"] .text-neutral-900,
-:root[data-theme="dark"] .theme-light [class*="bg-white/95"].text-neutral-900 {
+/* El texto oscuro sobre esas piezas pasa a claro (si no, no se lee: tarea 286). Los botones blancos
+   chicos sobre fotos (los corazones de la galería) siguen blancos con el dibujo oscuro. */
+:root[data-theme="dark"] .theme-light :is(div, span)[class*="bg-white/95"] .text-neutral-900,
+:root[data-theme="dark"] .theme-light :is(div, span)[class*="bg-white/95"].text-neutral-900,
+:root[data-theme="dark"] .theme-light .bg-white:not(span).text-neutral-900,
+:root[data-theme="dark"] .theme-light .bg-white:not(span) .text-neutral-900 {
   color: var(--biz-text);
 }
 

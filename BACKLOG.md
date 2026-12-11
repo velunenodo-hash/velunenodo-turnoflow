@@ -75,12 +75,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/reseñas-protegidas-sql.md`, `docs/decisiones-pendientes.md`, `BACKLOG.md`.
 - **Listo cuando:** el documento existe, el SQL es seguro (sin borrar datos, con RLS) y deja una decisión clara para Matias.
 
-### [ ] 286. Modo oscuro: textos que no se leen (PRIORIDAD ALTA, error que Matias encontró el 11/12)
-- **Contexto:** en el sitio del negocio con modo oscuro, el cartel de oferta ("20% en tu primera visita · hasta el vie 31/12/27") tiene fondo oscuro y letras oscuras: no se lee. Pasa lo mismo con los corazones sobre las fotos de trabajos (casi invisibles) y puede haber más. Ninguna prueba lo detectó porque qa solo recorre el modo claro.
-- **Qué hacer:** (1) Arreglar el cartel de oferta: en modo oscuro fondo claro con letra oscura, o fondo oscuro con letra clara, pero siempre con contraste AA (4,5:1). (2) Arreglar los corazones de las fotos y cualquier otro elemento del sitio, la reserva, Mis turnos e Ingresar que se vea mal en modo oscuro. (3) En `tests/qa.mjs`, repetir un recorrido corto de las pantallas principales con `localStorage tf-theme=dark` y una comprobación automática de contraste: recorrer los textos visibles y fallar si algún texto tiene menos de 4,5:1 contra su fondo (3:1 para texto grande). Que el modo oscuro quede cubierto para siempre.
-- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `app/mis-turnos/**`, `app/ingresar/**`, `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** el cartel de oferta y los corazones se leen en modo oscuro, y qa recorre el modo oscuro con la comprobación de contraste y pasa.
-
 ### [ ] 287. Reseñas: fecha clara cuando pasó un tiempo (pedido de Matias, 11/12)
 - **Contexto:** las reseñas dicen "hace 3 días", "hace 11 días"; con el tiempo diría "hace 2 años", que se lee raro y no da confianza.
 - **Qué hacer:** Una sola función `fechaDeResena(fecha)` en `lib/` que devuelve: menos de 1 día "hoy" o "ayer"; hasta 6 días "hace 3 días"; de 7 a 29 días "hace 2 semanas"; desde 30 días la fecha numérica día/mes/año al estilo argentino, por ejemplo "12/11/2026" (12 de noviembre), siempre con el año de 4 cifras. Usarla en las reseñas del sitio, en Explorar y en el panel donde se muestren reseñas. Con la fecha completa disponible al pasar el dedo o en el atributo `title`/`dateTime` (accesible). Usar la zona horaria de Argentina.
@@ -120,6 +114,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 286. Modo oscuro: textos que no se leen (PRIORIDAD ALTA, error que Matias encontró el 11/12)
+- **Contexto:** en el sitio del negocio con modo oscuro, el cartel de oferta ("20% en tu primera visita · hasta el vie 31/12/27") tiene fondo oscuro y letras oscuras: no se lee. Pasa lo mismo con los corazones sobre las fotos de trabajos (casi invisibles) y puede haber más. Ninguna prueba lo detectó porque qa solo recorre el modo claro.
+- **Qué hacer:** (1) Arreglar el cartel de oferta: en modo oscuro fondo claro con letra oscura, o fondo oscuro con letra clara, pero siempre con contraste AA (4,5:1). (2) Arreglar los corazones de las fotos y cualquier otro elemento del sitio, la reserva, Mis turnos e Ingresar que se vea mal en modo oscuro. (3) En `tests/qa.mjs`, repetir un recorrido corto de las pantallas principales con `localStorage tf-theme=dark` y una comprobación automática de contraste: recorrer los textos visibles y fallar si algún texto tiene menos de 4,5:1 contra su fondo (3:1 para texto grande). Que el modo oscuro quede cubierto para siempre.
+- **Archivos permitidos:** `app/site/**`, `app/globals.css`, `app/mis-turnos/**`, `app/ingresar/**`, `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** el cartel de oferta y los corazones se leen en modo oscuro, y qa recorre el modo oscuro con la comprobación de contraste y pasa.
+- **Hecho (11/12, carril panel):** el cartel de oferta (fondo blanco que en modo oscuro pasaba a gris oscuro con letra casi negra, contraste 1,05:1) ahora usa letra clara sobre el fondo oscuro; los corazones de las fotos de trabajos vuelven a ser burbujas blancas con el dibujo oscuro (antes el dibujo se aclaraba sobre fondo blanco). La regla de `globals.css` quedó general: todo texto oscuro sobre una pieza blanca que en oscuro se oscurece pasa a claro. qa suma "Modo oscuro en 390px": con `tf-theme=dark` recorre los 9 sitios, servicios, reserva con día y hora, Tus datos, Mis turnos e Ingresar, y axe mide el contraste de cada texto visible (4,5:1, o 3:1 si es grande); además mide el cartel de oferta y los corazones. Sin el arreglo, la prueba falla en el cartel.
 
 ### [x] 288. Reserva paso 2: sin saltos arriba y con un solo "Continuar" al final (PRIORIDAD ALTA, pedido de Matias 11/12)
 - **Contexto:** en "Elegí fecha y hora", cada vez que se elige profesional, fecha u horario la pantalla vuelve arriba de todo, y el botón "Continuar" aparece en el medio de la página (debajo del calendario), aunque abajo ya hay una barra fija "Confirmar reserva". Se siente cortado y poco fluido. Además la barra de pasos tiene "1. Servicios" desalineado respecto de los otros dos pasos.

@@ -302,6 +302,31 @@ async function checkEstado(name, { supabase }) {
 
 const business0 = (list, slug) => list.find((b) => b.slug === slug);
 
+// Colores calculados de un elemento como [r, g, b, a] (el navegador puede darlos en lab/oklab: se pasan por un canvas).
+const textAndBackground = (locator, textSelector) => locator.evaluate((el, sel) => {
+  const ctx = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d");
+  const rgba = (color) => {
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+    return [r, g, b, a / 255];
+  };
+  const text = sel ? el.querySelector(sel) : el;
+  return [rgba(getComputedStyle(text).color), rgba(getComputedStyle(el).backgroundColor)];
+}, textSelector);
+
+// Contraste (WCAG) entre dos colores [r, g, b, a]. Un fondo translúcido se mezcla con el fondo oscuro de la página.
+function contrastRatio([r1, g1, b1], [r2, g2, b2, a2 = 1]) {
+  const under = a2 < 1 ? 18 : 0; // el fondo de la página oscura
+  const mix = (c) => c * a2 + under * (1 - a2);
+  const lum = (r, g, b) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const l1 = lum(r1, g1, b1);
+  const l2 = lum(mix(r2), mix(g2), mix(b2));
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
 // Reserva, paso 2: abre "Escribir la fecha" y la completa (los horarios aparecen solos).
 async function typeBookingDate(page, date) {
   await page.getByText("Escribir la fecha").click();
@@ -2771,6 +2796,45 @@ async function scenarioA(browser) {
         if (small) throw new Error(`${business.slug}${route}: ${small} botones de menos de 44px`);
       }
     }
+  }, { session: null, reducedMotion: "reduce" });
+
+  // Modo oscuro (tarea 286): un recorrido corto con tf-theme=dark y axe midiendo el contraste de cada texto
+  // visible contra su fondo (4,5:1; 3:1 si es grande). Más los corazones de la galería sobre las fotos.
+  await check(browser, "Modo oscuro en 390px: sitio, reserva, Mis turnos e Ingresar con todos los textos legibles (contraste AA)", async (page) => {
+    await page.addInitScript(() => { try { localStorage.setItem("tf-theme", "dark"); } catch {} });
+    const found = [];
+    const routes = [];
+    for (const business of businesses) {
+      const service = business.categories[0].services[0];
+      routes.push(`/site/${business.slug}`);
+      if (business.slug === "glowesthetic") {
+        const query = `serviceId=${service.id}&staffId=${service.staffIds[0]}`;
+        routes.push(`/site/${business.slug}/services`, `/site/${business.slug}/booking?${query}&date=${isoDay(4)}&time=10:00`,
+          `/site/${business.slug}/booking/confirmation?${query}&date=${isoDay(4)}&time=10:00`);
+      }
+    }
+    routes.push("/mis-turnos", "/ingresar");
+    for (const route of routes) {
+      await go(page, route);
+      await page.waitForLoadState("networkidle");
+      if ((await page.evaluate(() => document.documentElement.dataset.theme)) !== "dark") throw new Error(`${route}: no quedó en modo oscuro`);
+      await settle(page);
+      const { violations } = await new AxeBuilder({ page }).withRules(["color-contrast"]).exclude("nextjs-portal").analyze();
+      for (const v of violations) for (const node of v.nodes) found.push(`${route}: ${node.target.join(" ")} (${node.any[0]?.message ?? ""})`.slice(0, 260));
+    }
+    // El cartel de oferta se lee
+    await go(page, "/site/glowesthetic");
+    const promo = page.getByTestId("promo");
+    if (await promo.count()) {
+      const [fg, bg] = await textAndBackground(promo);
+      if (contrastRatio(fg, bg) < 4.5) found.push(`cartel de oferta: ${fg} sobre ${bg}`);
+    }
+    // Corazones de la galería: el dibujo contra el fondo de su botón
+    for (const like of await page.getByTestId("gallery-like").all()) {
+      const [fg, bg] = await textAndBackground(like, "svg");
+      if (contrastRatio(fg, bg) < 3) { found.push(`corazón de la galería: ${fg} sobre ${bg}`); break; }
+    }
+    if (found.length) throw new Error(`Textos que no se leen en modo oscuro: ${found.slice(0, 15).join(" | ")}`);
   }, { session: null, reducedMotion: "reduce" });
 
   await check(browser, "Sitio de un negocio en 1280px: sin cortes y sin barra fija", async (page) => {
