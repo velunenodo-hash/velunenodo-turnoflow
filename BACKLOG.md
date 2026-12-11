@@ -75,12 +75,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `docs/reseñas-protegidas-sql.md`, `docs/decisiones-pendientes.md`, `BACKLOG.md`.
 - **Listo cuando:** el documento existe, el SQL es seguro (sin borrar datos, con RLS) y deja una decisión clara para Matias.
 
-### [ ] 287. Reseñas: fecha clara cuando pasó un tiempo (pedido de Matias, 11/12)
-- **Contexto:** las reseñas dicen "hace 3 días", "hace 11 días"; con el tiempo diría "hace 2 años", que se lee raro y no da confianza.
-- **Qué hacer:** Una sola función `fechaDeResena(fecha)` en `lib/` que devuelve: menos de 1 día "hoy" o "ayer"; hasta 6 días "hace 3 días"; de 7 a 29 días "hace 2 semanas"; desde 30 días la fecha numérica día/mes/año al estilo argentino, por ejemplo "12/11/2026" (12 de noviembre), siempre con el año de 4 cifras. Usarla en las reseñas del sitio, en Explorar y en el panel donde se muestren reseñas. Con la fecha completa disponible al pasar el dedo o en el atributo `title`/`dateTime` (accesible). Usar la zona horaria de Argentina.
-- **Archivos permitidos:** `lib/**` (solo esa función), `app/site/**`, `app/components/Explore*`, `app/dashboard/**` (solo donde haya reseñas), `lib/demo.ts` (agregar reseñas de ejemplo de hace 40 días y de hace más de un año para verlo), `tests/qa.mjs`, `BACKLOG.md`.
-- **Listo cuando:** las reseñas recientes dicen "hace X días/semanas", las viejas muestran la fecha, hay ejemplos de cada caso en el modo ejemplo y qa lo comprueba.
-
 ### [ ] 289. Explorar: la reseña que se va y la que llega se ven juntas un momento (pedido de Matias, 11/12)
 - **Contexto:** al cambiar de reseña el cambio es tan rápido que no se nota si es la misma o ya cambió (la 250 pedía una transición con cruce, pero en el celular se percibe como un corte).
 - **Qué hacer:** Hacer el cruce evidente y más lento: (1) Las dos reseñas existen a la vez durante ~900 ms: la que se va sube ~20 px y baja a ~30% de opacidad (queda translúcida, nunca desaparece de golpe), mientras la nueva entra desde ~20 px más abajo y sube a 100%. (2) Duración total de la transición ~1,4 s con curva suave (ease-in-out); cada reseña se queda quieta ~5 s. (3) Con "reducir movimiento" activado, solo desvanecimiento cruzado (sin subir), con la misma duración. (4) Pausar el ciclo mientras la persona toca o mantiene presionado el cartel. (5) Dejar la duración y la opacidad de la que se va como constantes con nombre en un solo lugar para ajustarlas fácil.
@@ -114,6 +108,13 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 287. Reseñas: fecha clara cuando pasó un tiempo (pedido de Matias, 11/12)
+- **Contexto:** las reseñas dicen "hace 3 días", "hace 11 días"; con el tiempo diría "hace 2 años", que se lee raro y no da confianza.
+- **Qué hacer:** Una sola función `fechaDeResena(fecha)` en `lib/` que devuelve: menos de 1 día "hoy" o "ayer"; hasta 6 días "hace 3 días"; de 7 a 29 días "hace 2 semanas"; desde 30 días la fecha numérica día/mes/año al estilo argentino, por ejemplo "12/11/2026" (12 de noviembre), siempre con el año de 4 cifras. Usarla en las reseñas del sitio, en Explorar y en el panel donde se muestren reseñas. Con la fecha completa disponible al pasar el dedo o en el atributo `title`/`dateTime` (accesible). Usar la zona horaria de Argentina.
+- **Archivos permitidos:** `lib/**` (solo esa función), `app/site/**`, `app/components/Explore*`, `app/dashboard/**` (solo donde haya reseñas), `lib/demo.ts` (agregar reseñas de ejemplo de hace 40 días y de hace más de un año para verlo), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** las reseñas recientes dicen "hace X días/semanas", las viejas muestran la fecha, hay ejemplos de cada caso en el modo ejemplo y qa lo comprueba.
+- **Hecho (11/12, carril panel):** nueva función `fechaDeResena` en `lib/fechaDeResena.ts` (reemplaza a la vieja `relativeDate`): "hoy", "ayer", "hace 3 días", "hace 2 semanas" y desde 30 días la fecha "12/11/2026", contando días en la hora de Argentina. Se usa en las reseñas del sitio y del panel ("Mi página"), dentro de un `<time>` con `dateTime` y `title` con la fecha completa ("12 de noviembre de 2026"). En Explorar las reseñas no muestran fecha, así que no cambió nada ahí. Las reseñas de ejemplo ahora incluyen una de hace 40 días (o algo más) y otra de hace más de un año. qa: prueba de la función con casos de borde (incluido el cambio de día en Argentina), las fechas en el sitio y en el panel, y las de ejemplo.
 
 ### [x] 286. Modo oscuro: textos que no se leen (PRIORIDAD ALTA, error que Matias encontró el 11/12)
 - **Contexto:** en el sitio del negocio con modo oscuro, el cartel de oferta ("20% en tu primera visita · hasta el vie 31/12/27") tiene fondo oscuro y letras oscuras: no se lee. Pasa lo mismo con los corazones sobre las fotos de trabajos (casi invisibles) y puede haber más. Ninguna prueba lo detectó porque qa solo recorre el modo claro.

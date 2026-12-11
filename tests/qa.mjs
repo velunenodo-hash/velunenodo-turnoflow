@@ -13,6 +13,7 @@ import { startMockSupabase, QA_USERS, QA_PASSWORD, qaSession, QA_CODE, QA_REVIEW
 import { buildWhatsAppLink, normalizeArPhone } from "../lib/whatsapp.ts";
 import { businesses, getFeaturedBusinesses, meetsFeaturedBar } from "../data/businesses.ts";
 import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../lib/format.ts";
+import { fechaDeResena } from "../lib/fechaDeResena.ts";
 import { buildIcs } from "../lib/calendar.ts";
 import { openStatus } from "../lib/openNow.ts";
 import { buildLocalBusinessJsonLd, serializeJsonLd } from "../lib/jsonld.ts";
@@ -883,6 +884,24 @@ function checkFormats() {
   console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
 }
 
+// Fecha de las reseñas (tarea 287): días y semanas mientras es reciente; desde 30 días, la fecha completa.
+function checkFechaDeResena() {
+  const name = "Fecha de las reseñas: hoy, ayer, días, semanas y desde 30 días la fecha (lib/fechaDeResena)";
+  const now = Date.UTC(2026, 11, 11, 15); // jueves 11/12/2026, 12:00 en Argentina
+  const cases = [
+    ["2026-12-11T13:00:00Z", "hoy"], ["2026-12-11T02:00:00Z", "ayer"], // 23:00 del día anterior en Argentina
+    ["2026-12-08T15:00:00Z", "hace 3 días"], ["2026-12-05T15:00:00Z", "hace 6 días"], ["2026-12-04T15:00:00Z", "hace 1 semana"],
+    ["2026-11-26T15:00:00Z", "hace 2 semanas"], ["2026-11-12T15:00:00Z", "hace 4 semanas"], ["2026-11-11T15:00:00Z", "11/11/2026"],
+    ["2025-12-01T15:00:00Z", "01/12/2025"], ["2026-12-20T15:00:00Z", "hoy"], ["no es fecha", ""],
+  ];
+  const wrong = cases.map(([iso, expected]) => [fechaDeResena(iso, now).texto, expected, iso]).filter(([got, expected]) => got !== expected)
+    .map(([got, expected, iso]) => `${iso} dio "${got}" y se esperaba "${expected}"`);
+  const full = fechaDeResena("2026-11-12T15:00:00Z", now);
+  if (full.dia !== "2026-11-12" || full.completa !== "12 de noviembre de 2026") wrong.push(`fecha completa: ${JSON.stringify(full)}`);
+  results.push({ name, ok: !wrong.length, detail: wrong.join(" | "), url: "lib/fechaDeResena.ts" });
+  console.log(wrong.length ? `  ✘ ${name}\n      → ${wrong.join(" | ")}` : `  ✔ ${name}`);
+}
+
 // Ninguna pantalla muestra fechas técnicas, horas con segundos ni precios de 4+ cifras sin separador.
 async function rawFormats(page, where) {
   await page.waitForLoadState("networkidle");
@@ -1311,6 +1330,7 @@ async function scenarioA(browser) {
   }
 
   checkFormats();
+  checkFechaDeResena();
   checkOpenNow();
   checkAccents();
   checkAllContrast();
@@ -3482,6 +3502,36 @@ async function scenarioA(browser) {
     { customer: "Pasada Confirmada", customer_phone: "+54 9 11 5555 0000", date: isoDay(-2), time: "10:00" },
     { customer: "Pasada Cancelada", customer_phone: "+54 9 11 5555 0001", date: isoDay(-2), time: "11:00", status: "cancelled" },
   ] });
+
+  await check(browser, "Reseñas con fecha clara: las recientes dicen 'hace X días/semanas' y las de hace un mes o más, la fecha", async (page) => {
+    const day = 86400000;
+    const res = await fetch(`http://localhost:${MOCK_PORT}/rest/v1/reviews`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify([2, 15, 400].map((days, index) => ({ id: 170 + index, business_id: 1, display_name: `Fecha ${index + 1}.`, rating: 5, comment: `Comentario ${index + 1}`, status: "published", reply: null, created_at: new Date(Date.now() - days * day).toISOString() }))),
+    });
+    if (!res.ok) throw new Error(`No se pudieron cargar reseñas (${res.status})`);
+    const old = fechaDeResena(new Date(Date.now() - 400 * day).toISOString());
+    const expected = ["hace 2 días", "hace 2 semanas", old.texto];
+    if (!/^\d{2}\/\d{2}\/\d{4}$/.test(old.texto)) throw new Error(`La de hace 400 días dice "${old.texto}"`);
+    // En el sitio
+    await go(page, "/site/glowesthetic?tab=resenas");
+    const reviews = page.getByTestId("reviews");
+    await reviews.getByText("Fecha 1.").waitFor();
+    while (await reviews.getByRole("button", { name: "Ver más" }).count()) await reviews.getByRole("button", { name: "Ver más" }).click();
+    const dates = reviews.getByTestId("review-date");
+    await until(() => dates.count(), 3, "No se ven las 3 fechas");
+    const texts = (await dates.allInnerTexts()).map((text) => text.trim());
+    if (JSON.stringify(texts) !== JSON.stringify(expected)) throw new Error(`Sitio: ${texts.join(", ")} (se esperaba ${expected.join(", ")})`);
+    if ((await dates.last().getAttribute("dateTime")) !== old.dia || (await dates.last().getAttribute("title")) !== old.completa) throw new Error("La fecha no tiene dateTime y title con la fecha completa");
+    // En el panel
+    await go(page, "/dashboard/glowesthetic");
+    await page.getByRole("tab", { name: "Mi página" }).click();
+    const owner = page.getByTestId("owner-reviews").getByTestId("review-date");
+    await until(() => owner.count(), 3, "El panel no muestra las 3 fechas");
+    const ownerTexts = (await owner.allInnerTexts()).map((text) => text.trim());
+    for (const text of expected) if (!ownerTexts.includes(text)) throw new Error(`Panel: falta "${text}" (${ownerTexts.join(", ")})`);
+  });
 
   await check(browser, "Reseñas en el panel: filtrar, responder con vista previa y reportar; no hay borrar ni editar", async (page) => {
     await addReviews(1, [5, 2]);
@@ -8096,6 +8146,19 @@ async function scenarioDemoGallery(browser) {
 }
 
 async function scenarioDemoAvatars(browser) {
+  await check(browser, "Reseñas de ejemplo: hay recientes y viejas (con fecha), de la más nueva a la más vieja", async (page) => {
+    await go(page, "/site/glowesthetic?tab=resenas");
+    const reviews = page.getByTestId("reviews");
+    await reviews.getByTestId("review-date").first().waitFor();
+    while (await reviews.getByRole("button", { name: "Ver más" }).count()) await reviews.getByRole("button", { name: "Ver más" }).click();
+    await page.waitForTimeout(300);
+    const dates = await reviews.getByTestId("review-date").evaluateAll((els) => els.map((el) => [el.textContent.trim(), el.getAttribute("datetime")]));
+    const texts = dates.map(([text]) => text);
+    if (!texts.some((text) => text.startsWith("hace"))) throw new Error(`Sin reseñas recientes: ${texts.join(", ")}`);
+    if (texts.filter((text) => /^\d{2}\/\d{2}\/\d{4}$/.test(text)).length < 2) throw new Error(`Faltan las de hace 40 días y de más de un año: ${texts.join(", ")}`);
+    if (dates.some(([, day], i) => i && day > dates[i - 1][1])) throw new Error(`No van de la más nueva a la más vieja: ${texts.join(", ")}`);
+  }, { session: null });
+
   await check(browser, "Reseñas de ejemplo en 390px: cada una con un avatar ilustrado distinto, estable y marcada como ejemplo", async (page) => {
     for (const business of businesses) {
       await go(page, `/site/${business.slug}?tab=resenas`);
