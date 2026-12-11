@@ -69,11 +69,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 291. Documento: reglas en la base para proteger las reseñas (Requiere okey de Matias)
-- **Contexto:** la 290 bloquea los botones, pero la base de datos es la que tiene que garantizarlo (alguien podría llamar a la API directamente).
-- **Qué hacer:** Escribir `docs/reseñas-protegidas-sql.md` con el SQL propuesto (sin ejecutarlo): (1) un trigger que impida cambiar el estado de un turno a "No asistió" o "Cancelado", o borrarlo, si tiene una reseña o si pasaron más de 30 minutos desde que se marcó "Realizado"; (2) cambiar la clave de reseñas hacia turnos para que borrar un turno **nunca** borre su reseña (sin `ON DELETE CASCADE`, y con `RESTRICT`); (3) una tabla `appointment_status_log` con quién y cuándo cambió cada estado (RLS: el negocio la lee, nadie la edita); (4) la política de qué ve y qué no ve el negocio sobre las reseñas (solo puede responder, no editar ni ocultar). Explicar cada regla en lenguaje simple, los riesgos y cómo probarlo. Marcar que lo aplica el planificador con okey de Matias.
-- **Archivos permitidos:** `docs/reseñas-protegidas-sql.md`, `docs/decisiones-pendientes.md`, `BACKLOG.md`.
-- **Listo cuando:** el documento existe, el SQL es seguro (sin borrar datos, con RLS) y deja una decisión clara para Matias.
 
 ### [ ] 288. Reserva paso 2: sin saltos arriba y con un solo "Continuar" al final (PRIORIDAD ALTA, pedido de Matias 11/12)
 - **Contexto:** en "Elegí fecha y hora", cada vez que se elige profesional, fecha u horario la pantalla vuelve arriba de todo, y el botón "Continuar" aparece en el medio de la página (debajo del calendario), aunque abajo ya hay una barra fija "Confirmar reserva". Se siente cortado y poco fluido. Además la barra de pasos tiene "1. Servicios" desalineado respecto de los otros dos pasos.
@@ -120,6 +115,9 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 ---
 
 ## Tareas terminadas
+
+### [x] 291. Documento: reglas en la base para proteger las reseñas (carril docs) (Requiere okey de Matias para aplicar el SQL)
+- **Hecho (11/12):** `docs/reseñas-protegidas-sql.md` con el SQL propuesto, sin ejecutar: trigger que congela los turnos con reseña (solo se pueden archivar) y cierra "Realizado"/"No asistió" a los 30 minutos con la hora puesta por la base; columna `archived_at` para archivar en vez de borrar; clave de reseñas hacia turnos con `RESTRICT`; tabla `appointment_status_log` (el negocio la lee, nadie la edita); el negocio lee y responde reseñas pero no edita, oculta ni ve el `user_id`. Explica cada regla, riesgos (borrar un negocio entero queda bloqueado) y cómo probarlo. Decisión 4b en `docs/decisiones-pendientes.md`. Lo aplica el planificador con okey de Matias.
 
 ### [x] 289. Explorar: la reseña que se va y la que llega se ven juntas un momento (pedido de Matias, 11/12)
 - **Contexto:** al cambiar de reseña el cambio es tan rápido que no se nota si es la misma o ya cambió (la 250 pedía una transición con cruce, pero en el celular se percibe como un corte).

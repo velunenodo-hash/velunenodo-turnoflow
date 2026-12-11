@@ -9,6 +9,7 @@
 | 1 | ¿Hacemos el piloto, con quién y cuándo? | 1 o 2 negocios conocidos / 3 a 5 / esperar | Empezar con 1 o 2, gratis, y sumar hasta 5 (`lanzamiento.md`, `piloto-con-negocios.md`) | Prueba real, alta del negocio, apagar datos de ejemplo | Se sigue construyendo sin saber qué sirve |
 | 2 | ¿Un abogado revisa términos y privacidad antes del piloto? | Antes / después / no | Antes: se guardan datos de personas reales (`legal-pendiente.md`) | Cargar clientes reales | Frena el piloto, o se corre un riesgo legal |
 | 3 | ¿Cuándo asegurás las claves? | Ya / al lanzar | Ya: activar "leaked password protection" y cambiar las claves de los dueños de ejemplo (`seguridad.md`) | Datos reales | Alguien podría entrar a un panel |
+| 4b | ¿Ponemos en la base las reglas que protegen las reseñas? (tarea 291) | Sí, junto con la 290 / después / no | Sí: un turno con reseña no se cambia ni se borra, "Realizado" y "No asistió" se corrigen solo 30 minutos, y queda un historial (`reseñas-protegidas-sql.md`). Confirmar los 30 minutos | Que las reseñas sean confiables aunque alguien saltee el panel | Los botones escondidos de la 290 se pueden saltear llamando a la base |
 | 4 | ¿Pagás Supabase Pro (desde USD 25 por mes) en el piloto? | Sí / no, con copias a mano | Sí si el negocio depende de la agenda; si no, exportar cada semana (`costos-y-hosting.md`) | Copias diarias y sin pausas | Se puede pausar o perder datos sin copia |
 
 ## Segundo: nombre y correos
