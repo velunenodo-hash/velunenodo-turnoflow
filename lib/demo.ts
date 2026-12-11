@@ -43,7 +43,8 @@ const OPINIONES: [number, string, string, string?][] = [
 
 const DIA = 86_400_000;
 
-/** De 4 a 10 reseñas por negocio, siempre las mismas, de los últimos 3 meses (de la más nueva a la más vieja). */
+/** De 4 a 10 reseñas por negocio, siempre las mismas (de la más nueva a la más vieja). Las dos últimas son
+ *  de hace 40 días y de hace más de un año, para ver la fecha completa (tarea 287). */
 export function resenasDeEjemplo(business: Business, now = Date.now()): Review[] {
   if (!tieneDatosDeEjemplo(business)) return [];
   const position = SLUGS_DE_MUESTRA.indexOf(business.slug);
@@ -59,7 +60,7 @@ export function resenasDeEjemplo(business: Business, now = Date.now()): Review[]
       rating,
       comment,
       reply: reply ?? null,
-      createdAt: new Date(now - (3 + index * 8) * DIA).toISOString(),
+      createdAt: new Date(now - (index === total - 1 ? 400 + position : index === total - 2 ? Math.max(40, 3 + index * 8) : 3 + index * 8) * DIA).toISOString(),
     };
   });
 }

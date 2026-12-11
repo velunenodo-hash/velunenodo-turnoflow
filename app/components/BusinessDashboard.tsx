@@ -1712,9 +1712,10 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                     aria-label="Filtrar por profesional"
                     value={activeStaffFilter}
                     onChange={(event) => chooseStaff(Number(event.target.value))}
-                    className="ui-field panel-field !w-32 grow sm:!w-52 sm:grow-0"
+                    className="ui-field panel-field !w-auto shrink-0 sm:!w-52"
                   >
-                    <option value={0}>Todo el equipo</option>
+                    {/* "Equipo" (y no "Todo el equipo"): entra entero en el celular al lado del buscador (tarea 284) */}
+                    <option value={0}>Equipo</option>
                     {dashboardStaff.map((member) => (
                       <option key={member.id} value={member.id}>
                         {member.name}

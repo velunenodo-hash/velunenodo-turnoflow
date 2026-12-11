@@ -38,6 +38,7 @@ export default async function TimeSlots({ slug, service, staffList, anyStaff = f
         {next && (
           <Link
             href={`/site/${slug}/booking?serviceId=${service.id}&staffId=${staffParam}&date=${next.date}`}
+            scroll={false}
             data-testid="next-day"
             className="ui-btn ui-btn-primary ui-btn-sm mt-3"
           >
@@ -70,6 +71,7 @@ export default async function TimeSlots({ slug, service, staffList, anyStaff = f
               <Link
                 key={near}
                 href={`/site/${slug}/booking?serviceId=${service.id}&staffId=${staff.id}${anyStaff ? "&any=1" : ""}&date=${date}&time=${near}`}
+                scroll={false}
                 className="ui-btn ui-btn-outline ui-btn-sm bg-white text-[var(--ui-text)]"
               >
                 {near}
@@ -83,6 +85,7 @@ export default async function TimeSlots({ slug, service, staffList, anyStaff = f
         <Link
           key={availableTime}
           href={`/site/${slug}/booking?serviceId=${service.id}&staffId=${staff.id}${anyStaff ? "&any=1" : ""}&date=${date}&time=${availableTime}`}
+          scroll={false}
           aria-current={time === availableTime ? "true" : undefined}
           className={`rounded-full border px-3 py-3 text-center font-semibold transition active:scale-[0.98] ${
             time === availableTime
