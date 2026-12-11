@@ -8229,11 +8229,11 @@ async function scenarioStories(browser) {
     if ((await page.getByText("No debería verse").count()) !== 0) throw new Error("Se ve una reseña oculta");
     if (!(await slide("Manos de Seda").getByTestId("explore-review").textContent()).includes("Única reseña")) throw new Error("Falta la reseña única");
     if ((await page.getByTestId("explore-review").count()) !== 2) throw new Error("Un negocio sin reseñas muestra algo");
-    // Tocar el cartel pausa el ciclo.
+    // Mantener apretado el cartel pausa el ciclo (el dedo pasa a la foto, que pausa).
     const box = await card.boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
-    await until(() => card.evaluate((el) => el.parentElement.hasAttribute("data-paused")), true, "Tocar la reseña no pausa el ciclo");
+    await until(() => slide("Glow Esthetic").evaluate((el) => el.hasAttribute("data-paused")), true, "Mantener apretada la reseña no pausa el ciclo");
     await page.mouse.up();
     await assertFits(page);
   }, { session: null });

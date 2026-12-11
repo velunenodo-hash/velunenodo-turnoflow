@@ -12,11 +12,10 @@ const EVERY_MS = REVIEW_STILL_MS + REVIEW_SWAP_MS;
 
 // Una reseña a la vez sobre la foto. Si hay varias, en el negocio que se está viendo se van turnando:
 // la que se va sube un poco y queda translúcida mientras la siguiente entra desde abajo (las dos se ven juntas un momento).
-// Tocar o mantener apretado el cartel pausa el ciclo.
+// Mantener apretado sobre la foto o el cartel pausa el ciclo (el cartel deja pasar el dedo a la foto, que maneja la pausa).
 export default function ExploreReview({ reviews, active }: { reviews: Review[]; active: boolean }) {
   const [turn, setTurn] = useState({ current: 0, leaving: null as number | null });
-  const [touched, setTouched] = useState(false);
-  const rotate = active && !touched && reviews.length > 1;
+  const rotate = active && reviews.length > 1;
 
   useEffect(() => {
     if (!rotate) return;
@@ -29,12 +28,7 @@ export default function ExploreReview({ reviews, active }: { reviews: Review[]; 
   return (
     <div
       className="mb-2 grid items-end [@media(max-height:600px)]:hidden"
-      data-paused={touched || undefined}
       style={{ "--review-swap": `${REVIEW_SWAP_MS}ms`, "--review-leaving-opacity": REVIEW_LEAVING_OPACITY } as CSSProperties}
-      onPointerDown={() => setTouched(true)}
-      onPointerUp={() => setTouched(false)}
-      onPointerCancel={() => setTouched(false)}
-      onPointerLeave={() => setTouched(false)}
     >
       {shown.map((number) => {
         const review = reviews[number % reviews.length];
