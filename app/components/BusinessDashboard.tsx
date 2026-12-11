@@ -42,6 +42,9 @@ import { staffColor } from "../../lib/staffColors";
 import { estimatedIncome, freeGaps } from "../../lib/todaySummary";
 import { cancellationTemplateKey, confirmationTemplateKey, remindedKey, rescheduleTemplateKey } from "../../lib/panelPrefs";
 import { readPref, reminderDayKey, reminderTemplateKey, sharedKey, staffFilterKey, statusFilterKey, weeklySummaryKey, writePref } from "../../lib/panelPrefs";
+import { archivedKey, reviewRequestedKey, statusLogKey } from "../../lib/panelPrefs";
+import { appointmentLock, MAX_LOG, parseIds, parseLog, stateLabel, undoMinutesLeft, UNDO_WINDOW_MINUTES, type StatusLogEntry } from "../../lib/appointmentRules";
+import { getReviewedAppointmentIds } from "../../lib/reviews";
 import {
   appointmentMessage,
   reviewMessage,
@@ -252,6 +255,26 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
       return [];
     }
   });
+  // Turnos protegidos (tarea 290): reseña pedida, archivados e historial de cambios (en este navegador),
+  // y los turnos que ya tienen reseña en la base. `clock` avanza solo para que el "Deshacer" de 30 minutos venza.
+  const [reviewRequested, setReviewRequested] = useState<number[]>(() => parseIds(readPref(reviewRequestedKey(slug))));
+  const [archived, setArchived] = useState<number[]>(() => parseIds(readPref(archivedKey(slug))));
+  const [statusLog, setStatusLog] = useState<StatusLogEntry[]>(() => parseLog(readPref(statusLogKey(slug))));
+  const [reviewedIds, setReviewedIds] = useState<number[]>([]);
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 20000);
+    return () => window.clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    let active = true;
+    getReviewedAppointmentIds(businessId).then((ids) => {
+      if (active && ids) setReviewedIds(ids);
+    });
+    return () => {
+      active = false;
+    };
+  }, [businessId]);
   // "Primeros pasos": si ya se copió o compartió el link desde este navegador.
   const [hasShared, setHasShared] = useState(() => readPref(sharedKey(slug)) === "1");
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
@@ -377,6 +400,39 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
       writePref(remindedKey(slug), JSON.stringify(next));
       return next;
     });
+  }
+
+  // Historial: quién (este panel), cuándo y de qué estado a cuál. En Modo ejemplo vale solo mientras la pantalla siga abierta.
+  function logChange(appointment: Appointment, from: string, to: string) {
+    if (from === to) return;
+    const entry: StatusLogEntry = { id: appointment.id, customer: appointment.customer, date: appointment.date, time: appointment.time, from, to, at: new Date().toISOString() };
+    setStatusLog((current) => {
+      const next = [entry, ...current].slice(0, MAX_LOG);
+      if (!loadFailed) writePref(statusLogKey(slug), JSON.stringify(next));
+      return next;
+    });
+  }
+
+  function markReviewRequested(appointment: Appointment) {
+    setReviewRequested((current) => {
+      if (current.includes(appointment.id)) return current;
+      const next = [...current, appointment.id].slice(-500);
+      if (!loadFailed) writePref(reviewRequestedKey(slug), JSON.stringify(next));
+      return next;
+    });
+  }
+
+  // Archivar: el turno cerrado sale de la lista pero no se borra (ni de la base ni de las cuentas).
+  function archiveAppointment(appointment: Appointment) {
+    setOpenMenuId(null);
+    setArchived((current) => {
+      if (current.includes(appointment.id)) return current;
+      const next = [...current, appointment.id].slice(-1000);
+      if (!loadFailed) writePref(archivedKey(slug), JSON.stringify(next));
+      return next;
+    });
+    logChange(appointment, stateLabel(appointment), "Archivado");
+    setMessage(`Turno de ${appointment.customer} archivado: ya no aparece en la lista, pero no se borró.`);
   }
 
   function goToShareCard() {
@@ -574,7 +630,10 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
       () => updateAppointmentInSupabase(updated),
       (list) => list.map((item) => (item.id === updated.id ? updated : item)),
       successMessage
-    );
+    ).then((saved) => {
+      if (saved) logChange(appointment, stateLabel(appointment), stateLabel(updated));
+      return saved;
+    });
   }
 
   // "No asistió" saca el turno de las reseñas; se puede deshacer.
@@ -586,7 +645,10 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
       () => setNoShowInSupabase(appointment.id, noShowAt),
       (list) => list.map((item) => (item.id === appointment.id ? { ...item, noShowAt } : item)),
       noShow ? "Turno marcado como No asistió." : "Listo: el turno ya no figura como No asistió."
-    );
+    ).then((saved) => {
+      if (saved) logChange(appointment, stateLabel(appointment), stateLabel({ ...appointment, noShowAt }));
+      return saved;
+    });
   }
 
   // "Realizado" y "No asistió" se excluyen entre sí; con los dos en false, se deshace.
@@ -605,7 +667,10 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
           : mark === "noShow"
             ? "Turno marcado como No asistió."
             : "Listo: el turno quedó sin cerrar.")
-    );
+    ).then((saved) => {
+      if (saved) logChange(appointment, stateLabel(appointment), stateLabel({ ...appointment, completedAt, noShowAt }));
+      return saved;
+    });
   }
 
   async function handleCloseDay(list: Appointment[]) {
@@ -798,6 +863,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   const listBase = rangeActive ? rangeAppointments : dayAppointments;
   const filteredAppointments = listBase.filter(
     (appointment) =>
+      !archived.includes(appointment.id) &&
       matchesStatus(appointment, activeStatus) &&
       (!activeStaffFilter || appointment.staffId === activeStaffFilter) &&
       matchesSearch(appointment, searchTerm)
@@ -1818,6 +1884,11 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                             })
                           )
                         : null;
+                    // Turno protegido: con reseña no se toca; cerrado hace más de 30 minutos ya no se cambia.
+                    const lock = appointmentLock(appointment, reviewedIds.includes(appointment.id) || reviewRequested.includes(appointment.id), clock);
+                    const canChange = !lock.reviewed && !lock.sealed;
+                    const showConfirm = appointment.status === "pending" && canChange;
+                    const actionCount = (showConfirm ? 1 : 0) + (canChange ? 1 : 0) + 1;
 
                         const statusClass =
                           appointment.status === "confirmed"
@@ -1895,8 +1966,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
                         <div data-menu={appointment.id} className="theme-panel flex flex-col gap-2">
                           {/* A la vista: Confirmar (si está pendiente) y Editar; el resto va en "Más". */}
-                          <div data-testid="card-actions" className={`grid gap-2 sm:flex sm:flex-wrap ${appointment.status === "pending" ? "grid-cols-3" : "grid-cols-2"}`}>
-                            {appointment.status === "pending" && (
+                          <div data-testid="card-actions" className={`grid gap-2 sm:flex sm:flex-wrap ${actionCount === 3 ? "grid-cols-3" : actionCount === 2 ? "grid-cols-2" : "grid-cols-1"}`}>
+                            {showConfirm && (
                               <button
                                 type="button"
                                 onClick={() => {
@@ -1910,9 +1981,11 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                               </button>
                             )}
 
-                            <Link href={editHref} className="ui-btn ui-btn-sm panel-btn-accent">
-                              Editar
-                            </Link>
+                            {canChange && (
+                              <Link href={editHref} className="ui-btn ui-btn-sm panel-btn-accent">
+                                Editar
+                              </Link>
+                            )}
 
                             <button
                               type="button"
@@ -1927,9 +2000,27 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                             </button>
                           </div>
 
-                          {(visit || canClose) && (
+                          {lock.reviewed ? (
                             <div data-testid="visit-actions" className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                              {appointment.noShowAt ? (
+                              <p data-testid="review-lock" className="text-sm font-semibold text-[var(--ui-muted)]">
+                                Este turno tiene una reseña y no se puede cambiar.
+                              </p>
+                              <button type="button" onClick={() => goToCard("owner-reviews")} className="ui-btn ui-btn-sm ui-btn-outline">
+                                Ver y responder reseñas
+                              </button>
+                            </div>
+                          ) : (visit || canClose) && (
+                            <div data-testid="visit-actions" className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                              {lock.sealed ? (
+                                <>
+                                  <p data-testid="closed-lock" className="text-sm font-semibold text-[var(--ui-muted)]">
+                                    {lock.closedAs === "done" ? "Realizado" : "No asistió"}: ya pasaron {UNDO_WINDOW_MINUTES} minutos y quedó cerrado.
+                                  </p>
+                                  <Link href="/ayuda" className="ui-btn ui-btn-sm ui-btn-outline">
+                                    ¿Fue un error? Escribinos
+                                  </Link>
+                                </>
+                              ) : appointment.noShowAt ? (
                                 <>
                                   <p className="text-sm font-semibold text-[var(--ui-muted)]">No asistió: no se le puede pedir reseña.</p>
                                   <button
@@ -1938,7 +2029,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                                     disabled={isSaving}
                                     className="ui-btn ui-btn-sm ui-btn-outline disabled:cursor-wait disabled:opacity-60"
                                   >
-                                    Deshacer
+                                    Deshacer ({undoMinutesLeft(appointment, clock)} min)
                                   </button>
                                 </>
                               ) : (
@@ -1954,7 +2045,13 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                                     </button>
                                   )}
                                   {reviewLink && (
-                                    <a href={reviewLink} target="_blank" rel="noopener noreferrer" className="ui-btn ui-btn-sm panel-btn-accent">
+                                    <a
+                                      href={reviewLink}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={() => markReviewRequested(appointment)}
+                                      className="ui-btn ui-btn-sm panel-btn-accent"
+                                    >
                                       Pedir reseña por WhatsApp
                                     </a>
                                   )}
@@ -1973,7 +2070,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                                       disabled={isSaving}
                                       className="ui-btn ui-btn-sm ui-btn-outline disabled:cursor-wait disabled:opacity-60"
                                     >
-                                      Deshacer realizado
+                                      Deshacer realizado ({undoMinutesLeft(appointment, clock)} min)
                                     </button>
                                   )}
                                 </>
@@ -2018,7 +2115,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                                 </a>
                               )}
 
-                              {appointment.status === "confirmed" && (
+                              {appointment.status === "confirmed" && canChange && !lock.closedAs && (
                                 <button
                                   type="button"
                                   onClick={() => chooseFromMenu(appointment.id, () => handleStatusChange(appointment, "pending"))}
@@ -2034,7 +2131,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                                 </a>
                               )}
 
-                              {appointment.status !== "cancelled" && (
+                              {appointment.status !== "cancelled" && canChange && !lock.closedAs && (
                                 <button
                                   type="button"
                                   onClick={() => chooseFromMenu(appointment.id, () => handleStatusChange(appointment, "cancelled"))}
@@ -2044,13 +2141,20 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                                 </button>
                               )}
 
-                              <button
-                                type="button"
-                                onClick={() => chooseFromMenu(appointment.id, () => setAppointmentToDelete(appointment))}
-                                className="panel-menu-item panel-menu-item-delete"
-                              >
-                                Eliminar
-                              </button>
+                              {/* Con reseña no se borra ni se archiva; realizado o "No asistió" se archiva (no se borra). */}
+                              {lock.reviewed ? null : lock.closedAs ? (
+                                <button type="button" onClick={() => archiveAppointment(appointment)} className="panel-menu-item">
+                                  Archivar
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => chooseFromMenu(appointment.id, () => setAppointmentToDelete(appointment))}
+                                  className="panel-menu-item panel-menu-item-delete"
+                                >
+                                  Eliminar
+                                </button>
+                              )}
                             </div>
                           )}
                         </div>
@@ -2428,6 +2532,35 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                   </button>
                 ))}
               </div>
+            </section>
+            <section data-testid="status-log" aria-labelledby="status-log-title" className="panel-card mb-6 p-4 sm:mb-8 sm:p-6">
+              <h2 id="status-log-title" className="panel-title">Historial</h2>
+              <p className="mt-1 text-sm text-[var(--ui-muted)]">
+                Cada cambio de estado de un turno hecho desde este panel: cuándo y de qué a qué. Los turnos con reseña no se pueden cambiar ni borrar.
+              </p>
+              {statusLog.length === 0 ? (
+                <p className="mt-3 text-sm">Todavía no hay cambios anotados.</p>
+              ) : (
+                <ol className="mt-3 flex flex-col divide-y divide-[var(--ui-border)]">
+                  {statusLog.slice(0, 30).map((entry, index) => (
+                    <li key={`${entry.at}-${entry.id}-${index}`} data-testid="status-log-item" className="py-2 text-sm">
+                      <span className="font-semibold">{entry.customer}</span>{" "}
+                      <span className="text-[var(--ui-muted)]">
+                        (turno del {formatDateShort(entry.date)} a las {formatTime(entry.time)})
+                      </span>
+                      : {entry.from} → {entry.to}
+                      <span className="block text-xs text-[var(--ui-muted)]">
+                        {new Date(entry.at).toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} · desde este panel
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {archived.length > 0 && (
+                <p data-testid="archived-count" className="mt-3 text-sm text-[var(--ui-muted)]">
+                  {archived.length === 1 ? "1 turno archivado" : `${archived.length} turnos archivados`}: no aparecen en la lista, pero siguen guardados y cuentan en los números.
+                </p>
+              )}
             </section>
             <CustomersPanel
               appointments={

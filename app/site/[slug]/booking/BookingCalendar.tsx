@@ -87,7 +87,7 @@ export default async function BookingCalendar({ slug, serviceId, serviceMinutes,
           if (free === null || free === 0) {
             const reason = free === 0 ? "completo, sin lugar" : "ya pasó";
             return (
-              <span key={iso} data-date={iso} data-state={free === 0 ? "full" : "past"} className={`${cell} text-[var(--ui-muted)] ${free === 0 ? "line-through" : "opacity-40"}`}>
+              <span key={iso} data-date={iso} data-state={free === 0 ? "full" : "past"} className={`${cell} text-[var(--ui-muted)] ${free === 0 ? "line-through" : "font-normal"}`}>
                 <span aria-hidden="true">{day}</span>
                 <span className="sr-only">{formatDateLong(iso)}: {reason}</span>
               </span>
