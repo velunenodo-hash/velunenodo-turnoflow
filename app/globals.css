@@ -948,6 +948,30 @@ body {
   .site-frame > main[data-site-home] > [data-testid="site-hero"] .ui-accent-panel {
     height: auto;
   }
+
+  /* Una sola fila arriba: "← Velune Nodo" a la izquierda; corazón, Compartir, modo y menú a la derecha,
+     contra el borde del contenido. La barra del modo y el menú se sube a la fila del encabezado. */
+  .site-frame:has(> main[data-site-home]) {
+    position: relative;
+  }
+
+  .site-frame:has(> main[data-site-home]) > [data-testid="site-topbar"] {
+    position: absolute;
+    top: 0;
+    right: max(0px, calc((100% - 68rem) / 2));
+    z-index: 30;
+    width: auto;
+    margin: 0;
+    background-color: transparent;
+  }
+
+  .site-frame:has(> main[data-site-home]) > [data-testid="site-topbar"] > * {
+    flex: none;
+  }
+
+  .site-frame > main[data-site-home] > header {
+    padding-right: calc(var(--space-gutter) + 6.75rem);
+  }
 }
 
 /*

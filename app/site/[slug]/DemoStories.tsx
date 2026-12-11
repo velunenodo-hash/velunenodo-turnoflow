@@ -14,7 +14,7 @@ export default function DemoStories({ business, stories }: { business: Business;
   const seen = useSeenStories();
 
   return (
-    <section aria-label="Historias de ejemplo" data-testid="site-stories" className="ui-container flex justify-center pb-2">
+    <section aria-label="Historias de ejemplo" data-testid="site-stories" className="ui-container flex justify-center pb-2 min-[900px]:justify-start">
       <button type="button" onClick={() => setOpen(true)} className="flex min-h-11 items-center gap-3 text-sm font-semibold">
         <StoryRing business={business} unseen={stories.some((story) => !seen.includes(story.id))} />
         Ver historias
