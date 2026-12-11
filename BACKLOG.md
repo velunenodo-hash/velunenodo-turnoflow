@@ -75,6 +75,12 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 - **Archivos permitidos:** `app/site/**`, `app/globals.css`, `app/mis-turnos/**`, `app/ingresar/**`, `tests/qa.mjs`, `BACKLOG.md`.
 - **Listo cuando:** el cartel de oferta y los corazones se leen en modo oscuro, y qa recorre el modo oscuro con la comprobación de contraste y pasa.
 
+### [ ] 287. Reseñas: fecha clara cuando pasó un tiempo (pedido de Matias, 11/12)
+- **Contexto:** las reseñas dicen "hace 3 días", "hace 11 días"; con el tiempo diría "hace 2 años", que se lee raro y no da confianza.
+- **Qué hacer:** Una sola función `fechaDeResena(fecha)` en `lib/` que devuelve: menos de 1 día "hoy" o "ayer"; hasta 6 días "hace 3 días"; de 7 a 29 días "hace 2 semanas"; desde 30 días la fecha corta "12 nov 2026" (sin año si es del año en curso: "12 nov"). Usarla en las reseñas del sitio, en Explorar y en el panel donde se muestren reseñas. Con la fecha completa disponible al pasar el dedo o en el atributo `title`/`dateTime` (accesible). Usar la zona horaria de Argentina.
+- **Archivos permitidos:** `lib/**` (solo esa función), `app/site/**`, `app/components/Explore*`, `app/dashboard/**` (solo donde haya reseñas), `lib/demo.ts` (agregar reseñas de ejemplo de hace 40 días y de hace más de un año para verlo), `tests/qa.mjs`, `BACKLOG.md`.
+- **Listo cuando:** las reseñas recientes dicen "hace X días/semanas", las viejas muestran la fecha, hay ejemplos de cada caso en el modo ejemplo y qa lo comprueba.
+
 ### [ ] 283. Sitio del negocio en computadora: barra de arriba alineada y columna izquierda fija
 - **Contexto (revisión del 11/12):** a 1280 px los botones de modo claro/oscuro y menú flotan sueltos (uno sobre el medio, otro a la derecha), "Ver historias" queda centrado sobre la columna derecha y bajo la tarjeta del negocio de la izquierda hay un hueco largo.
 - **Qué hacer:** Una sola fila de arriba con "← Velune Nodo" a la izquierda y los botones (corazón, Compartir, modo, menú) a la derecha, alineados con el borde del contenido. "Ver historias" dentro de la tarjeta del negocio o arriba de los servicios, alineado a la izquierda. La tarjeta de la izquierda queda fija (sticky) mientras se hace scroll, para que el botón Reservar siempre esté a mano. Sin cambios en celular.
