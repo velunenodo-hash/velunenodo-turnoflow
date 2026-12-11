@@ -50,6 +50,8 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
     // Reseñas (las pruebas cargan las que necesitan)
     reviews: [],
     review_reports: [],
+    // Historial que anota la base en cada cambio de un turno (tarea 291). Solo lo escribe la "base".
+    appointment_status_log: [],
     // Historias (las pruebas las cargan o las suben desde el panel)
     stories: [],
     before_after: [],
@@ -138,6 +140,59 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
     return data;
   };
   let db = freshDb();
+
+  // ---- Reglas de la base para los turnos (docs/reseñas-protegidas-sql.md, tarea 291) ----
+  // Valen para lo que pide la página (con la sesión de un negocio). Lo que cargan las pruebas
+  // directo (sin sesión) pasa sin reglas, como un arreglo hecho a mano en Supabase.
+  const RULES = {
+    reviewedChange: "Este turno tiene una reseña y no se puede cambiar.",
+    reviewedDelete: "Este turno tiene una reseña y no se puede borrar.",
+    closedDelete: "Un turno Realizado o No asistió no se borra: se archiva.",
+    pastDelete: "Un turno que ya pasó no se borra: se archiva.",
+    doneSealed: "Pasaron más de 30 minutos desde que se marcó Realizado: el turno quedó cerrado.",
+    noShowSealed: "Pasaron más de 30 minutos desde que se marcó No asistió: el turno quedó cerrado.",
+  };
+  const WINDOW_MS = 30 * 60 * 1000;
+  const val = (value) => value ?? null;
+  const hasReview = (id) => db.reviews.some((review) => review.appointment_id === id);
+  const sealed = (stamp) => Boolean(stamp) && Date.now() > Date.parse(stamp) + WINDOW_MS;
+  const logChange = (row, field, oldValue, newValue) =>
+    db.appointment_status_log.push({
+      id: db.appointment_status_log.length + 1,
+      appointment_id: row.id,
+      business_id: row.business_id ?? 1,
+      changed_at: new Date().toISOString(),
+      field,
+      old_value: oldValue,
+      new_value: newValue,
+    });
+  const yesNo = (value) => (value ? "sí" : "no");
+  // Devuelve el mensaje si la base rechaza el cambio; si no, lo aplica y lo anota.
+  function updateAppointment(row, body) {
+    const next = { ...row, ...body };
+    if (hasReview(row.id) && Object.keys(body).some((key) => key !== "archived_at" && val(body[key]) !== val(row[key]))) return RULES.reviewedChange;
+    const doneChanged = val(next.completed_at) !== val(row.completed_at);
+    const noShowChanged = val(next.no_show_at) !== val(row.no_show_at);
+    if (sealed(row.completed_at) && (doneChanged || next.no_show_at || next.status !== row.status)) return RULES.doneSealed;
+    if (sealed(row.no_show_at) && (noShowChanged || next.completed_at || next.status !== row.status)) return RULES.noShowSealed;
+    // La hora de "Realizado" y "No asistió" la pone la base.
+    const now = new Date().toISOString();
+    if (next.completed_at && doneChanged) next.completed_at = now;
+    if (next.no_show_at && noShowChanged) next.no_show_at = now;
+    if (next.status !== row.status) logChange(row, "status", row.status, next.status);
+    if (!next.completed_at !== !row.completed_at) logChange(row, "completed", yesNo(row.completed_at), yesNo(next.completed_at));
+    if (!next.no_show_at !== !row.no_show_at) logChange(row, "no_show", yesNo(row.no_show_at), yesNo(next.no_show_at));
+    if (!next.archived_at !== !row.archived_at) logChange(row, "archived", yesNo(row.archived_at), yesNo(next.archived_at));
+    Object.assign(row, next);
+    return null;
+  }
+  function deleteRule(row) {
+    if (hasReview(row.id)) return RULES.reviewedDelete;
+    if (row.completed_at || row.no_show_at) return RULES.closedDelete;
+    if (row.status === "confirmed" && row.date < isoDay(0)) return RULES.pastDelete;
+    logChange(row, "deleted", row.status, null);
+    return null;
+  }
   // Falla pedida por la prueba (/__fault): afecta a los pedidos cuya dirección contiene `match`.
   // Sirve para lo que pide el servidor de Next, que el navegador de la prueba no puede interceptar.
   let fault = null;
@@ -392,6 +447,12 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
         return res.end(JSON.stringify(rows));
       }
 
+      // Nadie escribe el historial desde la página (solo lo lee el dueño).
+      if (match[1] === "appointment_status_log" && /^Bearer qa\.token\./.test(req.headers.authorization || "")) {
+        res.writeHead(403, { "content-type": "application/json" });
+        return res.end(JSON.stringify({ code: "42501", message: "permission denied for table appointment_status_log" }));
+      }
+
       if (req.method === "POST") {
         for (const row of Array.isArray(body) ? body : [body]) {
           if (match[1] === "stories") {
@@ -438,14 +499,32 @@ export function startMockSupabase(port, { hang = false, fail = false } = {}) {
         res.end(wantsRows ? JSON.stringify(rows) : undefined);
       };
 
+      // Pedidos de la página (con la sesión de un negocio): ahí valen las reglas de la base.
+      const fromPage = /^Bearer qa\.token\./.test(req.headers.authorization || "");
+      const rejected = (message) => {
+        res.writeHead(400, { "content-type": "application/json" });
+        res.end(JSON.stringify({ code: "P0001", message, details: null, hint: null }));
+      };
+
       if (req.method === "PATCH") {
         const rows = table.filter((row) => row.id === wantedId);
+        if (match[1] === "appointments" && fromPage) {
+          for (const row of rows) {
+            const message = updateAppointment(row, body);
+            if (message) return rejected(message);
+          }
+          return reply(rows);
+        }
         rows.forEach((row) => Object.assign(row, body));
         return reply(rows);
       }
 
       if (req.method === "DELETE") {
         const index = table.findIndex((row) => row.id === wantedId);
+        if (index >= 0 && match[1] === "appointments" && fromPage) {
+          const message = deleteRule(table[index]);
+          if (message) return rejected(message);
+        }
         return reply(index >= 0 ? table.splice(index, 1) : []);
       }
 

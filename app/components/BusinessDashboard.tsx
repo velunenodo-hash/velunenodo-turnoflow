@@ -5,7 +5,7 @@ import Link from "next/link";
 import SignOutButton from "./SignOutButton";
 import FirstSteps from "./FirstSteps";
 import PageChecklist from "./PageChecklist";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import { Appointment } from "../../data/appointments";
 import ShareCard from "./ShareCard";
@@ -43,7 +43,7 @@ import { estimatedIncome, freeGaps } from "../../lib/todaySummary";
 import { cancellationTemplateKey, confirmationTemplateKey, remindedKey, rescheduleTemplateKey } from "../../lib/panelPrefs";
 import { readPref, reminderDayKey, reminderTemplateKey, sharedKey, staffFilterKey, statusFilterKey, weeklySummaryKey, writePref } from "../../lib/panelPrefs";
 import { archivedKey, reviewRequestedKey, statusLogKey } from "../../lib/panelPrefs";
-import { appointmentLock, MAX_LOG, parseIds, parseLog, stateLabel, undoMinutesLeft, UNDO_WINDOW_MINUTES, type StatusLogEntry } from "../../lib/appointmentRules";
+import { appointmentLock, logEntryFromDb, MAX_LOG, mustArchive, parseIds, parseLog, ruleRejection, stateLabel, undoMinutesLeft, UNDO_WINDOW_MINUTES, type StatusLogEntry } from "../../lib/appointmentRules";
 import { getReviewedAppointmentIds } from "../../lib/reviews";
 import {
   appointmentMessage,
@@ -60,8 +60,12 @@ import { formatDateLong, formatDateShort, formatPrice, formatTime } from "../../
 
 import {
   deleteAppointmentInSupabase,
-  getSaveFailure,
+  getSaveOutcome,
+  getStatusLogFromSupabase,
   loadDashboardDataFromSupabase,
+  setArchivedInSupabase,
+  type SaveOutcome,
+  type StatusLogRow,
   withTimeout,
   updateAppointmentInSupabase,
   setNoShowInSupabase,
@@ -261,6 +265,11 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   const [archived, setArchived] = useState<number[]>(() => parseIds(readPref(archivedKey(slug))));
   const [statusLog, setStatusLog] = useState<StatusLogEntry[]>(() => parseLog(readPref(statusLogKey(slug))));
   const [reviewedIds, setReviewedIds] = useState<number[]>([]);
+  // Con la base real (tarea 292): el historial que anota la base (null = no se pudo leer),
+  // si se ven los archivados y, por turno, el aviso cuando la base rechazó un cambio.
+  const [dbLogRows, setDbLogRows] = useState<StatusLogRow[] | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
+  const [ruleNotices, setRuleNotices] = useState<Record<number, string>>({});
   const [clock, setClock] = useState(() => Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setClock(Date.now()), 20000);
@@ -275,6 +284,33 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
       active = false;
     };
   }, [businessId]);
+
+  const refreshLog = useCallback(() => {
+    void getStatusLogFromSupabase(businessId).then((rows) => {
+      if (rows) setDbLogRows(rows);
+    });
+  }, [businessId]);
+
+  // Archivados: los de la base, más los que este navegador todavía no pudo pasar a la base.
+  const applyArchived = useCallback(
+    (fromDb: number[]) => setArchived([...new Set([...fromDb, ...parseIds(readPref(archivedKey(slug)))])]),
+    [slug]
+  );
+
+  // Lo que antes se archivaba solo en este navegador (tarea 290) se pasa a la base una vez.
+  const migrateArchived = useCallback(
+    async (fromDb: number[], appointments: Appointment[]) => {
+      const local = parseIds(readPref(archivedKey(slug)));
+      if (!local.length) return;
+      const pending = local.filter((id) => !fromDb.includes(id) && appointments.some((appointment) => appointment.id === id));
+      const results = await Promise.all(pending.map((id) => getSaveOutcome(setArchivedInSupabase(id, new Date().toISOString()))));
+      const failed = pending.filter((_, index) => results[index].failure);
+      writePref(archivedKey(slug), failed.length ? JSON.stringify(failed) : null);
+      setArchived([...new Set([...fromDb, ...pending])]);
+      if (failed.length < pending.length) refreshLog();
+    },
+    [slug, refreshLog]
+  );
   // "Primeros pasos": si ya se copió o compartió el link desde este navegador.
   const [hasShared, setHasShared] = useState(() => readPref(sharedKey(slug)) === "1");
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
@@ -322,6 +358,9 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
         setDashboardAppointments(data.appointments);
         setDashboardServices(data.services);
         setDashboardStaff(data.staff);
+        applyArchived(data.archivedIds);
+        void migrateArchived(data.archivedIds, data.appointments);
+        refreshLog();
       } catch (error) {
         logWarning("No se pudieron cargar los datos del panel", error);
         // Negocios de muestra: el modo ejemplo se llena para ver cómo queda con actividad.
@@ -336,7 +375,21 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
         setIsLoaded(true);
       }
     });
-  }, [businessId, slug, example]);
+  }, [businessId, slug, example, applyArchived, migrateArchived, refreshLog]);
+
+  // Después de que la base rechaza un cambio: se vuelve a leer cómo quedó el turno.
+  async function reloadAppointments() {
+    try {
+      const data = await withTimeout(loadDashboardDataFromSupabase(businessId));
+      setDashboardAppointments(data.appointments);
+      applyArchived(data.archivedIds);
+    } catch (error) {
+      logWarning("No se pudieron volver a cargar los turnos", error);
+    }
+    const ids = await getReviewedAppointmentIds(businessId);
+    if (ids) setReviewedIds(ids);
+    refreshLog();
+  }
 
   useEffect(() => {
     if (!message) {
@@ -422,17 +475,34 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
     });
   }
 
-  // Archivar: el turno cerrado sale de la lista pero no se borra (ni de la base ni de las cuentas).
-  function archiveAppointment(appointment: Appointment) {
+  // Archivar: el turno sale de la lista pero no se borra (ni de la base ni de las cuentas).
+  // Con la base real se guarda en `archived_at`; en Modo ejemplo vale mientras la pantalla siga abierta.
+  async function archiveAppointment(appointment: Appointment, archive = true) {
     setOpenMenuId(null);
-    setArchived((current) => {
-      if (current.includes(appointment.id)) return current;
-      const next = [...current, appointment.id].slice(-1000);
-      if (!loadFailed) writePref(archivedKey(slug), JSON.stringify(next));
-      return next;
-    });
-    logChange(appointment, stateLabel(appointment), "Archivado");
-    setMessage(`Turno de ${appointment.customer} archivado: ya no aparece en la lista, pero no se borró.`);
+    const successMessage = archive
+      ? `Turno de ${appointment.customer} archivado: ya no aparece en la lista, pero no se borró.`
+      : `Turno de ${appointment.customer} de vuelta en la lista.`;
+    const update = (current: number[]) =>
+      archive ? (current.includes(appointment.id) ? current : [...current, appointment.id]) : current.filter((id) => id !== appointment.id);
+
+    if (loadFailed) {
+      setArchived(update);
+      logChange(appointment, archive ? stateLabel(appointment) : "Archivado", archive ? "Archivado" : stateLabel(appointment));
+      setMessage(successMessage);
+      return;
+    }
+
+    const saved = await saveChange(
+      appointment.id,
+      () => setArchivedInSupabase(appointment.id, archive ? new Date().toISOString() : null),
+      (list) => list,
+      successMessage
+    );
+    if (!saved) return;
+    setArchived(update);
+    // Si estaba archivado solo en este navegador, ya no hace falta recordarlo acá.
+    const local = parseIds(readPref(archivedKey(slug))).filter((id) => id !== appointment.id);
+    writePref(archivedKey(slug), local.length ? JSON.stringify(local) : null);
   }
 
   function goToShareCard() {
@@ -598,25 +668,47 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
     appointmentId: number,
     send: () => ReturnType<typeof updateAppointmentInSupabase | typeof deleteAppointmentInSupabase>,
     apply: (list: Appointment[]) => Appointment[],
-    successMessage: string
+    successMessage: string,
+    // Modo ejemplo: lo que respondería la base a este cambio (null si lo acepta).
+    simulate?: () => string | null
   ) {
     setSavingIds((ids) => [...ids, appointmentId]);
     setSaveErrors((errors) => ({ ...errors, [appointmentId]: "" }));
+    setRuleNotices((notices) => ({ ...notices, [appointmentId]: "" }));
     setMessage("");
 
-    const failure = loadFailed ? EXAMPLE_MODE_FAILURE : await getSaveFailure(send());
+    let outcome: SaveOutcome;
+    if (loadFailed) {
+      const rule = simulate?.() ?? null;
+      outcome = rule ? { failure: rule, rejectedByRule: true } : { failure: EXAMPLE_MODE_FAILURE, rejectedByRule: false };
+    } else {
+      outcome = await getSaveOutcome(send());
+    }
+    const { failure } = outcome;
 
     setSavingIds((ids) => ids.filter((id) => id !== appointmentId));
 
     if (failure) {
-      setSaveErrors((errors) => ({ ...errors, [appointmentId]: failure }));
+      // La base no lo permite (turno con reseña, cerrado, que no se borra): su mensaje, tal cual, y se recarga el turno.
+      if (outcome.rejectedByRule) {
+        setRuleNotices((notices) => ({ ...notices, [appointmentId]: failure }));
+        if (!loadFailed) void reloadAppointments();
+      } else {
+        setSaveErrors((errors) => ({ ...errors, [appointmentId]: failure }));
+      }
       return false;
     }
 
     setDashboardAppointments(apply);
     setMessage(successMessage);
+    if (!loadFailed) refreshLog();
     return true;
   }
+
+  // Lo que la base respondería a un cambio de este turno (para el Modo ejemplo).
+  const isReviewed = (appointment: Appointment) => reviewedIds.includes(appointment.id) || reviewRequested.includes(appointment.id);
+  const simulateRule = (appointment: Appointment, kind: "change" | "delete") => () =>
+    ruleRejection(appointment, kind, isReviewed(appointment), getTodayDate());
 
   function handleStatusChange(
     appointment: Appointment,
@@ -629,7 +721,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
       appointment.id,
       () => updateAppointmentInSupabase(updated),
       (list) => list.map((item) => (item.id === updated.id ? updated : item)),
-      successMessage
+      successMessage,
+      simulateRule(appointment, "change")
     ).then((saved) => {
       if (saved) logChange(appointment, stateLabel(appointment), stateLabel(updated));
       return saved;
@@ -644,7 +737,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
       appointment.id,
       () => setNoShowInSupabase(appointment.id, noShowAt),
       (list) => list.map((item) => (item.id === appointment.id ? { ...item, noShowAt } : item)),
-      noShow ? "Turno marcado como No asistió." : "Listo: el turno ya no figura como No asistió."
+      noShow ? "Turno marcado como No asistió." : "Listo: el turno ya no figura como No asistió.",
+      simulateRule(appointment, "change")
     ).then((saved) => {
       if (saved) logChange(appointment, stateLabel(appointment), stateLabel({ ...appointment, noShowAt }));
       return saved;
@@ -666,7 +760,8 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
           ? "Turno marcado como Realizado."
           : mark === "noShow"
             ? "Turno marcado como No asistió."
-            : "Listo: el turno quedó sin cerrar.")
+            : "Listo: el turno quedó sin cerrar."),
+      simulateRule(appointment, "change")
     ).then((saved) => {
       if (saved) logChange(appointment, stateLabel(appointment), stateLabel({ ...appointment, completedAt, noShowAt }));
       return saved;
@@ -742,12 +837,14 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
 
   function handleDeleteAppointment(appointmentId: number) {
     setAppointmentToDelete(null);
+    const appointment = dashboardAppointments.find((item) => item.id === appointmentId);
 
     return saveChange(
       appointmentId,
       () => deleteAppointmentInSupabase(appointmentId),
       (list) => list.filter((item) => item.id !== appointmentId),
-      "Turno eliminado correctamente."
+      "Turno eliminado correctamente.",
+      appointment && simulateRule(appointment, "delete")
     );
   }
 
@@ -863,11 +960,17 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
   const listBase = rangeActive ? rangeAppointments : dayAppointments;
   const filteredAppointments = listBase.filter(
     (appointment) =>
-      !archived.includes(appointment.id) &&
+      (showArchived || !archived.includes(appointment.id)) &&
       matchesStatus(appointment, activeStatus) &&
       (!activeStaffFilter || appointment.staffId === activeStaffFilter) &&
       matchesSearch(appointment, searchTerm)
   );
+
+  // Historial: el de la base si se pudo leer; si no (o en Modo ejemplo), lo anotado en este navegador.
+  const shownLog = dbLogRows ? dbLogRows.map((row) => logEntryFromDb(row, dashboardAppointments)) : statusLog;
+
+  // Archivados de los días que se miran: se ven solo con "Ver archivados".
+  const archivedHere = listBase.filter((appointment) => archived.includes(appointment.id)).length;
 
   const activeFilters = [
     searchTerm.trim() && { key: "search", label: `Búsqueda: ${searchTerm.trim()}`, remove: () => setSearchTerm("") },
@@ -1771,6 +1874,19 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                   </div>
                 )}
 
+                {(archivedHere > 0 || showArchived) && (
+                  <div data-testid="archived-filter" className="mt-3 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      aria-pressed={showArchived}
+                      onClick={() => setShowArchived((current) => !current)}
+                      className="ui-btn ui-btn-sm ui-btn-outline"
+                    >
+                      {showArchived ? "Ocultar archivados" : `Ver archivados (${archivedHere})`}
+                    </button>
+                  </div>
+                )}
+
                 {sortedAppointments.length > 0 && (
                   <div className="mt-3">
                     <StaffLegend staff={dashboardStaff} />
@@ -1888,6 +2004,7 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                     // Turno protegido: con reseña no se toca; cerrado hace más de 30 minutos ya no se cambia.
                     const lock = appointmentLock(appointment, reviewedIds.includes(appointment.id) || reviewRequested.includes(appointment.id), clock);
                     const canChange = !lock.reviewed && !lock.sealed;
+                    const isArchived = archived.includes(appointment.id);
                     const showConfirm = appointment.status === "pending" && canChange;
                     const actionCount = (showConfirm ? 1 : 0) + (canChange ? 1 : 0) + 1;
 
@@ -1929,6 +2046,11 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                             >
                               {closingNow && appointment.status !== "cancelled" ? CLOSING_BADGES[closingNow].label : statusText}
                             </span>
+                            {isArchived && (
+                              <span data-testid="archived-badge" className="rounded-full border border-[var(--ui-border)] px-3 py-1 text-sm text-[var(--ui-muted)]">
+                                Archivado
+                              </span>
+                            )}
                           </div>
 
                           {appointment.customerPhone && (
@@ -1947,6 +2069,18 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                             Atiende: {employee?.name}
                           </p>
                         </div>
+
+                        {/* La base no aceptó el cambio: su mensaje, tal cual, sin asustar. */}
+                        {ruleNotices[appointment.id] && (
+                          <p
+                            role="status"
+                            data-testid="rule-notice"
+                            className="ui-appear rounded-xl border border-[var(--ui-border)] bg-[var(--ui-surface-hover)] px-4 py-3 text-sm"
+                          >
+                            <span className="font-semibold">{ruleNotices[appointment.id]}</span>{" "}
+                            <span className="text-[var(--ui-muted)]">Ya actualizamos el turno para que veas cómo quedó.</span>
+                          </p>
+                        )}
 
                         {saveErrors[appointment.id] && (
                           <p
@@ -2142,8 +2276,13 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                                 </button>
                               )}
 
-                              {/* Con reseña no se borra ni se archiva; realizado o "No asistió" se archiva (no se borra). */}
-                              {lock.reviewed ? null : lock.closedAs ? (
+                              {/* Con reseña no se borra ni se archiva. La base no deja borrar los realizados,
+                                  "No asistió" ni los confirmados que ya pasaron: esos solo se archivan. */}
+                              {isArchived ? (
+                                <button type="button" onClick={() => archiveAppointment(appointment, false)} className="panel-menu-item">
+                                  Sacar de archivados
+                                </button>
+                              ) : lock.reviewed ? null : mustArchive(appointment, getTodayDate()) ? (
                                 <button type="button" onClick={() => archiveAppointment(appointment)} className="panel-menu-item">
                                   Archivar
                                 </button>
@@ -2537,21 +2676,24 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
             <section data-testid="status-log" aria-labelledby="status-log-title" className="panel-card mb-6 p-4 sm:mb-8 sm:p-6">
               <h2 id="status-log-title" className="panel-title">Historial</h2>
               <p className="mt-1 text-sm text-[var(--ui-muted)]">
-                Cada cambio de estado de un turno hecho desde este panel: cuándo y de qué a qué. Los turnos con reseña no se pueden cambiar ni borrar.
+                Cada cambio de estado de un turno: cuándo y de qué a qué. Lo anota el sistema y nadie lo puede editar. Los turnos con reseña no se pueden cambiar ni borrar.
               </p>
-              {statusLog.length === 0 ? (
+              {shownLog.length === 0 ? (
                 <p className="mt-3 text-sm">Todavía no hay cambios anotados.</p>
               ) : (
                 <ol className="mt-3 flex flex-col divide-y divide-[var(--ui-border)]">
-                  {statusLog.slice(0, 30).map((entry, index) => (
+                  {shownLog.slice(0, 30).map((entry, index) => (
                     <li key={`${entry.at}-${entry.id}-${index}`} data-testid="status-log-item" className="py-2 text-sm">
                       <span className="font-semibold">{entry.customer}</span>{" "}
-                      <span className="text-[var(--ui-muted)]">
-                        (turno del {formatDateShort(entry.date)} a las {formatTime(entry.time)})
-                      </span>
+                      {entry.date && (
+                        <span className="text-[var(--ui-muted)]">
+                          (turno del {formatDateShort(entry.date)} a las {formatTime(entry.time)})
+                        </span>
+                      )}
                       : {entry.from} → {entry.to}
                       <span className="block text-xs text-[var(--ui-muted)]">
-                        {new Date(entry.at).toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} · desde este panel
+                        {new Date(entry.at).toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                        {entry.source === "db" ? " · guardado en el sistema" : " · desde este panel"}
                       </span>
                     </li>
                   ))}
