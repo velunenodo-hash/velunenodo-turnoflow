@@ -9,7 +9,7 @@ import { getAllServices } from "../../../data/businesses";
 import { getSiteBusiness } from "../../../lib/siteBusiness";
 import { isFreePlan } from "../../../lib/plans";
 import { getRatings } from "../../../lib/ratings";
-import { formatDateShort } from "../../../lib/format";
+import { formatDateNumeric } from "../../../lib/format";
 import { buildLocalBusinessJsonLd, serializeJsonLd } from "../../../lib/jsonld";
 import { buildWhatsAppLink } from "../../../lib/whatsapp";
 import BookBar from "./BookBar";
@@ -232,7 +232,7 @@ export default async function PublicBusinessPage({
             {promo && (
               <p data-testid="promo" className="max-w-full rounded-xl bg-white px-3 py-1.5 text-sm font-bold text-neutral-900">
                 {promo.text}
-                <span className="font-normal"> · hasta el {formatDateShort(promo.until)}</span>
+                <span className="font-normal"> · hasta el {formatDateNumeric(promo.until)}</span>
               </p>
             )}
 
