@@ -39,3 +39,9 @@ Revisión del planificador con capturas reales (390 px de ancho), 5/12/2026. Se 
 
 ## Aprendizaje del 11/12
 Las revisiones con capturas se hacían solo en modo claro y se escapó el cartel de oferta ilegible en modo oscuro (tarea 286). Desde ahora cada revisión saca capturas en **los dos modos** (`TEMA=dark node scripts/capturar.mjs ...` guarda `<ancho>-<nombre>-oscuro.png`) y en 390 y 1280 px.
+
+## Revisión del 12/12 (claro y oscuro, 390 y 1280 px)
+**Verificado y bien:** reserva sin saltos y con un solo "Continuar" (288); cartel de oferta legible en oscuro (286); panel "Hoy" con filtro "Equipo" y tarjetas parejas (284); portada más corta; sitio corto con servicios desplegables, pestañas y carrusel de antes y después; Explorar con el sonido centrado.
+**Para pulir (tarea 293):** fecha de la oferta con año de 2 cifras ("31/12/27"); aviso del paso 1 de la reserva distinto en claro y oscuro; reserva en computadora angosta; hueco bajo la tarjeta lateral del sitio en computadora.
+**No revisado:** Archivar/Historial (292) y reseñas con base real: el modo ejemplo no las muestra; probar con datos reales cuando Matias lo autorice.
+
