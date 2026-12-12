@@ -56,6 +56,11 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
+### [ ] 293. Sitio y reserva: detalles de la revisión del 12/12 (claro y oscuro)
+- **Qué hacer:** (1) El cartel de oferta muestra "hasta el vie 31/12/27": dejar solo la fecha completa "31/12/2027" (mismo formato que las reseñas). (2) En el paso 1 de la reserva, el aviso "Primero elegí el servicio que querés reservar." aparece en modo oscuro pero no en claro: que se comporte igual en los dos. (3) En computadora, la reserva queda como una columna angosta con mucho fondo vacío a los lados: ampliarla un poco (que no se vea perdida). (4) En la computadora el sitio del negocio deja mucho vacío abajo a la derecha de la tarjeta lateral: revisar que no quede un hueco grande.
+- **Carril:** panel (zona de sitio y reserva).
+- **Listo cuando:** las 4 cosas se ven bien en claro y oscuro, a 390 y 1280 px, y `npm run qa` pasa.
+
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
