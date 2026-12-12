@@ -56,11 +56,6 @@ Orden: 6 → 7 → 8 → (Claude revisa el documento y aplica el SQL en Supabase
 
 
 
-### [ ] 293. Sitio y reserva: detalles de la revisión del 12/12 (claro y oscuro)
-- **Qué hacer:** (1) El cartel de oferta muestra "hasta el vie 31/12/27": dejar solo la fecha completa "31/12/2027" (mismo formato que las reseñas). (2) En el paso 1 de la reserva, el aviso "Primero elegí el servicio que querés reservar." aparece en modo oscuro pero no en claro: que se comporte igual en los dos. (3) En computadora, la reserva queda como una columna angosta con mucho fondo vacío a los lados: ampliarla un poco (que no se vea perdida). (4) En la computadora el sitio del negocio deja mucho vacío abajo a la derecha de la tarjeta lateral: revisar que no quede un hueco grande.
-- **Carril:** panel (zona de sitio y reserva).
-- **Listo cuando:** las 4 cosas se ven bien en claro y oscuro, a 390 y 1280 px, y `npm run qa` pasa.
-
 ### [ ] 212. Sitio del negocio: revisión de simplicidad con capturas (planificador)
 - **Qué hacer:** El planificador compara las pantallas 206 a 211 contra las capturas de referencia de Matias y anota ajustes en `docs/obs-estetica.md`.
 - **Archivos permitidos:** `docs/obs-estetica.md`, `BACKLOG.md`.
@@ -1608,6 +1603,14 @@ _(el agente mueve acá las tareas que completó, con el número de PR)_
 ### [x] 3. Unificar las dos listas de servicios (PR #6, parcial)
 - **Resultado:** el sitio público tiene una sola fuente, `data/businesses.ts`, y `data/catalog.ts` se eliminó.
 - **Pendiente:** el dashboard sigue con `data/business.ts` + Supabase (ids 1 a 3). No se tocó a propósito, porque cambiar ids sin acceso a la base podía romperlo. Se resuelve en las tareas 8 a 10.
+
+### [x] 293. Sitio y reserva: detalles de la revisión del 12/12 (claro y oscuro)
+- **Qué hacer:** (1) El cartel de oferta muestra "hasta el vie 31/12/27": dejar solo la fecha completa "31/12/2027" (mismo formato que las reseñas). (2) En el paso 1 de la reserva, el aviso "Primero elegí el servicio que querés reservar." aparece en modo oscuro pero no en claro: que se comporte igual en los dos. (3) En computadora, la reserva queda como una columna angosta con mucho fondo vacío a los lados: ampliarla un poco (que no se vea perdida). (4) En la computadora el sitio del negocio deja mucho vacío abajo a la derecha de la tarjeta lateral: revisar que no quede un hueco grande.
+- **Carril:** panel (zona de sitio y reserva).
+- **Listo cuando:** las 4 cosas se ven bien en claro y oscuro, a 390 y 1280 px, y `npm run qa` pasa.
+- **Hecho (12/12, carril panel):** (1) la oferta dice "hasta el 31/12/2027". (2) El aviso del paso 1 no dependía del modo claro u oscuro: a veces no aparecía al llegar sin recargar la página; ahora aparece siempre. (3) En computadora (desde 900 px) servicios y reserva usan una columna de 736 px en vez de 560. (4) La foto de portada de la tarjeta lateral crece con el alto de la pantalla y ya no queda el hueco abajo. qa nuevo en claro y oscuro.
+- **Arreglo aparte (12/12, carril panel):** los sábados (más turnos de ejemplo) "Hoy" pasaba de 3 pantallas a 390 px y fallaba qa, también en `main`. Las tarjetas de turno del celular quedaron un poco más compactas (menos separación y nombre algo más chico); en computadora se ven igual.
+
 
 ### [x] 4. Varios negocios de ejemplo, cada uno con su dirección (PR #6)
 - **Resultado:** 5 negocios ficticios (`glowesthetic`, `manos-de-seda`, `calma-masajes`, `piel-suave`, `brisa-spa`), cada uno en `/site/<slug>` con sus servicios, profesionales y reserva. Una dirección que no existe muestra "Negocio no encontrado".

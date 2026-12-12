@@ -2,12 +2,30 @@
 
 import Link from "next/link";
 import Breadcrumbs from "../../../components/Breadcrumbs";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { Business } from "../../../../data/businesses";
 import ServiceIcon from "../ServiceIcon";
 import { formatPrice } from "../../../../lib/format";
 import BookingSteps from "../booking/BookingSteps";
 
+
+const NOTICES: Record<string, string> = {
+  servicio: "Primero elegí el servicio que querés reservar.",
+  incompleta: "Para confirmar un turno, primero elegí el servicio, la profesional y el horario.",
+};
+
+// Aviso amable cuando se llegó desde una reserva sin servicio elegido (/booking sin datos).
+// Lee la dirección con useSearchParams: así aparece siempre, también cuando se llega sin recargar la página.
+function BookingNotice() {
+  const notice = NOTICES[useSearchParams().get("aviso") ?? ""];
+
+  return notice ? (
+    <p role="status" data-testid="booking-notice" className="mt-3 rounded-2xl bg-[var(--biz-accent-soft)] px-4 py-3 text-sm font-semibold">
+      {notice}
+    </p>
+  ) : null;
+}
 
 export default function Catalog({ slug, business, whatsapp }: { slug: string; business?: Business; whatsapp: string | null }) {
     const categories = useMemo(() => business?.categories ?? [], [business]);
@@ -43,16 +61,6 @@ export default function Catalog({ slug, business, whatsapp }: { slug: string; bu
       })
       .filter((category) => category.services.length > 0);
   }, [searchTerm, categories]);
-
-  // Aviso amable cuando se llegó desde una reserva sin servicio elegido (/booking sin datos).
-  const search = useSyncExternalStore(
-    () => () => {},
-    () => window.location.search,
-    () => "",
-  );
-  const notice = { servicio: "Primero elegí el servicio que querés reservar.", incompleta: "Para confirmar un turno, primero elegí el servicio, la profesional y el horario." }[
-    new URLSearchParams(search).get("aviso") ?? ""
-  ];
 
   // Categoría de la sección que se está viendo: el chip se marca y se desliza hasta quedar a la vista.
   const [activeId, setActiveId] = useState<number | null>(null);
@@ -110,7 +118,7 @@ export default function Catalog({ slug, business, whatsapp }: { slug: string; bu
 
   return (
     <main className="min-h-screen">
-      <section className="mx-auto max-w-xl px-4 py-5 md:py-8">
+      <section className="mx-auto max-w-xl px-4 py-5 md:py-8 min-[900px]:max-w-2xl">
         <header className="flex items-center justify-between gap-4">
           <Link
             href={`/site/${slug}`}
@@ -138,11 +146,9 @@ export default function Catalog({ slug, business, whatsapp }: { slug: string; bu
         {/* Paso 1 compacto: título chico, buscador y categorías; el primer servicio entra sin bajar. */}
         <h1 className="ui-serif-title mt-4 text-2xl">Elegí un servicio</h1>
 
-        {notice && (
-          <p role="status" data-testid="booking-notice" className="mt-3 rounded-2xl bg-[var(--biz-accent-soft)] px-4 py-3 text-sm font-semibold">
-            {notice}
-          </p>
-        )}
+        <Suspense fallback={null}>
+          <BookingNotice />
+        </Suspense>
 
         {categories.length === 0 ? (
           <div data-testid="no-services" className="ui-card mt-6 p-6 text-center">

@@ -2637,6 +2637,27 @@ async function scenarioA(browser) {
     if (await page.getByTestId("booking-notice").count()) throw new Error("Muestra aviso sin haber llegado desde la reserva");
   });
 
+  // Tarea 293
+  for (const theme of ["light", "dark"]) {
+    await check(browser, `Sitio y reserva en 1280px (${theme}): fecha completa en la oferta, aviso del paso 1, reserva ancha y sin hueco bajo la tarjeta`, async (page) => {
+      await page.addInitScript((t) => { try { localStorage.setItem("tf-theme", t); } catch {} }, theme);
+      await go(page, "/site/glowesthetic");
+      const promo = await page.getByTestId("promo").innerText();
+      if (!/hasta el \d{2}\/\d{2}\/\d{4}$/.test(promo.trim())) throw new Error(`Fecha de la oferta: "${promo}"`);
+      const hero = await page.getByTestId("site-hero").boundingBox();
+      if (hero.height < 600 || hero.y + hero.height > 800) throw new Error(`La tarjeta del costado mide ${Math.round(hero.height)}px (termina en ${Math.round(hero.y + hero.height)} de 800)`);
+      const service = businesses[0].categories[0].services[0];
+      for (const route of ["/booking", `/booking?serviceId=${service.id}`]) {
+        await go(page, `/site/glowesthetic${route}`);
+        if (route === "/booking") await page.getByTestId("booking-notice").getByText("Primero elegí el servicio").waitFor();
+        else await page.getByRole("heading", { name: "Profesionales disponibles" }).waitFor();
+        const column = await page.locator("main > section").first().boundingBox();
+        if (column.width < 640) throw new Error(`${route}: columna de ${Math.round(column.width)}px`);
+        await assertFits(page);
+      }
+    }, { viewport: VIEWPORTS[1] });
+  }
+
   await check(browser, "Reserva paso 1 en 390x844: encabezado compacto y el primer servicio a la vista sin bajar", async (page) => {
     await go(page, "/site/glowesthetic/services");
     const first = page.locator("article").first();
@@ -2786,7 +2807,7 @@ async function scenarioA(browser) {
         const box = await page.locator("main").boundingBox();
         if (viewport.width < 768) {
           if (Math.abs(box.width - viewport.width) > 16) throw new Error(`${route}: en el celular la pantalla mide ${box.width}`);
-        } else if (box.width > (route === "" && viewport.width >= 900 ? 1100 : 562) || Math.abs(box.x * 2 + box.width - viewport.width) > 24) {
+        } else if (box.width > (viewport.width < 900 ? 562 : route === "" ? 1100 : 738) /* tarea 293: servicios y reserva, 736 px desde 900 */ || Math.abs(box.x * 2 + box.width - viewport.width) > 24) {
           throw new Error(`${route}: no es una columna centrada (x=${box.x}, ancho=${box.width})`);
         }
       }
