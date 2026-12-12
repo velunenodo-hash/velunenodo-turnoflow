@@ -910,6 +910,15 @@ body {
    (fijos al bajar), los servicios y lo demás a la derecha. Todo el sitio (también la barra de arriba)
    usa el mismo ancho de ~1100 px, con el color del negocio muy suave a los costados. */
 @media (min-width: 56.25rem) {
+  /* Servicios y reserva: una columna más ancha que la del celular, para que no se vea perdida. */
+  .site-frame:not(:has(> main[data-site-home])) {
+    --width-container: 46rem;
+  }
+
+  .site-frame:not(:has(> main[data-site-home])) > :not(nav, dialog, script) {
+    max-width: 46rem;
+  }
+
   .site-frame:has(> main[data-site-home]) {
     background-color: color-mix(in srgb, var(--biz-accent-soft) 45%, var(--biz-bg));
   }
@@ -946,6 +955,11 @@ body {
 
   .site-frame > main[data-site-home] > [data-testid="site-hero"] .ui-accent-panel {
     height: auto;
+  }
+
+  /* La tarjeta queda fija a un costado: la foto crece con el alto de la pantalla para no dejar un hueco abajo. */
+  .site-frame > main[data-site-home] [data-testid="site-cover"] {
+    height: clamp(12rem, 100vh - 24rem, 26rem);
   }
 
   /* Una sola fila arriba: "← Velune Nodo" a la izquierda; corazón, Compartir, modo y menú a la derecha,

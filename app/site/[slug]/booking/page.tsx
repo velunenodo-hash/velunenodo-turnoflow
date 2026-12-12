@@ -89,7 +89,7 @@ export default async function BookingPage({
 
   return (
     <main className="min-h-screen px-5 py-4 md:py-6">
-      <section className="mx-auto max-w-xl">
+      <section className="mx-auto max-w-xl min-[900px]:max-w-2xl">
         <Link
           href={`/site/${slug}/services`}
           className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--ui-accent)]"
