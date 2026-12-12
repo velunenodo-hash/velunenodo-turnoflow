@@ -38,6 +38,14 @@ export function formatDateShort(iso: string) {
   return `${weekday} ${date.getDate()}/${date.getMonth() + 1}${year}`;
 }
 
+// "2027-12-31" → "31/12/2027", siempre con el año entero (para vencimientos).
+export function formatDateNumeric(iso: string) {
+  const date = parseLocalDate(iso);
+  if (!date) return iso;
+
+  return `${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}/${date.getFullYear()}`;
+}
+
 // "10:00:00" o "9:00" → "10:00" / "09:00". La base puede devolver las horas con segundos.
 export function formatTime(time: string) {
   const match = /^(\d{1,2}):(\d{2})/.exec(time);

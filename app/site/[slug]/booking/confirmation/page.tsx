@@ -44,7 +44,7 @@ export default async function ConfirmationPage({
 
   return (
     <main className="min-h-screen px-5 py-8">
-      <section className="mx-auto max-w-xl">
+      <section className="mx-auto max-w-xl min-[900px]:max-w-2xl">
         <div className="mb-4">
           <Breadcrumbs
             items={[
