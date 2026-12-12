@@ -2028,12 +2028,12 @@ export default function BusinessDashboard({ slug, siteOrigin }: { slug: string; 
                         tabIndex={-1}
                         data-testid="appointment-card"
                         data-highlighted={highlightId === appointment.id || undefined}
-                        className={`staff-stripe flex flex-col gap-4 p-4 sm:p-5 ${cardClass}`}
+                        className={`staff-stripe flex flex-col gap-3 p-4 sm:gap-4 sm:p-5 ${cardClass}`}
                         style={{ borderLeftColor: staffColor(appointment.staffId) }}
                       >
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-start justify-between gap-2">
-                            <p className="min-w-0 break-words text-lg font-bold">
+                            <p className="min-w-0 break-words font-bold sm:text-lg">
                               {rangeActive && `${formatDateShort(appointment.date)} · `}
                               {formatTime(appointment.time)} - {appointment.customer}
                             </p>
